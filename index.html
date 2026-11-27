@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZENCI Demanda Limpa</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<style>
+/* VOICE: a media group's own instrument; confident, loud colour, numbers you read from across the room.
+   IDEA: signal vs noise. Buyer demand is solid signal; affiliate searches are hatched static, like a dead TV channel.
+   PICTURE: a 100-tick signal meter across the cobalt band, each tick 1% of searches, solid or static.
+   COLOUR and TYPE: cobalt #1f3bff field, acid yellow #e4ff3a signal, ink #0b0d1a; night on #070a1f. Big Shoulders Display 900 + Familjen Grotesk.
+   LAYOUT: cobalt masthead with the meter, scoreboard ranking, detail sheet, import strip, footer mark. */
+:root{color-scheme:light dark;--cob:#1f3bff;--sig:#e4ff3a;--ink:light-dark(#0b0d1a,#eef0ff);--bg:light-dark(#ffffff,#070a1f);--fog:light-dark(#eef0f8,#0e1333);--mute:light-dark(#555b75,#9aa2cc);--line:light-dark(#d9dceb,#232a55);--cobT:light-dark(#1f3bff,#7d90ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.disp,h1,h2{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;font-weight:900;line-height:1.02;text-wrap:balance;margin:0}
+h2{font-size:40px;margin-bottom:14px}
+.hatch{background:repeating-linear-gradient(-45deg,currentColor 0 2px,transparent 2px 6px)}
+/* masthead */
+.mast{background:var(--cob);color:#fff}
+.mast .top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
+.logo svg{width:44px;height:44px;flex:none}
+.logo b{font-family:"Big Shoulders Display",sans-serif;font-weight:900;font-size:26px;line-height:1}
+.logo small{display:block;font-size:13px;opacity:.8;line-height:1.2}
+.mast h1{font-size:clamp(34px,5.4vw,60px);max-width:20ch;margin-top:clamp(28px,5vw,56px)}
+.mast h1 em{font-style:normal;color:var(--sig)}
+.mast .lead{max-width:60ch;font-size:17px;opacity:.9;margin:14px 0 0}
+.btn{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0 18px;border-radius:0;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.btn.sig{background:var(--sig);border-color:var(--sig);color:#0b0d1a}
+.btn.solid{background:var(--cob);border-color:var(--cob);color:#fff}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,tr:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+.meter{display:grid;grid-template-columns:repeat(100,minmax(0,1fr));gap:3px;height:clamp(110px,15vw,170px);margin-top:clamp(28px,4vw,44px);color:#fff}
+.meter{align-items:end;animation:sweep .9s ease-out both}.meter i{display:block;background:var(--sig)}
+.meter i.n{background:rgba(255,255,255,.42)}
+@keyframes sweep{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.legend{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:14px;font-size:15px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:18px;height:18px;display:inline-block;background:var(--sig)}
+.legend i.n{background:rgba(255,255,255,.42)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:28px;border-top:2px solid rgba(255,255,255,.35)}
+.figs>div{padding:16px 16px 0 0}
+.fig-n{font-family:"Big Shoulders Display",sans-serif;font-weight:900;font-size:clamp(38px,5vw,64px);line-height:1;white-space:nowrap}
+.fig-n.txt{font-size:clamp(28px,3.4vw,44px);white-space:normal;line-height:1.05}
+.fig-l{font-size:14px;opacity:.85}
+/* scoreboard */
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.board{width:100%;border-collapse:collapse}
+.board th{font-weight:700;text-align:left;font-size:13px;color:var(--mute);padding:8px 10px 8px 0;border-bottom:3px solid var(--ink)}
+.board td{border-bottom:1px solid var(--line);padding:14px 10px 14px 0;vertical-align:middle}
+.board tbody tr{cursor:pointer}.board tbody tr:hover td{background:var(--fog)}
+.board tr.on td{background:var(--fog)}.board tr.on td:first-child{box-shadow:inset 6px 0 var(--cob);padding-left:14px}
+.pos{font-family:"Big Shoulders Display",sans-serif;font-weight:900;font-size:34px;color:var(--cobT);width:56px}
+.pname{font-weight:700;font-size:18px}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.big{font-family:"Big Shoulders Display",sans-serif;font-weight:700;font-size:26px}
+.bar{display:flex;align-items:center;gap:10px}
+.bar i{display:block;height:14px;background:var(--cob);flex:none}
+.bar i.nz{background:repeating-linear-gradient(-45deg,var(--mute) 0 2px,transparent 2px 5px)}
+:root[data-theme=dark] .bar i:not(.nz){background:#7d90ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bar i:not(.nz){background:#7d90ff}}
+.tag{display:inline-block;font-size:14px;font-weight:700;padding:4px 12px;white-space:nowrap;border:2px solid var(--ink)}
+.tag.g{background:var(--sig);border-color:var(--sig);color:#0b0d1a}
+.tag.y{border-color:var(--cobT);color:var(--cobT)}
+.tag.r{color:var(--ink);background:repeating-linear-gradient(-45deg,var(--line) 0 2px,transparent 2px 6px)}
+.tag.z{border-color:var(--line);color:var(--mute)}
+.chip{font:inherit;font-size:13px;border:1px solid var(--line);padding:2px 10px;min-height:30px;margin-left:8px;cursor:pointer;background:transparent;color:var(--mute)}
+/* detail */
+.sheet h1{font-size:clamp(32px,4.4vw,50px);max-width:24ch}
+.todo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:28px 0 36px;border-top:3px solid var(--ink)}
+.todo>div{padding:14px 18px 0 0}
+.todo h3{font-size:14px;margin:0 0 6px;font-weight:700;color:var(--cobT)}
+.todo p{margin:0;font-size:16px}
+.note{color:var(--mute);font-size:13px;margin-top:10px}
+table{font-size:15px}
+/* import */
+.strip{background:var(--fog)}
+.steps{list-style:none;margin:0 0 26px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.steps li{border-top:3px solid var(--cobT);padding-top:10px}
+.steps b{display:block;font-family:"Big Shoulders Display",sans-serif;font-weight:900;font-size:24px;line-height:1.1;margin-bottom:4px}
+.quick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 24px;align-items:center;background:var(--bg);border-left:6px solid var(--sig);padding:20px 22px}
+.quick .msg{grid-column:1/-1}.quick label{position:relative;cursor:pointer}
+.adsIn{width:72px;min-height:36px;margin:0 0 0 auto;padding:4px 8px;text-align:right;font-size:15px}
+@media(max-width:600px){.quick{grid-template-columns:1fr}.adsIn{margin:0}}
+.form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:end}
+label{display:block;font-size:14px;font-weight:500}
+input,select,textarea{display:block;width:100%;font:inherit;font-size:16px;min-height:44px;margin-top:6px;padding:8px 10px;border:2px solid var(--line);border-radius:0;background:var(--bg);color:var(--ink)}
+textarea{min-height:110px;font-size:14px}
+.full{grid-column:1/-1}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.row input[type=checkbox]{width:22px;min-height:22px;display:inline-block;margin:0 8px 0 0;accent-color:var(--cob)}
+.msg{font-size:15px;font-weight:500}
+details{margin-top:18px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+pre{background:var(--bg);border:1px solid var(--line);padding:12px;font-size:13px;max-height:220px;overflow:auto}
+pre,.scroll{overflow-x:auto}
+footer{background:#0b0d1a;color:#fff}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
+footer p{margin:0;opacity:.75;font-size:14px}
+@media(max-width:900px){.todo{grid-template-columns:repeat(2,minmax(0,1fr))}.form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.meter{grid-template-columns:repeat(50,minmax(0,1fr))}.meter i:nth-child(even){display:none}.figs,.todo,.steps,.form{grid-template-columns:1fr}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--mute);font:400 13px/1.6 "Familjen Grotesk",sans-serif}.stack td:empty{display:none}.stack td.num{text-align:start}.pos{width:auto}.stack td.pos,.stack td.pname{padding-inline-start:0}.stack td.pos::before,.stack td.pname::before{content:none}.stack td.pos{font-size:28px}}
+@media(prefers-reduced-motion:reduce){.meter{animation:none}}
+
+/* login */
+.gate{min-height:100vh;display:grid;place-items:center;background:var(--cob);color:#fff;padding:24px}
+.gate .box{width:min(440px,100%)}
+.gate h1{font-size:clamp(34px,6vw,52px);margin:28px 0 10px}
+.gate p{opacity:.9;margin:0 0 20px}
+.gate input{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.08);color:#fff}
+.gate input::placeholder{color:rgba(255,255,255,.7)}
+.gate .msg{display:block;margin-top:14px;min-height:24px}
+body.locked .app{display:none}body:not(.locked) .gate{display:none}
+.trend{font-weight:700;white-space:nowrap}.trend.up{color:var(--cobT)}.trend.dn{color:var(--mute)}
+.who{font-size:13px;opacity:.85;margin-right:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body class="locked">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <pattern id="zh" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="2" height="5" fill="currentColor"/></pattern>
+  <symbol id="zmark" viewBox="0 0 48 48"><rect x="4" y="4" width="40" height="10" fill="#e4ff3a"/><path d="M44 14 L14 34 L4 34 L34 14 Z" fill="#e4ff3a"/><rect x="4" y="34" width="40" height="10" fill="url(#zh)"/></symbol>
+</defs></svg>
+
+<section class="gate"><div class="box">
+  <span class="logo"><svg style="color:#fff;width:44px;height:44px"><use href="#zmark"/></svg><span><b>ZENCI</b><small>Media Group · Demanda Limpa</small></span></span>
+  <h1>Entre no seu placar</h1>
+  <p>Digite o e-mail cadastrado. Mandamos um link de acesso, sem senha.</p>
+  <form id="loginForm"><label>E-mail<input id="email" type="email" required autocomplete="email" placeholder="voce@exemplo.com"></label>
+  <button class="btn sig" type="submit" style="margin-top:14px;width:100%;justify-content:center">Receber link de acesso</button></form>
+  <span class="msg" id="loginMsg" role="status"></span>
+</div></section>
+<div class="app">
+<header class="band mast"><div class="wrap">
+  <div class="top">
+    <a class="logo" href="#ranking" aria-label="ZENCI Media Group, Demanda Limpa"><svg style="color:#fff"><use href="#zmark"/></svg><span><b>ZENCI</b><small>Media Group · Demanda Limpa</small></span></a>
+    <span class="row" style="gap:8px"><span class="who" id="who"></span><button class="btn sig" type="button" id="sair">Sair</button></span>
+  </div>
+  <h1 id="finding"></h1>
+  <p class="lead" id="lead"></p>
+  <div class="meter" id="meter" role="img"></div>
+  <div class="legend"><span><i></i>Sinal: procura de comprador nos mercados-alvo</span><span><i class="n"></i>Ruído: buscas de países cheios de afiliados</span></div>
+  <div class="figs" id="figs"></div>
+  <p class="note" id="sampleNote" style="color:#fff;opacity:.75"></p>
+</div></header>
+
+<section class="band" id="ranking"><div class="wrap">
+  <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Placar de oportunidades</h2><input id="q" type="search" placeholder="Buscar produto" style="max-width:300px;margin:0" aria-label="Buscar produto"></div>
+  <table class="board stack"><thead><tr><th>#</th><th>Produto</th><th>Sinal limpo/mês</th><th class="num">Ruído</th><th>Melhor país</th><th>Vendas na plataforma</th><th>Anunciantes</th><th>Veredito</th></tr></thead><tbody id="rank"></tbody></table>
+  <p class="note" id="atualizado"></p>
+</div></section>
+
+<section class="band sheet" id="detalhe" style="padding-top:8px"><div class="wrap">
+  <div class="tabs" id="tabs" style="margin-bottom:22px"></div>
+  <h2 id="dTitle"></h2>
+  <div class="todo" id="todo"></div>
+  <h2 style="font-size:30px">País por país</h2>
+  <p class="note" style="margin:0 0 14px">Toque em “alvo” ou “ruído” para mudar o grupo do país. Buscas por anunciante = volume mensal ÷ (anunciantes + 1).</p>
+  <table class="board stack"><thead><tr><th>País</th><th>Volume/mês</th><th class="num">Anunciantes</th><th class="num">Buscas por anunciante</th><th class="num">CPC topo</th><th>Sinal</th></tr></thead><tbody id="rows"></tbody></table>
+</div></section>
+
+<section class="band strip" id="ajustes"><div class="wrap">
+  <h2 style="font-size:30px">Ajustes do seu placar</h2>
+  <p class="note" style="margin:0 0 16px">Valem só pra você, neste navegador.</p>
+  <div class="form">
+    <label>Verde a partir de (buscas por anunciante)<input id="tGreen" type="number" min="1" value="1000"></label>
+    <label>Cautela a partir de<input id="tYellow" type="number" min="1" value="300"></label>
+    <label>Ruído alto acima de (%)<input id="tNoise" type="number" min="1" max="99" value="30"></label>
+  </div>
+</div></section>
+<footer class="band"><div class="wrap">
+  <a class="logo" href="#ranking"><svg style="color:#fff"><use href="#zmark"/></svg><span><b>ZENCI</b><small>Media Group</small></span></a>
+  <p>Demanda Limpa · uma ferramenta ZENCI Media Group para afiliados.</p>
+</div></footer>
+
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const COUNTRIES={US:'Estados Unidos',GB:'Reino Unido',CA:'Canadá',AU:'Austrália',NZ:'Nova Zelândia',IE:'Irlanda',DE:'Alemanha',FR:'França',ES:'Espanha',IT:'Itália',NL:'Países Baixos',ZA:'África do Sul',BR:'Brasil',IN:'Índia',PH:'Filipinas',PK:'Paquistão',NG:'Nigéria',ID:'Indonésia',VN:'Vietnã',BD:'Bangladesh',EG:'Egito',MX:'México',PT:'Portugal'};
+const NOISE_DEFAULT=['BR','IN','PH','PK','NG','ID','VN','BD','EG'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('pt-BR');
+const short=n=>n>=1000?(n/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':fmt(n);
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+let products={};let meta={};
+let noise=new Set(load('dl_noise',NOISE_DEFAULT));
+let th=load('dl_th',{g:1000,y:300,n:30});
+let current=load('dl_current',null);
+const persist=()=>{save('dl_noise',[...noise]);save('dl_th',th);save('dl_current',current)};
+
+function stats(p){
+  const rows=Object.entries(p.c).map(([cc,d])=>{const isN=noise.has(cc);const per=d.vol/((d.ads||0)+1);return{cc,...d,isN,per}});
+  const clean=rows.filter(r=>!r.isN).reduce((a,r)=>a+r.vol,0);
+  const nz=rows.filter(r=>r.isN).reduce((a,r)=>a+r.vol,0);
+  const tot=clean+nz;const pct=tot?nz/tot*100:0;
+  const best=rows.filter(r=>!r.isN).sort((a,b)=>b.per-a.per)[0];
+  return{rows,clean,nz,tot,pct,best};
+}
+const signal=per=>per>=th.g?['g','Oportunidade']:per>=th.y?['y','Disputado']:['r','Saturado'];
+const verdict=s=>{if(!s.best)return['z','Sem dados'];const[c]=signal(s.best.per);if(c==='g'&&s.pct<th.n)return['g','Vale testar'];if(c==='r')return['r','Saturado'];return['y','Com cautela']};
+const cname=cc=>COUNTRIES[cc]||cc;
+const listPt=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
+function renderRank(){
+  const q=$('q').value.trim().toLowerCase();
+  const all=Object.entries(products).map(([n,p])=>({n,s:stats(p)})).sort((a,b)=>({g:0,y:1,r:2,z:3}[verdict(a.s)[0]]-{g:0,y:1,r:2,z:3}[verdict(b.s)[0]])||(b.s.best?.per||0)-(a.s.best?.per||0));
+  const maxC=Math.max(...all.map(x=>x.s.clean),1);
+  const rows=all.filter(x=>!q||x.n.toLowerCase().includes(q));
+  $('rank').innerHTML=rows.length?rows.map(({n,s})=>{const[c,l]=verdict(s);const pos=all.findIndex(x=>x.n===n)+1;return `<tr data-p="${esc(n)}" class="${n===current?'on':''}" tabindex="0"><td class="pos">${pos}</td><td class="pname">${esc(n)}${meta[n]?.plataforma&&meta[n].plataforma!=='lista'?`<br><small class="note" style="font-weight:400">${esc(meta[n].plataforma)}${meta[n].categoria?' · '+esc(meta[n].categoria):''}</small>`:''}</td>
+  <td><div class="bar"><i style="width:${Math.max(s.clean/maxC*100,1)*0.6}%"></i><span class="num big">${fmt(s.clean)}</span></div></td>
+  <td class="num big" style="${s.pct>=th.n?'color:var(--cobT)':''}">${Math.round(s.pct)}%</td>
+  <td>${s.best?esc(cname(s.best.cc))+' · '+fmt(s.best.per)+' por anunciante':'—'}</td><td>${sinalTxt(n)}</td><td>${trendTxt(n)}</td><td><span class="tag ${c}">${l}</span></td></tr>`}).join(''):`<tr><td colspan="8" class="note">Nenhum produto com “${esc(q)}”.</td></tr>`;
+}
+function renderTodo(s){
+  const t=s.rows.filter(r=>!r.isN);
+  const go=t.filter(r=>r.per>=th.g).sort((a,b)=>b.per-a.per).map(r=>cname(r.cc));
+  const maybe=t.filter(r=>r.per>=th.y&&r.per<th.g).sort((a,b)=>b.per-a.per).map(r=>cname(r.cc));
+  const avoid=t.filter(r=>r.per<th.y).map(r=>cname(r.cc));
+  const nz=s.rows.filter(r=>r.isN).sort((a,b)=>b.vol-a.vol).map(r=>cname(r.cc));
+  const items=[
+    ['Onde anunciar',go.length?`Comece por ${listPt(go)}.`:maybe.length?`Nenhum país livre; o menos disputado é ${maybe[0]}.`:'Nenhum mercado-alvo com folga hoje.'],
+    ['Com cautela',maybe.length?`${listPt(maybe)}: tem procura, mas já há concorrência.`:'Nenhum país nessa faixa.'],
+    ['Evitar',avoid.length?`${listPt(avoid)}: poucos compradores para muitos anunciantes.`:'Nenhum mercado-alvo saturado.'],
+    ['Ruído de afiliados',nz.length?`${listPt(nz.slice(0,3))} somam ${fmt(s.nz)} buscas/mês que não são compradores.`:'Sem dados dos países de ruído.']
+  ];
+  $('todo').innerHTML=items.map(([h,p])=>`<div><h3>${h}</h3><p>${esc(p)}</p></div>`).join('');
+}
+
+function render(){
+  const names=Object.keys(products);
+  $('tabs').innerHTML=names.map(n=>`<button class="btn${n===current?' solid':''}" type="button" data-p="${esc(n)}" aria-pressed="${n===current}">${esc(n)}</button>`).join('');
+  renderRank();
+  const p=products[current];
+  if(!p){$('finding').textContent='O robô ainda não fez a primeira coleta.';$('lead').textContent='';$('meter').innerHTML='';$('dTitle').textContent='';$('todo').innerHTML='';$('figs').innerHTML='';$('rows').innerHTML='';persist();return}
+  const s=stats(p);const pc=Math.round(s.pct);
+  renderTodo(s);
+  const hasN=s.rows.some(r=>r.isN);
+  $('finding').textContent=!s.tot?`${current}: ainda sem volume importado`:!hasN?`${current}: ${fmt(s.clean)} buscas/mês nos mercados-alvo. Ainda sem dados dos países de ruído`:s.pct>=th.n?`${pc}% da procura por ${current} vem de países de afiliados`:`${current} tem procura limpa: só ${pc}% vem de países de afiliados`;
+  const bestTxt=s.best?`${COUNTRIES[s.best.cc]||s.best.cc}`:'—';
+  $('figs').innerHTML=[
+    [short(s.clean),'buscas/mês nos mercados-alvo'],
+    [short(s.nz),'buscas/mês nos países de ruído'],
+    [esc(bestTxt),s.best?`melhor país · ${fmt(s.best.per)} buscas por anunciante`:'melhor país']
+  ].map(([n,l],k)=>`<div><div class="fig-n${k===2?' txt':''}">${n}</div><div class="fig-l">${l}</div></div>`).join('');
+  const cw=s.tot?Math.round(s.clean/s.tot*100):0;
+  $('meter').innerHTML=Array.from({length:100},(_,i)=>i<cw?`<i style="height:100%"></i>`:`<i class="n" style="height:${30+((i*37)%55)}%"></i>`).join('');
+  $('meter').setAttribute('aria-label',`${cw}% sinal limpo, ${100-cw}% ruído de afiliados`);
+  $('lead').textContent=s.tot?`${current} · ${fmt(s.tot)} buscas por mês somando ${s.rows.length} países. Cada risco abaixo vale 1% dessas buscas.`:'';
+  const [vc,vl]=verdict(s);
+  $('dTitle').innerHTML=`${esc(current)} <span class="tag ${vc}" style="vertical-align:middle;font-family:'Familjen Grotesk',sans-serif">${vl}</span>`;
+  $('sampleNote').textContent=meta[current]?.data?`Coletado em ${new Date(meta[current].data+'T12:00:00').toLocaleDateString('pt-BR')} · volume do Google Ads, anunciantes contados nos resultados de busca`:'';
+  const max=Math.max(...s.rows.map(r=>r.vol),1);
+  const sorted=[...s.rows].sort((a,b)=>a.isN-b.isN||(a.isN?b.vol-a.vol:b.per-a.per));
+  $('rows').innerHTML=sorted.map(r=>{
+    const [cls,lab]=r.isN?['z','Ruído']:signal(r.per);
+    const cur=r.cur?esc(r.cur)+' ':'US$ ';
+    return `<tr><td>${esc(COUNTRIES[r.cc]||r.cc)}<button type="button" class="chip" data-cc="${esc(r.cc)}">${r.isN?'ruído':'alvo'}</button></td>
+    <td><div class="bar"><i class="${r.isN?'nz':''}" style="width:${Math.max(r.vol/max*100,1)*0.7}%"></i><span class="num">${fmt(r.vol)}${r.faixa?' *':''}</span></div></td>
+    <td class="num">${r.isN||r.ads==null?'—':fmt(r.ads)}</td><td class="num">${r.isN?'—':fmt(r.per)}</td>
+    <td class="num">${r.cpc?cur+r.cpc.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</td>
+    <td><span class="tag ${cls}">${lab}</span></td></tr>`}).join('')+(s.rows.some(r=>r.faixa)?`<tr><td colspan="6" class="note">* Volume estimado a partir de faixa do Planejador (ex.: 1 mil – 10 mil); usamos a média geométrica.</td></tr>`:'');
+  persist();
+}
+
+const openP=tr=>{if(!tr)return;current=tr.dataset.p;render();document.body.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+$('rank').addEventListener('click',e=>openP(e.target.closest('tr[data-p]')));
+$('rank').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openP(e.target.closest('tr[data-p]'))}});
+$('q').addEventListener('input',renderRank);
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(b){current=b.dataset.p;render()}});
+$('rows').addEventListener('click',e=>{const b=e.target.closest('button[data-cc]');if(!b)return;const cc=b.dataset.cc;noise.has(cc)?noise.delete(cc):noise.add(cc);render()});
+['tGreen','tYellow','tNoise'].forEach(id=>$(id).addEventListener('input',()=>{th={g:+$('tGreen').value||1000,y:+$('tYellow').value||300,n:+$('tNoise').value||30};render()}));
+
+const fmtData=d=>d?new Date(d+'T12:00:00').toLocaleDateString('pt-BR'):'';
+let trend={};
+const sinalTxt=n=>{const m=meta[n];return m&&m.sinal_venda!=null?`${esc(m.sinal_nome||'Sinal')} ${esc(Number(m.sinal_venda).toLocaleString('pt-BR',{maximumFractionDigits:2}))}`:'—'};
+const trendTxt=n=>{const t=trend[meta[n]?.id];if(!t||t.atual==null)return'—';if(t.anterior==null)return `<span class="trend">${fmt(t.atual)}</span>`;const d=t.atual-t.anterior;return d>0?`<span class="trend up">${fmt(t.atual)} ▲ +${fmt(d)}</span>`:d<0?`<span class="trend dn">${fmt(t.atual)} ▼ ${fmt(d)}</span>`:`<span class="trend">${fmt(t.atual)} =</span>`};
+
+const CFG=window.ZENCI_CONFIG||{};
+const sb=(window.supabase&&CFG.url&&CFG.anonKey)?window.supabase.createClient(CFG.url,CFG.anonKey):null;
+const gateMsg=t=>{$('loginMsg').textContent=t};
+async function lerTudo(tabela,cols){let out=[],i=0;for(;;){const{data,error}=await sb.from(tabela).select(cols).range(i,i+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)return out;i+=1000}}
+async function carregar(){
+  try{
+    const linhas=await lerTudo('placar','produto_id,nome,plataforma,categoria,sinal_venda,sinal_nome,pais,data,volume,anunciantes,cpc');
+    const tend=await lerTudo('tendencia','produto_id,atual,anterior');
+    products={};meta={};trend={};let ult='';
+    for(const r of linhas){
+      const n=String(r.nome);products[n]=products[n]||{c:{}};
+      meta[n]=meta[n]||{id:r.produto_id,plataforma:r.plataforma,categoria:r.categoria,sinal_venda:r.sinal_venda,sinal_nome:r.sinal_nome,data:r.data};
+      if(r.data>meta[n].data)meta[n].data=r.data;if(r.data>ult)ult=r.data;
+      products[n].c[String(r.pais)]={vol:Math.max(0,+r.volume||0),ads:r.anunciantes==null?null:Math.max(0,+r.anunciantes),cpc:r.cpc==null?0:+r.cpc,cur:'US$'};
+    }
+    for(const t of tend)trend[t.produto_id]=t;
+    if(!products[current])current=Object.keys(products)[0]||null;
+    $('atualizado').textContent=ult?`Última coleta do robô: ${fmtData(ult)}. Atualiza toda segunda-feira.`:'';
+    render();
+  }catch(e){$('finding').textContent='Não consegui carregar os dados agora. Tente atualizar a página.';console.error(e)}
+}
+async function entrar(session){
+  if(!session){document.body.classList.add('locked');return}
+  const{data,error}=await sb.from('clientes').select('email,ativo').limit(1);
+  if(error||!data||!data.length||!data[0].ativo){
+    document.body.classList.add('locked');
+    gateMsg(`O e-mail ${session.user.email} ainda não tem acesso liberado. Fale com a ZENCI Media Group.`);
+    await sb.auth.signOut();return;
+  }
+  $('who').textContent=session.user.email;
+  document.body.classList.remove('locked');
+  carregar();
+}
+if(!sb){document.body.classList.add('locked');gateMsg('Site ainda não configurado (falta o config.js).')}
+else{
+  sb.auth.getSession().then(({data})=>entrar(data.session));
+  sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN')entrar(session)});
+  $('loginForm').addEventListener('submit',async e=>{
+    e.preventDefault();const email=$('email').value.trim();if(!email)return;
+    gateMsg('Enviando…');
+    const{error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+    gateMsg(error?'Não deu para enviar o link. Confira o e-mail e tente de novo.':`Pronto. Abra o e-mail que mandamos para ${email} e clique no link.`);
+  });
+  $('sair').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
+}
+$('tGreen').value=th.g;$('tYellow').value=th.y;$('tNoise').value=th.n;
+}
+</script>
+</body>
+</html>
