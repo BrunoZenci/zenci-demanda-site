@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ZENCI Demanda Limpa</title>
+<title>ZenSpy · ZENCI Media Group</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Familjen+Grotesk:wght@400;500;700&display=swap">
@@ -107,13 +107,38 @@ footer p{margin:0;opacity:.75;font-size:14px}
 @media(prefers-reduced-motion:reduce){.meter{animation:none}}
 
 /* login */
-.gate{min-height:100vh;display:grid;place-items:center;background:var(--cob);color:#fff;padding:24px}
-.gate .box{width:min(440px,100%)}
-.gate h1{font-size:clamp(34px,6vw,52px);margin:28px 0 10px}
-.gate p{opacity:.9;margin:0 0 20px}
-.gate input{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.08);color:#fff}
-.gate input::placeholder{color:rgba(255,255,255,.7)}
-.gate .msg{display:block;margin-top:14px;min-height:24px}
+.gate{min-height:100vh;background:var(--cob);color:#fff;position:relative;overflow:hidden;display:grid;place-items:center;padding:clamp(28px,5vw,64px) max(5vw,18px)}
+.gate::before{content:"";position:absolute;right:-12%;top:-30%;width:58%;height:160%;transform:rotate(14deg);background:repeating-linear-gradient(-45deg,rgba(255,255,255,.09) 0 3px,transparent 3px 16px);pointer-events:none}
+.gwrap{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(32px,6vw,88px);align-items:center;width:min(1120px,100%)}
+.gate h1{font-size:clamp(46px,7.2vw,88px);line-height:.94;margin:34px 0 18px;max-width:11ch}
+.gate .sub{font-size:19px;line-height:1.45;opacity:.92;margin:0 0 28px;max-width:34ch}
+.gate form{max-width:460px}
+.gate label{font-size:15px;font-weight:700}
+.gate input{min-height:58px;font-size:18px;padding:12px 18px;border-radius:16px;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.1);color:#fff}
+.gate input::placeholder{color:rgba(255,255,255,.65)}
+.gate input:focus{border-color:var(--sig);outline:none;box-shadow:0 0 0 4px rgba(228,255,58,.3)}
+.gate .go{margin-top:14px;width:100%;min-height:58px;justify-content:center;border-radius:999px;font-size:17px;transition:transform .15s}
+.gate .go:hover{transform:translateY(-2px) rotate(-1deg)}
+.gate .msg{display:block;margin-top:16px;min-height:26px;font-size:16px}
+.gate .foot{margin-top:22px;font-size:14px;opacity:.75}
+.spy{position:relative;justify-self:center;width:min(420px,100%);margin-bottom:24px}
+.spycard{background:#fff;color:#0b0d1a;border-radius:22px;padding:24px 24px 20px;transform:rotate(3deg);box-shadow:0 34px 70px rgba(5,10,60,.35)}
+.spycard .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+.spycard .top b{font-family:"Big Shoulders Display",sans-serif;font-weight:900;font-size:30px;line-height:1}
+.spycard .top span{font-size:13px;color:#555b75}
+.mini{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:3px;height:120px;align-items:end}
+.mini i{display:block;background:var(--cob);border-radius:2px;height:var(--h);animation:pulse 2.4s ease-in-out infinite;animation-delay:var(--d)}
+.mini i.n{background:repeating-linear-gradient(-45deg,#9aa2cc 0 2px,transparent 2px 5px)}
+@keyframes pulse{50%{height:calc(var(--h) * .55)}}
+.spyrows{margin-top:16px;display:grid;gap:8px;font-size:15px}
+.spyrows div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #e3e6f2;padding-top:8px}
+.spyrows em{font-style:normal;font-weight:700;color:var(--cob)}
+.spycard small{display:block;margin-top:12px;font-size:12px;color:#8a90a8}
+.sticker{position:absolute;z-index:2;font-weight:700;font-size:15px;padding:9px 16px;border-radius:999px;white-space:nowrap;box-shadow:0 10px 24px rgba(5,10,60,.25)}
+.sticker.a{background:var(--sig);color:#0b0d1a;top:-26px;left:-14px;transform:rotate(-9deg)}
+.sticker.b{background:#0b0d1a;color:#fff;bottom:-34px;right:-6px;transform:rotate(6deg)}
+@media(max-width:860px){.gwrap{grid-template-columns:1fr}.gate h1{margin-top:26px}.spy{width:min(360px,92%);margin:18px auto 10px}.spycard{transform:rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){.mini i{animation:none}.gate .go{transition:none}}
 body.locked .app{display:none}body:not(.locked) .gate{display:none}
 .trend{font-weight:700;white-space:nowrap}.trend.up{color:var(--cobT)}.trend.dn{color:var(--mute)}
 .who{font-size:13px;opacity:.85;margin-right:6px}
@@ -125,18 +150,35 @@ body.locked .app{display:none}body:not(.locked) .gate{display:none}
   <symbol id="zmark" viewBox="0 0 48 48"><rect x="4" y="4" width="40" height="10" fill="#e4ff3a"/><path d="M44 14 L14 34 L4 34 L34 14 Z" fill="#e4ff3a"/><rect x="4" y="34" width="40" height="10" fill="url(#zh)"/></symbol>
 </defs></svg>
 
-<section class="gate"><div class="box">
-  <span class="logo"><svg style="color:#fff;width:44px;height:44px"><use href="#zmark"/></svg><span><b>ZENCI</b><small>Media Group · Demanda Limpa</small></span></span>
-  <h1>Entre no seu placar</h1>
-  <p>Digite o e-mail cadastrado. Mandamos um link de acesso, sem senha.</p>
-  <form id="loginForm"><label>E-mail<input id="email" type="email" required autocomplete="email" placeholder="voce@exemplo.com"></label>
-  <button class="btn sig" type="submit" style="margin-top:14px;width:100%;justify-content:center">Receber link de acesso</button></form>
-  <span class="msg" id="loginMsg" role="status"></span>
+<section class="gate"><div class="gwrap">
+  <div>
+    <span class="logo"><svg style="color:#fff;width:44px;height:44px"><use href="#zmark"/></svg><span><b>ZenSpy</b><small>by ZENCI Media Group</small></span></span>
+    <h1>Bora espiar o que tá vendendo?</h1>
+    <p class="sub">Joga teu e-mail aí que a gente te manda um link de acesso. Sem senha, sem enrolação.</p>
+    <form id="loginForm"><label>Teu e-mail<input id="email" type="email" required autocomplete="email" placeholder="voce@exemplo.com"></label>
+    <button class="btn sig go" type="submit">Me manda o link</button></form>
+    <span class="msg" id="loginMsg" role="status"></span>
+    <p class="foot">Ainda não tem acesso? Fala com a ZENCI Media Group.</p>
+  </div>
+  <div class="spy" aria-hidden="true">
+    <span class="sticker a">sem senha</span>
+    <div class="spycard">
+      <div class="top"><b>Radar da semana</b><span>ilustração</span></div>
+      <div class="mini"><i style="--h:88%;--d:-0.00s"></i><i style="--h:72%;--d:-0.17s"></i><i style="--h:95%;--d:-0.34s"></i><i style="--h:80%;--d:-0.51s"></i><i style="--h:100%;--d:-0.68s"></i><i style="--h:76%;--d:-0.85s"></i><i style="--h:92%;--d:-1.02s"></i><i style="--h:84%;--d:-1.19s"></i><i style="--h:97%;--d:-1.36s"></i><i style="--h:70%;--d:-1.53s"></i><i style="--h:90%;--d:-1.70s"></i><i style="--h:86%;--d:-1.87s"></i><i style="--h:99%;--d:-2.04s"></i><i style="--h:78%;--d:-2.21s"></i><i style="--h:94%;--d:-2.38s"></i><i style="--h:82%;--d:-0.15s"></i><i style="--h:88%;--d:-0.32s"></i><i style="--h:75%;--d:-0.49s"></i><i style="--h:96%;--d:-0.66s"></i><i style="--h:83%;--d:-0.83s"></i><i class="n" style="--h:40%;--d:-0.00s"></i><i class="n" style="--h:55%;--d:-0.23s"></i><i class="n" style="--h:32%;--d:-0.46s"></i><i class="n" style="--h:60%;--d:-0.69s"></i><i class="n" style="--h:45%;--d:-0.92s"></i><i class="n" style="--h:38%;--d:-1.15s"></i><i class="n" style="--h:52%;--d:-1.38s"></i><i class="n" style="--h:30%;--d:-1.61s"></i><i class="n" style="--h:48%;--d:-1.84s"></i><i class="n" style="--h:58%;--d:-2.07s"></i><i class="n" style="--h:36%;--d:-2.30s"></i><i class="n" style="--h:44%;--d:-0.13s"></i></div>
+      <div class="spyrows">
+        <div><span>Procura de comprador</span><em>sólido</em></div>
+        <div><span>Busca de afiliado</span><em>hachurado</em></div>
+        <div><span>Anunciantes na semana</span><em>▲ subindo</em></div>
+      </div>
+      <small>Cada barrinha é um pedaço das buscas do produto.</small>
+    </div>
+    <span class="sticker b">atualiza toda segunda</span>
+  </div>
 </div></section>
 <div class="app">
 <header class="band mast"><div class="wrap">
   <div class="top">
-    <a class="logo" href="#ranking" aria-label="ZENCI Media Group, Demanda Limpa"><svg style="color:#fff"><use href="#zmark"/></svg><span><b>ZENCI</b><small>Media Group · Demanda Limpa</small></span></a>
+    <a class="logo" href="#ranking" aria-label="ZenSpy, by ZENCI Media Group"><svg style="color:#fff"><use href="#zmark"/></svg><span><b>ZenSpy</b><small>by ZENCI Media Group</small></span></a>
     <span class="row" style="gap:8px"><span class="who" id="who"></span><button class="btn sig" type="button" id="sair">Sair</button></span>
   </div>
   <h1 id="finding"></h1>
@@ -172,8 +214,8 @@ body.locked .app{display:none}body:not(.locked) .gate{display:none}
   </div>
 </div></section>
 <footer class="band"><div class="wrap">
-  <a class="logo" href="#ranking"><svg style="color:#fff"><use href="#zmark"/></svg><span><b>ZENCI</b><small>Media Group</small></span></a>
-  <p>Demanda Limpa · uma ferramenta ZENCI Media Group para afiliados.</p>
+  <a class="logo" href="#ranking"><svg style="color:#fff"><use href="#zmark"/></svg><span><b>ZenSpy</b><small>by ZENCI Media Group</small></span></a>
+  <p>ZenSpy · procura limpa por país, feito pela ZENCI Media Group para afiliados.</p>
 </div></footer>
 
 </div>
@@ -309,7 +351,7 @@ async function entrar(session){
   const{data,error}=await sb.from('clientes').select('email,ativo').limit(1);
   if(error||!data||!data.length||!data[0].ativo){
     document.body.classList.add('locked');
-    gateMsg(`O e-mail ${session.user.email} ainda não tem acesso liberado. Fale com a ZENCI Media Group.`);
+    gateMsg(`Opa, ${session.user.email} ainda não tá liberado. Fala com a ZENCI que a gente resolve.`);
     await sb.auth.signOut();return;
   }
   $('who').textContent=session.user.email;
@@ -322,9 +364,9 @@ else{
   sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN')entrar(session)});
   $('loginForm').addEventListener('submit',async e=>{
     e.preventDefault();const email=$('email').value.trim();if(!email)return;
-    gateMsg('Enviando…');
+    gateMsg('Mandando…');
     const{error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
-    gateMsg(error?'Não deu para enviar o link. Confira o e-mail e tente de novo.':`Pronto. Abra o e-mail que mandamos para ${email} e clique no link.`);
+    gateMsg(error?'Não rolou enviar o link. Confere o e-mail e tenta de novo.':`Foi! Abre o e-mail que mandamos pra ${email} e clica no link (dá uma olhada no spam também).`);
   });
   $('sair').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
 }
