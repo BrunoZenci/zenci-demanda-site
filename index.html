@@ -279,7 +279,8 @@ $('rows').addEventListener('click',e=>{const b=e.target.closest('button[data-cc]
 
 const fmtData=d=>d?new Date(d+'T12:00:00').toLocaleDateString('pt-BR'):'';
 let trend={};
-const sinalTxt=n=>{const m=meta[n];return m&&m.sinal_venda!=null?`${esc(m.sinal_nome||'Sinal')} ${esc(Number(m.sinal_venda).toLocaleString('pt-BR',{maximumFractionDigits:2}))}`:'—'};
+const nf=(v,d=2)=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:d});
+const sinalTxt=n=>{const m=meta[n];if(!m||m.sinal_venda==null)return'—';let t=`${esc(m.sinal_nome||'Sinal')} US$ ${esc(nf(m.sinal_venda))}`;if(m.trending!=null)t+=`<br><small class="note">Trending ${esc(nf(m.trending,1))}${m.conversao!=null?' · conv. '+esc(nf(m.conversao))+'%':''}</small>`;return t};
 const trendTxt=n=>{const t=trend[meta[n]?.id];if(!t||t.atual==null)return'—';if(t.anterior==null)return `<span class="trend">${fmt(t.atual)}</span>`;const d=t.atual-t.anterior;return d>0?`<span class="trend up">${fmt(t.atual)} ▲ +${fmt(d)}</span>`:d<0?`<span class="trend dn">${fmt(t.atual)} ▼ ${fmt(d)}</span>`:`<span class="trend">${fmt(t.atual)} =</span>`};
 
 const CFG=window.ZENCI_CONFIG||{};
@@ -288,12 +289,12 @@ const gateMsg=t=>{$('loginMsg').textContent=t};
 async function lerTudo(tabela,cols){let out=[],i=0;for(;;){const{data,error}=await sb.from(tabela).select(cols).range(i,i+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)return out;i+=1000}}
 async function carregar(){
   try{
-    const linhas=await lerTudo('placar','produto_id,nome,plataforma,categoria,sinal_venda,sinal_nome,pais,data,volume,anunciantes,cpc');
+    const linhas=await lerTudo('placar','produto_id,nome,plataforma,categoria,sinal_venda,sinal_nome,pais,data,volume,anunciantes,cpc,trending,conversao,payout');
     const tend=await lerTudo('tendencia','produto_id,atual,anterior');
     products={};meta={};trend={};let ult='';
     for(const r of linhas){
       const n=String(r.nome);products[n]=products[n]||{c:{}};
-      meta[n]=meta[n]||{id:r.produto_id,plataforma:r.plataforma,categoria:r.categoria,sinal_venda:r.sinal_venda,sinal_nome:r.sinal_nome,data:r.data};
+      meta[n]=meta[n]||{id:r.produto_id,plataforma:r.plataforma,categoria:r.categoria,sinal_venda:r.sinal_venda,sinal_nome:r.sinal_nome,trending:r.trending,conversao:r.conversao,payout:r.payout,data:r.data};
       if(r.data>meta[n].data)meta[n].data=r.data;if(r.data>ult)ult=r.data;
       products[n].c[String(r.pais)]={vol:Math.max(0,+r.volume||0),ads:r.anunciantes==null?null:Math.max(0,+r.anunciantes),cpc:r.cpc==null?0:+r.cpc,cur:'US$'};
     }
