@@ -384,6 +384,15 @@ function renderHighs(L){
   const a=L.filter(x=>x.v[0]==='g').sort((p,q)=>q.s.best.per-p.s.best.per).slice(0,4).map(x=>({n:x.n,t:fmt(x.s.best.per)+' por anunciante'}));
   const b=L.filter(x=>x.d>0).sort((p,q)=>q.d-p.d).slice(0,4).map(x=>({n:x.n,t:'▲ +'+fmt(x.d)+' anunciantes'}));
   const c=L.filter(x=>x.s.clean).sort((p,q)=>q.s.clean-p.s.clean).slice(0,4).map(x=>({n:x.n,t:short(x.s.clean)+'/mês'}));
+  if(!L.some(x=>x.s.tot)){
+    const tr=L.filter(x=>x.m.trending).sort((p,q)=>q.m.trending-p.m.trending).slice(0,4).map(x=>({n:x.n,t:'trending '+nf(x.m.trending,1)}));
+    const ep=L.filter(x=>x.m.sinal_venda).sort((p,q)=>q.m.sinal_venda-p.m.sinal_venda).slice(0,4).map(x=>({n:x.n,t:'EPC US$ '+nf(x.m.sinal_venda)}));
+    const bx=(cls,t,sub,arr,vazio)=>`<div class="hcard ${cls}"><h3>${t}<span class="n">${arr.length}</span></h3><p>${sub}</p>${arr.length?`<ol>${arr.map(item).join('')}</ol>`:`<p style="margin:0">${vazio}</p>`}</div>`;
+    $('highs').innerHTML=bx('a','Em alta na plataforma','Os que mais cresceram em vendas na rede.',tr,'Sem dado de trending ainda.')+
+      bx('b','Maior EPC','Quanto cada clique tá pagando pros afiliados.',ep,'Sem dado de EPC ainda.')+
+      bx('c','Mais procura de comprador','Buscas por mês nos EUA, Reino Unido, Canadá e Austrália.',[],'Aparece assim que o robô medir o volume de busca.');
+    return;
+  }
   const box=(cls,t,sub,arr,vazio)=>`<div class="hcard ${cls}"><h3>${t}<span class="n">${arr.length}</span></h3><p>${sub}</p>${arr.length?`<ol>${arr.map(item).join('')}</ol>`:`<p style="margin:0">${vazio}</p>`}</div>`;
   $('highs').innerHTML=box('a','Vale testar agora','Procura de comprador com pouca briga.',a,'Nenhum produto com folga nesta coleta.')+
     box('b','Anunciantes subindo','Mais gente anunciando que na semana passada: sinal de que tá vendendo.',b,'Aparece a partir da segunda coleta.')+
@@ -399,7 +408,7 @@ function renderLista(){
   const cont={all:R.length,g:0,y:0,r:0,z:0};R.forEach(x=>cont[x.v[0]]++);
   if(filtro!=='all')R=R.filter(x=>x.v[0]===filtro);
   const ord=$('ord').value,peso={g:0,y:1,r:2,z:3};
-  const k={op:x=>[peso[x.v[0]],-(x.s.best?.per||0)],up:x=>[-(x.d??-1e9)],vol:x=>[-x.s.clean],epc:x=>[-(x.m.sinal_venda||0)],tr:x=>[-(x.m.trending||0)],az:x=>[x.n.toLowerCase()]}[ord];
+  const k={op:x=>[peso[x.v[0]],-(x.s.best?.per||0),-(x.m.trending||0),-(x.m.sinal_venda||0)],up:x=>[-(x.d??-1e9)],vol:x=>[-x.s.clean],epc:x=>[-(x.m.sinal_venda||0)],tr:x=>[-(x.m.trending||0)],az:x=>[x.n.toLowerCase()]}[ord];
   R.sort((a,b)=>{const A=k(a),B=k(b);for(let i=0;i<A.length;i++){if(A[i]<B[i])return-1;if(A[i]>B[i])return 1}return 0});
   const P=[['all','Todos'],['g','Vale testar'],['y','Com cautela'],['r','Saturado'],['z','Aguardando coleta']].filter(([f])=>f==='all'||cont[f]);
   $('pills').innerHTML=P.map(([f,t])=>`<button type="button" class="pill" data-f="${f}" aria-pressed="${filtro===f}">${t} · ${cont[f]}</button>`).join('');
@@ -420,7 +429,7 @@ function card(x){
   if(m.sinal_venda!=null)chips.push(`<span class="chip">EPC US$ ${esc(nf(m.sinal_venda))}</span>`);
   if(m.trending)chips.push(`<span class="chip">Trending ${esc(nf(m.trending,1))}</span>`);
   const a=ads(n);if(a!=null)chips.push(`<span class="chip${d>0?' up':''}">${fmt(a)} anunciantes${d>0?' ▲ +'+fmt(d):d<0?' ▼ '+fmt(d):''}</span>`);
-  const big=s.best?`<div class="big"><b>${fmt(s.best.per)}</b><span>buscas pra cada anunciante<br>em ${esc(cname(s.best.cc))}</span></div>`:`<div class="big"><span>O robô ainda não mediu esse produto.</span></div>`;
+  const big=s.best?`<div class="big"><b>${fmt(s.best.per)}</b><span>buscas pra cada anunciante<br>em ${esc(cname(s.best.cc))}</span></div>`:(m.sinal_venda!=null?`<div class="big"><b>US$ ${esc(nf(m.sinal_venda))}</b><span>EPC na ${esc(m.plataforma||'plataforma')}<br>volume de busca entra na próxima coleta</span></div>`:`<div class="big"><span>O robô ainda não mediu esse produto.</span></div>`);
   const strip=s.tot?`<div><div class="strip" aria-label="${cw}% comprador, ${100-cw}% afiliado"><i class="c" style="width:${cw}%"></i><i class="n" style="width:${100-cw}%"></i></div><div class="scap">${cw}% comprador · ${100-cw}% afiliado · ${short(s.clean)} buscas/mês</div></div>`:'';
   return `<article class="card" tabindex="0" role="button" data-p="${esc(n)}">
     <div class="chead"><span class="chip">${esc(m.plataforma||'—')}</span><span class="stk ${v[0]}">${v[1]}</span></div>
@@ -435,7 +444,7 @@ function abrir(n){
   $('dNome').textContent=n;
   $('dStk').innerHTML=`<span class="stk ${v[0]}">${v[1]}</span>`;
   const bp=s.best?`${cname(s.best.cc)} tem ${fmt(s.best.per)} buscas pra cada anunciante`:'';
-  let say={g:`Tem comprador procurando e pouca briga: ${bp}.`,y:`Tem procura, mas já tem gente anunciando. ${bp?bp+'. ':''}Vai com teste pequeno.`,r:`Muito anunciante pra pouca procura. ${bp?bp+'. ':''}Melhor guardar a bala.`,z:'O robô ainda não mediu esse produto. Ele entra na próxima coleta.'}[v[0]];
+  let say={g:`Tem comprador procurando e pouca briga: ${bp}.`,y:`Tem procura, mas já tem gente anunciando. ${bp?bp+'. ':''}Vai com teste pequeno.`,r:`Muito anunciante pra pouca procura. ${bp?bp+'. ':''}Melhor guardar a bala.`,z:m.sinal_venda!=null?`Ainda sem volume de busca medido. Na ${m.plataforma||'plataforma'}, ele paga EPC de US$ ${nf(m.sinal_venda)}${m.trending?` e tá com trending ${nf(m.trending,1)}`:''}. Volume e anunciantes entram na próxima coleta.`:'O robô ainda não mediu esse produto. Ele entra na próxima coleta.'}[v[0]];
   if(s.tot&&pc>=th.n)say+=` Atenção: ${pc}% das buscas vêm de países cheios de afiliado.`;
   $('dSay').textContent=say;
   const cw=s.tot?Math.round(s.clean/s.tot*50):0;
