@@ -426,10 +426,10 @@ function renderLista(){
 function card(x){
   const{n,s,v,m,d}=x;const cw=s.tot?Math.round(s.clean/s.tot*100):0;
   const chips=[];
-  if(m.sinal_venda!=null)chips.push(`<span class="chip">EPC US$ ${esc(nf(m.sinal_venda))}</span>`);
+  if(m.sinal_venda!=null&&s.best)chips.push(`<span class="chip">EPC US$ ${esc(nf(m.sinal_venda))}</span>`);
   if(m.trending)chips.push(`<span class="chip">Trending ${esc(nf(m.trending,1))}</span>`);
   const a=ads(n);if(a!=null)chips.push(`<span class="chip${d>0?' up':''}">${fmt(a)} anunciantes${d>0?' ▲ +'+fmt(d):d<0?' ▼ '+fmt(d):''}</span>`);
-  const big=s.best?`<div class="big"><b>${fmt(s.best.per)}</b><span>buscas pra cada anunciante<br>em ${esc(cname(s.best.cc))}</span></div>`:(m.sinal_venda!=null?`<div class="big"><b>US$ ${esc(nf(m.sinal_venda))}</b><span>EPC na ${esc(m.plataforma||'plataforma')}<br>volume de busca entra na próxima coleta</span></div>`:`<div class="big"><span>O robô ainda não mediu esse produto.</span></div>`);
+  const big=s.best?`<div class="big"><b>${fmt(s.best.per)}</b><span>buscas pra cada anunciante<br>em ${esc(cname(s.best.cc))}</span></div>`:(m.sinal_venda!=null?`<div class="big"><b>${esc(Number(m.sinal_venda).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}))}</b><span>dólares por clique pro afiliado<br>(EPC na ${esc(m.plataforma||'plataforma')}, não é o preço)</span></div>`:`<div class="big"><span>O robô ainda não mediu esse produto.</span></div>`);
   const strip=s.tot?`<div><div class="strip" aria-label="${cw}% comprador, ${100-cw}% afiliado"><i class="c" style="width:${cw}%"></i><i class="n" style="width:${100-cw}%"></i></div><div class="scap">${cw}% comprador · ${100-cw}% afiliado · ${short(s.clean)} buscas/mês</div></div>`:'';
   return `<article class="card" tabindex="0" role="button" data-p="${esc(n)}">
     <div class="chead"><span class="chip">${esc(m.plataforma||'—')}</span><span class="stk ${v[0]}">${v[1]}</span></div>
