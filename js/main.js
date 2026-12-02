@@ -6,6 +6,7 @@ import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js';
 import {abrir,fechar,favBtn,extras} from './views/dossie.js';
 import {carregarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js';
 import {iniciarAuth} from './auth.js';
+import {iniciarPlanos} from './planos.js';
 
 /* ---------- renderizacao ---------- */
 function renderTudo(){
@@ -94,6 +95,7 @@ async function carregar(){
 }
 
 ligarEventos();
+iniciarPlanos();
 if(location.hash==='#demo'){
   S.demo=true;S.fav=new Set(load('zs_fav',[]));
   document.body.classList.remove('locked');$('demoBar').hidden=false;$('who').textContent='demonstração';

@@ -4,5 +4,16 @@ window.ZENCI_CONFIG = {
   url: "https://ixyjsyuyheyjpumkllrf.supabase.co",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml4eWpzeXV5aGV5anB1bWtsbHJmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTEwNzMsImV4cCI6MjExMTM2NzA3M30.fbJgd-ic3tDRvxu7eYFaDPDi6b6QjYSo8HpBBrXLMS0",
   // false = so entra quem a compra (webhook da Kiwify) ja cadastrou. Ligue depois de publicar o webhook.
-  criarUsuario: true
+  criarUsuario: true,
+  // Links de checkout da Kiwify. Vazio = o botao abre o WhatsApp com o plano escolhido.
+  checkout: {
+    mensal: "",
+    semestral: "",
+    anual: ""
+  },
+  // Faixa dos fundadores. cupom vazio = faixa escondida.
+  fundador: {
+    cupom: "",
+    texto: "use o cupom {cupom} no plano mensal e paga R$ 37 por mês. Só para os 50 primeiros."
+  }
 };
