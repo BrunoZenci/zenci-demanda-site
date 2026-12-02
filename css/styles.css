@@ -426,3 +426,7 @@ footer .flinks a{color:inherit;opacity:.85}
 @media(max-width:600px){.gcta .btn{flex:1 1 100%}}
 
 .demo a{color:inherit;font-weight:800;margin-left:8px;text-decoration:underline}
+
+/* espaco pro botao flutuante do WhatsApp nao cobrir o rodape */
+footer:not(.gfooter){padding-bottom:88px}
+.gfooter{padding-bottom:96px}
