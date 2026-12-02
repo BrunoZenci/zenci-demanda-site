@@ -582,7 +582,7 @@ function listaH(R){
       <button type="button" class="lfav" data-fav="${esc(n)}" aria-pressed="${fav.has(n)}" aria-label="${fav.has(n)?'Tirar dos favoritos':'Favoritar'}">${fav.has(n)?'★':'☆'}</button>
       <div class="lnm"><strong>${esc(n)}</strong><small>${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}</small></div>
       <div class="lst"><span class="stk ${v[0]}">${v[1]}</span></div>
-      <div class="lc" data-l="Por anunciante"><b class="lbig">${s.best?fmt(s.best.per):'—'}</b><small>${s.best?esc(cname(s.best.cc)):'por anunciante'}</small></div>
+      <div class="lc" data-l="Busca/anunc."><b class="lbig">${s.best?fmt(s.best.per):'—'}</b><small>${s.best?esc(cname(s.best.cc)):'por anunciante'}</small></div>
       <div class="lc" data-l="Comprador"><b>${s.tot?short(s.clean):'—'}</b><small>${pc!=null?(100-pc)+'% comprador':'por mês'}</small></div>
       <div class="lc" data-l="Anunciantes"><b>${a!=null?fmt(a):'—'}${d>0?' <i class="up">▲'+fmt(d)+'</i>':d<0?' <i>▼'+fmt(-d)+'</i>':''}</b><small>anunciantes</small></div>
       <div class="lc" data-l="EPC/Gravity">${sinal}</div>
