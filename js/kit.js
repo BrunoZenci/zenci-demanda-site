@@ -1,0 +1,55 @@
+// Kit pra Google Ads: risco do nome, palavras-chave, titulos e descricoes.
+import {S,ALVOS} from './state.js';
+import {$,esc,fmt,nf,cname,listPt} from './util.js';
+
+export function titulos(n){
+  const y=new Date().getFullYear();
+  const T=[`${n} Review`,`${n} Review ${y}`,`${n} Honest Review`,`Is ${n} Worth It?`,`Is ${n} Legit?`,`${n}: Pros and Cons`,`${n} Customer Reviews`,`Before You Buy ${n}`,`${n} Ingredients & Price`,`Where to Buy ${n}`,`Compare ${n} Prices`,`${n} Reviews: Read First`];
+  const D=[`Independent ${n} review: ingredients, price, refund policy and what customers report.`,
+    `Read this before you buy ${n}. Pros, cons, pricing and where to find the real product.`,
+    `We looked at ${n}'s ingredients, price and refund policy. See the full breakdown here.`,
+    `Thinking about ${n}? Compare prices, bundles and the refund policy in one place.`,
+    `Honest ${n} review with pros and cons. No hype, just the facts before you decide.`,
+    `${n} explained: what is inside, how it is used and how much it costs. Read more.`];
+  return {t:T.filter(x=>x.length<=30).slice(0,8),d:D.filter(x=>x.length<=90).slice(0,4)};
+}
+export const kwFmt=k=>S.fmtKw==='exata'?`[${k}]`:S.fmtKw==='frase'?`"${k}"`:k;
+
+// [classe, rotulo, texto] ou null quando ainda nao ha palavras medidas.
+function riscoDoNome(n,m,pal){
+  const puro=n.toLowerCase();
+  if(m.nome_confuso)return['a','Alto',m.nome_alerta||'O Google mistura esse nome com outra busca. Use só palavras com review/buy.'];
+  if(!pal.length)return null;
+  const soma={};for(const r of pal){soma[r.palavra]=(soma[r.palavra]||0)+(r.volume||0)}
+  const base=soma[puro]||0,mods=Object.entries(soma).filter(([k])=>k!==puro).reduce((a,[,v])=>a+v,0);
+  if(base>=1000&&mods<base*.05)return['m','Médio',`"${n}" sozinho tem bem mais busca que "${n} review/buy". Pode ter gente procurando outra coisa: comece pelas palavras com review e buy e acompanhe os termos de pesquisa.`];
+  return['b','Baixo','Quem busca esse nome está procurando o produto mesmo.'];
+}
+
+export function renderKit(n,s,X){
+  const m=S.meta[n]||{};const puro=n.toLowerCase();
+  const risco=riscoDoNome(n,m,X.pal);
+  const kws={};for(const r of X.pal){const k=kws[r.palavra]||(kws[r.palavra]={vol:0,cpc:0,cpcUS:null});k.vol+=r.volume||0;if(r.pais==='US'&&r.cpc_alto)k.cpcUS=[r.cpc_baixo,r.cpc_alto];k.cpc=Math.max(k.cpc,+r.cpc_alto||0)}
+  const lista=Object.entries(kws).filter(([k])=>!(m.nome_confuso&&k===puro)).sort((a,b)=>b[1].vol-a[1].vol);
+  if(!lista.some(([k])=>k.includes('review')))lista.push([`${puro} review`,{vol:null}]);
+  const sug=[`${puro} price`,`${puro} where to buy`,`${puro} ingredients`,`does ${puro} work`].filter(k=>!kws[k]);
+  const kwRows=lista.map(([k,v])=>`<tr><td>${esc(kwFmt(k))}</td><td>${v.vol==null?'—':fmt(v.vol)+'/mês'}</td><td>${v.cpcUS?'US$ '+nf(v.cpcUS[0]||0)+'–'+nf(v.cpcUS[1]):'—'}</td></tr>`).join('')
+    +sug.map(k=>`<tr class="sug"><td>${esc(kwFmt(k))}<span class="tag">sugestão</span></td><td>—</td><td>—</td></tr>`).join('');
+  const todas=[...lista.map(([k])=>k),...sug].map(kwFmt).join('\n');
+  const t=s.rows.filter(r=>!r.isN&&r.vol&&ALVOS.includes(r.cc)).sort((p,q)=>q.per-p.per);
+  const paises=t.slice(0,2).map(r=>`${cname(r.cc)} (${fmt(r.per)} buscas por anunciante${r.cpc?', CPC ~US$ '+nf(r.cpc):''})`);
+  const {t:T,d:D}=titulos(n);
+  const kitTxt=[`ZenSpy · ${n}`,paises.length?`Países pra começar: ${listPt(paises)}`:'',risco?`Risco do nome: ${risco[1]}`:'','',`Palavras-chave:`,todas,'',`Títulos:`,T.join('\n'),'',`Descrições:`,D.join('\n')].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n');
+  const btnCp=(txt,rot)=>`<button type="button" class="kbtn" data-cp="${esc(txt)}">${rot}</button>`;
+  const li=(x,max)=>`<li><span>${esc(x)}</span><small>${x.length}/${max} ${btnCp(x,'copiar')}</small></li>`;
+  const caixa=(h,corpo)=>`<div class="kbox"><h4>${h}</h4>${corpo}</div>`;
+  $('dKit').innerHTML=(X.pal.length||s.tot?'':`<div class="kbox"><p>As palavras e o CPC aparecem depois que o robô medir esse produto.</p></div>`)
+   +(risco?caixa('Risco do nome confundir',`<p><span class="risk ${risco[0]}">${risco[1]}</span>${esc(risco[2])}</p>`):'')
+   +(paises.length?caixa('Países pra começar',`<p>${esc(listPt(paises))}.</p>`):'')
+   +(X.pal.length?caixa(`Palavras-chave <span><button type="button" class="kbtn" data-kf="exata" aria-pressed="${S.fmtKw==='exata'}">[exata]</button> <button type="button" class="kbtn" data-kf="frase" aria-pressed="${S.fmtKw==='frase'}">"frase"</button> ${btnCp(todas,'copiar todas')}</span>`,
+      `<table class="kw"><tr><td></td><td>buscas (4 países)</td><td>CPC topo EUA</td></tr>${kwRows}</table>`):'')
+   +caixa(`Kit completo ${btnCp(kitTxt,'copiar tudo')}`,`<p>Países, palavras, títulos e descrições num texto só, pra colar no Google Ads Editor, no bloco de notas ou mandar pra alguém.</p>`)
+   +caixa(`Títulos (até 30) ${btnCp(T.join('\n'),'copiar todos')}`,`<ul class="cp">${T.map(x=>li(x,30)).join('')}</ul>`)
+   +caixa(`Descrições (até 90) ${btnCp(D.join('\n'),'copiar todas')}`,`<ul class="cp">${D.map(x=>li(x,90)).join('')}</ul>
+     <p style="margin-top:10px">Sem promessa de cura, resultado garantido ou "site oficial": tudo dentro das regras de saúde do Google Ads. Use com uma página de review sua.</p>`);
+}

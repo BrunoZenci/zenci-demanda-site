@@ -1,0 +1,29 @@
+// Modo demonstracao (#demo): dados ficticios. So e carregado quando a URL pede, via import().
+import {S,ALVOS} from './state.js';
+
+export function carregarDemo(){
+  const P=[['Exemplo Gluco','MaxWeb','Diabetes',4.59,43.2,[22000,14],[3600,3],[2900,2],[1900,1],[9900],[8100],[5400],11,7],
+    ['Exemplo Slim','SmartAdv','Weight Loss',2.76,40.9,[4400,2],[1300,0],[1000,1],[720,0],[390],[260],[170],3,1],
+    ['Exemplo Dental','GuruMedia','Dental',3.14,0.9,[6600,22],[880,6],[720,1],[590,0],[14800],[4400],[2400],29,31],
+    ['Exemplo Nerve','MaxWeb','Nerve Health',4.59,31.3,[9100,4],[1600,1],[1300,1],[880,0],[2900],[1900],[880],6,2],
+    ['Exemplo Sleep','ClickBank','Sleep',1.6,5.5,[2900,9],[480,2],[390,2],[260,1],[1300],[720],[480],14,15],
+    ['Exemplo Joint','MaxWeb','Joint',2.04,22.4,[5400,5],[1000,1],[880,1],[590,0],[720],[480],[260],7,4],
+    ['Exemplo Vision','SmartAdv','Vision',4.41,39,[8100,6],[1300,2],[1000,1],[720,0],[1600],[1300],[720],9,5],
+    ['Exemplo Hear','GuruMedia','Tinnitus',2.9,28,[3600,12],[590,3],[480,2],[390,2],[2400],[1900],[1000],19,19],
+    ['Exemplo Lung','MediaScalers','Lung Health',2.52,19.4,[1900,1],[320,0],[260,0],[170,0],[140],[90],[70],1,0],
+    ['Exemplo Man','ClicksAdv','Men\'s Health',3.67,12,[12100,26],[1900,5],[1600,4],[1000,3],[6600],[5400],[2900],38,33]];
+  const cc=['US','GB','CA','AU','BR','IN','PH'];
+  P.forEach((p,i)=>{const[n,pl,cat,epc,tr]=p;S.products[n]={c:{}};const cb=pl==='ClickBank';S.meta[n]={id:i+1,plataforma:pl,categoria:cat,sinal_venda:cb?epc*10:epc,sinal_nome:cb?'Gravity':'EPC',trending:cb?null:tr,conversao:2.1,payout:150};
+    cc.forEach((c,j)=>{const d=p[5+j];S.products[n].c[c]={vol:d[0],ads:d.length>1?d[1]:null,cpc:j<4?1.2+j*0.3:0.2}});S.trend[i+1]={atual:p[12],anterior:p[13]}});
+  S.meta['Exemplo Lung'].tipo='ecommerce';S.meta['Exemplo Hear'].tipo='ecommerce';
+  S.meta['Exemplo Slim'].payout=172;S.meta['Exemplo Slim'].ofertas=[{plataforma:'SmartAdv',sinal_nome:'EPC',sinal_venda:2.76,payout:172,conversao:2.4},{plataforma:'BuyGoods',sinal_nome:'EPC',sinal_venda:3.1,payout:190,restricoes:'proíbe brand bidding (anunciar no nome do produto)'},{plataforma:'ClickBank',sinal_nome:'Gravity',sinal_venda:31.2,payout:149},{plataforma:'MaxWeb',sinal_nome:'EPC',sinal_venda:2.1,payout:140,trending:12.5}];
+  S.ultima='2026-11-23';
+}
+
+export function demoExtra(n){
+  const b=n.toLowerCase();const r=(i)=>[2400,880,880,320,140,390][i];
+  const pal=['','review','reviews','buy','official website','scam'].flatMap((v,i)=>ALVOS.map((cc,j)=>({pais:cc,palavra:(b+' '+v).trim(),volume:Math.round(r(i)/(j+1)),cpc_baixo:.4+i*.1,cpc_alto:1.6+i*.3})));
+  const ads=[['healthline-reviews.com','US','Honest Review','Ingredients, price and refund policy explained.'],['supplementfacts.net','US','Read Before Buying','Pros, cons and real customer feedback.'],['bestbuyreviews.co.uk','GB','2026 Review','Our full breakdown with prices in GBP.'],['vitaminshop.com','US','','']]
+    .map(([d,cc,t,ds])=>({pais:cc,dominio:d,titulo:t?`${n} ${t}`:'Vitamins & Supplements - Shop Online',descricao:ds||'Free shipping on orders over $49. Trusted brands.',url:'#',busca:b+' review'}));
+  return {pal,ads};
+}

@@ -2,5 +2,7 @@
 // A chave anon pode ficar publica: o banco so libera dados para clientes cadastrados.
 window.ZENCI_CONFIG = {
   url: "https://ixyjsyuyheyjpumkllrf.supabase.co",
-  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml4eWpzeXV5aGV5anB1bWtsbHJmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTEwNzMsImV4cCI6MjExMTM2NzA3M30.fbJgd-ic3tDRvxu7eYFaDPDi6b6QjYSo8HpBBrXLMS0"
+  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml4eWpzeXV5aGV5anB1bWtsbHJmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTEwNzMsImV4cCI6MjExMTM2NzA3M30.fbJgd-ic3tDRvxu7eYFaDPDi6b6QjYSo8HpBBrXLMS0",
+  // false = so entra quem a compra (webhook da Kiwify) ja cadastrou. Ligue depois de publicar o webhook.
+  criarUsuario: true
 };

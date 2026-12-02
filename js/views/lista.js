@@ -1,0 +1,112 @@
+// Podio, destaques, filtros e a lista (cards ou linhas).
+import {S} from '../state.js';
+import {$,esc,fmt,nf,short,pl,cname,selo,chip} from '../util.js';
+import {stats,veredito,delta,ads,restr,restricaoBruta,proibeGoogle,isEPC,isGrav,sinalTxt,ofertas} from '../stats.js';
+
+export function linhas(){
+  const tp=$('tipof').value;
+  return Object.keys(S.products).filter(n=>!tp||((S.meta[n]||{}).tipo||'nutra')===tp).map(n=>{const s=stats(S.products[n]);return{n,s,v:veredito(s),m:S.meta[n]||{},d:delta(n)}});
+}
+
+/* ---------- destaques ---------- */
+export function renderPodio(L){
+  const C=L.filter(x=>x.s.best&&ads(x.n)!=null&&!x.m.nome_confuso&&!proibeGoogle(x.m)&&(x.v[0]==='g'||x.v[0]==='y')&&x.s.clean>=300)
+    .map(x=>{const per=Math.max(x.s.best.per,1),cl=Math.max(x.s.clean,1),pay=Math.min((x.m.payout||100)/200,1),d=x.d>0?Math.min(x.d,5)/5:0;
+      let sc=.45*Math.min(Math.log10(per)/4,1)+.3*Math.min(Math.log10(cl)/5,1)+.15*pay+.1*d;
+      if(restr(x.m))sc*=.85;return{...x,sc}}).sort((a,b)=>b.sc-a.sc).slice(0,3);
+  if(!C.length){$('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span></h2><p class="pvaz">Aparece depois da primeira coleta com volume e anunciantes.</p>`;return}
+  const why=x=>[`${short(x.s.clean)} buscas/mês`,`${fmt(ads(x.n))} ${pl(ads(x.n),'anunciante')}`,x.m.payout?`US$ ${nf(x.m.payout,0)}/venda`:null,x.d>0?`▲ ${fmt(x.d)} na semana`:null].filter(Boolean).map(t=>`<span class="nw">${esc(t)}</span>`).join(' · ');
+  $('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span><small>essa semana</small></h2>`+C.map((x,i)=>`<button type="button" class="pod" data-p="${esc(x.n)}"><b class="pn">${i+1}</b><span class="pt"><strong>${esc(x.n)}</strong><small>${why(x)}</small><em>${esc(x.m.plataforma||'')}${restr(x.m)?' · '+restr(x.m):''} · melhor em ${esc(cname(x.s.best.cc))}</em></span></button>`).join('')
+    +`<p class="pfoot">Espaço pra anunciar + procura de comprador + comissão. Só produto liberado pro Google e sem nome confuso.</p>`;
+}
+const item=x=>`<li><button type="button" data-p="${esc(x.n)}"><span>${esc(x.n)}</span><em>${x.t}</em></button></li>`;
+const destaque=(cls,t,sub,arr,vazio)=>`<div class="hcard ${cls}"><h3>${t}<span class="n">${arr.length}</span></h3><p>${sub}</p>${arr.length?`<ol>${arr.map(item).join('')}</ol>`:`<p style="margin:0">${vazio}</p>`}</div>`;
+const topo=(L,filtro,ord,txt)=>L.filter(filtro).sort(ord).slice(0,4).map(x=>({n:x.n,t:txt(x)}));
+const PROCURA_SUB='Buscas por mês nos EUA, Reino Unido, Canadá e Austrália.';
+
+export function renderHighs(L){
+  const procura=topo(L,x=>x.s.clean,(p,q)=>q.s.clean-p.s.clean,x=>short(x.s.clean)+'/mês');
+  if(!L.some(x=>x.s.tot)){
+    const tr=topo(L,x=>x.m.trending,(p,q)=>q.m.trending-p.m.trending,x=>'trending '+nf(x.m.trending,1));
+    const ep=topo(L,x=>isEPC(x.m),(p,q)=>q.m.sinal_venda-p.m.sinal_venda,x=>'EPC US$ '+nf(x.m.sinal_venda));
+    $('highs').innerHTML=destaque('a','Em alta na plataforma','Os que mais cresceram em vendas na rede.',tr,'Sem dado de trending ainda.')+
+      destaque('b','Maior EPC','Quanto cada clique tá pagando pros afiliados.',ep,'Sem dado de EPC ainda.')+
+      destaque('c','Mais procura de comprador',PROCURA_SUB,[],'Aparece assim que o robô medir o volume de busca.');
+    return;
+  }
+  const a=topo(L,x=>x.v[0]==='g',(p,q)=>q.s.best.per-p.s.best.per,x=>fmt(x.s.best.per)+' por anunciante');
+  const b=topo(L,x=>x.d>0,(p,q)=>q.d-p.d,x=>'▲ +'+fmt(x.d)+' anunciantes');
+  $('highs').innerHTML=destaque('a','Vale testar agora','Procura de comprador com pouca briga.',a,'Nenhum produto com folga nesta coleta.')+
+    destaque('b','Anunciantes subindo','Mais gente anunciando que na semana passada: sinal de que tá vendendo.',b,'Aparece a partir da segunda coleta.')+
+    destaque('c','Mais procura de comprador',PROCURA_SUB,procura,'Aparece depois da primeira coleta.');
+}
+
+/* ---------- lista ---------- */
+export function renderLista(){
+  const L=linhas();
+  const q=$('q').value.trim().toLowerCase();
+  const plat=$('plat').value;
+  const volMin=+$('volf').value;
+  let R=L.filter(x=>(!q||x.n.toLowerCase().includes(q)||(x.m.plataforma||'').toLowerCase().includes(q))&&(!plat||x.m.plataforma===plat||ofertas(x.m).some(o=>o.plataforma===plat))&&(!volMin||x.s.clean>=volMin));
+  const cont={all:R.length,g:0,y:0,r:0,z:0,fav:0};R.forEach(x=>{cont[x.v[0]]++;if(S.fav.has(x.n))cont.fav++});
+  if(S.filtro==='fav')R=R.filter(x=>S.fav.has(x.n));else if(S.filtro!=='all')R=R.filter(x=>x.v[0]===S.filtro);
+  const peso={g:0,y:1,r:2,z:3};
+  const k={op:x=>[peso[x.v[0]],-(x.s.best?.per||0),-(x.m.trending||0),-(x.m.sinal_venda||0)],up:x=>[-(x.d??-1e9)],vol:x=>[-x.s.clean],epc:x=>[-(isEPC(x.m)?x.m.sinal_venda:0)],grav:x=>[-(isGrav(x.m)?x.m.sinal_venda:0)],tr:x=>[-(x.m.trending||0)],az:x=>[x.n.toLowerCase()]}[$('ord').value];
+  R.sort((a,b)=>{const A=k(a),B=k(b);for(let i=0;i<A.length;i++){if(A[i]<B[i])return-1;if(A[i]>B[i])return 1}return 0});
+  const P=[['all','Todos'],['fav','★ Minha lista'],['g','Vale testar'],['y','Com cautela'],['r','Saturado'],['z','Aguardando coleta']].filter(([f])=>f==='all'||f==='fav'||cont[f]);
+  $('pills').innerHTML=P.map(([f,t])=>`<button type="button" class="pill" data-f="${f}" aria-pressed="${S.filtro===f}">${t} · ${cont[f]}</button>`).join('');
+  $('listT').textContent=q?`Resultado pra “${$('q').value.trim()}”`:'Todos os produtos';
+  S.listaAtual=R;
+  $('count').textContent=R.length?`${fmt(R.length)} ${pl(R.length,'produto')}`:'';
+  if(!R.length){
+    const t=$('q').value.trim();
+    if(S.filtro==='fav'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Sua lista tá vazia</h3><p>Toca na estrela ☆ de um produto pra guardar aqui os que você quer testar. Fica salvo na sua conta.</p></div>`;$('mais').hidden=true;return}
+    $('grid').innerHTML=t?`<div class="empty"><h3>“${esc(t)}” ainda não tá no radar</h3><p>Pede pra gente espiar: o robô passa a medir essa palavra na próxima coleta (toda segunda) e ela aparece aqui.</p><button class="btn cob" type="button" id="pedir">Espiar “${esc(t)}”</button></div>`:
+      `<div class="empty"><h3>Nada por aqui ainda</h3><p>Assim que o robô fizer a coleta, os produtos aparecem aqui.</p></div>`;
+    $('mais').hidden=true;return;
+  }
+  $('grid').classList.toggle('modo-lista',S.vista==='lista');
+  const pag=R.slice(0,S.limite);
+  $('grid').innerHTML=S.vista==='lista'?listaH(pag):pag.map(card).join('');
+  document.querySelectorAll('.vtog [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.vista));
+  $('mais').hidden=R.length<=S.limite;
+}
+
+const favAria=n=>S.fav.has(n);
+function listaH(R){
+  const lin=x=>{const{n,s,v,m,d}=x;const a=ads(n);const pc=s.tot?Math.round(s.pct):null;const nO=ofertas(m).length;
+    const sinal=m.sinal_venda!=null?(isGrav(m)?`<b>${nf(m.sinal_venda,1)}</b><small>gravity</small>`:`<b>US$ ${nf(m.sinal_venda)}</b><small>EPC</small>`):'—';
+    return `<div class="lrow" role="button" tabindex="0" data-p="${esc(n)}">
+      <button type="button" class="lfav" data-fav="${esc(n)}" aria-pressed="${favAria(n)}" aria-label="${favAria(n)?'Tirar dos favoritos':'Favoritar'}">${favAria(n)?'★':'☆'}</button>
+      <div class="lnm"><strong>${esc(n)}</strong><small>${m.tipo==='ecommerce'?'🛒 ':''}${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}${restr(m)?' <span class="lwarn">'+restr(m)+'</span>':''}</small></div>
+      <div class="lst">${selo(v)}</div>
+      <div class="lc" data-l="Busca/anunc."><b class="lbig">${s.best?fmt(s.best.per):'—'}</b><small>${s.best?esc(cname(s.best.cc)):'por anunciante'}</small></div>
+      <div class="lc" data-l="Comprador"><b>${s.tot?short(s.clean):'—'}</b><small>${pc!=null?(100-pc)+'% comprador':'por mês'}</small></div>
+      <div class="lc" data-l="Anunciantes"><b>${a!=null?fmt(a):'—'}${d>0?' <i class="up">▲'+fmt(d)+'</i>':d<0?' <i>▼'+fmt(-d)+'</i>':''}</b><small>anunciantes</small></div>
+      <div class="lc" data-l="EPC/Gravity">${sinal}</div>
+      <div class="lc" data-l="Comissão"><b>${m.payout?'US$ '+nf(m.payout,0):'—'}</b><small>por venda</small></div>
+    </div>`};
+  return `<div class="lhead" aria-hidden="true"><span></span><span>Produto</span><span>Selo</span><span>Buscas/anunciante</span><span>Comprador</span><span>Anunciantes</span><span>EPC / gravity</span><span>Comissão</span></div>${R.map(lin).join('')}`;
+}
+function bigDoCard(s,m){
+  if(s.best)return`<div class="big"><b>${fmt(s.best.per)}</b><span>buscas pra cada anunciante<br>em ${esc(cname(s.best.cc))}</span></div>`;
+  if(isGrav(m))return`<div class="big"><b>${esc(nf(m.sinal_venda,1))}</b><span>gravity na ClickBank<br>(quanto maior, mais afiliado vendendo)</span></div>`;
+  if(m.sinal_venda!=null)return`<div class="big"><b>${esc(Number(m.sinal_venda).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}))}</b><span>dólares por clique pro afiliado<br>(EPC na ${esc(m.plataforma||'plataforma')}, não é o preço)</span></div>`;
+  return`<div class="big"><span>O robô ainda não mediu esse produto.</span></div>`;
+}
+function card(x){
+  const{n,s,v,m,d}=x;const cw=s.tot?Math.round(s.clean/s.tot*100):0;const O=ofertas(m);
+  const chips=[];
+  if(m.sinal_venda!=null&&s.best)chips.push(chip(sinalTxt(m)));
+  if(m.tipo==='ecommerce')chips.push(chip('🛒 e-commerce'));
+  if(m.nome_confuso)chips.push(chip('⚠ nome confuso','alerta'));
+  if(restr(m))chips.push(`<span class="chip alerta" title="${esc(restricaoBruta(m))}">${restr(m)}</span>`);
+  if(m.trending)chips.push(chip('Trending '+nf(m.trending,1)));
+  const a=ads(n);if(a!=null)chips.push(chip(`${fmt(a)} anunciantes${d>0?' ▲ +'+fmt(d):d<0?' ▼ '+fmt(d):''}`,d>0?'up':''));
+  const strip=s.tot?`<div><div class="strip" aria-label="${cw}% comprador, ${100-cw}% afiliado"><i class="c" style="width:${cw}%"></i><i class="n" style="width:${100-cw}%"></i></div><div class="scap">${cw}% comprador · ${100-cw}% afiliado · ${short(s.clean)} buscas/mês</div></div>`:'';
+  const multi=O.length>1;
+  return `<article class="card" tabindex="0" role="button" data-p="${esc(n)}">
+    <div class="chead"><span class="chip${multi?' best':''}" title="${multi?'Melhor oferta na '+esc(m.plataforma)+'. Também em: '+esc(O.slice(1).map(o=>o.plataforma).join(', ')):''}">${multi?'★ '+esc(m.plataforma)+' +'+(O.length-1):esc(m.plataforma||'—')}</span>${selo(v)}</div>
+    <h3>${esc(n)}</h3>${strip}${bigDoCard(s,m)}<div class="cfoot">${chips.join('')}</div>
+    <button type="button" class="fav" data-fav="${esc(n)}" aria-pressed="${favAria(n)}">${favAria(n)?'★ Favoritado':'☆ Favoritar'}</button></article>`;
+}

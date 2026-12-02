@@ -1,0 +1,29 @@
+// Helpers genericos: DOM, formatacao, localStorage e toast. Nada aqui conhece o dominio do app.
+export const NOMES={US:'Estados Unidos',GB:'Reino Unido',CA:'Canadá',AU:'Austrália',BR:'Brasil',IN:'Índia',PH:'Filipinas'};
+export const cname=cc=>NOMES[cc]||cc;
+
+export const $=id=>document.getElementById(id);
+export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// So deixa passar http(s): o esc() sozinho nao barra "javascript:" em href.
+export const urlSegura=u=>/^https?:\/\//i.test(String(u||''))?String(u):'';
+
+// E-mail em formato simples e seguro: sem espacos, aspas, <> ou curingas; exige dominio com ponto e TLD.
+export const emailValido=e=>typeof e==='string'&&e.length<=254&&/^[a-z0-9._%+-]{1,64}@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*.[a-z]{2,}$/i.test(e);
+
+export const fmt=n=>Math.round(+n||0).toLocaleString('pt-BR');
+export const nf=(v,d=2)=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:d});
+export const short=n=>n>=1000?nf(n/1000,1)+' mil':fmt(n);
+export const pl=(n,um,varios=um+'s')=>n===1?um:varios;
+export const listPt=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
+export const fmtData=d=>d?new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}):'';
+
+export const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+export const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+export const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),4200)};
+export function copiar(txt){
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Copiado!')).catch(()=>toast('Não deu pra copiar. Seleciona e copia na mão.'));
+}
+// Pedacinhos de HTML que se repetiam pela tela.
+export const selo=v=>`<span class="stk ${v[0]}">${v[1]}</span>`;
+export const chip=(t,cls='')=>`<span class="chip${cls?' '+cls:''}">${esc(t)}</span>`;
