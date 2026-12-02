@@ -58,7 +58,7 @@ export function renderLista(){
   const perP=x=>{const d=S.products[x.n].c[cc]||{};return d.ads==null?-1:(d.vol||0)/(d.ads+1)};
   const k={op:cc?(x=>[-perP(x),-vp(x)]):x=>[peso[x.v[0]],-(x.s.best?.per||0),-(x.m.trending||0),-(x.m.sinal_venda||0)],up:x=>[-(x.d??-1e9)],vol:x=>[-vp(x)],epc:x=>[-(isEPC(x.m)?x.m.sinal_venda:0)],grav:x=>[-(isGrav(x.m)?x.m.sinal_venda:0)],tr:x=>[-(x.m.trending||0)],az:x=>[x.n.toLowerCase()]}[$('ord').value];
   R.sort((a,b)=>{const A=k(a),B=k(b);for(let i=0;i<A.length;i++){if(A[i]<B[i])return-1;if(A[i]>B[i])return 1}return 0});
-  const P=[['all','Todos'],['fav','★ Minha lista'],['g','Vale testar'],['y','Com cautela'],['r','Saturado'],['z','Aguardando coleta']].filter(([f])=>f==='all'||f==='fav'||cont[f]);
+  const P=[['all','Todos'],['fav','★ Minha lista'],['g','Vale testar'],['y','Com cautela'],['r','Saturado'],['z','Sem veredito']].filter(([f])=>f==='all'||f==='fav'||cont[f]);
   $('pills').innerHTML=P.map(([f,t])=>`<button type="button" class="pill" data-f="${f}" aria-pressed="${S.filtro===f}">${t} · ${cont[f]}</button>`).join('');
   $('listT').textContent=q?`Resultado pra “${$('q').value.trim()}”`:cc?`Produtos com busca em ${cname(cc)}`:'Todos os produtos';
   S.listaAtual=R;

@@ -28,6 +28,9 @@ export function stats(p){
 }
 export const sinal=per=>per>=S.th.g?['g','Vale testar']:per>=S.th.y?['y','Com cautela']:['r','Saturado'];
 export function veredito(s){
+  // contado e sem busca de comprador = nao e falta de coleta, e falta de procura
+  const contado=s.rows.some(r=>!r.isN&&r.ads!=null);
+  if(!s.clean&&contado)return['z','Sem procura'];
   if(!s.tot||!s.best)return['z','Aguardando coleta'];
   const v=sinal(s.best.per);
   return v[0]==='g'&&s.pct>=S.th.n?['y','Com cautela']:v;
