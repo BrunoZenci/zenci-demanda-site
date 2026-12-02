@@ -88,10 +88,11 @@ export async function salvarFav(n,on){
 }
 
 /* ---------- pedidos ---------- */
-// O e-mail NAO vai no insert: a coluna preenche com auth.email() no banco (nao da pra forjar).
+// O e-mail vai junto, mas nao da pra forjar: a regra do banco so aceita o e-mail do proprio login.
 export async function pedir(){
   const termo=$('q').value.trim().slice(0,80);if(!termo)return;
   if(S.demo)return toast(`No modo demonstração nada é gravado. No real, “${termo}” entra na próxima coleta.`);
-  const{error}=await S.sb.from('pedidos').insert({termo});
+  const{error}=await S.sb.from('pedidos').insert({termo,email:String(S.email||'').toLowerCase()});
+  if(error)console.error('pedido',error);
   toast(error?'Não rolou anotar agora. Tenta de novo daqui a pouco.':`Anotado! “${termo}” entra na próxima coleta (segunda).`);
 }
