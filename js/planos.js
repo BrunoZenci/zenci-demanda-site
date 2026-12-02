@@ -11,8 +11,10 @@ export function iniciarPlanos() {
   const links = CFG.checkout || {};
   document.querySelectorAll('.pbtn[data-plano]').forEach(a => {
     const p = a.dataset.plano;
-    a.href = linkSeguro(links[p] || '') ||
-      ZAP + encodeURIComponent(`Oi! Quero assinar o ZenSpy no plano ${NOMES[p] || p}.`);
+    // o href do HTML ja aponta pra Kiwify; config.js so sobrescreve. Sem nenhum dos dois, WhatsApp.
+    const atual = a.getAttribute('href');
+    a.href = linkSeguro(links[p] || '') || (atual && atual !== '#' ? atual :
+      ZAP + encodeURIComponent(`Oi! Quero assinar o ZenSpy no plano ${NOMES[p] || p}.`));
   });
 
   const f = CFG.fundador || {};
