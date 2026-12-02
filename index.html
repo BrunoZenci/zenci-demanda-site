@@ -228,6 +228,20 @@ body.open .zap{display:none}
 html[data-tema=claro] .zap{box-shadow:0 0 0 3px rgba(10,156,142,.2),0 10px 24px rgba(10,100,90,.3)}
 .of small.ofr{color:#ff7ab3;font-weight:700}
 html[data-tema=claro] .of small.ofr{color:#c4105f}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:clamp(24px,4vw,56px);align-items:end;position:relative;z-index:2}
+.podio{position:relative;z-index:2;border-radius:14px;padding:18px 18px 14px;background:rgba(20,8,31,.78);backdrop-filter:blur(8px);box-shadow:0 0 0 1px rgba(255,46,136,.45),0 0 34px rgba(255,46,136,.3),0 24px 60px rgba(10,3,18,.5);margin-bottom:4px}
+.podio h2{font-size:34px;color:#fff;margin-bottom:10px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.podio h2 small{font-family:"Mr Dafoe",cursive;font-style:normal;text-transform:none;font-weight:400;font-size:26px;color:var(--pink);text-shadow:0 0 10px rgba(255,46,136,.8);margin-left:auto}
+.pod{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:rgba(255,255,255,.06);color:#fff;transition:background .15s,transform .1s}
+.pod:hover{background:rgba(255,46,136,.2)}.pod:active{transform:scale(.99)}
+.pn{flex:none;width:44px;font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:900;font-size:52px;line-height:.85;text-align:center;background:var(--sunset);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px rgba(255,46,136,.5))}
+.pt{min-width:0;flex:1}
+.pt strong{display:block;font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;font-size:24px;line-height:1;overflow-wrap:anywhere}
+.pt small{display:block;color:#ffe9f3;font-size:13px;margin-top:4px}
+.pt em{display:block;font-style:normal;color:#d9c4e6;font-size:12px;margin-top:2px}
+.nw{white-space:nowrap}
+.pfoot,.pvaz{margin:6px 0 0;color:#d9c4e6;font-size:12px;line-height:1.4}
+@media(max-width:1000px){.hero{grid-template-columns:1fr;align-items:stretch}.podio{max-width:720px;margin-top:22px;margin-bottom:0}}
 .rules{margin-top:26px;border-top:1px solid var(--line);padding-top:12px}
 .rules summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .rules .f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -396,6 +410,7 @@ html[data-tema=claro] .tag1{background:#ffd166}
     <a class="logo" href="#" aria-label="ZenSpy, by ZLM"><svg><use href="#zmark"/></svg><span><b>Zen<span>spy</span></b><small>by ZLM</small></span></a>
     <div class="who"><button class="tema" type="button" id="temaBtn" aria-label="Mudar para o modo claro" title="Modo claro / escuro">☀</button><button class="btn ghost" type="button" id="guiaBtn" style="min-height:40px">Como ler</button><span id="who"></span><button class="btn ghost" type="button" id="sair" style="min-height:40px">Sair</button></div>
   </div>
+  <div class="hero"><div class="heroL">
   <div class="greet">
     <h1 id="greetT">O que tá <span class="grad">vendendo essa semana?</span></h1>
     <p id="greetS"></p>
@@ -406,6 +421,7 @@ html[data-tema=claro] .tag1{background:#ffd166}
     <button class="btn sig go" type="submit">Espiar</button>
   </form>
   <div class="hint" id="hint"></div>
+  </div><aside class="podio" id="podio" aria-label="Top 3 pra apostar na semana"></aside></div>
 </div></header>
 
 <section class="highs"><div class="wrap"><div class="hgrid" id="highs"></div></div></section>
@@ -415,6 +431,7 @@ html[data-tema=claro] .tag1{background:#ffd166}
     <h2 id="listT">Todos os produtos</h2>
     <div class="sel">
       <select id="plat" aria-label="Plataforma"></select>
+      <select id="volf" aria-label="Volume de busca"><option value="0">Qualquer volume</option><option value="500">500+ buscas/mês</option><option value="1000">1 mil+ buscas/mês</option><option value="5000">5 mil+ buscas/mês</option><option value="10000">10 mil+ buscas/mês</option><option value="50000">50 mil+ buscas/mês</option></select>
       <select id="ord" aria-label="Ordenar">
         <option value="op">Mais espaço pra anunciar</option>
         <option value="up">Anunciantes subindo</option>
@@ -427,7 +444,7 @@ html[data-tema=claro] .tag1{background:#ffd166}
     </div>
   </div>
   <div class="pills" id="pills" style="margin-bottom:14px"></div>
-  <div class="cbar"><p class="count" id="count"></p><div class="cbr"><div class="vtog" role="group" aria-label="Ver como"><button type="button" data-v="cards" aria-pressed="true">▦ Cards</button><button type="button" data-v="lista" aria-pressed="false">☰ Lista</button></div><button class="kbtn" type="button" id="baixar">⬇ baixar lista (planilha)</button></div></div>
+  <div class="cbar"><p class="count" id="count"></p><div class="cbr"><div class="vtog" role="group" aria-label="Ver como"><button type="button" data-v="cards" aria-pressed="true">▦ Cards</button><button type="button" data-v="lista" aria-pressed="false">☰ Lista</button></div></div></div>
   <div class="grid" id="grid"></div>
   <div class="more"><button class="btn cob" type="button" id="mais" hidden>Mostrar mais</button></div>
 </div></section>
@@ -532,6 +549,16 @@ function linhas(){
 }
 
 /* ---------- destaques ---------- */
+function renderPodio(L){
+  const C=L.filter(x=>x.s.best&&ads(x.n)!=null&&!x.m.nome_confuso&&!/google/i.test(((x.m.ofertas||[])[0]||{}).restricoes||'')&&(x.v[0]==='g'||x.v[0]==='y')&&x.s.clean>=300)
+    .map(x=>{const per=Math.max(x.s.best.per,1),cl=Math.max(x.s.clean,1),pay=Math.min((x.m.payout||100)/200,1),d=x.d>0?Math.min(x.d,5)/5:0;
+      let sc=.45*Math.min(Math.log10(per)/4,1)+.3*Math.min(Math.log10(cl)/5,1)+.15*pay+.1*d;
+      if(restr(x.m))sc*=.85;return{...x,sc}}).sort((a,b)=>b.sc-a.sc).slice(0,3);
+  if(!C.length){$('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span></h2><p class="pvaz">Aparece depois da primeira coleta com volume e anunciantes.</p>`;return}
+  const why=x=>[`${short(x.s.clean)} buscas/mês`,`${fmt(ads(x.n))} anunciante${ads(x.n)===1?'':'s'}`,x.m.payout?`US$ ${nf(x.m.payout,0)}/venda`:null,x.d>0?`▲ ${fmt(x.d)} na semana`:null].filter(Boolean).map(t=>`<span class="nw">${esc(t)}</span>`).join(' · ');
+  $('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span><small>essa semana</small></h2>`+C.map((x,i)=>`<button type="button" class="pod" data-p="${esc(x.n)}"><b class="pn">${i+1}</b><span class="pt"><strong>${esc(x.n)}</strong><small>${why(x)}</small><em>${esc(x.m.plataforma||'')}${restr(x.m)?' · '+restr(x.m):''} · melhor em ${esc(cname(x.s.best.cc))}</em></span></button>`).join('')
+    +`<p class="pfoot">Espaço pra anunciar + procura de comprador + comissão. Só produto liberado pro Google e sem nome confuso.</p>`;
+}
 function renderHighs(L){
   const item=x=>`<li><button type="button" data-p="${esc(x.n)}"><span>${esc(x.n)}</span><em>${x.t}</em></button></li>`;
   const a=L.filter(x=>x.v[0]==='g').sort((p,q)=>q.s.best.per-p.s.best.per).slice(0,4).map(x=>({n:x.n,t:fmt(x.s.best.per)+' por anunciante'}));
@@ -557,7 +584,7 @@ function renderLista(){
   const L=linhas();
   const q=$('q').value.trim().toLowerCase();
   const plat=$('plat').value;
-  let R=L.filter(x=>(!q||x.n.toLowerCase().includes(q)||(x.m.plataforma||'').toLowerCase().includes(q))&&(!plat||x.m.plataforma===plat||(x.m.ofertas||[]).some(o=>o.plataforma===plat)));
+  let R=L.filter(x=>(!q||x.n.toLowerCase().includes(q)||(x.m.plataforma||'').toLowerCase().includes(q))&&(!plat||x.m.plataforma===plat||(x.m.ofertas||[]).some(o=>o.plataforma===plat))&&(!+$('volf').value||x.s.clean>=+$('volf').value));
   const cont={all:R.length,g:0,y:0,r:0,z:0,fav:0};R.forEach(x=>{cont[x.v[0]]++;if(fav.has(x.n))cont.fav++});
   if(filtro==='fav')R=R.filter(x=>fav.has(x.n));else if(filtro!=='all')R=R.filter(x=>x.v[0]===filtro);
   const ord=$('ord').value,peso={g:0,y:1,r:2,z:3};
@@ -788,7 +815,7 @@ function renderTudo(){
   $('greetS').textContent=L.length?`${fmt(L.length)} produtos no radar${medidos?` · ${fmt(medidos)} já medidos`:''}${ultima?` · última coleta ${fmtData(ultima)}`:''}`:'';
   const top=L.filter(x=>x.m.trending).sort((a,b)=>b.m.trending-a.m.trending).slice(0,3);
   $('hint').innerHTML=top.length?`Tenta: ${top.map(x=>`<button type="button" data-try="${esc(x.n)}">${esc(x.n)}</button>`).join('')}`:'';
-  renderHighs(L);renderLista();
+  renderPodio(L);renderHighs(L);renderLista();
   if(aberto)abrir(aberto);
   save('zs_noise',[...noise]);save('zs_th',th);
 }
@@ -799,14 +826,14 @@ $('q').addEventListener('input',()=>{limite=24;renderLista()});
 $('busca').addEventListener('submit',e=>{e.preventDefault();limite=24;renderLista();document.querySelector('.list').scrollIntoView({behavior:'smooth'})});
 $('hint').addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(b){$('q').value=b.dataset.try;renderLista();abrir(b.dataset.try)}});
 $('pills').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filtro=b.dataset.f;limite=24;renderLista()}});
-$('plat').addEventListener('change',()=>{limite=24;renderLista()});
+$('plat').addEventListener('change',()=>{limite=24;renderLista()});$('volf').addEventListener('change',()=>{limite=24;renderLista()});
 $('ord').addEventListener('change',renderLista);
 $('mais').addEventListener('click',()=>{limite+=24;renderLista()});
 const abreDe=e=>{const c=e.target.closest('[data-p]');if(c)abrir(c.dataset.p)};
 $('grid').addEventListener('click',e=>{if(e.target.closest('#pedir'))return pedir();const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();togFav(f.dataset.fav);return}abreDe(e)});
 $('grid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card,.lrow')){e.preventDefault();abrir(e.target.dataset.p)}});
-$('highs').addEventListener('click',abreDe);
-$('fechar').addEventListener('click',fechar);$('dFav').addEventListener('click',()=>aberto&&togFav(aberto));$('baixar').addEventListener('click',baixar);
+$('highs').addEventListener('click',abreDe);$('podio').addEventListener('click',abreDe);
+$('fechar').addEventListener('click',fechar);$('dFav').addEventListener('click',()=>aberto&&togFav(aberto));
 document.querySelector('.vtog').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;vista=b.dataset.v;try{localStorage.setItem('zs_vista',JSON.stringify(vista))}catch(_){}renderLista()});
 $('guiaBtn').addEventListener('click',abreGuia);
 const temaUI=()=>{const c=document.documentElement.dataset.tema==='claro';$('temaBtn').textContent=c?'☾':'☀';$('temaBtn').setAttribute('aria-label',c?'Mudar para o modo escuro':'Mudar para o modo claro')};temaUI();
