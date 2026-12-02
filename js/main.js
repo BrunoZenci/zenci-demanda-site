@@ -58,6 +58,7 @@ function ligarEventos(){
   $('hint').addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(b){$('q').value=b.dataset.try;renderLista();abrirComFoco(b.dataset.try)}});
   $('pills').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){S.filtro=b.dataset.f;S.limite=24;renderLista()}});
   $('plat').addEventListener('change',reset(renderLista));$('volf').addEventListener('change',reset(renderLista));
+  $('paisf').value=load('zs_pais','');$('paisf').addEventListener('change',()=>{save('zs_pais',$('paisf').value);reset(renderLista)()});
   $('tipof').value=load('zs_tipo','');$('tipof').addEventListener('change',()=>{S.limite=24;save('zs_tipo',$('tipof').value);renderTudo()});
   $('ord').addEventListener('change',renderLista);
   $('mais').addEventListener('click',()=>{S.limite+=24;renderLista()});

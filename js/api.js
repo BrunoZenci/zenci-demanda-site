@@ -43,13 +43,17 @@ async function lerTudo(tabela,cols,ordem){
 }
 
 export async function carregarDados(){
-  const[prods,linhasP,tend]=await Promise.all([
-    lerTudo('produtos','id,nome,plataforma,categoria,sinal_venda,sinal_nome,trending,conversao,payout,ativo,nome_confuso,nome_alerta,ofertas,tipo',['id']),
-    lerTudo('placar','produto_id,nome,pais,data,volume,anunciantes,cpc',['produto_id','pais']),
+  const[prods,tend]=await Promise.all([
+    // paises = resumo pronto que o robo grava a cada coleta: {"US":[volume,anunciantes,cpc],...}
+    lerTudo('produtos','id,nome,plataforma,categoria,sinal_venda,sinal_nome,trending,conversao,payout,ativo,nome_confuso,nome_alerta,ofertas,tipo,paises,coleta',['id']),
     lerTudo('tendencia','produto_id,atual,anterior',['produto_id'])]);
   S.products={};S.meta={};S.trend={};S.ultima='';
-  for(const p of prods){if(p.ativo===false)continue;const n=String(p.nome);S.products[n]={c:{}};S.meta[n]={...p}}
-  for(const r of linhasP){const n=String(r.nome);if(!S.products[n])continue;S.products[n].c[String(r.pais)]={vol:Math.max(0,+r.volume||0),ads:r.anunciantes==null?null:+r.anunciantes,cpc:r.cpc==null?0:+r.cpc};if(r.data>S.ultima)S.ultima=r.data}
+  for(const p of prods){
+    if(p.ativo===false)continue;const n=String(p.nome);const c={};
+    for(const[cc,v]of Object.entries(p.paises||{})){if(!Array.isArray(v))continue;c[String(cc)]={vol:Math.max(0,+v[0]||0),ads:v[1]==null?null:+v[1],cpc:v[2]==null?0:+v[2]}}
+    S.products[n]={c};const{paises,...meta}=p;S.meta[n]=meta;
+    if(p.coleta&&p.coleta>S.ultima)S.ultima=p.coleta;
+  }
   for(const t of tend)S.trend[t.produto_id]=t;
   await carregarFav();
 }

@@ -47,15 +47,20 @@ export function renderLista(){
   const q=$('q').value.trim().toLowerCase();
   const plat=$('plat').value;
   const volMin=+$('volf').value;
-  let R=L.filter(x=>(!q||x.n.toLowerCase().includes(q)||(x.m.plataforma||'').toLowerCase().includes(q))&&(!plat||x.m.plataforma===plat||ofertas(x.m).some(o=>o.plataforma===plat))&&(!volMin||x.s.clean>=volMin));
+  // filtro por pais: so produto com busca la; o volume minimo passa a valer pra esse pais
+  const cc=$('paisf').value;
+  const vp=x=>cc?((S.products[x.n].c[cc]||{}).vol||0):x.s.clean;
+  let R=L.filter(x=>(!q||x.n.toLowerCase().includes(q)||(x.m.plataforma||'').toLowerCase().includes(q))&&(!plat||x.m.plataforma===plat||ofertas(x.m).some(o=>o.plataforma===plat))&&(!cc||vp(x)>0)&&(!volMin||vp(x)>=volMin));
   const cont={all:R.length,g:0,y:0,r:0,z:0,fav:0};R.forEach(x=>{cont[x.v[0]]++;if(S.fav.has(x.n))cont.fav++});
   if(S.filtro==='fav')R=R.filter(x=>S.fav.has(x.n));else if(S.filtro!=='all')R=R.filter(x=>x.v[0]===S.filtro);
   const peso={g:0,y:1,r:2,z:3};
-  const k={op:x=>[peso[x.v[0]],-(x.s.best?.per||0),-(x.m.trending||0),-(x.m.sinal_venda||0)],up:x=>[-(x.d??-1e9)],vol:x=>[-x.s.clean],epc:x=>[-(isEPC(x.m)?x.m.sinal_venda:0)],grav:x=>[-(isGrav(x.m)?x.m.sinal_venda:0)],tr:x=>[-(x.m.trending||0)],az:x=>[x.n.toLowerCase()]}[$('ord').value];
+  // com pais escolhido, "melhor oportunidade" e "volume" olham so esse pais
+  const perP=x=>{const d=S.products[x.n].c[cc]||{};return d.ads==null?-1:(d.vol||0)/(d.ads+1)};
+  const k={op:cc?(x=>[-perP(x),-vp(x)]):x=>[peso[x.v[0]],-(x.s.best?.per||0),-(x.m.trending||0),-(x.m.sinal_venda||0)],up:x=>[-(x.d??-1e9)],vol:x=>[-vp(x)],epc:x=>[-(isEPC(x.m)?x.m.sinal_venda:0)],grav:x=>[-(isGrav(x.m)?x.m.sinal_venda:0)],tr:x=>[-(x.m.trending||0)],az:x=>[x.n.toLowerCase()]}[$('ord').value];
   R.sort((a,b)=>{const A=k(a),B=k(b);for(let i=0;i<A.length;i++){if(A[i]<B[i])return-1;if(A[i]>B[i])return 1}return 0});
   const P=[['all','Todos'],['fav','★ Minha lista'],['g','Vale testar'],['y','Com cautela'],['r','Saturado'],['z','Aguardando coleta']].filter(([f])=>f==='all'||f==='fav'||cont[f]);
   $('pills').innerHTML=P.map(([f,t])=>`<button type="button" class="pill" data-f="${f}" aria-pressed="${S.filtro===f}">${t} · ${cont[f]}</button>`).join('');
-  $('listT').textContent=q?`Resultado pra “${$('q').value.trim()}”`:'Todos os produtos';
+  $('listT').textContent=q?`Resultado pra “${$('q').value.trim()}”`:cc?`Produtos com busca em ${cname(cc)}`:'Todos os produtos';
   S.listaAtual=R;
   $('count').textContent=R.length?`${fmt(R.length)} ${pl(R.length,'produto')}`:'';
   if(!R.length){
@@ -73,12 +78,17 @@ export function renderLista(){
 }
 
 const favAria=n=>S.fav.has(n);
+// numeros do pais escolhido no filtro (vazio sem filtro)
+function paisTxt(n){
+  const cc=$('paisf').value;if(!cc)return'';const d=S.products[n].c[cc]||{};
+  return `${cname(cc)}: ${short(d.vol||0)}/mês${d.ads!=null?` · ${fmt(d.ads)} ${pl(d.ads,'anunciante')}`:''}`;
+}
 function listaH(R){
   const lin=x=>{const{n,s,v,m,d}=x;const a=ads(n);const pc=s.tot?Math.round(s.pct):null;const nO=ofertas(m).length;
     const sinal=m.sinal_venda!=null?(isGrav(m)?`<b>${nf(m.sinal_venda,1)}</b><small>gravity</small>`:`<b>US$ ${nf(m.sinal_venda)}</b><small>EPC</small>`):'—';
     return `<div class="lrow" role="button" tabindex="0" data-p="${esc(n)}">
       <button type="button" class="lfav" data-fav="${esc(n)}" aria-pressed="${favAria(n)}" aria-label="${favAria(n)?'Tirar dos favoritos':'Favoritar'}">${favAria(n)?'★':'☆'}</button>
-      <div class="lnm"><strong>${esc(n)}</strong><small>${m.tipo==='ecommerce'?'🛒 ':''}${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}${restr(m)?' <span class="lwarn">'+restr(m)+'</span>':''}</small></div>
+      <div class="lnm"><strong>${esc(n)}</strong><small>${m.tipo==='ecommerce'?'🛒 ':''}${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}${restr(m)?' <span class="lwarn">'+restr(m)+'</span>':''}${paisTxt(n)?' <span class="lbest">'+esc(paisTxt(n))+'</span>':''}</small></div>
       <div class="lst">${selo(v)}</div>
       <div class="lc" data-l="Busca/anunc."><b class="lbig">${s.best?fmt(s.best.per):'—'}</b><small>${s.best?esc(cname(s.best.cc)):'por anunciante'}</small></div>
       <div class="lc" data-l="Comprador"><b>${s.tot?short(s.clean):'—'}</b><small>${pc!=null?(100-pc)+'% comprador':'por mês'}</small></div>
@@ -97,6 +107,7 @@ function bigDoCard(s,m){
 function card(x){
   const{n,s,v,m,d}=x;const cw=s.tot?Math.round(s.clean/s.tot*100):0;const O=ofertas(m);
   const chips=[];
+  const pt=paisTxt(n);if(pt)chips.push(chip(pt,'best'));
   if(m.sinal_venda!=null&&s.best)chips.push(chip(sinalTxt(m)));
   if(m.tipo==='ecommerce')chips.push(chip('🛒 e-commerce'));
   if(m.nome_confuso)chips.push(chip('⚠ nome confuso','alerta'));
