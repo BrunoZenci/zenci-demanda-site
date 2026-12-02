@@ -28,15 +28,18 @@ export async function clienteAtivo(userEmail){
   return !!c&&c.ativo===true&&(!c.expira_em||new Date(c.expira_em)>new Date());
 }
 
+// Le a tabela inteira em paginas de 1000. A primeira pagina traz o total;
+// as outras vao todas ao mesmo tempo (antes era uma por vez e travava a entrada).
 async function lerTudo(tabela,cols,ordem){
-  let out=[],i=0;
-  for(;;){
-    const{data,error}=await S.sb.from(tabela).select(cols).order(ordem[0]).order(ordem[1]||ordem[0]).range(i,i+999);
-    if(error)throw error;
-    out=out.concat(data||[]);
-    if(!data||data.length<1000)return out;
-    i+=1000;
-  }
+  const pag=(i,contar)=>S.sb.from(tabela).select(cols,contar?{count:'exact'}:undefined)
+    .order(ordem[0]).order(ordem[1]||ordem[0]).range(i,i+999);
+  const{data,error,count}=await pag(0,true);
+  if(error)throw error;
+  const out=data||[];
+  if(!count||count<=out.length)return out;
+  const resto=[];for(let i=1000;i<count;i+=1000)resto.push(pag(i,false));
+  for(const{data:d,error:e}of await Promise.all(resto)){if(e)throw e;out.push(...(d||[]))}
+  return out;
 }
 
 export async function carregarDados(){
