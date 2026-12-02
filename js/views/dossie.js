@@ -49,6 +49,11 @@ export function abrir(n){
   $('dCtry').innerHTML=ord.length?ord.map(r=>{const[c,l]=r.isN?['z','Afiliado']:sinal(r.per);return `<div class="cty"><div class="l1"><span><span class="cc">${esc(cname(r.cc))}</span><button type="button" class="grp" data-cc="${esc(r.cc)}">${r.isN?'conta como afiliado':'conta como comprador'}</button></span><span class="stk ${c}" style="font-size:12px">${l}</span></div>
     <div class="vb"><i class="${r.isN?'n':''}" style="width:${Math.max((r.vol||0)/max*100,1)}%"></i></div>
     <div class="l2"><span><b>${fmt(r.vol)}</b> buscas/mês</span>${r.isN?'':`<span><b>${r.ads==null?'—':fmt(r.ads)}</b> anunciantes</span><span><b>${fmt(r.per)}</b> por anunciante</span>`}${r.cpc?`<span>CPC US$ <b>${esc(nf(r.cpc))}</b></span>`:''}</div></div>`}).join(''):'<p class="count">Sem dados por país ainda.</p>';
+  const emax=Math.max(...s.eu.map(r=>r.vol||0),1);
+  $('dEuT').textContent=s.euTot?`Europa · ${fmt(s.euTot)} buscas/mês`:'Europa';
+  $('dEu').innerHTML=s.eu.some(r=>r.vol)?s.eu.filter(r=>r.vol).map(r=>`<div class="cty"><div class="l1"><span><span class="cc">${esc(cname(r.cc))}</span></span><span class="stk z" style="font-size:12px">Só volume</span></div>
+    <div class="vb"><i style="width:${Math.max((r.vol||0)/emax*100,1)}%"></i></div>
+    <div class="l2"><span><b>${fmt(r.vol)}</b> buscas/mês</span>${r.cpc?`<span>CPC US$ <b>${esc(nf(r.cpc))}</b></span>`:''}</div></div>`).join(''):'<p class="count">A Europa entra na próxima coleta desse produto.</p>';
   renderOfertas(m);
   extras(n,s);
   document.body.classList.add('open');$('dossie').setAttribute('aria-hidden','false');

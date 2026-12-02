@@ -3,7 +3,8 @@
 import {load} from './util.js';
 
 export const NOISE_DEFAULT=['BR','IN','PH'];   // paises que contam como busca de afiliado
-export const ALVOS=['US','GB','CA','AU','NZ','IE'];      // paises de comprador
+export const ALVOS=['US','GB','CA','AU','NZ','IE'];      // paises de comprador (GEOs Tier 1)
+export const EUROPA=['DE','FR','IT','ES','NL','BE','SE','NO','DK','CH','AT','PL'];  // so volume, sem anunciantes
 
 export const S={
   products:{},meta:{},trend:{},ultima:'',
