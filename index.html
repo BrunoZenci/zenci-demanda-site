@@ -182,6 +182,14 @@ body.open .scrim{opacity:1;pointer-events:auto}body.open .dossie{transform:none}
 .gfoot{color:var(--mute);font-size:14px;margin:16px 0}
 @media(max-width:640px){.gsteps{grid-template-columns:1fr}.guia{padding:20px}}
 .adx{margin-top:4px}.adx summary{cursor:pointer;color:var(--mute);font-size:14px;font-weight:700;padding:6px 0}.adx .ad{opacity:.85;margin-top:10px}
+.chip.best{background:rgba(255,209,102,.16);color:var(--gold)}
+.ofs{display:grid;gap:8px;margin-bottom:26px}
+.of{display:flex;justify-content:space-between;align-items:center;gap:12px;border-radius:10px;padding:12px 14px;background:var(--card);border:1px solid var(--line)}
+.of b{font-size:16px}.of small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.of strong{font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:900;font-size:30px;line-height:1;white-space:nowrap;text-align:right}
+.of strong em{display:block;font-family:"Familjen Grotesk",sans-serif;font-style:normal;font-weight:600;font-size:12px;color:var(--mute)}
+.of.of1{border-color:var(--gold);box-shadow:0 0 18px rgba(255,209,102,.25)}.of.of1 strong{color:var(--gold)}
+.tag1{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;background:var(--gold);color:#14081f;border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:2px}
 .rules{margin-top:26px;border-top:1px solid var(--line);padding-top:12px}
 .rules summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .rules .f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -248,8 +256,49 @@ body.locked .app{display:none}body:not(.locked) .gate{display:none}
 @media(max-width:900px){.hgrid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(270px,84%);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.hcard{scroll-snap-align:start}.gwrap{grid-template-columns:1fr}.spy{width:min(360px,92%);margin:18px auto 30px}}
 @media(max-width:600px){.search svg{top:33px}.search input{padding-right:16px;min-height:60px;font-size:17px}.search .go{position:static;width:100%;margin-top:10px;min-height:52px}.who span{display:none}.nums{grid-template-columns:1fr 1fr}.rules .f{grid-template-columns:1fr}.dhead,.dbody{padding-left:18px;padding-right:18px}.scene svg{right:-55%;opacity:.35}.hcard li button{flex-direction:column;gap:2px}.hcard li em{white-space:normal}}
 @media(prefers-reduced-motion:reduce){.card,.dossie,.scrim,.toast{transition:none}.mini i{animation:none}}
+
+/* ===== modo claro: pôr do sol de dia (o topo continua pôr do sol) ===== */
+.tema{width:42px;height:40px;border-radius:6px;border:2px solid rgba(255,255,255,.5);background:rgba(20,8,31,.35);color:#ffd166;font-size:19px;line-height:1}
+.tema:hover{border-color:#ffd166}
+html[data-tema=claro]{color-scheme:light;--night:#fff4ec;--night2:#fffaf6;--card:#ffffff;--card2:#fff1f6;--ink:#22103a;--mute:#6e5784;--line:rgba(34,16,58,.13);--gold:#c77700;--teal:#0a9c8e}
+html[data-tema=claro] body::after{opacity:.035}
+html[data-tema=claro] .highs{margin-top:-26px}
+html[data-tema=claro] .hcard{box-shadow:0 0 0 1px rgba(255,46,136,.22),0 14px 34px rgba(110,30,90,.14)}
+html[data-tema=claro] .hcard.b{box-shadow:0 0 0 1px rgba(10,156,142,.3),0 14px 34px rgba(110,30,90,.14)}
+html[data-tema=claro] .hcard.c{box-shadow:0 0 0 1px rgba(199,119,0,.3),0 14px 34px rgba(110,30,90,.14)}
+html[data-tema=claro] .hcard h3 .n,html[data-tema=claro] .chip,html[data-tema=claro] .kbtn{background:rgba(34,16,58,.07);color:var(--mute)}
+html[data-tema=claro] .hcard li button{background:#fff4ec}
+html[data-tema=claro] .hcard li button:hover{background:#ffe1ee}
+html[data-tema=claro] .card{background:linear-gradient(160deg,#fff 0%,#fff 55%,#fff3f8 100%);box-shadow:0 0 0 1px rgba(255,46,136,.2),0 10px 26px rgba(110,30,90,.1)}
+html[data-tema=claro] .card:hover{box-shadow:0 0 0 2px rgba(10,156,142,.55),0 14px 30px rgba(110,30,90,.16)}
+html[data-tema=claro] .strip,html[data-tema=claro] .cty .vb{background:rgba(34,16,58,.08)}
+html[data-tema=claro] .strip .c,html[data-tema=claro] .cty .vb i:not(.n){background:linear-gradient(90deg,#0fb5a5,#35d6c8);box-shadow:none}
+html[data-tema=claro] .tools h2,html[data-tema=claro] .dbody h3,html[data-tema=claro] .empty h3,html[data-tema=claro] .guia h2{text-shadow:none;color:#22103a}
+html[data-tema=claro] .tools h2{background:linear-gradient(100deg,#ff2e88,#ff4f4f 55%,#f07a1a);-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-tema=claro] .pill[aria-pressed=true]{box-shadow:0 6px 16px rgba(255,46,136,.3)}
+html[data-tema=claro] .chip.up{color:var(--teal)}
+html[data-tema=claro] .chip.best{background:#fff1c9;color:#8a5200}
+html[data-tema=claro] .chip.alerta{background:#ffe1ee;color:#c4105f}
+html[data-tema=claro] .fav{border-color:#e0a63a;background:#fff8e6;color:#8a5200}
+html[data-tema=claro] .fav[aria-pressed=true]{background:#ffd166;color:#22103a;border-color:#ffd166;box-shadow:0 4px 12px rgba(199,119,0,.3)}
+html[data-tema=claro] .stk.y{color:#8a5200;border-color:#e0a63a}
+html[data-tema=claro] .dossie{box-shadow:-24px 0 60px rgba(60,20,60,.25)}
+html[data-tema=claro] .scrim{background:rgba(60,20,60,.35)}
+html[data-tema=claro] .kbox,html[data-tema=claro] .of,html[data-tema=claro] .cty,html[data-tema=claro] .num,html[data-tema=claro] .todo div{box-shadow:0 2px 10px rgba(110,30,90,.06)}
+html[data-tema=claro] .cp li{background:#fff4ec}
+html[data-tema=claro] .warn{background:#ffe1ee;color:#8a0f47}
+html[data-tema=claro] .ad{box-shadow:0 0 0 1px rgba(34,16,58,.1)}
+html[data-tema=claro] .guia{box-shadow:0 0 0 1px rgba(255,46,136,.25),0 24px 60px rgba(110,30,90,.25)}
+html[data-tema=claro] .guia::backdrop{background:rgba(60,20,60,.4)}
+html[data-tema=claro] .guia .x{background:rgba(34,16,58,.07);color:#22103a}
+html[data-tema=claro] .gsteps div{background:#fff4ec}
+html[data-tema=claro] footer{background:#22103a}
+html[data-tema=claro] footer p{color:#d9c4e6}
+html[data-tema=claro] .of.of1{box-shadow:0 0 0 1px #e0a63a,0 6px 16px rgba(199,119,0,.15)}
+html[data-tema=claro] .tag1{background:#ffd166}
 </style>
 </head>
+<script>try{if(localStorage.getItem("zs_tema")==="claro")document.documentElement.dataset.tema="claro"}catch(e){}</script>
 <body class="locked">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="cena" viewBox="0 0 800 500"><defs>
     <radialGradient id="sunCore" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fffbe8"/><stop offset=".35" stop-color="#ffe7a3"/><stop offset=".7" stop-color="#ffb35c"/><stop offset="1" stop-color="#ff7a45"/></radialGradient>
@@ -307,7 +356,7 @@ body.locked .app{display:none}body:not(.locked) .gate{display:none}
 <header class="top"><div class="scene" aria-hidden="true"><svg viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena"/></svg></div><div class="wrap">
   <div class="bar">
     <a class="logo" href="#" aria-label="ZenSpy, by ZENCI Media Group"><svg><use href="#zmark"/></svg><span><b>Zen<span>spy</span></b><small>by ZENCI Media Group</small></span></a>
-    <div class="who"><button class="btn ghost" type="button" id="guiaBtn" style="min-height:40px">Como ler</button><span id="who"></span><button class="btn ghost" type="button" id="sair" style="min-height:40px">Sair</button></div>
+    <div class="who"><button class="tema" type="button" id="temaBtn" aria-label="Mudar para o modo claro" title="Modo claro / escuro">☀</button><button class="btn ghost" type="button" id="guiaBtn" style="min-height:40px">Como ler</button><span id="who"></span><button class="btn ghost" type="button" id="sair" style="min-height:40px">Sair</button></div>
   </div>
   <div class="greet">
     <h1 id="greetT">O que tá <span class="grad">vendendo essa semana?</span></h1>
@@ -365,6 +414,7 @@ body.locked .app{display:none}body:not(.locked) .gate{display:none}
   <div class="dbody">
     <div class="nums" id="dNums"></div>
     <div class="todo" id="dTodo"></div>
+    <div id="dOfertas"></div>
     <h3>Kit pra começar</h3>
     <div class="kit" id="dKit"></div>
     <h3>Anúncios dos concorrentes</h3>
@@ -467,7 +517,7 @@ function renderLista(){
   const L=linhas();
   const q=$('q').value.trim().toLowerCase();
   const plat=$('plat').value;
-  let R=L.filter(x=>(!q||x.n.toLowerCase().includes(q)||(x.m.plataforma||'').toLowerCase().includes(q))&&(!plat||x.m.plataforma===plat));
+  let R=L.filter(x=>(!q||x.n.toLowerCase().includes(q)||(x.m.plataforma||'').toLowerCase().includes(q))&&(!plat||x.m.plataforma===plat||(x.m.ofertas||[]).some(o=>o.plataforma===plat)));
   const cont={all:R.length,g:0,y:0,r:0,z:0,fav:0};R.forEach(x=>{cont[x.v[0]]++;if(fav.has(x.n))cont.fav++});
   if(filtro==='fav')R=R.filter(x=>fav.has(x.n));else if(filtro!=='all')R=R.filter(x=>x.v[0]===filtro);
   const ord=$('ord').value,peso={g:0,y:1,r:2,z:3};
@@ -498,7 +548,7 @@ function card(x){
   const big=s.best?`<div class="big"><b>${fmt(s.best.per)}</b><span>buscas pra cada anunciante<br>em ${esc(cname(s.best.cc))}</span></div>`:(isGrav(m)?`<div class="big"><b>${esc(nf(m.sinal_venda,1))}</b><span>gravity na ClickBank<br>(quanto maior, mais afiliado vendendo)</span></div>`:m.sinal_venda!=null?`<div class="big"><b>${esc(Number(m.sinal_venda).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}))}</b><span>dólares por clique pro afiliado<br>(EPC na ${esc(m.plataforma||'plataforma')}, não é o preço)</span></div>`:`<div class="big"><span>O robô ainda não mediu esse produto.</span></div>`);
   const strip=s.tot?`<div><div class="strip" aria-label="${cw}% comprador, ${100-cw}% afiliado"><i class="c" style="width:${cw}%"></i><i class="n" style="width:${100-cw}%"></i></div><div class="scap">${cw}% comprador · ${100-cw}% afiliado · ${short(s.clean)} buscas/mês</div></div>`:'';
   return `<article class="card" tabindex="0" role="button" data-p="${esc(n)}">
-    <div class="chead"><span class="chip">${esc(m.plataforma||'—')}</span><span class="stk ${v[0]}">${v[1]}</span></div>
+    <div class="chead"><span class="chip${(m.ofertas||[]).length>1?' best':''}" title="${(m.ofertas||[]).length>1?'Melhor oferta na '+esc(m.plataforma)+'. Também em: '+esc(m.ofertas.slice(1).map(o=>o.plataforma).join(', ')):''}">${(m.ofertas||[]).length>1?'★ '+esc(m.plataforma)+' +'+(m.ofertas.length-1):esc(m.plataforma||'—')}</span><span class="stk ${v[0]}">${v[1]}</span></div>
     <h3>${esc(n)}</h3>${strip}${big}<div class="cfoot">${chips.join('')}</div>
     <button type="button" class="fav" data-fav="${esc(n)}" aria-pressed="${fav.has(n)}">${fav.has(n)?'★ Favoritado':'☆ Favoritar'}</button></article>`;
 }
@@ -538,6 +588,7 @@ function abrir(n){
   $('dCtry').innerHTML=ord.length?ord.map(r=>{const[c,l]=r.isN?['z','Afiliado']:sinal(r.per);return `<div class="cty"><div class="l1"><span><span class="cc">${esc(cname(r.cc))}</span><button type="button" class="grp" data-cc="${esc(r.cc)}">${r.isN?'conta como afiliado':'conta como comprador'}</button></span><span class="stk ${c}" style="font-size:12px">${l}</span></div>
     <div class="vb"><i class="${r.isN?'n':''}" style="width:${Math.max((r.vol||0)/max*100,1)}%"></i></div>
     <div class="l2"><span><b>${fmt(r.vol)}</b> buscas/mês</span>${r.isN?'':`<span><b>${r.ads==null?'—':fmt(r.ads)}</b> anunciantes</span><span><b>${fmt(r.per)}</b> por anunciante</span>`}${r.cpc?`<span>CPC US$ <b>${esc(nf(r.cpc))}</b></span>`:''}</div></div>`}).join(''):'<p class="count">Sem dados por país ainda.</p>';
+  renderOfertas(m);
   extras(n,s);
   document.body.classList.add('open');$('dossie').setAttribute('aria-hidden','false');$('fechar').focus();
 }
@@ -632,6 +683,14 @@ document.addEventListener('click',e=>{
   const c=e.target.closest('[data-cp]');if(c){cp(c.dataset.cp);return}
   const f=e.target.closest('[data-kf]');if(f&&aberto){fmtKw=f.dataset.kf;extras(aberto,stats(products[aberto]))}
 });
+function renderOfertas(m){
+  const O=m.ofertas||[];
+  if(O.length<2){$('dOfertas').innerHTML='';return}
+  const linha=(o,i)=>{const g=o.sinal_nome==='Gravity';const sinal=o.sinal_venda!=null?(g?`gravity ${nf(o.sinal_venda,1)}`:`EPC US$ ${nf(o.sinal_venda)}`):'';
+    const ex=[sinal,o.trending?`trending ${nf(o.trending,1)}`:'',o.conversao?`conversão ${nf(o.conversao)}%`:''].filter(Boolean).join(' · ');
+    return `<div class="of${i===0?' of1':''}"><div><b>${esc(o.plataforma)}</b>${i===0?'<span class="tag1">melhor oferta</span>':''}<small>${esc(ex)}</small></div><strong>${o.payout?'US$ '+nf(o.payout,0)+'<em>por venda</em>':'—'}</strong></div>`};
+  $('dOfertas').innerHTML=`<h3>Onde promover</h3><p class="count" style="margin:-4px 0 10px">Esse produto está em ${O.length} plataformas. A melhor é a que paga mais comissão por venda.</p><div class="ofs">${O.map(linha).join('')}</div>`;
+}
 function favBtn(n){const on=fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ Favoritado · tá na Minha lista':'☆ Favoritar'}
 async function togFav(n){
   const on=!fav.has(n);on?fav.add(n):fav.delete(n);favSave();if(aberto===n)favBtn(n);renderLista();
@@ -664,7 +723,7 @@ function fechar(){document.body.classList.remove('open');$('dossie').setAttribut
 
 function renderTudo(){
   const L=linhas();
-  const plats=[...new Set(L.map(x=>x.m.plataforma).filter(Boolean))].sort();
+  const plats=[...new Set(L.flatMap(x=>[x.m.plataforma,...(x.m.ofertas||[]).map(o=>o.plataforma)]).filter(Boolean))].sort();
   const cur=$('plat').value;
   $('plat').innerHTML=`<option value="">Todas as plataformas</option>`+plats.map(p=>`<option${p===cur?' selected':''}>${esc(p)}</option>`).join('');
   const medidos=L.filter(x=>x.s.tot).length;
@@ -690,7 +749,9 @@ $('grid').addEventListener('click',e=>{if(e.target.closest('#pedir'))return pedi
 $('grid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card')){e.preventDefault();abrir(e.target.dataset.p)}});
 $('highs').addEventListener('click',abreDe);
 $('fechar').addEventListener('click',fechar);$('dFav').addEventListener('click',()=>aberto&&togFav(aberto));$('baixar').addEventListener('click',baixar);
-$('guiaBtn').addEventListener('click',abreGuia);$('guiaX').addEventListener('click',fechaGuia);$('guiaOk').addEventListener('click',fechaGuia);$('guia').addEventListener('close',()=>{try{localStorage.setItem('zs_guia','1')}catch(e){}});$('scrim').addEventListener('click',fechar);
+$('guiaBtn').addEventListener('click',abreGuia);
+const temaUI=()=>{const c=document.documentElement.dataset.tema==='claro';$('temaBtn').textContent=c?'☾':'☀';$('temaBtn').setAttribute('aria-label',c?'Mudar para o modo escuro':'Mudar para o modo claro')};temaUI();
+$('temaBtn').addEventListener('click',()=>{const c=document.documentElement.dataset.tema!=='claro';if(c)document.documentElement.dataset.tema='claro';else delete document.documentElement.dataset.tema;try{localStorage.setItem('zs_tema',c?'claro':'escuro')}catch(e){}temaUI()});$('guiaX').addEventListener('click',fechaGuia);$('guiaOk').addEventListener('click',fechaGuia);$('guia').addEventListener('close',()=>{try{localStorage.setItem('zs_guia','1')}catch(e){}});$('scrim').addEventListener('click',fechar);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&aberto)fechar()});
 $('dCtry').addEventListener('click',e=>{const b=e.target.closest('[data-cc]');if(!b)return;const cc=b.dataset.cc;noise.has(cc)?noise.delete(cc):noise.add(cc);renderTudo()});
 ['tGreen','tYellow','tNoise'].forEach(id=>{$(id).value={tGreen:th.g,tYellow:th.y,tNoise:th.n}[id];$(id).addEventListener('input',()=>{th={g:+$('tGreen').value||1000,y:+$('tYellow').value||300,n:+$('tNoise').value||30};renderTudo()})});
@@ -708,7 +769,7 @@ async function lerTudo(tabela,cols){let out=[],i=0;for(;;){const{data,error}=awa
 async function carregar(){
   try{
     const[prods,linhasP,tend]=await Promise.all([
-      lerTudo('produtos','id,nome,plataforma,categoria,sinal_venda,sinal_nome,trending,conversao,payout,ativo,nome_confuso,nome_alerta'),
+      lerTudo('produtos','id,nome,plataforma,categoria,sinal_venda,sinal_nome,trending,conversao,payout,ativo,nome_confuso,nome_alerta,ofertas'),
       lerTudo('placar','produto_id,nome,pais,data,volume,anunciantes,cpc'),
       lerTudo('tendencia','produto_id,atual,anterior')]);
     products={};meta={};trend={};ultima='';
@@ -735,6 +796,7 @@ function carregarDemo(){
   const cc=['US','GB','CA','AU','BR','IN','PH'];
   P.forEach((p,i)=>{const[n,pl,cat,epc,tr]=p;products[n]={c:{}};const cb=pl==='ClickBank';meta[n]={id:i+1,plataforma:pl,categoria:cat,sinal_venda:cb?epc*10:epc,sinal_nome:cb?'Gravity':'EPC',trending:cb?null:tr,conversao:2.1,payout:150};
     cc.forEach((c,j)=>{const d=p[5+j];products[n].c[c]={vol:d[0],ads:d.length>1?d[1]:null,cpc:j<4?1.2+j*0.3:0.2}});trend[i+1]={atual:p[12],anterior:p[13]}});
+  meta['Exemplo Slim'].payout=172;meta['Exemplo Slim'].ofertas=[{plataforma:'SmartAdv',sinal_nome:'EPC',sinal_venda:2.76,payout:172,conversao:2.4},{plataforma:'ClickBank',sinal_nome:'Gravity',sinal_venda:31.2,payout:149},{plataforma:'MaxWeb',sinal_nome:'EPC',sinal_venda:2.1,payout:140,trending:12.5}];
   ultima='2026-11-23';renderTudo();
 }
 const gateMsg=t=>{$('loginMsg').textContent=t};
