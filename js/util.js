@@ -1,5 +1,5 @@
 // Helpers genericos: DOM, formatacao, localStorage e toast. Nada aqui conhece o dominio do app.
-export const NOMES={US:'Estados Unidos',GB:'Reino Unido',CA:'Canadá',AU:'Austrália',BR:'Brasil',IN:'Índia',PH:'Filipinas'};
+export const NOMES={US:'Estados Unidos',GB:'Reino Unido',CA:'Canadá',AU:'Austrália',NZ:'Nova Zelândia',IE:'Irlanda',BR:'Brasil',IN:'Índia',PH:'Filipinas'};
 export const cname=cc=>NOMES[cc]||cc;
 
 export const $=id=>document.getElementById(id);

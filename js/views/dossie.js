@@ -41,7 +41,7 @@ export function abrir(n){
   $('dNums').innerHTML=[
     [short(s.clean),'buscas/mês de comprador'],
     [s.tot?pc+'%':'—','das buscas são de afiliado'],
-    [a!=null?fmt(a)+(d>0?' ▲':d<0?' ▼':''):'—',a!=null?`anunciantes nos 4 países${d!=null?' ('+(d>0?'+':'')+fmt(d)+' na semana)':''}`:'anunciantes (ainda não contados)']
+    [a!=null?fmt(a)+(d>0?' ▲':d<0?' ▼':''):'—',a!=null?`anunciantes nas GEOs Tier 1${d!=null?' ('+(d>0?'+':'')+fmt(d)+' na semana)':''}`:'anunciantes (ainda não contados)']
   ].map(([b,t])=>`<div class="num"><b>${b}</b><span>${t}</span></div>`).join('');
   $('dTodo').innerHTML=porPais(s);
   const max=Math.max(...s.rows.map(r=>r.vol||0),1);
@@ -66,7 +66,7 @@ function renderOfertas(m){
 
 function renderAds(n,X){
   const a=ads(n);
-  if(!X.ads.length){$('dAds').innerHTML=`<div class="kbox"><p>${a==null?'Os anúncios desse produto entram quando o robô contar os anunciantes dele.':`Ninguém anunciando em "${esc(n)} review" e "${esc(n)} buy" nos 4 países na última coleta. Espaço livre.`}</p></div>`;return}
+  if(!X.ads.length){$('dAds').innerHTML=`<div class="kbox"><p>${a==null?'Os anúncios desse produto entram quando o robô contar os anunciantes dele.':`Ninguém anunciando em "${esc(n)} review" e "${esc(n)} buy" nos GEOs Tier 1 na última coleta. Espaço livre.`}</p></div>`;return}
   const by={};for(const x of X.ads){const k=x.dominio;(by[k]||(by[k]={...x,ps:new Set()})).ps.add(x.pais)}
   const L=Object.values(by).sort((p,q)=>q.ps.size-p.ps.size||(p.posicao||9)-(q.posicao||9));
   const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');const alvo=norm(n);

@@ -22,7 +22,7 @@ export function renderPodio(L){
 const item=x=>`<li><button type="button" data-p="${esc(x.n)}"><span>${esc(x.n)}</span><em>${x.t}</em></button></li>`;
 const destaque=(cls,t,sub,arr,vazio)=>`<div class="hcard ${cls}"><h3>${t}<span class="n">${arr.length}</span></h3><p>${sub}</p>${arr.length?`<ol>${arr.map(item).join('')}</ol>`:`<p style="margin:0">${vazio}</p>`}</div>`;
 const topo=(L,filtro,ord,txt)=>L.filter(filtro).sort(ord).slice(0,4).map(x=>({n:x.n,t:txt(x)}));
-const PROCURA_SUB='Buscas por mês nos EUA, Reino Unido, Canadá e Austrália.';
+const PROCURA_SUB='Buscas por mês nas GEOs Tier 1: EUA, Reino Unido, Canadá, Austrália, Nova Zelândia e Irlanda.';
 
 export function renderHighs(L){
   const procura=topo(L,x=>x.s.clean,(p,q)=>q.s.clean-p.s.clean,x=>short(x.s.clean)+'/mês');

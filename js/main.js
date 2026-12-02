@@ -36,7 +36,7 @@ function baixar(){
   // planilha abre formula se a celula comeca com = + - @ : neutraliza texto vindo da base
   const txt=v=>{const t=String(v??'');return /^[=+\-@\t\r]/.test(t)?"'"+t:t};
   const num=v=>v==null||v===''?'':String(v).replace('.',',');
-  const head=['Produto','Plataforma','Veredito','Buscas de comprador/mês','% busca de afiliado','Melhor país','Buscas por anunciante','Anunciantes (4 países)','EPC (US$)','Gravity','Trending','Nome confuso','Na minha lista'];
+  const head=['Produto','Plataforma','Veredito','Buscas de comprador/mês','% busca de afiliado','Melhor país','Buscas por anunciante','Anunciantes (Tier 1)','EPC (US$)','Gravity','Trending','Nome confuso','Na minha lista'];
   const rows=R.map(x=>[txt(x.n),txt(x.m.plataforma),x.v[1],x.s.clean||'',x.s.tot?Math.round(x.s.pct):'',x.s.best?cname(x.s.best.cc):'',x.s.best?Math.round(x.s.best.per):'',ads(x.n)??'',isEPC(x.m)?num(x.m.sinal_venda):'',isGrav(x.m)?num(x.m.sinal_venda):'',num(x.m.trending),x.m.nome_confuso?'sim':'',S.fav.has(x.n)?'sim':'']);
   const csv='﻿'+[head,...rows].map(r=>r.map(q).join(';')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));

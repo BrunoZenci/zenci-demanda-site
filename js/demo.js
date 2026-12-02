@@ -12,7 +12,7 @@ export function carregarDemo(){
     ['Exemplo Hear','GuruMedia','Tinnitus',2.9,28,[3600,12],[590,3],[480,2],[390,2],[2400],[1900],[1000],19,19],
     ['Exemplo Lung','MediaScalers','Lung Health',2.52,19.4,[1900,1],[320,0],[260,0],[170,0],[140],[90],[70],1,0],
     ['Exemplo Man','ClicksAdv','Men\'s Health',3.67,12,[12100,26],[1900,5],[1600,4],[1000,3],[6600],[5400],[2900],38,33]];
-  const cc=['US','GB','CA','AU','BR','IN','PH'];
+  const cc=['US','GB','CA','AU','NZ','IE','BR','IN','PH'];
   P.forEach((p,i)=>{const[n,pl,cat,epc,tr]=p;S.products[n]={c:{}};const cb=pl==='ClickBank';S.meta[n]={id:i+1,plataforma:pl,categoria:cat,sinal_venda:cb?epc*10:epc,sinal_nome:cb?'Gravity':'EPC',trending:cb?null:tr,conversao:2.1,payout:150};
     cc.forEach((c,j)=>{const d=p[5+j];S.products[n].c[c]={vol:d[0],ads:d.length>1?d[1]:null,cpc:j<4?1.2+j*0.3:0.2}});S.trend[i+1]={atual:p[12],anterior:p[13]}});
   S.meta['Exemplo Lung'].tipo='ecommerce';S.meta['Exemplo Hear'].tipo='ecommerce';

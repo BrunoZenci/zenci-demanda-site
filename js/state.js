@@ -3,7 +3,7 @@
 import {load} from './util.js';
 
 export const NOISE_DEFAULT=['BR','IN','PH'];   // paises que contam como busca de afiliado
-export const ALVOS=['US','GB','CA','AU'];      // paises de comprador
+export const ALVOS=['US','GB','CA','AU','NZ','IE'];      // paises de comprador
 
 export const S={
   products:{},meta:{},trend:{},ultima:'',
