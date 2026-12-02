@@ -13,7 +13,7 @@ const cache={};   // palavras/anuncios ja buscados por produto
 export async function sessaoInvalida(error){
   if(!error)return false;
   const ruim=error.status===401||error.status===403||error.code==='PGRST301'||/jwt/i.test(error.message||'');
-  if(ruim){await S.sb.auth.signOut();location.reload()}
+  if(ruim){await S.sb.auth.signOut({scope:'local'});location.reload()}
   return ruim;
 }
 
