@@ -1,0 +1,16 @@
+/* Paginas de termos e privacidade: leitura simples, com a cara do ZenSpy */
+:root{color-scheme:dark}
+html{background:#14081f}
+body{margin:0;font-family:"Familjen Grotesk",system-ui,sans-serif;color:#fff4ec;background:linear-gradient(180deg,#2a0f45 0,#14081f 420px)}
+.legal{width:min(780px,100%);margin:0 auto;padding:clamp(28px,6vw,64px) 20px 70px;line-height:1.6;font-size:16.5px}
+.legal h1{font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;font-size:clamp(44px,8vw,72px);line-height:.95;margin:18px 0 6px;
+  background:linear-gradient(100deg,#ff2e88,#ff5f5f 45%,#ff8a3d 75%,#ffd166);-webkit-background-clip:text;background-clip:text;color:transparent}
+.legal h2{font-size:19px;margin:30px 0 8px;color:#19e3cf}
+.legal p,.legal li{color:#e9dcf3}
+.legal ul{padding-left:20px;margin:8px 0}
+.legal li{margin:6px 0}
+.legal b{color:#fff}
+.legal a{color:#19e3cf;font-weight:700}
+.legal .data{color:#c7b3d9;font-size:14px;margin:0 0 22px}
+.legal .volta{display:inline-block;text-decoration:none;font-size:15px}
+.legal .rodape{margin-top:40px;padding-top:18px;border-top:1px solid rgba(255,255,255,.12);font-size:14px}

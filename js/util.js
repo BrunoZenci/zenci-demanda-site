@@ -1,6 +1,9 @@
 // Helpers genericos: DOM, formatacao, localStorage e toast. Nada aqui conhece o dominio do app.
 export const NOMES={US:'Estados Unidos',GB:'Reino Unido',CA:'Canadá',AU:'Austrália',NZ:'Nova Zelândia',IE:'Irlanda',DE:'Alemanha',FR:'França',IT:'Itália',ES:'Espanha',NL:'Holanda',BE:'Bélgica',SE:'Suécia',NO:'Noruega',DK:'Dinamarca',CH:'Suíça',AT:'Áustria',PL:'Polônia',BR:'Brasil',IN:'Índia',PH:'Filipinas'};
 export const cname=cc=>NOMES[cc]||cc;
+// "nos Estados Unidos", "no Canadá", "na Austrália"...
+const PREP={US:'nos',GB:'no',CA:'no',BR:'no',PH:'nas'};
+export const emPais=cc=>`${PREP[cc]||(NOMES[cc]?'na':'em')} ${cname(cc)}`;
 
 export const $=id=>document.getElementById(id);
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -8,7 +11,7 @@ export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 export const urlSegura=u=>/^https?:\/\//i.test(String(u||''))?String(u):'';
 
 // E-mail em formato simples e seguro: sem espacos, aspas, <> ou curingas; exige dominio com ponto e TLD.
-export const emailValido=e=>typeof e==='string'&&e.length<=254&&/^[a-z0-9._%+-]{1,64}@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*.[a-z]{2,}$/i.test(e);
+export const emailValido=e=>typeof e==='string'&&e.length<=254&&/^[a-z0-9._%+-]{1,64}@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/i.test(e);
 
 export const fmt=n=>Math.round(+n||0).toLocaleString('pt-BR');
 export const nf=(v,d=2)=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:d});

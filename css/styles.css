@@ -136,6 +136,12 @@ body.open .scrim{opacity:1;pointer-events:auto}body.open .dossie{transform:none}
 .cty .vb i.n{background:repeating-linear-gradient(-45deg,rgba(255,46,136,.8) 0 2px,transparent 2px 5px)}
 .cty .l2{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;color:var(--mute)}
 .cty .l2 b{color:var(--ink)}
+/* Europa: lista compacta em duas colunas (so volume) */
+#dEu{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#dEu .cty{padding:9px 12px}
+#dEu .cty .vb{height:6px;margin:7px 0 5px}
+#dEu .cty .stk{display:none}
+@media(max-width:600px){#dEu{grid-template-columns:1fr}}
 .kit{display:grid;gap:14px;margin:0 0 30px}
 .kbox{border-radius:12px;padding:14px 16px;background:var(--card);border:1px solid var(--line)}
 .kbox h4{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -294,7 +300,7 @@ h1{text-shadow:0 0 2px #fff,0 0 18px rgba(255,46,136,.55),0 0 42px rgba(255,46,1
 .spycard{clip-path:none;border-radius:14px;box-shadow:0 0 0 1px rgba(255,46,136,.4),0 0 34px rgba(255,46,136,.3),0 30px 70px rgba(10,3,18,.5)}
 footer{box-shadow:0 -1px 18px rgba(255,46,136,.35)}
 @media(prefers-reduced-motion:reduce){.logo b span{animation:none}}
-body.locked .app{display:none}body:not(.locked) .gate,body:not(.locked) .planos{display:none}
+body.locked .app{display:none}body:not(.locked) .gate,body:not(.locked) .planos,body:not(.locked) .gfooter{display:none}
 /* ---------- planos (tela de login) ---------- */
 .verplanos{display:inline-block;margin-top:20px;font-size:15px;color:#ffe9f3;text-decoration:none;border-bottom:1px dashed rgba(255,233,243,.5);padding-bottom:2px}
 .verplanos b{color:#19e3cf;font-weight:800}
@@ -371,3 +377,52 @@ html[data-tema=claro] footer{background:#22103a}
 html[data-tema=claro] footer p{color:#d9c4e6}
 html[data-tema=claro] .of.of1{box-shadow:0 0 0 1px #e0a63a,0 6px 16px rgba(199,119,0,.15)}
 html[data-tema=claro] .tag1{background:#ffd166}
+
+/* ---------- entrada: proposta, botoes e login compacto ---------- */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.gcta{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 26px}
+.gcta .btn{min-height:58px;font-size:21px;padding:0 28px}
+.gate .glogin{max-width:470px;padding:16px 18px 14px;border-radius:12px;background:rgba(20,8,31,.62);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(6px)}
+.glt{margin:0 0 10px;font-size:15.5px;font-weight:700;color:#fff}
+.gate .glogin input{margin-top:0;min-height:52px;font-size:17px}
+.gate .glogin .go{min-height:52px;font-size:19px;margin-top:10px}
+.gate .glogin .msg{margin-top:10px;min-height:0;font-size:15px}
+.gsem{display:block;margin-top:8px;font-size:12.5px;color:#e4d3f0;opacity:.85}
+/* ---------- como funciona ---------- */
+.como{padding-bottom:20px}
+.passos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:6px 0 34px}
+.passo{position:relative;background:rgba(34,16,58,.85);border-radius:12px;padding:24px 22px 20px;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.passo>b{position:absolute;top:-16px;left:18px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ff2e88,#ff8a3d);color:#14081f;font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:900;font-size:24px;box-shadow:0 0 18px rgba(255,46,136,.55)}
+.passo h3{font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;font-size:26px;margin:12px 0 8px}
+.passo p{margin:0;font-size:15.5px;line-height:1.5;color:#e4d3f0}
+.passo .stk{font-size:12px;margin:4px 4px 0 0;display:inline-block}
+.prevs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:0}
+.prevs figure{margin:0}
+.prevs img{display:block;width:100%;height:auto;border-radius:12px;box-shadow:0 0 0 1px rgba(255,46,136,.35),0 20px 50px rgba(10,3,18,.6)}
+.prevs figcaption{margin-top:10px;font-size:14px;color:#c7b3d9}
+.pdemo{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:26px 0 0}
+.pdemo .btn{min-height:52px}
+.pdemo small{color:#c7b3d9;font-size:14px}
+/* ---------- perguntas frequentes ---------- */
+.faq{padding-top:clamp(40px,6vw,70px)}
+.faqs{display:grid;gap:10px;max-width:860px}
+.faqs details{background:rgba(34,16,58,.85);border-radius:10px;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.faqs summary{cursor:pointer;list-style:none;padding:16px 46px 16px 18px;font-weight:700;font-size:17px;position:relative;color:#fff4ec}
+.faqs summary::-webkit-details-marker{display:none}
+.faqs summary::after{content:"+";position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:24px;color:#19e3cf;font-weight:800}
+.faqs details[open] summary::after{content:"–"}
+.faqs details p{margin:0;padding:0 18px 18px;font-size:15.5px;line-height:1.55;color:#e4d3f0}
+.faqs summary:focus-visible{outline:2px solid #19e3cf;outline-offset:2px;border-radius:10px}
+/* ---------- rodape da entrada ---------- */
+.gfooter{background:#0d0518;color:#c7b3d9;padding:34px max(5vw,18px) 40px;border-top:1px solid rgba(255,255,255,.08)}
+.gfooter .pwrap{display:grid;gap:14px}
+.gfooter nav{display:flex;flex-wrap:wrap;gap:8px 22px}
+.gfooter nav a{color:#fff4ec;font-weight:700;text-decoration:none;font-size:15px}
+.gfooter nav a:hover{color:#19e3cf}
+.gfooter p{margin:0;font-size:13px;max-width:70ch;opacity:.8}
+footer .flinks{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px}
+footer .flinks a{color:inherit;opacity:.85}
+@media(max-width:900px){.passos{grid-template-columns:1fr;gap:26px}.prevs{grid-template-columns:1fr}}
+@media(max-width:600px){.gcta .btn{flex:1 1 100%}}
+
+.demo a{color:inherit;font-weight:800;margin-left:8px;text-decoration:underline}

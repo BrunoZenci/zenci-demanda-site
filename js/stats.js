@@ -1,6 +1,6 @@
 // Regras de negocio puras: vereditos e sinais. Leem o estado (S), nao tocam no DOM.
-import {S,EUROPA} from './state.js';
-import {nf} from './util.js';
+import {S,EUROPA,CONHECIDOS} from './state.js';
+import {nf,fmt,cname} from './util.js';
 
 export const ofertas=m=>m.ofertas||[];
 export const restricaoBruta=m=>(ofertas(m)[0]||{}).restricoes||'';
@@ -16,24 +16,45 @@ export function stats(p){
   // pais sem contagem de anunciantes (ads == null) fica de fora do "melhor pais":
   // senao o volume inteiro viraria "buscas por anunciante" e inflaria o veredito.
   // Europa fica separada: so tem volume (sem anunciantes) e nao entra no total de comprador Tier 1
-  const tudo=Object.entries(p.c);
+  const tudo=Object.entries(p.c).filter(([cc])=>CONHECIDOS.has(cc)||noise.has(cc));
   const eu=tudo.filter(([cc])=>EUROPA.includes(cc)).map(([cc,d])=>({cc,...d})).sort((a,b)=>(b.vol||0)-(a.vol||0));
   const euTot=eu.reduce((a,r)=>a+(r.vol||0),0);
   const rows=tudo.filter(([cc])=>!EUROPA.includes(cc)).map(([cc,d])=>{const isN=noise.has(cc);const per=(d.vol||0)/((d.ads||0)+1);return{cc,...d,isN,per}});
   const clean=rows.filter(r=>!r.isN).reduce((a,r)=>a+(r.vol||0),0);
   const nz=rows.filter(r=>r.isN).reduce((a,r)=>a+(r.vol||0),0);
   const tot=clean+nz;const pct=tot?nz/tot*100:0;
-  const best=rows.filter(r=>!r.isN&&r.vol&&r.ads!=null).sort((a,b)=>b.per-a.per)[0];
+  // melhor pais: so onde os anunciantes foram contados e tem procura minima
+  const best=rows.filter(r=>!r.isN&&r.ads!=null&&(r.vol||0)>=S.th.m).sort((a,b)=>b.per-a.per)[0];
   return{rows,clean,nz,tot,pct,best,eu,euTot};
 }
 export const sinal=per=>per>=S.th.g?['g','Vale testar']:per>=S.th.y?['y','Com cautela']:['r','Saturado'];
+// Selo de UM pais. "Saturado" so quando tem anunciante demais pra procura que existe:
+// pais com pouca busca e "Pouca procura"; pais sem ninguem anunciando e "Livre".
+export function sinalPais(r){
+  if(r.isN)return['z','Afiliado'];
+  if(r.ads==null)return['z','Sem contagem'];
+  if((r.vol||0)<S.th.m)return['z','Pouca procura'];
+  if(r.ads===0)return['g','Livre'];
+  return sinal(r.per);
+}
+// Texto do numero principal: "1.820 buscas por anunciante" ou "ninguem anunciando".
+export const perTxt=r=>r.ads===0?`${fmt(r.vol)} buscas/mês e ninguém anunciando`:`${fmt(r.per)} buscas por anunciante`;
 export function veredito(s){
-  // contado e sem busca de comprador = nao e falta de coleta, e falta de procura
-  const contado=s.rows.some(r=>!r.isN&&r.ads!=null);
-  if(!s.clean&&contado)return['z','Sem procura'];
-  if(!s.tot||!s.best)return['z','Aguardando coleta'];
-  const v=sinal(s.best.per);
+  if(!s.best){
+    // contado e sem procura suficiente = nao e falta de coleta, e falta de procura
+    const contado=s.rows.some(r=>!r.isN&&r.ads!=null);
+    if(!contado)return['z','Aguardando coleta'];
+    return s.clean?['z','Pouca procura']:['z','Sem procura'];
+  }
+  const v=s.best.ads===0?['g','Vale testar']:sinal(s.best.per);
   return v[0]==='g'&&s.pct>=S.th.n?['y','Com cautela']:v;
+}
+// Veredito olhando so um pais (usado no filtro por pais).
+export function vereditoPais(p,cc){
+  const d=p.c[cc];if(!d)return['z','Sem procura'];
+  const r={...d,cc,isN:false,per:(d.vol||0)/((d.ads||0)+1)};
+  const v=sinalPais(r);
+  return v[1]==='Livre'?['g','Vale testar']:v[1]==='Sem contagem'?['z','Aguardando coleta']:v;
 }
 export const trendDe=n=>S.trend[S.meta[n]?.id];
 export const delta=n=>{const t=trendDe(n);return t&&t.atual!=null&&t.anterior!=null?t.atual-t.anterior:null};

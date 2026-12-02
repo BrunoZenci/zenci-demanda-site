@@ -1,7 +1,7 @@
 // Painel lateral do produto: resumo, paises, ofertas, kit e anuncios dos concorrentes.
 import {S} from '../state.js';
 import {$,esc,fmt,nf,short,pl,cname,listPt,selo,urlSegura} from '../util.js';
-import {stats,veredito,sinal,delta,ads,isGrav,sinalTxt,ofertas} from '../stats.js';
+import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas} from '../stats.js';
 import {dadosExtra} from '../api.js';
 import {renderKit} from '../kit.js';
 
@@ -9,21 +9,27 @@ export function favBtn(n){const on=S.fav.has(n);$('dFav').setAttribute('aria-pre
 
 function resumo(n,s,v,m){
   const pc=Math.round(s.pct);
-  const bp=s.best?`${cname(s.best.cc)} tem ${fmt(s.best.per)} buscas pra cada anunciante`:'';
+  const bp=s.best?`${cname(s.best.cc)} tem ${perTxt(s.best)}`:'';
   const sem=m.sinal_venda!=null?`Ainda sem volume ou anunciantes medidos. Na ${m.plataforma||'plataforma'}, ele tem ${isGrav(m)?'gravity '+nf(m.sinal_venda,1):'EPC de US$ '+nf(m.sinal_venda)}${m.trending?` e tá com trending ${nf(m.trending,1)}`:''}. Os números entram na próxima coleta.`:'O robô ainda não mediu esse produto. Ele entra na próxima coleta.';
-  let say={g:`Tem comprador procurando e pouca briga: ${bp}.`,y:`Tem procura, mas já tem gente anunciando. ${bp?bp+'. ':''}Vai com teste pequeno.`,r:`Muito anunciante pra pouca procura. ${bp?bp+'. ':''}Melhor guardar a bala.`,z:sem}[v[0]];
+  const pouca=`Pouca procura de comprador: nenhum país Tier 1 chega a ${fmt(S.th.m)} buscas por mês. Dá pra testar com orçamento bem pequeno, mas não espere escala.`;
+  const nada='Ninguém procura esse nome nos países Tier 1. Antes de anunciar, confira se o produto é conhecido por outro nome.';
+  let say={g:`Tem comprador procurando e pouca briga: ${bp}.`,y:`Tem procura, mas já tem gente anunciando. ${bp?bp+'. ':''}Vai com teste pequeno.`,r:`Muito anunciante pra pouca procura. ${bp?bp+'. ':''}Melhor guardar a bala.`,z:v[1]==='Pouca procura'?pouca:v[1]==='Sem procura'?nada:sem}[v[0]];
   if(s.tot&&pc>=S.th.n)say+=` Atenção: ${pc}% das buscas vêm de países cheios de afiliado.`;
   if(m.nome_confuso)say='⚠ Nome confuso: o volume conta só as buscas com review/buy/scam. '+say;
   return say;
 }
 function porPais(s){
-  const t=s.rows.filter(r=>!r.isN&&r.vol);
-  const nomes=arr=>arr.sort((p,q)=>q.per-p.per).map(r=>cname(r.cc));
-  const go=nomes(t.filter(r=>r.per>=S.th.g)),may=nomes(t.filter(r=>r.per>=S.th.y&&r.per<S.th.g)),av=t.filter(r=>r.per<S.th.y).map(r=>cname(r.cc));
+  const t=s.rows.filter(r=>!r.isN&&r.vol).map(r=>({...r,sel:sinalPais(r)[1]}));
+  const ord=arr=>arr.sort((p,q)=>q.per-p.per);
+  const nomes=arr=>ord(arr).map(r=>cname(r.cc));
+  const livre=nomes(t.filter(r=>r.sel==='Livre')),go=nomes(t.filter(r=>r.sel==='Vale testar')),
+        may=nomes(t.filter(r=>r.sel==='Com cautela')),av=nomes(t.filter(r=>r.sel==='Saturado')),pouca=nomes(t.filter(r=>r.sel==='Pouca procura'));
   return s.tot?[
     go.length?['g','Onde anunciar',`Começa por ${listPt(go)}.`]:null,
+    livre.length?['g','Ninguém anunciando',`${listPt(livre)}: tem procura e nenhum anúncio nessa busca. Bom pra um teste pequeno.`]:null,
     may.length?['','Com cautela',`${listPt(may)}: tem procura, mas já tem concorrência.`]:null,
-    av.length?['','Evitar',`${listPt(av)}: pouco comprador pra muito anunciante.`]:null
+    av.length?['','Evitar',`${listPt(av)}: muito anunciante pra pouca procura.`]:null,
+    pouca.length?['','Pouca procura',`${listPt(pouca)}: menos de ${fmt(S.th.m)} buscas por mês.`]:null
   ].filter(Boolean).map(([c,h,p])=>`<div class="${c}"><b>${h}</b>${esc(p)}</div>`).join(''):'';
 }
 
@@ -46,9 +52,9 @@ export function abrir(n){
   $('dTodo').innerHTML=porPais(s);
   const max=Math.max(...s.rows.map(r=>r.vol||0),1);
   const ord=[...s.rows].sort((p,q)=>p.isN-q.isN||(p.isN?q.vol-p.vol:q.per-p.per));
-  $('dCtry').innerHTML=ord.length?ord.map(r=>{const[c,l]=r.isN?['z','Afiliado']:sinal(r.per);return `<div class="cty"><div class="l1"><span><span class="cc">${esc(cname(r.cc))}</span><button type="button" class="grp" data-cc="${esc(r.cc)}">${r.isN?'conta como afiliado':'conta como comprador'}</button></span><span class="stk ${c}" style="font-size:12px">${l}</span></div>
+  $('dCtry').innerHTML=ord.length?ord.map(r=>{const[c,l]=sinalPais(r);return `<div class="cty"><div class="l1"><span><span class="cc">${esc(cname(r.cc))}</span><button type="button" class="grp" data-cc="${esc(r.cc)}">${r.isN?'conta como afiliado':'conta como comprador'}</button></span><span class="stk ${c}" style="font-size:12px">${l}</span></div>
     <div class="vb"><i class="${r.isN?'n':''}" style="width:${Math.max((r.vol||0)/max*100,1)}%"></i></div>
-    <div class="l2"><span><b>${fmt(r.vol)}</b> buscas/mês</span>${r.isN?'':`<span><b>${r.ads==null?'—':fmt(r.ads)}</b> anunciantes</span><span><b>${fmt(r.per)}</b> por anunciante</span>`}${r.cpc?`<span>CPC US$ <b>${esc(nf(r.cpc))}</b></span>`:''}</div></div>`}).join(''):'<p class="count">Sem dados por país ainda.</p>';
+    <div class="l2"><span><b>${fmt(r.vol)}</b> buscas/mês</span>${r.isN?'':`${r.ads==null?'<span>anunciantes ainda não contados</span>':r.ads===0?'<span><b>ninguém</b> anunciando</span>':`<span><b>${fmt(r.ads)}</b> ${pl(r.ads,'anunciante')}</span><span><b>${fmt(r.per)}</b> por anunciante</span>`}`}${r.cpc?`<span>CPC US$ <b>${esc(nf(r.cpc))}</b></span>`:''}</div></div>`}).join(''):'<p class="count">Sem dados por país ainda.</p>';
   const emax=Math.max(...s.eu.map(r=>r.vol||0),1);
   $('dEuT').textContent=s.euTot?`Europa · ${fmt(s.euTot)} buscas/mês`:'Europa';
   $('dEu').innerHTML=s.eu.some(r=>r.vol)?s.eu.filter(r=>r.vol).map(r=>`<div class="cty"><div class="l1"><span><span class="cc">${esc(cname(r.cc))}</span></span><span class="stk z" style="font-size:12px">Só volume</span></div>
