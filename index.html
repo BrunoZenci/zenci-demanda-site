@@ -434,6 +434,7 @@ html[data-tema=claro] .tag1{background:#ffd166}
   <div class="tools">
     <h2 id="listT">Todos os produtos</h2>
     <div class="sel">
+      <select id="tipof" aria-label="Tipo de produto"><option value="">Nutra + E-commerce</option><option value="nutra">Só nutra (suplementos)</option><option value="ecommerce">Só e-commerce (gadgets)</option></select>
       <select id="plat" aria-label="Plataforma"></select>
       <select id="volf" aria-label="Volume de busca"><option value="0">Qualquer volume</option><option value="500">500+ buscas/mês</option><option value="1000">1 mil+ buscas/mês</option><option value="5000">5 mil+ buscas/mês</option><option value="10000">10 mil+ buscas/mês</option><option value="50000">50 mil+ buscas/mês</option></select>
       <select id="ord" aria-label="Ordenar">
@@ -549,7 +550,8 @@ const restr=m=>{const r=((m.ofertas||[])[0]||{}).restricoes||'';return r?(/googl
 const ads=n=>{const t=trend[meta[n]?.id];return t&&t.atual!=null?t.atual:null};
 
 function linhas(){
-  return Object.keys(products).map(n=>{const s=stats(products[n]);return{n,s,v:veredito(s),m:meta[n]||{},d:delta(n)}});
+  const tp=$('tipof').value;
+  return Object.keys(products).filter(n=>!tp||((meta[n]||{}).tipo||'nutra')===tp).map(n=>{const s=stats(products[n]);return{n,s,v:veredito(s),m:meta[n]||{},d:delta(n)}});
 }
 
 /* ---------- destaques ---------- */
@@ -616,7 +618,7 @@ function listaH(R){
     const sinal=m.sinal_venda!=null?(isGrav(m)?`<b>${nf(m.sinal_venda,1)}</b><small>gravity</small>`:`<b>US$ ${nf(m.sinal_venda)}</b><small>EPC</small>`):'—';
     return `<div class="lrow" role="button" tabindex="0" data-p="${esc(n)}">
       <button type="button" class="lfav" data-fav="${esc(n)}" aria-pressed="${fav.has(n)}" aria-label="${fav.has(n)?'Tirar dos favoritos':'Favoritar'}">${fav.has(n)?'★':'☆'}</button>
-      <div class="lnm"><strong>${esc(n)}</strong><small>${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}${restr(m)?' <span class="lwarn">'+restr(m)+'</span>':''}</small></div>
+      <div class="lnm"><strong>${esc(n)}</strong><small>${m.tipo==='ecommerce'?'🛒 ':''}${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}${restr(m)?' <span class="lwarn">'+restr(m)+'</span>':''}</small></div>
       <div class="lst"><span class="stk ${v[0]}">${v[1]}</span></div>
       <div class="lc" data-l="Busca/anunc."><b class="lbig">${s.best?fmt(s.best.per):'—'}</b><small>${s.best?esc(cname(s.best.cc)):'por anunciante'}</small></div>
       <div class="lc" data-l="Comprador"><b>${s.tot?short(s.clean):'—'}</b><small>${pc!=null?(100-pc)+'% comprador':'por mês'}</small></div>
@@ -630,6 +632,7 @@ function card(x){
   const{n,s,v,m,d}=x;const cw=s.tot?Math.round(s.clean/s.tot*100):0;
   const chips=[];
   if(m.sinal_venda!=null&&s.best)chips.push(`<span class="chip">${esc(sinalTxt(m))}</span>`);
+  if(m.tipo==='ecommerce')chips.push(`<span class="chip">🛒 e-commerce</span>`);
   if(m.nome_confuso)chips.push(`<span class="chip alerta">⚠ nome confuso</span>`);
   if(restr(m))chips.push(`<span class="chip alerta" title="${esc(m.ofertas[0].restricoes)}">${restr(m)}</span>`);
   if(m.trending)chips.push(`<span class="chip">Trending ${esc(nf(m.trending,1))}</span>`);
@@ -831,6 +834,7 @@ $('busca').addEventListener('submit',e=>{e.preventDefault();limite=24;renderList
 $('hint').addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(b){$('q').value=b.dataset.try;renderLista();abrir(b.dataset.try)}});
 $('pills').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filtro=b.dataset.f;limite=24;renderLista()}});
 $('plat').addEventListener('change',()=>{limite=24;renderLista()});$('volf').addEventListener('change',()=>{limite=24;renderLista()});
+$('tipof').value=load('zs_tipo','');$('tipof').addEventListener('change',()=>{limite=24;save('zs_tipo',$('tipof').value);renderTudo()});
 $('ord').addEventListener('change',renderLista);
 $('mais').addEventListener('click',()=>{limite+=24;renderLista()});
 const abreDe=e=>{const c=e.target.closest('[data-p]');if(c)abrir(c.dataset.p)};
@@ -859,7 +863,7 @@ async function lerTudo(tabela,cols){let out=[],i=0;for(;;){const{data,error}=awa
 async function carregar(){
   try{
     const[prods,linhasP,tend]=await Promise.all([
-      lerTudo('produtos','id,nome,plataforma,categoria,sinal_venda,sinal_nome,trending,conversao,payout,ativo,nome_confuso,nome_alerta,ofertas'),
+      lerTudo('produtos','id,nome,plataforma,categoria,sinal_venda,sinal_nome,trending,conversao,payout,ativo,nome_confuso,nome_alerta,ofertas,tipo'),
       lerTudo('placar','produto_id,nome,pais,data,volume,anunciantes,cpc'),
       lerTudo('tendencia','produto_id,atual,anterior')]);
     products={};meta={};trend={};ultima='';
@@ -886,6 +890,7 @@ function carregarDemo(){
   const cc=['US','GB','CA','AU','BR','IN','PH'];
   P.forEach((p,i)=>{const[n,pl,cat,epc,tr]=p;products[n]={c:{}};const cb=pl==='ClickBank';meta[n]={id:i+1,plataforma:pl,categoria:cat,sinal_venda:cb?epc*10:epc,sinal_nome:cb?'Gravity':'EPC',trending:cb?null:tr,conversao:2.1,payout:150};
     cc.forEach((c,j)=>{const d=p[5+j];products[n].c[c]={vol:d[0],ads:d.length>1?d[1]:null,cpc:j<4?1.2+j*0.3:0.2}});trend[i+1]={atual:p[12],anterior:p[13]}});
+  meta['Exemplo Lung'].tipo='ecommerce';meta['Exemplo Hear'].tipo='ecommerce';
   meta['Exemplo Slim'].payout=172;meta['Exemplo Slim'].ofertas=[{plataforma:'SmartAdv',sinal_nome:'EPC',sinal_venda:2.76,payout:172,conversao:2.4},{plataforma:'BuyGoods',sinal_nome:'EPC',sinal_venda:3.1,payout:190,restricoes:'proíbe brand bidding (anunciar no nome do produto)'},{plataforma:'ClickBank',sinal_nome:'Gravity',sinal_venda:31.2,payout:149},{plataforma:'MaxWeb',sinal_nome:'EPC',sinal_venda:2.1,payout:140,trending:12.5}];
   ultima='2026-11-23';renderTudo();
 }
