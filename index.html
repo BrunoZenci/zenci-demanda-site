@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ZenSpy · ZENCI Media Group</title>
+<title>ZenSpy · by ZLM</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800;1,900&family=Familjen+Grotesk:wght@400;500;600;700&family=Mr+Dafoe&display=swap">
@@ -364,13 +364,13 @@ html[data-tema=claro] .tag1{background:#ffd166}
 </defs></svg>
 <section class="gate"><div class="scene" aria-hidden="true"><svg viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena"/></svg></div><div class="gwrap">
   <div>
-    <span class="logo"><svg><use href="#zmark"/></svg><span><b>Zen<span>spy</span></b><small>by ZENCI Media Group</small></span></span>
+    <span class="logo"><svg><use href="#zmark"/></svg><span><b>Zen<span>spy</span></b><small>by ZLM</small></span></span>
     <h1>Bora espiar <span class="grad">o que tá vendendo?</span></h1>
     <p class="sub">Joga teu e-mail aí que a gente te manda um link de acesso. Sem senha, sem enrolação.</p>
     <form id="loginForm"><label>Teu e-mail<input id="email" type="email" required autocomplete="email" placeholder="voce@exemplo.com"></label>
     <button class="btn sig go" type="submit">Me manda o link</button></form>
     <span class="msg" id="loginMsg" role="status"></span>
-    <p class="foot">Ainda não tem acesso? Fala com a ZENCI Media Group.</p>
+    <p class="foot">Ainda não tem acesso? <a href="https://wa.me/5547988356496?text=Oi!%20Quero%20acesso%20ao%20ZenSpy." target="_blank" rel="noopener" style="color:inherit;font-weight:800">Chama a gente no WhatsApp</a>.</p>
   </div>
   <div class="spy" aria-hidden="true">
     <span class="sticker a">sem senha</span>
@@ -391,7 +391,7 @@ html[data-tema=claro] .tag1{background:#ffd166}
 <div class="demo" id="demoBar" hidden>Modo demonstração: produtos e números fictícios, só pra mostrar o ZenSpy funcionando.</div>
 <header class="top"><div class="scene" aria-hidden="true"><svg viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena"/></svg></div><div class="wrap">
   <div class="bar">
-    <a class="logo" href="#" aria-label="ZenSpy, by ZENCI Media Group"><svg><use href="#zmark"/></svg><span><b>Zen<span>spy</span></b><small>by ZENCI Media Group</small></span></a>
+    <a class="logo" href="#" aria-label="ZenSpy, by ZLM"><svg><use href="#zmark"/></svg><span><b>Zen<span>spy</span></b><small>by ZLM</small></span></a>
     <div class="who"><button class="tema" type="button" id="temaBtn" aria-label="Mudar para o modo claro" title="Modo claro / escuro">☀</button><button class="btn ghost" type="button" id="guiaBtn" style="min-height:40px">Como ler</button><span id="who"></span><button class="btn ghost" type="button" id="sair" style="min-height:40px">Sair</button></div>
   </div>
   <div class="greet">
@@ -431,7 +431,7 @@ html[data-tema=claro] .tag1{background:#ffd166}
 </div></section>
 
 <footer><div class="wrap">
-  <span class="logo"><svg><use href="#zmark"/></svg><span><b>Zen<span>spy</span></b><small>by ZENCI Media Group</small></span></span>
+  <span class="logo"><svg><use href="#zmark"/></svg><span><b>Zen<span>spy</span></b><small>by ZLM</small></span></span>
   <p id="foot">Espionagem de oferta com procura limpa por país. Atualiza toda segunda.</p>
 </div></footer>
 
@@ -860,7 +860,7 @@ const gateMsg=t=>{$('loginMsg').textContent=t};
 async function entrar(session){
   if(!session){document.body.classList.add('locked');return}
   const{data,error}=await sb.from('clientes').select('email,ativo').limit(1);
-  if(error||!data||!data.length||!data[0].ativo){document.body.classList.add('locked');gateMsg(`Opa, ${session.user.email} ainda não tá liberado. Fala com a ZENCI que a gente resolve.`);await sb.auth.signOut();return}
+  if(error||!data||!data.length||!data[0].ativo){document.body.classList.add('locked');gateMsg(`Opa, ${session.user.email} ainda não tá liberado. Chama o suporte no WhatsApp (botão no canto) que a gente resolve.`);await sb.auth.signOut();return}
   email=session.user.email;$('who').textContent=email;document.body.classList.remove('locked');carregar();
 }
 if(location.hash==='#demo'){document.body.classList.remove('locked');carregarDemo();$('sair').addEventListener('click',()=>{location.hash='';location.reload()})}
