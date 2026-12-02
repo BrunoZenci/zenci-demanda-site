@@ -144,6 +144,28 @@ body.open .scrim{opacity:1;pointer-events:auto}body.open .dossie{transform:none}
 .cty .vb i.n{background:repeating-linear-gradient(-45deg,rgba(255,46,136,.8) 0 2px,transparent 2px 5px)}
 .cty .l2{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;color:var(--mute)}
 .cty .l2 b{color:var(--ink)}
+.kit{display:grid;gap:14px;margin:0 0 30px}
+.kbox{border-radius:12px;padding:14px 16px;background:var(--card);border:1px solid var(--line)}
+.kbox h4{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.kbox p{margin:0;color:var(--mute);font-size:14px;line-height:1.45}
+.risk{display:inline-block;font-weight:800;border-radius:6px;padding:2px 10px;margin-right:8px;font-size:13px}
+.risk.b{background:rgba(25,227,207,.15);color:var(--teal)}.risk.m{background:rgba(255,209,102,.15);color:var(--gold)}.risk.a{background:rgba(255,46,136,.18);color:#ff7ab3}
+.kw{width:100%;border-collapse:collapse;font-size:14px}
+.kw td{padding:6px 4px;border-top:1px solid var(--line)}.kw td:nth-child(n+2){text-align:right;color:var(--mute);white-space:nowrap}
+.kw tr.sug td:first-child{color:var(--mute)}.kw .tag{font-size:11px;color:var(--mute);margin-left:6px}
+.kbtn{font:inherit;font-size:12px;font-weight:800;border-radius:999px;padding:4px 12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer}
+.kbtn:hover{border-color:var(--teal)}.kbtn[aria-pressed=true]{background:var(--teal);color:#071a18;border-color:var(--teal)}
+.cp{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.cp li{display:flex;justify-content:space-between;gap:10px;align-items:center;background:rgba(255,255,255,.04);border-radius:8px;padding:7px 10px;font-size:14px}
+.cp li small{color:var(--mute);white-space:nowrap}
+.ads{display:grid;gap:12px;margin:0 0 30px}
+.ad{border-radius:12px;padding:12px 14px;background:#fff;color:#202124}
+.ad .du{font-size:12.5px;color:#4d5156;display:flex;justify-content:space-between;gap:8px}
+.ad .du b{color:#202124}.ad h5{margin:4px 0 4px;font:600 17px/1.3 Arial,sans-serif;color:#1a0dab}
+.ad p{margin:0;font:14px/1.45 Arial,sans-serif;color:#4d5156}
+.ad a{font-size:12.5px;color:#1a0dab;font-weight:700}
+.warn{border-radius:10px;padding:10px 12px;background:rgba(255,46,136,.14);border:1px solid rgba(255,46,136,.5);color:#ffd1e6;font-size:14px;margin-top:10px}
+.chip.alerta{background:rgba(255,46,136,.2);color:#ff9cc6}
 .rules{margin-top:26px;border-top:1px solid var(--line);padding-top:12px}
 .rules summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .rules .f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -325,6 +347,10 @@ body.locked .app{display:none}body:not(.locked) .gate{display:none}
   <div class="dbody">
     <div class="nums" id="dNums"></div>
     <div class="todo" id="dTodo"></div>
+    <h3>Kit pra começar</h3>
+    <div class="kit" id="dKit"></div>
+    <h3>Anúncios dos concorrentes</h3>
+    <div class="ads" id="dAds"></div>
     <h3>País por país</h3>
     <div class="ctry" id="dCtry"></div>
     <details class="rules"><summary>Ajustar a régua do veredito</summary>
@@ -427,6 +453,7 @@ function card(x){
   const{n,s,v,m,d}=x;const cw=s.tot?Math.round(s.clean/s.tot*100):0;
   const chips=[];
   if(m.sinal_venda!=null&&s.best)chips.push(`<span class="chip">EPC US$ ${esc(nf(m.sinal_venda))}</span>`);
+  if(m.nome_confuso)chips.push(`<span class="chip alerta">⚠ nome confuso</span>`);
   if(m.trending)chips.push(`<span class="chip">Trending ${esc(nf(m.trending,1))}</span>`);
   const a=ads(n);if(a!=null)chips.push(`<span class="chip${d>0?' up':''}">${fmt(a)} anunciantes${d>0?' ▲ +'+fmt(d):d<0?' ▼ '+fmt(d):''}</span>`);
   const big=s.best?`<div class="big"><b>${fmt(s.best.per)}</b><span>buscas pra cada anunciante<br>em ${esc(cname(s.best.cc))}</span></div>`:(m.sinal_venda!=null?`<div class="big"><b>${esc(Number(m.sinal_venda).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}))}</b><span>dólares por clique pro afiliado<br>(EPC na ${esc(m.plataforma||'plataforma')}, não é o preço)</span></div>`:`<div class="big"><span>O robô ainda não mediu esse produto.</span></div>`);
@@ -446,6 +473,7 @@ function abrir(n){
   const bp=s.best?`${cname(s.best.cc)} tem ${fmt(s.best.per)} buscas pra cada anunciante`:'';
   let say={g:`Tem comprador procurando e pouca briga: ${bp}.`,y:`Tem procura, mas já tem gente anunciando. ${bp?bp+'. ':''}Vai com teste pequeno.`,r:`Muito anunciante pra pouca procura. ${bp?bp+'. ':''}Melhor guardar a bala.`,z:m.sinal_venda!=null?`Ainda sem volume de busca medido. Na ${m.plataforma||'plataforma'}, ele paga EPC de US$ ${nf(m.sinal_venda)}${m.trending?` e tá com trending ${nf(m.trending,1)}`:''}. Volume e anunciantes entram na próxima coleta.`:'O robô ainda não mediu esse produto. Ele entra na próxima coleta.'}[v[0]];
   if(s.tot&&pc>=th.n)say+=` Atenção: ${pc}% das buscas vêm de países cheios de afiliado.`;
+  if(m.nome_confuso)say='⚠ Nome confuso: o volume conta só as buscas com review/buy/scam. '+say;
   $('dSay').textContent=say;
   const cw=s.tot?Math.round(s.clean/s.tot*50):0;
   $('dMeter').innerHTML=s.tot?Array.from({length:50},(_,i)=>i<cw?'<i style="height:100%"></i>':`<i class="n" style="height:${30+((i*37)%55)}%"></i>`).join(''):'';
@@ -470,8 +498,92 @@ function abrir(n){
   $('dCtry').innerHTML=ord.length?ord.map(r=>{const[c,l]=r.isN?['z','Afiliado']:sinal(r.per);return `<div class="cty"><div class="l1"><span><span class="cc">${esc(cname(r.cc))}</span><button type="button" class="grp" data-cc="${esc(r.cc)}">${r.isN?'conta como afiliado':'conta como comprador'}</button></span><span class="stk ${c}" style="font-size:12px">${l}</span></div>
     <div class="vb"><i class="${r.isN?'n':''}" style="width:${Math.max((r.vol||0)/max*100,1)}%"></i></div>
     <div class="l2"><span><b>${fmt(r.vol)}</b> buscas/mês</span>${r.isN?'':`<span><b>${r.ads==null?'—':fmt(r.ads)}</b> anunciantes</span><span><b>${fmt(r.per)}</b> por anunciante</span>`}${r.cpc?`<span>CPC US$ <b>${esc(nf(r.cpc))}</b></span>`:''}</div></div>`}).join(''):'<p class="count">Sem dados por país ainda.</p>';
+  extras(n,s);
   document.body.classList.add('open');$('dossie').setAttribute('aria-hidden','false');$('fechar').focus();
 }
+const ALVOS=['US','GB','CA','AU'];
+const cache={};let fmtKw='exata';
+function cp(txt){(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Copiado!')).catch(()=>toast('Não deu pra copiar. Seleciona e copia na mão.'))}
+async function dadosExtra(n){
+  const m=meta[n]||{};
+  if(cache[n])return cache[n];
+  if(demo)return cache[n]=demoExtra(n);
+  if(!sb||!m.id)return {pal:[],ads:[]};
+  const [a,b]=await Promise.all([
+    sb.from('palavras').select('pais,palavra,volume,cpc_baixo,cpc_alto').eq('produto_id',m.id).in('pais',ALVOS),
+    sb.from('anuncios').select('pais,dominio,data,busca,titulo,descricao,url,posicao').eq('produto_id',m.id).order('data',{ascending:false}).limit(80)]);
+  const ads=b.data||[];const ult=ads.length?ads[0].data:null;
+  return cache[n]={pal:a.data||[],ads:ads.filter(x=>x.data===ult)};
+}
+function demoExtra(n){
+  const b=n.toLowerCase();const r=(i)=>[2400,880,880,320,140,390][i];
+  const pal=['','review','reviews','buy','official website','scam'].flatMap((v,i)=>ALVOS.map((cc,j)=>({pais:cc,palavra:(b+' '+v).trim(),volume:Math.round(r(i)/(j+1)),cpc_baixo:.4+i*.1,cpc_alto:1.6+i*.3})));
+  const ads=[['healthline-reviews.com','US','Honest Review','Ingredients, price and refund policy explained.'],['supplementfacts.net','US','Read Before Buying','Pros, cons and real customer feedback.'],['bestbuyreviews.co.uk','GB','2026 Review','Our full breakdown with prices in GBP.']]
+    .map(([d,cc,t,ds])=>({pais:cc,dominio:d,titulo:`${n} ${t}`,descricao:ds,url:'#',busca:b+' review'}));
+  return {pal,ads};
+}
+function titulos(n){
+  const y=new Date().getFullYear();
+  const T=[`${n} Review`,`${n} Review ${y}`,`${n} Honest Review`,`Is ${n} Worth It?`,`Is ${n} Legit?`,`${n}: Pros and Cons`,`${n} Customer Reviews`,`Before You Buy ${n}`,`${n} Ingredients & Price`,`Where to Buy ${n}`,`Compare ${n} Prices`,`${n} Reviews: Read First`];
+  const D=[`Independent ${n} review: ingredients, price, refund policy and what customers report.`,
+    `Read this before you buy ${n}. Pros, cons, pricing and where to find the real product.`,
+    `We looked at ${n}'s ingredients, price and refund policy. See the full breakdown here.`,
+    `Thinking about ${n}? Compare prices, bundles and the refund policy in one place.`,
+    `Honest ${n} review with pros and cons. No hype, just the facts before you decide.`,
+    `${n} explained: what is inside, how it is used and how much it costs. Read more.`];
+  return {t:T.filter(x=>x.length<=30).slice(0,8),d:D.filter(x=>x.length<=90).slice(0,4)};
+}
+function kwFmt(k){return fmtKw==='exata'?`[${k}]`:fmtKw==='frase'?`"${k}"`:k}
+function renderKit(n,s,X){
+  const m=meta[n]||{};const puro=n.toLowerCase();
+  // risco do nome
+  const soma={};for(const r of X.pal){soma[r.palavra]=(soma[r.palavra]||0)+(r.volume||0)}
+  const base=soma[puro]||0,mods=Object.entries(soma).filter(([k])=>k!==puro).reduce((a,[,v])=>a+v,0);
+  let risco;
+  if(m.nome_confuso)risco=['a','Alto',m.nome_alerta||'O Google mistura esse nome com outra busca. Use só palavras com review/buy.'];
+  else if(!X.pal.length)risco=null;
+  else if(base>=1000&&mods<base*.05)risco=['m','Médio',`"${n}" sozinho tem bem mais busca que "${n} review/buy". Pode ter gente procurando outra coisa: comece pelas palavras com review e buy e acompanhe os termos de pesquisa.`];
+  else risco=['b','Baixo','Quem busca esse nome está procurando o produto mesmo.'];
+  // palavras
+  const kws={};for(const r of X.pal){const k=kws[r.palavra]||(kws[r.palavra]={vol:0,cpc:0,cpcUS:null});k.vol+=r.volume||0;if(r.pais==='US'&&r.cpc_alto)k.cpcUS=[r.cpc_baixo,r.cpc_alto];k.cpc=Math.max(k.cpc,+r.cpc_alto||0)}
+  let lista=Object.entries(kws).filter(([k])=>!(m.nome_confuso&&k===puro)).sort((a,b)=>b[1].vol-a[1].vol);
+  if(!lista.some(([k])=>k.includes('review')))lista.push([`${puro} review`,{vol:null}]);
+  const sug=[`${puro} price`,`${puro} where to buy`,`${puro} ingredients`,`does ${puro} work`].filter(k=>!kws[k]);
+  const kwRows=lista.map(([k,v])=>`<tr><td>${esc(kwFmt(k))}</td><td>${v.vol==null?'—':fmt(v.vol)+'/mês'}</td><td>${v.cpcUS?'US$ '+nf(v.cpcUS[0]||0)+'–'+nf(v.cpcUS[1]):'—'}</td></tr>`).join('')
+    +sug.map(k=>`<tr class="sug"><td>${esc(kwFmt(k))}<span class="tag">sugestão</span></td><td>—</td><td>—</td></tr>`).join('');
+  const todas=[...lista.map(([k])=>k),...sug].map(kwFmt).join('\n');
+  // paises e cpc
+  const t=s.rows.filter(r=>!r.isN&&r.vol&&ALVOS.includes(r.cc)).sort((p,q)=>q.per-p.per);
+  const paises=t.slice(0,2).map(r=>`${cname(r.cc)} (${fmt(r.per)} buscas por anunciante${r.cpc?', CPC ~US$ '+nf(r.cpc):''})`);
+  const {t:T,d:D}=titulos(n);
+  const li=(x,max)=>`<li><span>${esc(x)}</span><small>${x.length}/${max} <button type="button" class="kbtn" data-cp="${esc(x)}">copiar</button></small></li>`;
+  $('dKit').innerHTML=(X.pal.length||s.tot?'':`<div class="kbox"><p>As palavras e o CPC aparecem depois que o robô medir esse produto.</p></div>`)
+   +(risco?`<div class="kbox"><h4>Risco do nome confundir</h4><p><span class="risk ${risco[0]}">${risco[1]}</span>${esc(risco[2])}</p></div>`:'')
+   +(paises.length?`<div class="kbox"><h4>Países pra começar</h4><p>${esc(listPt(paises))}.</p></div>`:'')
+   +(X.pal.length?`<div class="kbox"><h4>Palavras-chave <span><button type="button" class="kbtn" data-kf="exata" aria-pressed="${fmtKw==='exata'}">[exata]</button> <button type="button" class="kbtn" data-kf="frase" aria-pressed="${fmtKw==='frase'}">"frase"</button> <button type="button" class="kbtn" data-cp="${esc(todas)}">copiar todas</button></span></h4>
+      <table class="kw"><tr><td></td><td>buscas (4 países)</td><td>CPC topo EUA</td></tr>${kwRows}</table></div>`:'')
+   +`<div class="kbox"><h4>Títulos (até 30) <button type="button" class="kbtn" data-cp="${esc(T.join('\n'))}">copiar todos</button></h4><ul class="cp">${T.map(x=>li(x,30)).join('')}</ul></div>
+     <div class="kbox"><h4>Descrições (até 90) <button type="button" class="kbtn" data-cp="${esc(D.join('\n'))}">copiar todas</button></h4><ul class="cp">${D.map(x=>li(x,90)).join('')}</ul>
+     <p style="margin-top:10px">Sem promessa de cura, resultado garantido ou "site oficial": tudo dentro das regras de saúde do Google Ads. Use com uma página de review sua.</p></div>`;
+}
+function renderAds(n,X){
+  const a=ads(n);
+  if(!X.ads.length){$('dAds').innerHTML=`<div class="kbox"><p>${a==null?'Os anúncios desse produto entram quando o robô contar os anunciantes dele.':`Ninguém anunciando em "${esc(n)} review" e "${esc(n)} buy" nos 4 países na última coleta. Espaço livre.`}</p></div>`;return}
+  const by={};for(const x of X.ads){const k=x.dominio;(by[k]||(by[k]={...x,ps:new Set()})).ps.add(x.pais)}
+  const L=Object.values(by).sort((p,q)=>q.ps.size-p.ps.size||(p.posicao||9)-(q.posicao||9));
+  $('dAds').innerHTML=`<p class="count" style="margin:0">${L.length} anunciante${L.length>1?'s':''} na última coleta, buscando "${esc(n)} review" e "${esc(n)} buy".</p>`+L.map(x=>`<div class="ad"><div class="du"><span>Patrocinado · <b>${esc(x.dominio)}</b></span><span>${[...x.ps].map(cname).join(', ')}</span></div>
+    <h5>${esc(x.titulo||'(sem título)')}</h5><p>${esc(x.descricao||'')}</p>${x.url&&x.url!=='#'?`<a href="${esc(x.url)}" target="_blank" rel="noopener nofollow noreferrer">ver a página ↗</a>`:''}</div>`).join('');
+}
+async function extras(n,s){
+  $('dKit').innerHTML='<div class="kbox"><p>Carregando…</p></div>';$('dAds').innerHTML='';
+  let X;try{X=await dadosExtra(n)}catch(e){console.error(e);X={pal:[],ads:[]}}
+  if(aberto!==n)return;
+  renderKit(n,s,X);renderAds(n,X);
+}
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-cp]');if(c){cp(c.dataset.cp);return}
+  const f=e.target.closest('[data-kf]');if(f&&aberto){fmtKw=f.dataset.kf;extras(aberto,stats(products[aberto]))}
+});
 function fechar(){document.body.classList.remove('open');$('dossie').setAttribute('aria-hidden','true');aberto=null}
 
 function renderTudo(){
@@ -519,7 +631,7 @@ async function lerTudo(tabela,cols){let out=[],i=0;for(;;){const{data,error}=awa
 async function carregar(){
   try{
     const[prods,linhasP,tend]=await Promise.all([
-      lerTudo('produtos','id,nome,plataforma,categoria,sinal_venda,sinal_nome,trending,conversao,payout,ativo'),
+      lerTudo('produtos','id,nome,plataforma,categoria,sinal_venda,sinal_nome,trending,conversao,payout,ativo,nome_confuso,nome_alerta'),
       lerTudo('placar','produto_id,nome,pais,data,volume,anunciantes,cpc'),
       lerTudo('tendencia','produto_id,atual,anterior')]);
     products={};meta={};trend={};ultima='';
