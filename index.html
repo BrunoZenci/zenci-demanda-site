@@ -908,7 +908,7 @@ else{
   sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN')entrar(session)});
   $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const em=$('email').value.trim();if(!em)return;gateMsg('Mandando…');
     const{error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});
-    gateMsg(error?'Não rolou enviar o link. Confere o e-mail e tenta de novo.':`Foi! Abre o e-mail que mandamos pra ${em} e clica no link (dá uma olhada no spam também).`)});
+    gateMsg(error?((error.status===429||/rate limit/i.test(error.message||''))?'Muita gente pedindo link agora. Espera uns minutinhos e tenta de novo. Se o link anterior chegou, ele ainda funciona.':'Não rolou enviar o link. Confere o e-mail e tenta de novo.'):`Foi! Abre o e-mail que mandamos pra ${em} e clica no link (dá uma olhada no spam também).`)});
   $('sair').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
 }
 }
