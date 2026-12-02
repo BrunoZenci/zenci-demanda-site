@@ -190,6 +190,40 @@ body.open .scrim{opacity:1;pointer-events:auto}body.open .dossie{transform:none}
 .of strong em{display:block;font-family:"Familjen Grotesk",sans-serif;font-style:normal;font-weight:600;font-size:12px;color:var(--mute)}
 .of.of1{border-color:var(--gold);box-shadow:0 0 18px rgba(255,209,102,.25)}.of.of1 strong{color:var(--gold)}
 .tag1{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;background:var(--gold);color:#14081f;border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:2px}
+.cbr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vtog{display:inline-flex;border:2px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.vtog button{border:0;background:transparent;color:var(--mute);font-weight:800;font-size:13px;border-radius:999px;padding:5px 12px}
+.vtog button[aria-pressed=true]{background:var(--sunset);color:#1a0820;box-shadow:0 0 12px rgba(255,46,136,.45)}
+.grid.modo-lista{display:block}
+.lhead,.lrow{display:grid;grid-template-columns:34px minmax(170px,1.6fr) 118px 1fr 1fr 1fr .9fr .9fr;gap:12px;align-items:center}
+.lhead{padding:0 14px 8px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.lrow{cursor:pointer;background:var(--card);border-radius:10px;padding:10px 14px;margin-bottom:8px;border:1px solid var(--line);transition:border-color .15s,box-shadow .15s,transform .1s}
+.lrow:hover,.lrow:focus-visible{border-color:var(--pink);box-shadow:0 0 18px rgba(255,46,136,.28)}
+.lrow:active{transform:scale(.995)}
+.lfav{border:0;background:none;color:var(--mute);font-size:20px;line-height:1;padding:4px}
+.lfav[aria-pressed=true]{color:var(--gold);text-shadow:0 0 10px rgba(255,209,102,.6)}
+.lnm strong{display:block;font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;font-size:22px;line-height:1;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnm small,.lc small{display:block;color:var(--mute);font-size:12.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbest{color:var(--gold);font-weight:800}.lwarn{color:#ff7ab3;font-weight:700}
+.lst .stk{font-size:12px;white-space:nowrap}
+.lc b{font-size:16px;white-space:nowrap}.lc b i{font-style:normal;font-size:12px;color:var(--mute)}.lc b i.up{color:var(--teal)}
+.lc .lbig{font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:900;font-size:28px;line-height:.9;background:var(--sunset);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media(max-width:900px){.lhead{display:none}
+  .lrow{grid-template-columns:26px repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px}
+  .lrow>:nth-child(1){grid-column:1;grid-row:1}.lrow>:nth-child(2){grid-column:2/4;grid-row:1}.lrow>:nth-child(3){grid-column:4;grid-row:1;justify-self:end}
+  .lrow>:nth-child(4){grid-column:2;grid-row:2}.lrow>:nth-child(5){grid-column:3;grid-row:2}.lrow>:nth-child(6){grid-column:4;grid-row:2}
+  .lrow>:nth-child(7){grid-column:2;grid-row:3}.lrow>:nth-child(8){grid-column:3;grid-row:3}
+  .lc::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lnm strong{font-size:20px}}
+html[data-tema=claro] .lrow{box-shadow:0 2px 10px rgba(110,30,90,.06)}
+html[data-tema=claro] .lrow:hover{box-shadow:0 0 0 1px rgba(255,46,136,.35),0 8px 20px rgba(110,30,90,.12)}
+html[data-tema=claro] .lfav[aria-pressed=true]{color:#c77700;text-shadow:none}
+html[data-tema=claro] .lwarn{color:#c4105f}
+.zap{position:fixed;right:18px;bottom:18px;z-index:19;display:flex;align-items:center;gap:8px;text-decoration:none;color:#071a18;background:var(--teal);border-radius:999px;padding:12px 18px 12px 14px;font-weight:800;font-size:15px;box-shadow:0 0 0 3px rgba(25,227,207,.25),0 0 26px rgba(25,227,207,.55),0 10px 24px rgba(0,0,0,.35);transition:transform .15s}
+.zap:hover{transform:translateY(-2px)}.zap svg{width:24px;height:24px}
+body.open .zap{display:none}
+@media(max-width:600px){.zap span{display:none}.zap{padding:14px;right:14px;bottom:14px}}
+html[data-tema=claro] .zap{box-shadow:0 0 0 3px rgba(10,156,142,.2),0 10px 24px rgba(10,100,90,.3)}
 .rules{margin-top:26px;border-top:1px solid var(--line);padding-top:12px}
 .rules summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .rules .f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -389,7 +423,7 @@ html[data-tema=claro] .tag1{background:#ffd166}
     </div>
   </div>
   <div class="pills" id="pills" style="margin-bottom:14px"></div>
-  <div class="cbar"><p class="count" id="count"></p><button class="kbtn" type="button" id="baixar">⬇ baixar lista (planilha)</button></div>
+  <div class="cbar"><p class="count" id="count"></p><div class="cbr"><div class="vtog" role="group" aria-label="Ver como"><button type="button" data-v="cards" aria-pressed="true">▦ Cards</button><button type="button" data-v="lista" aria-pressed="false">☰ Lista</button></div><button class="kbtn" type="button" id="baixar">⬇ baixar lista (planilha)</button></div></div>
   <div class="grid" id="grid"></div>
   <div class="more"><button class="btn cob" type="button" id="mais" hidden>Mostrar mais</button></div>
 </div></section>
@@ -469,6 +503,7 @@ let noise=new Set(load('zs_noise',NOISE_DEFAULT));
 let th=load('zs_th',{g:1000,y:300,n:30});
 let filtro='all',limite=24,aberto=null,listaAtual=[];
 let fav=new Set(load('zs_fav',[]));
+let vista=load('zs_vista','cards');
 const favSave=()=>{if(!demo)return;try{localStorage.setItem('zs_fav',JSON.stringify([...fav]))}catch(e){}};
 
 function stats(p){
@@ -535,8 +570,25 @@ function renderLista(){
       `<div class="empty"><h3>Nada por aqui ainda</h3><p>Assim que o robô fizer a coleta, os produtos aparecem aqui.</p></div>`;
     $('mais').hidden=true;return;
   }
-  $('grid').innerHTML=R.slice(0,limite).map(card).join('');
+  $('grid').classList.toggle('modo-lista',vista==='lista');
+  $('grid').innerHTML=vista==='lista'?listaH(R.slice(0,limite)):R.slice(0,limite).map(card).join('');
+  document.querySelectorAll('.vtog [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vista));
   $('mais').hidden=R.length<=limite;
+}
+function listaH(R){
+  const lin=x=>{const{n,s,v,m,d}=x;const a=ads(n);const pc=s.tot?Math.round(s.pct):null;const nO=(m.ofertas||[]).length;
+    const sinal=m.sinal_venda!=null?(isGrav(m)?`<b>${nf(m.sinal_venda,1)}</b><small>gravity</small>`:`<b>US$ ${nf(m.sinal_venda)}</b><small>EPC</small>`):'—';
+    return `<div class="lrow" role="button" tabindex="0" data-p="${esc(n)}">
+      <button type="button" class="lfav" data-fav="${esc(n)}" aria-pressed="${fav.has(n)}" aria-label="${fav.has(n)?'Tirar dos favoritos':'Favoritar'}">${fav.has(n)?'★':'☆'}</button>
+      <div class="lnm"><strong>${esc(n)}</strong><small>${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}</small></div>
+      <div class="lst"><span class="stk ${v[0]}">${v[1]}</span></div>
+      <div class="lc" data-l="Por anunciante"><b class="lbig">${s.best?fmt(s.best.per):'—'}</b><small>${s.best?esc(cname(s.best.cc)):'por anunciante'}</small></div>
+      <div class="lc" data-l="Comprador"><b>${s.tot?short(s.clean):'—'}</b><small>${pc!=null?(100-pc)+'% comprador':'por mês'}</small></div>
+      <div class="lc" data-l="Anunciantes"><b>${a!=null?fmt(a):'—'}${d>0?' <i class="up">▲'+fmt(d)+'</i>':d<0?' <i>▼'+fmt(-d)+'</i>':''}</b><small>anunciantes</small></div>
+      <div class="lc" data-l="EPC/Gravity">${sinal}</div>
+      <div class="lc" data-l="Comissão"><b>${m.payout?'US$ '+nf(m.payout,0):'—'}</b><small>por venda</small></div>
+    </div>`};
+  return `<div class="lhead" aria-hidden="true"><span></span><span>Produto</span><span>Selo</span><span>Buscas/anunciante</span><span>Comprador</span><span>Anunciantes</span><span>EPC / gravity</span><span>Comissão</span></div>${R.map(lin).join('')}`;
 }
 function card(x){
   const{n,s,v,m,d}=x;const cw=s.tot?Math.round(s.clean/s.tot*100):0;
@@ -746,9 +798,10 @@ $('ord').addEventListener('change',renderLista);
 $('mais').addEventListener('click',()=>{limite+=24;renderLista()});
 const abreDe=e=>{const c=e.target.closest('[data-p]');if(c)abrir(c.dataset.p)};
 $('grid').addEventListener('click',e=>{if(e.target.closest('#pedir'))return pedir();const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();togFav(f.dataset.fav);return}abreDe(e)});
-$('grid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card')){e.preventDefault();abrir(e.target.dataset.p)}});
+$('grid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card,.lrow')){e.preventDefault();abrir(e.target.dataset.p)}});
 $('highs').addEventListener('click',abreDe);
 $('fechar').addEventListener('click',fechar);$('dFav').addEventListener('click',()=>aberto&&togFav(aberto));$('baixar').addEventListener('click',baixar);
+document.querySelector('.vtog').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;vista=b.dataset.v;try{localStorage.setItem('zs_vista',JSON.stringify(vista))}catch(_){}renderLista()});
 $('guiaBtn').addEventListener('click',abreGuia);
 const temaUI=()=>{const c=document.documentElement.dataset.tema==='claro';$('temaBtn').textContent=c?'☾':'☀';$('temaBtn').setAttribute('aria-label',c?'Mudar para o modo escuro':'Mudar para o modo claro')};temaUI();
 $('temaBtn').addEventListener('click',()=>{const c=document.documentElement.dataset.tema!=='claro';if(c)document.documentElement.dataset.tema='claro';else delete document.documentElement.dataset.tema;try{localStorage.setItem('zs_tema',c?'claro':'escuro')}catch(e){}temaUI()});$('guiaX').addEventListener('click',fechaGuia);$('guiaOk').addEventListener('click',fechaGuia);$('guia').addEventListener('close',()=>{try{localStorage.setItem('zs_guia','1')}catch(e){}});$('scrim').addEventListener('click',fechar);
@@ -818,5 +871,6 @@ else{
 }
 }
 </script>
+<a class="zap" href="https://wa.me/5547988356496?text=Oi!%20Vim%20pelo%20ZenSpy%20e%20preciso%20de%20ajuda." target="_blank" rel="noopener" aria-label="Suporte no WhatsApp: (47) 98835-6496"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.2 20.8l4.5-1.2A8.8 8.8 0 1 0 12 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.9 8.2c.2-.4.5-.4.7-.4h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.6c-.1.1-.1.3 0 .5.4.8 1.4 1.9 2.4 2.4.2.1.4.1.5 0l.6-.6c.2-.2.4-.2.6-.1l1.6.7c.2.1.4.3.3.5 0 .9-.6 1.8-1.6 1.9-2.6.4-6.3-3.3-6-5.9 0-.5.4-1.1.8-1.3z" fill="currentColor"/></svg><span>Suporte</span></a>
 </body>
 </html>
