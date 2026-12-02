@@ -167,8 +167,9 @@ body.open .scrim{opacity:1;pointer-events:auto}body.open .dossie{transform:none}
 .warn{border-radius:10px;padding:10px 12px;background:rgba(255,46,136,.14);border:1px solid rgba(255,46,136,.5);color:#ffd1e6;font-size:14px;margin-top:10px}
 .chip.alerta{background:rgba(255,46,136,.2);color:#ff9cc6}
 .cbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.cbar .count{margin:0}
-.fav{border:0;background:none;color:var(--mute);font-size:20px;line-height:1;padding:2px 4px;margin-left:auto;margin-right:6px}
-.fav[aria-pressed=true]{color:var(--gold);text-shadow:0 0 10px rgba(255,209,102,.7)}
+.fav{align-self:flex-start;font:inherit;font-weight:800;font-size:13.5px;border-radius:999px;padding:7px 14px;border:1px solid rgba(255,209,102,.55);background:rgba(255,209,102,.08);color:var(--gold);margin-top:12px;transition:background .15s,transform .1s}
+.fav:hover{background:rgba(255,209,102,.18)}.fav:active{transform:scale(.96)}
+.fav[aria-pressed=true]{background:var(--gold);color:#14081f;border-color:var(--gold);box-shadow:0 0 14px rgba(255,209,102,.55)}
 .favd{font:inherit;font-weight:800;font-size:14px;border-radius:999px;padding:7px 14px;border:1px solid rgba(255,255,255,.4);background:rgba(20,8,31,.35);color:#fff;margin:0 0 12px}
 .favd[aria-pressed=true]{background:var(--gold);color:#14081f;border-color:var(--gold)}
 .guia{width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;border:0;border-radius:16px;padding:28px;background:var(--night2);color:var(--ink);box-shadow:0 0 0 1px rgba(255,46,136,.4),0 0 50px rgba(255,46,136,.3)}
@@ -354,7 +355,7 @@ body.locked .app{display:none}body:not(.locked) .gate{display:none}
     <button class="x" type="button" id="fechar" aria-label="Fechar">×</button>
     <div id="dChips"></div>
     <h2 id="dNome"></h2>
-    <button type="button" class="favd" id="dFav" aria-pressed="false">☆ salvar na minha lista</button>
+    <button type="button" class="favd" id="dFav" aria-pressed="false">☆ Favoritar</button>
     <span id="dStk"></span>
     <p class="say" id="dSay"></p>
     <div class="meter" id="dMeter" role="img"></div>
@@ -417,7 +418,7 @@ let noise=new Set(load('zs_noise',NOISE_DEFAULT));
 let th=load('zs_th',{g:1000,y:300,n:30});
 let filtro='all',limite=24,aberto=null,listaAtual=[];
 let fav=new Set(load('zs_fav',[]));
-const favSave=()=>{try{localStorage.setItem('zs_fav',JSON.stringify([...fav]))}catch(e){}};
+const favSave=()=>{if(!demo)return;try{localStorage.setItem('zs_fav',JSON.stringify([...fav]))}catch(e){}};
 
 function stats(p){
   const rows=Object.entries(p.c).map(([cc,d])=>{const isN=noise.has(cc);const per=(d.vol||0)/((d.ads||0)+1);return{cc,...d,isN,per}});
@@ -493,8 +494,9 @@ function card(x){
   const big=s.best?`<div class="big"><b>${fmt(s.best.per)}</b><span>buscas pra cada anunciante<br>em ${esc(cname(s.best.cc))}</span></div>`:(m.sinal_venda!=null?`<div class="big"><b>${esc(Number(m.sinal_venda).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}))}</b><span>dólares por clique pro afiliado<br>(EPC na ${esc(m.plataforma||'plataforma')}, não é o preço)</span></div>`:`<div class="big"><span>O robô ainda não mediu esse produto.</span></div>`);
   const strip=s.tot?`<div><div class="strip" aria-label="${cw}% comprador, ${100-cw}% afiliado"><i class="c" style="width:${cw}%"></i><i class="n" style="width:${100-cw}%"></i></div><div class="scap">${cw}% comprador · ${100-cw}% afiliado · ${short(s.clean)} buscas/mês</div></div>`:'';
   return `<article class="card" tabindex="0" role="button" data-p="${esc(n)}">
-    <div class="chead"><span class="chip">${esc(m.plataforma||'—')}</span><button type="button" class="fav" data-fav="${esc(n)}" aria-pressed="${fav.has(n)}" aria-label="${fav.has(n)?'Tirar da':'Salvar na'} minha lista">${fav.has(n)?'★':'☆'}</button><span class="stk ${v[0]}">${v[1]}</span></div>
-    <h3>${esc(n)}</h3>${strip}${big}<div class="cfoot">${chips.join('')}</div></article>`;
+    <div class="chead"><span class="chip">${esc(m.plataforma||'—')}</span><span class="stk ${v[0]}">${v[1]}</span></div>
+    <h3>${esc(n)}</h3>${strip}${big}<div class="cfoot">${chips.join('')}</div>
+    <button type="button" class="fav" data-fav="${esc(n)}" aria-pressed="${fav.has(n)}">${fav.has(n)?'★ Favoritado':'☆ Favoritar'}</button></article>`;
 }
 
 /* ---------- dossie ---------- */
@@ -626,8 +628,21 @@ document.addEventListener('click',e=>{
   const c=e.target.closest('[data-cp]');if(c){cp(c.dataset.cp);return}
   const f=e.target.closest('[data-kf]');if(f&&aberto){fmtKw=f.dataset.kf;extras(aberto,stats(products[aberto]))}
 });
-function favBtn(n){const on=fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ na minha lista':'☆ salvar na minha lista'}
-function togFav(n){fav.has(n)?fav.delete(n):fav.add(n);favSave();if(aberto===n)favBtn(n);renderLista();toast(fav.has(n)?`${n} salvo na sua lista.`:`${n} saiu da sua lista.`)}
+function favBtn(n){const on=fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ Favoritado · tá na Minha lista':'☆ Favoritar'}
+async function togFav(n){
+  const on=!fav.has(n);on?fav.add(n):fav.delete(n);favSave();if(aberto===n)favBtn(n);renderLista();
+  toast(on?`★ ${n} favoritado! Tá na sua Minha lista.`:`${n} saiu da Minha lista.`);
+  const id=meta[n]?.id;if(demo||!sb||!id)return;
+  const {error}=on?await sb.from('favoritos').insert({produto_id:id}):await sb.from('favoritos').delete().eq('produto_id',id);
+  if(error&&!(on&&error.code==='23505')){console.error(error);on?fav.delete(n):fav.add(n);favSave();if(aberto===n)favBtn(n);renderLista();toast('Não deu pra salvar agora. Tenta de novo.')}
+}
+async function carregarFav(){
+  if(!sb)return;
+  const {data,error}=await sb.from('favoritos').select('produto_id');if(error){console.error(error);return}
+  const porId={};for(const n in meta)porId[meta[n].id]=n;
+  const conta=new Set((data||[]).map(r=>porId[r.produto_id]).filter(Boolean));
+  fav=conta;
+}
 function baixar(){
   const R=listaAtual;if(!R.length)return toast('Nada pra baixar com esse filtro.');
   const q=v=>{const t=String(v??'');return /[;"\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
@@ -696,6 +711,7 @@ async function carregar(){
     for(const p of prods){if(p.ativo===false)continue;const n=String(p.nome);products[n]={c:{}};meta[n]={...p}}
     for(const r of linhasP){const n=String(r.nome);if(!products[n])continue;products[n].c[String(r.pais)]={vol:Math.max(0,+r.volume||0),ads:r.anunciantes==null?null:+r.anunciantes,cpc:r.cpc==null?0:+r.cpc};if(r.data>ultima)ultima=r.data}
     for(const t of tend)trend[t.produto_id]=t;
+    await carregarFav();
     renderTudo();
     if(!load('zs_guia',0))setTimeout(abreGuia,700);
   }catch(e){console.error(e);$('greetT').textContent='Deu ruim ao carregar.';$('greetS').textContent='Atualiza a página daqui a pouco.'}
