@@ -224,6 +224,8 @@ html[data-tema=claro] .lwarn{color:#c4105f}
 body.open .zap{display:none}
 @media(max-width:600px){.zap span{display:none}.zap{padding:14px;right:14px;bottom:14px}}
 html[data-tema=claro] .zap{box-shadow:0 0 0 3px rgba(10,156,142,.2),0 10px 24px rgba(10,100,90,.3)}
+.of small.ofr{color:#ff7ab3;font-weight:700}
+html[data-tema=claro] .of small.ofr{color:#c4105f}
 .rules{margin-top:26px;border-top:1px solid var(--line);padding-top:12px}
 .rules summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .rules .f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -520,6 +522,7 @@ const delta=n=>{const t=trend[meta[n]?.id];return t&&t.atual!=null&&t.anterior!=
 const isEPC=m=>m.sinal_venda!=null&&(m.sinal_nome||'EPC')==='EPC';
 const isGrav=m=>m.sinal_venda!=null&&m.sinal_nome==='Gravity';
 const sinalTxt=m=>isGrav(m)?`Gravity ${nf(m.sinal_venda,1)}`:`EPC US$ ${nf(m.sinal_venda)}`;
+const restr=m=>{const r=((m.ofertas||[])[0]||{}).restricoes||'';return r?(/google/i.test(r)?'⛔ proíbe Google':'⚠ sem brand bidding'):''};
 const ads=n=>{const t=trend[meta[n]?.id];return t&&t.atual!=null?t.atual:null};
 
 function linhas(){
@@ -580,7 +583,7 @@ function listaH(R){
     const sinal=m.sinal_venda!=null?(isGrav(m)?`<b>${nf(m.sinal_venda,1)}</b><small>gravity</small>`:`<b>US$ ${nf(m.sinal_venda)}</b><small>EPC</small>`):'—';
     return `<div class="lrow" role="button" tabindex="0" data-p="${esc(n)}">
       <button type="button" class="lfav" data-fav="${esc(n)}" aria-pressed="${fav.has(n)}" aria-label="${fav.has(n)?'Tirar dos favoritos':'Favoritar'}">${fav.has(n)?'★':'☆'}</button>
-      <div class="lnm"><strong>${esc(n)}</strong><small>${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}</small></div>
+      <div class="lnm"><strong>${esc(n)}</strong><small>${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}${restr(m)?' <span class="lwarn">'+restr(m)+'</span>':''}</small></div>
       <div class="lst"><span class="stk ${v[0]}">${v[1]}</span></div>
       <div class="lc" data-l="Busca/anunc."><b class="lbig">${s.best?fmt(s.best.per):'—'}</b><small>${s.best?esc(cname(s.best.cc)):'por anunciante'}</small></div>
       <div class="lc" data-l="Comprador"><b>${s.tot?short(s.clean):'—'}</b><small>${pc!=null?(100-pc)+'% comprador':'por mês'}</small></div>
@@ -595,6 +598,7 @@ function card(x){
   const chips=[];
   if(m.sinal_venda!=null&&s.best)chips.push(`<span class="chip">${esc(sinalTxt(m))}</span>`);
   if(m.nome_confuso)chips.push(`<span class="chip alerta">⚠ nome confuso</span>`);
+  if(restr(m))chips.push(`<span class="chip alerta" title="${esc(m.ofertas[0].restricoes)}">${restr(m)}</span>`);
   if(m.trending)chips.push(`<span class="chip">Trending ${esc(nf(m.trending,1))}</span>`);
   const a=ads(n);if(a!=null)chips.push(`<span class="chip${d>0?' up':''}">${fmt(a)} anunciantes${d>0?' ▲ +'+fmt(d):d<0?' ▼ '+fmt(d):''}</span>`);
   const big=s.best?`<div class="big"><b>${fmt(s.best.per)}</b><span>buscas pra cada anunciante<br>em ${esc(cname(s.best.cc))}</span></div>`:(isGrav(m)?`<div class="big"><b>${esc(nf(m.sinal_venda,1))}</b><span>gravity na ClickBank<br>(quanto maior, mais afiliado vendendo)</span></div>`:m.sinal_venda!=null?`<div class="big"><b>${esc(Number(m.sinal_venda).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}))}</b><span>dólares por clique pro afiliado<br>(EPC na ${esc(m.plataforma||'plataforma')}, não é o preço)</span></div>`:`<div class="big"><span>O robô ainda não mediu esse produto.</span></div>`);
@@ -737,11 +741,11 @@ document.addEventListener('click',e=>{
 });
 function renderOfertas(m){
   const O=m.ofertas||[];
-  if(O.length<2){$('dOfertas').innerHTML='';return}
+  if(O.length<2){$('dOfertas').innerHTML=O[0]&&O[0].restricoes?`<div class="warn" style="margin:0 0 22px"><b>Atenção:</b> na ${esc(O[0].plataforma)}, essa oferta ${esc(O[0].restricoes)}. Confirme com o gerente antes de rodar no Google Ads.</div>`:'';return}
   const linha=(o,i)=>{const g=o.sinal_nome==='Gravity';const sinal=o.sinal_venda!=null?(g?`gravity ${nf(o.sinal_venda,1)}`:`EPC US$ ${nf(o.sinal_venda)}`):'';
     const ex=[sinal,o.trending?`trending ${nf(o.trending,1)}`:'',o.conversao?`conversão ${nf(o.conversao)}%`:''].filter(Boolean).join(' · ');
-    return `<div class="of${i===0?' of1':''}"><div><b>${esc(o.plataforma)}</b>${i===0?'<span class="tag1">melhor oferta</span>':''}<small>${esc(ex)}</small></div><strong>${o.payout?'US$ '+nf(o.payout,0)+'<em>por venda</em>':'—'}</strong></div>`};
-  $('dOfertas').innerHTML=`<h3>Onde promover</h3><p class="count" style="margin:-4px 0 10px">Esse produto está em ${O.length} plataformas. A melhor é a que paga mais comissão por venda.</p><div class="ofs">${O.map(linha).join('')}</div>`;
+    return `<div class="of${i===0?' of1':''}"><div><b>${esc(o.plataforma)}</b>${i===0?'<span class="tag1">melhor oferta</span>':''}<small>${esc(ex)}</small>${o.restricoes?`<small class="ofr">⚠ ${esc(o.restricoes)}</small>`:''}</div><strong>${o.payout?'US$ '+nf(o.payout,0)+'<em>por venda</em>':'—'}</strong></div>`};
+  $('dOfertas').innerHTML=`<h3>Onde promover</h3><p class="count" style="margin:-4px 0 10px">Esse produto está em ${O.length} plataformas. A melhor é a que libera Google Ads e paga mais comissão por venda.</p><div class="ofs">${O.map(linha).join('')}</div>`;
 }
 function favBtn(n){const on=fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ Favoritado · tá na Minha lista':'☆ Favoritar'}
 async function togFav(n){
@@ -849,7 +853,7 @@ function carregarDemo(){
   const cc=['US','GB','CA','AU','BR','IN','PH'];
   P.forEach((p,i)=>{const[n,pl,cat,epc,tr]=p;products[n]={c:{}};const cb=pl==='ClickBank';meta[n]={id:i+1,plataforma:pl,categoria:cat,sinal_venda:cb?epc*10:epc,sinal_nome:cb?'Gravity':'EPC',trending:cb?null:tr,conversao:2.1,payout:150};
     cc.forEach((c,j)=>{const d=p[5+j];products[n].c[c]={vol:d[0],ads:d.length>1?d[1]:null,cpc:j<4?1.2+j*0.3:0.2}});trend[i+1]={atual:p[12],anterior:p[13]}});
-  meta['Exemplo Slim'].payout=172;meta['Exemplo Slim'].ofertas=[{plataforma:'SmartAdv',sinal_nome:'EPC',sinal_venda:2.76,payout:172,conversao:2.4},{plataforma:'ClickBank',sinal_nome:'Gravity',sinal_venda:31.2,payout:149},{plataforma:'MaxWeb',sinal_nome:'EPC',sinal_venda:2.1,payout:140,trending:12.5}];
+  meta['Exemplo Slim'].payout=172;meta['Exemplo Slim'].ofertas=[{plataforma:'SmartAdv',sinal_nome:'EPC',sinal_venda:2.76,payout:172,conversao:2.4},{plataforma:'BuyGoods',sinal_nome:'EPC',sinal_venda:3.1,payout:190,restricoes:'proíbe brand bidding (anunciar no nome do produto)'},{plataforma:'ClickBank',sinal_nome:'Gravity',sinal_venda:31.2,payout:149},{plataforma:'MaxWeb',sinal_nome:'EPC',sinal_venda:2.1,payout:140,trending:12.5}];
   ultima='2026-11-23';renderTudo();
 }
 const gateMsg=t=>{$('loginMsg').textContent=t};
