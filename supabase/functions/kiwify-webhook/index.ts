@@ -5,7 +5,8 @@
 //  - webhook_event_type: order_approved, order_refunded, chargeback, subscription_renewed,
 //    subscription_canceled, subscription_late (no painel aparecem como compra_aprovada etc.).
 //  - Assinatura: Subscription.customer_access.{has_access, access_until} diz ate quando vale o acesso.
-//  - O mesmo evento pode chegar mais de uma vez: chave idempotente = order_id + webhook_event_type.
+//  - O mesmo evento pode chegar mais de uma vez: chave idempotente = order_id + webhook_event_type
+//    (renovacao e atraso tambem levam a data do periodo, pra cada mes contar mesmo se o order_id se repetir).
 //
 // Publicar: Supabase > Edge Functions > kiwify-webhook, com "Verify JWT" DESLIGADO (a Kiwify nao manda JWT).
 // Segredo: KIWIFY_TOKEN (token do webhook na Kiwify). Opcional KIWIFY_TOKEN_ANTIGO durante uma troca de token.
@@ -89,8 +90,10 @@ Deno.serve(async (req) => {
     auth: { persistSession: false },
   });
 
-  // idempotencia: o mesmo (pedido, evento) so vale uma vez
-  const { error: dup } = await db.from("kiwify_eventos").insert({ order_id: pedido, evento, email });
+  // idempotencia: o mesmo (pedido, evento) so vale uma vez; renovacao/atraso contam uma vez por periodo
+  const chave = (evento === "subscription_renewed" || evento === "subscription_late") && ate
+    ? `${pedido}|${ate.toISOString().slice(0, 10)}` : pedido;
+  const { error: dup } = await db.from("kiwify_eventos").insert({ order_id: chave, evento, email });
   if (dup) {
     if (dup.code === "23505") return new Response("ja processado", { status: 200 });
     console.error("kiwify_eventos", dup.message);
@@ -104,7 +107,7 @@ Deno.serve(async (req) => {
   );
   if (error) { // desfaz a marca pra Kiwify poder reenviar
     console.error("clientes", error.message);
-    await db.from("kiwify_eventos").delete().eq("order_id", pedido).eq("evento", evento);
+    await db.from("kiwify_eventos").delete().eq("order_id", chave).eq("evento", evento);
     return new Response("erro ao gravar", { status: 500 });
   }
 
