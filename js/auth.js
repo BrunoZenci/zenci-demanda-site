@@ -50,20 +50,34 @@ async function entrarDeVerdade(session,aoLiberar){
   aoLiberar();
 }
 
-async function pedirLink(e){
-  e.preventDefault();const em=$('email').value.trim().toLowerCase();
-  if(!emailValido(em))return gateMsg('Esse e-mail não parece válido. Confere e tenta de novo.');
-  gateMsg('Mandando…');
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+async function enviarLink(em){
   const{error}=await S.sb.auth.signInWithOtp({email:em,options:{
     emailRedirectTo:location.origin+location.pathname,
     // false = so entra quem a compra ja cadastrou (ver supabase/functions/kiwify-webhook)
     shouldCreateUser:config.criarUsuario!==false}});
-  if(!error){gateMsg(MSG_ENVIADO(em));mostrarCodigo(em);return}
-  const limite=error.status===429||/rate limit/i.test(error.message||'');
-  // e-mail desconhecido recebe a mesma resposta: nao entrega quem e cliente
-  const desconhecido=/signups? not allowed|user not found/i.test(error.message||'');
-  gateMsg(limite?'Muita gente pedindo link agora. Espera uns minutinhos e tenta de novo. Se o link anterior chegou, ele ainda funciona.'
-    :desconhecido?MSG_ENVIADO(em):'Não rolou enviar o link. Confere o e-mail e tenta de novo.');
+  return{error,limite:!!error&&(error.status===429||/rate limit/i.test(error.message||'')),
+    desconhecido:!!error&&/signups? not allowed|user not found|otp_disabled/i.test((error.message||'')+' '+(error.code||''))};
+}
+let pedindo=false;
+async function pedirLink(e){
+  e.preventDefault();if(pedindo)return;
+  const em=$('email').value.trim().toLowerCase();
+  if(!emailValido(em))return gateMsg('Esse e-mail não parece válido. Confere e tenta de novo.');
+  pedindo=true;gateMsg('Mandando…');
+  try{
+    let r=await enviarLink(em);
+    // acabou de comprar: o aviso da Kiwify pode levar alguns segundos pra liberar o e-mail. Tenta de novo por ~1 min.
+    for(let i=0;COMPROU&&r.desconhecido&&i<7;i++){
+      gateMsg('Liberando teu acesso: a compra acabou de ser aprovada, leva só alguns segundos…');
+      await espera(9000);r=await enviarLink(em);
+    }
+    if(!r.error){gateMsg(MSG_ENVIADO(em));mostrarCodigo(em);return}
+    // e-mail desconhecido recebe a mesma resposta: nao entrega quem e cliente
+    gateMsg(r.limite?'Muita gente pedindo link agora. Espera uns minutinhos e tenta de novo. Se o link anterior chegou, ele ainda funciona.'
+      :r.desconhecido?MSG_ENVIADO(em)+(COMPROU?' Não chegou em 2 minutos? Confere se é o mesmo e-mail da compra ou chama no WhatsApp.':'')
+      :'Não rolou enviar o link. Confere o e-mail e tenta de novo.');
+  }finally{pedindo=false}
 }
 
 // Codigo numerico do mesmo e-mail (o Supabase manda 8 digitos; aceita de 6 a 10): entra sem abrir link (bom no celular, no app de e-mail
