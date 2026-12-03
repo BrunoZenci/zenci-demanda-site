@@ -15,6 +15,8 @@ export const emailValido=e=>typeof e==='string'&&e.length<=254&&/^[a-z0-9._%+-]{
 
 export const fmt=n=>Math.round(+n||0).toLocaleString('pt-BR');
 export const nf=(v,d=2)=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:d});
+// dinheiro sempre com 2 casas: 0,90 e nao 0,9
+export const usd=v=>Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 export const short=n=>n>=1000?nf(n/1000,1)+' mil':fmt(n);
 export const pl=(n,um,varios=um+'s')=>n===1?um:varios;
 export const listPt=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];

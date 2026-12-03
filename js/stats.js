@@ -1,5 +1,5 @@
 // Regras de negocio puras: vereditos e sinais. Leem o estado (S), nao tocam no DOM.
-import {S,EUROPA,CONHECIDOS} from './state.js';
+import {S,ALVOS,EUROPA,CONHECIDOS} from './state.js';
 import {nf,fmt,cname} from './util.js';
 
 export const ofertas=m=>m.ofertas||[];
@@ -59,3 +59,14 @@ export function vereditoPais(p,cc){
 export const trendDe=n=>S.trend[S.meta[n]?.id];
 export const delta=n=>{const t=trendDe(n);return t&&t.atual!=null&&t.anterior!=null?t.atual-t.anterior:null};
 export const ads=n=>{const t=trendDe(n);return t&&t.atual!=null?t.atual:null};
+
+// CPC estimado (lance do topo da pagina no Google Ads) usado pra comparar "clique mais barato".
+// So conta pais com procura de verdade (>= procura minima), senao um clique barato onde ninguem busca
+// apareceria no topo. Com pais escolhido no filtro, usa o daquele pais; sem filtro, o mais barato do Tier 1.
+export function cpcRef(p,cc){
+  const ok=d=>d&&d.cpc>0&&(d.vol||0)>=S.th.m;
+  if(cc){const d=p.c[cc];return ok(d)?{cpc:d.cpc,cc}:null}
+  let r=null;
+  for(const k of ALVOS){const d=p.c[k];if(ok(d)&&(!r||d.cpc<r.cpc))r={cpc:d.cpc,cc:k}}
+  return r;
+}

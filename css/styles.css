@@ -193,7 +193,7 @@ body.open .scrim{opacity:1;pointer-events:auto}body.open .dossie{transform:none}
 .vtog button{border:0;background:transparent;color:var(--mute);font-weight:800;font-size:13px;border-radius:999px;padding:5px 12px}
 .vtog button[aria-pressed=true]{background:var(--sunset);color:#1a0820;box-shadow:0 0 12px rgba(255,46,136,.45)}
 .grid.modo-lista{display:block}
-.lhead,.lrow{display:grid;grid-template-columns:34px minmax(170px,1.6fr) 118px 1fr 1fr 1fr .9fr .9fr;gap:12px;align-items:center}
+.lhead,.lrow{display:grid;grid-template-columns:34px minmax(170px,1.6fr) 118px 1fr 1fr 1fr .9fr .9fr .8fr;gap:12px;align-items:center}
 .lhead{padding:0 14px 8px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .lrow{cursor:pointer;background:var(--card);border-radius:10px;padding:10px 14px;margin-bottom:8px;border:1px solid var(--line);transition:border-color .15s,box-shadow .15s,transform .1s}
 .lrow:hover,.lrow:focus-visible{border-color:var(--pink);box-shadow:0 0 18px rgba(255,46,136,.28)}
@@ -210,7 +210,7 @@ body.open .scrim{opacity:1;pointer-events:auto}body.open .dossie{transform:none}
   .lrow{grid-template-columns:26px repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px}
   .lrow>:nth-child(1){grid-column:1;grid-row:1}.lrow>:nth-child(2){grid-column:2/4;grid-row:1}.lrow>:nth-child(3){grid-column:4;grid-row:1;justify-self:end}
   .lrow>:nth-child(4){grid-column:2;grid-row:2}.lrow>:nth-child(5){grid-column:3;grid-row:2}.lrow>:nth-child(6){grid-column:4;grid-row:2}
-  .lrow>:nth-child(7){grid-column:2;grid-row:3}.lrow>:nth-child(8){grid-column:3;grid-row:3}
+  .lrow>:nth-child(7){grid-column:2;grid-row:3}.lrow>:nth-child(8){grid-column:3;grid-row:3}.lrow>:nth-child(9){grid-column:4;grid-row:3}
   .lc::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .lnm strong{font-size:20px}}
 html[data-tema=claro] .lrow{box-shadow:0 2px 10px rgba(110,30,90,.06)}
@@ -432,3 +432,5 @@ footer:not(.gfooter){padding-bottom:88px}
 .gfooter{padding-bottom:96px}
 .gate .gcod{margin-top:12px}
 .gcod input{letter-spacing:.35em;font-weight:800;text-align:center}
+.chip.cpc{background:rgba(25,227,207,.12);color:var(--teal)}
+html[data-tema=claro] .chip.cpc{background:rgba(10,156,142,.1)}

@@ -1,6 +1,6 @@
 // Kit pra Google Ads: risco do nome, palavras-chave, titulos e descricoes.
 import {S,ALVOS} from './state.js';
-import {$,esc,fmt,nf,cname,listPt} from './util.js';
+import {$,esc,fmt,nf,usd,cname,listPt} from './util.js';
 import {sinalPais,perTxt} from './stats.js';
 
 export function titulos(n){
@@ -34,12 +34,12 @@ export function renderKit(n,s,X){
   const lista=Object.entries(kws).filter(([k])=>!(m.nome_confuso&&k===puro)).sort((a,b)=>b[1].vol-a[1].vol);
   if(!lista.some(([k])=>k.includes('review')))lista.push([`${puro} review`,{vol:null}]);
   const sug=[`${puro} price`,`${puro} where to buy`,`${puro} ingredients`,`does ${puro} work`].filter(k=>!kws[k]);
-  const kwRows=lista.map(([k,v])=>`<tr><td>${esc(kwFmt(k))}</td><td>${v.vol==null?'—':fmt(v.vol)+'/mês'}</td><td>${v.cpcUS?'US$ '+nf(v.cpcUS[0]||0)+'–'+nf(v.cpcUS[1]):'—'}</td></tr>`).join('')
+  const kwRows=lista.map(([k,v])=>`<tr><td>${esc(kwFmt(k))}</td><td>${v.vol==null?'—':fmt(v.vol)+'/mês'}</td><td>${v.cpcUS?'US$ '+usd(v.cpcUS[0]||0)+'–'+usd(v.cpcUS[1]):'—'}</td></tr>`).join('')
     +sug.map(k=>`<tr class="sug"><td>${esc(kwFmt(k))}<span class="tag">sugestão</span></td><td>—</td><td>—</td></tr>`).join('');
   const todas=[...lista.map(([k])=>k),...sug].map(kwFmt).join('\n');
   // so paises com selo bom (Vale testar / Livre / Com cautela), do mais folgado pro menos
   const t=s.rows.filter(r=>!r.isN&&ALVOS.includes(r.cc)&&['Vale testar','Livre','Com cautela'].includes(sinalPais(r)[1])).sort((p,q)=>q.per-p.per);
-  const paises=t.slice(0,2).map(r=>`${cname(r.cc)} (${perTxt(r)}${r.cpc?', CPC ~US$ '+nf(r.cpc):''})`);
+  const paises=t.slice(0,2).map(r=>`${cname(r.cc)} (${perTxt(r)}${r.cpc?', CPC ~US$ '+usd(r.cpc):''})`);
   const {t:T,d:D}=titulos(n);
   const kitTxt=[`ZenSpy · ${n}`,paises.length?`Países pra começar: ${listPt(paises)}`:'',risco?`Risco do nome: ${risco[1]}`:'','',`Palavras-chave:`,todas,'',`Títulos:`,T.join('\n'),'',`Descrições:`,D.join('\n')].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n');
   const btnCp=(txt,rot)=>`<button type="button" class="kbtn" data-cp="${esc(txt)}">${rot}</button>`;
