@@ -19,11 +19,14 @@ const ERRO_LINK=(()=>{
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   return cod==='otp_expired'||/expired|invalid|used/i.test(desc||'')?MSG_LINK_VENCIDO:'Não rolou entrar com esse link. Pede um novo aqui embaixo.';
 })();
-let entrou=false;
+let entrando=null;   // getSession e SIGNED_IN chegam juntos ao abrir o link: entra uma vez so
 
-async function entrar(session,aoLiberar){
+function entrar(session,aoLiberar){
   if(!session){bloquear();return}
-  if(entrou)return;   // getSession e SIGNED_IN chegam juntos ao abrir o link: entra uma vez so
+  if(!entrando)entrando=entrarDeVerdade(session,aoLiberar).finally(()=>{if(!S.email)entrando=null});
+  return entrando;
+}
+async function entrarDeVerdade(session,aoLiberar){
   if(!(await clienteAtivo(session.user.email))){
     bloquear();
     gateMsg(`Opa, ${session.user.email} ainda não tá liberado ou a assinatura venceu. Chama o suporte no WhatsApp (botão no canto) que a gente resolve.`);
@@ -33,7 +36,7 @@ async function entrar(session,aoLiberar){
   // false = esta sessao ja foi derrubada por um login em outro aparelho.
   const{data:ok,error}=await S.sb.rpc('limitar_aparelhos');
   if(!error&&ok===false){bloquear();await S.sb.auth.signOut({scope:'local'});gateMsg(MSG_DERRUBADO);return}
-  entrou=true;S.email=session.user.email;$('who').textContent=S.email;
+  S.email=session.user.email;$('who').textContent=S.email;
   document.body.classList.remove('locked');
   aoLiberar();
 }
