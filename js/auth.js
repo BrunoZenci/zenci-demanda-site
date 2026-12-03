@@ -57,7 +57,7 @@ async function pedirLink(e){
     :desconhecido?MSG_ENVIADO(em):'Não rolou enviar o link. Confere o e-mail e tenta de novo.');
 }
 
-// Codigo de 6 digitos do mesmo e-mail: entra sem abrir link (bom no celular, no app de e-mail
+// Codigo numerico do mesmo e-mail (o Supabase manda 8 digitos; aceita de 6 a 10): entra sem abrir link (bom no celular, no app de e-mail
 // e quando o e-mail esta num aparelho e o ZenSpy em outro). So aparece se o e-mail mandar o codigo.
 let emailDoCodigo='';
 function mostrarCodigo(em){
@@ -66,7 +66,7 @@ function mostrarCodigo(em){
 }
 async function entrarComCodigo(e){
   e.preventDefault();const tok=$('codigo').value.replace(/\D/g,'');
-  if(tok.length!==6)return void($('codigoMsg').textContent='O código tem 6 números.');
+  if(tok.length<6||tok.length>10)return void($('codigoMsg').textContent='Confere o código: são só os números que chegaram no e-mail.');
   $('codigoMsg').textContent='Conferindo…';
   const{error}=await S.sb.auth.verifyOtp({email:emailDoCodigo,token:tok,type:'email'});
   $('codigoMsg').textContent=error?'Código errado ou vencido. Confere o último e-mail ou pede um novo.':'';
