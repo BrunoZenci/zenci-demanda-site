@@ -133,7 +133,9 @@
     <li>Volume real de busca de quem quer comprar, em cada GEO Tier 1 e nos 11 maiores mercados da Europa</li>
     <li>Quantos anunciantes disputam cada produto</li>
     <li>Anúncios dos concorrentes no Google</li>
-    <li>Kit Google Ads: palavras-chave, títulos e descrições</li>
+    <li>Kit Google Ads: palavras-chave, negativas, títulos, descrições e configuração sugerida</li>
+    <li>Conta do teste: CPC × comissão, quantos cliques por venda pra empatar</li>
+    <li>Filtro por nicho e produtos novos no radar toda semana</li>
     <li>Melhor oferta quando o produto está em mais de uma plataforma</li>
     <li>Alerta de nome confuso e de oferta que proíbe Google</li>
     <li>Lista de favoritos e pedido de produto novo</li>
@@ -196,11 +198,15 @@
     <h2 id="listT">Todos os produtos</h2>
     <div class="sel">
       <select id="tipof" aria-label="Tipo de produto"><option value="">Nutra + E-commerce</option><option value="nutra">Só nutra (suplementos)</option><option value="ecommerce">Só e-commerce (gadgets)</option></select>
+      <select id="nichof" aria-label="Nicho"><option value="">Todos os nichos</option></select>
       <select id="plat" aria-label="Plataforma"></select>
       <select id="paisf" aria-label="País"><option value="">Todos os países</option><optgroup label="GEOs Tier 1"><option value="US">EUA</option><option value="GB">Reino Unido</option><option value="CA">Canadá</option><option value="AU">Austrália</option><option value="NZ">Nova Zelândia</option><option value="IE">Irlanda</option></optgroup><optgroup label="Europa (só volume)"><option value="DE">Alemanha</option><option value="FR">França</option><option value="IT">Itália</option><option value="ES">Espanha</option><option value="NL">Holanda</option><option value="BE">Bélgica</option><option value="SE">Suécia</option><option value="NO">Noruega</option><option value="DK">Dinamarca</option><option value="CH">Suíça</option><option value="AT">Áustria</option></optgroup></select>
       <select id="volf" aria-label="Volume de busca"><option value="0">Qualquer volume</option><option value="500">500+ buscas/mês</option><option value="1000">1 mil+ buscas/mês</option><option value="5000">5 mil+ buscas/mês</option><option value="10000">10 mil+ buscas/mês</option><option value="50000">50 mil+ buscas/mês</option></select>
       <select id="cpcf" aria-label="CPC máximo"><option value="0">Qualquer CPC</option><option value="0.5">CPC até US$ 0,50</option><option value="1">CPC até US$ 1</option><option value="2">CPC até US$ 2</option><option value="3">CPC até US$ 3</option></select>
-      <select id="ord" aria-label="Ordenar">
+    </div>
+  </div>
+  <div class="pills" id="pills" style="margin-bottom:14px"></div>
+  <div class="cbar"><p class="count" id="count"></p><div class="cbr"><label class="ordl">Ordenar <select id="ord">
         <option value="op">Mais espaço pra anunciar</option>
         <option value="up">Anunciantes subindo</option>
         <option value="vol">Mais procura de comprador</option>
@@ -209,11 +215,7 @@
         <option value="grav">Maior gravity (ClickBank)</option>
         <option value="tr">Mais trending</option>
         <option value="az">Nome (A–Z)</option>
-      </select>
-    </div>
-  </div>
-  <div class="pills" id="pills" style="margin-bottom:14px"></div>
-  <div class="cbar"><p class="count" id="count"></p><div class="cbr"><div class="vtog" role="group" aria-label="Ver como"><button type="button" data-v="cards" aria-pressed="true">▦ Cards</button><button type="button" data-v="lista" aria-pressed="false">☰ Lista</button></div></div></div>
+      </select></label><button type="button" class="csvb" id="baixar" title="Baixa a lista com os filtros de agora numa planilha (abre no Excel e no Google Planilhas)">⬇ Planilha</button><div class="vtog" role="group" aria-label="Ver como"><button type="button" data-v="cards" aria-pressed="true">▦ Cards</button><button type="button" data-v="lista" aria-pressed="false">☰ Lista</button></div></div></div>
   <div class="grid" id="grid"></div>
   <div class="more"><button class="btn cob" type="button" id="mais" hidden>Mostrar mais</button></div>
 </div></section>
@@ -238,8 +240,11 @@
   </div>
   <div class="dbody">
     <div class="nums" id="dNums"></div>
+    <p class="dlinks" id="dLinks"></p>
     <div class="todo" id="dTodo"></div>
     <div id="dOfertas"></div>
+    <h3>Conta do teste</h3>
+    <div class="kit" id="dConta"></div>
     <h3>Kit pra começar</h3>
     <div class="kit" id="dKit"></div>
     <h3>Anúncios dos concorrentes</h3>
@@ -270,7 +275,7 @@
     <div><b>3. Comprador × afiliado</b><p>A barrinha mostra quanto da busca vem de país de comprador (EUA, Reino Unido, Canadá, Austrália, Nova Zelândia e Irlanda) e quanto vem de país cheio de afiliado (Brasil, Índia, Filipinas). Busca de afiliado não compra.</p></div>
     <div><b>4. Anunciantes subindo</b><p>Mais gente anunciando que na semana passada. Ninguém paga anúncio no prejuízo por muito tempo: é sinal de que tá vendendo.</p></div>
     <div><b>5. EPC, trending e gravity</b><p>Vêm da própria plataforma. EPC é quanto os afiliados ganham, em média, por clique. CPC é o lance estimado pelo Google Ads pra aparecer no topo da busca: quanto menor, mais barato o clique. Trending é o quanto as vendas cresceram. Gravity (ClickBank) mostra quantos afiliados venderam nas últimas semanas.</p></div>
-    <div><b>6. Abre o produto</b><p>No dossiê tem o kit pronto: países pra começar, palavras-chave com CPC, títulos e descrições dentro das regras do Google e os anúncios de quem já tá rodando.</p></div>
+    <div><b>6. Abre o produto</b><p>No dossiê tem a conta do teste (quantos cliques por venda pra empatar) e o kit pronto: países pra começar, palavras-chave com CPC, negativas, títulos e descrições dentro das regras do Google, configuração sugerida e os anúncios de quem já tá rodando.</p></div>
   </div>
   <p class="gfoot"><span class="chip alerta">⚠ nome confuso</span> quer dizer que o Google mistura o nome com outra busca. Nesses, use só palavras com review/buy.</p>
   <button class="btn sig" type="button" id="guiaOk">Bora espiar</button>

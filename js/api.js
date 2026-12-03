@@ -2,6 +2,8 @@
 // A seguranca real mora no banco (RLS, ver supabase/rls.sql). Aqui so se trata o erro.
 import {S,ALVOS} from './state.js';
 import {$,toast,save} from './util.js';
+import {limparNichos} from './nicho.js';
+import {marcarNovos} from './stats.js';
 
 const CFG=window.ZENCI_CONFIG||{};
 export const config=CFG;
@@ -42,11 +44,13 @@ async function lerTudo(tabela,cols,ordem){
   return out;
 }
 
+// paises = resumo pronto que o robo grava a cada coleta: {"US":[volume,anunciantes,cpc],...}
+const COLS='id,nome,plataforma,categoria,sinal_venda,sinal_nome,trending,conversao,payout,ativo,nome_confuso,nome_alerta,ofertas,tipo,paises,coleta';
 export async function carregarDados(){
-  const[prods,tend]=await Promise.all([
-    // paises = resumo pronto que o robo grava a cada coleta: {"US":[volume,anunciantes,cpc],...}
-    lerTudo('produtos','id,nome,plataforma,categoria,sinal_venda,sinal_nome,trending,conversao,payout,ativo,nome_confuso,nome_alerta,ofertas,tipo,paises,coleta',['id']),
-    lerTudo('tendencia','produto_id,atual,anterior',['produto_id'])]);
+  // criado_em marca os "novos na semana"; se a coluna faltar no banco, carrega sem ela em vez de quebrar
+  const prodQ=lerTudo('produtos',COLS+',criado_em',['id']).catch(e=>{
+    if(e&&(e.code==='42703'||/criado_em/.test(e.message||'')))return lerTudo('produtos',COLS,['id']);throw e});
+  const[prods,tend]=await Promise.all([prodQ,lerTudo('tendencia','produto_id,atual,anterior',['produto_id'])]);
   S.products={};S.meta={};S.trend={};S.ultima='';
   for(const p of prods){
     if(p.ativo===false)continue;const n=String(p.nome);const c={};
@@ -55,6 +59,7 @@ export async function carregarDados(){
     if(p.coleta&&p.coleta>S.ultima)S.ultima=p.coleta;
   }
   for(const t of tend)S.trend[t.produto_id]=t;
+  limparNichos();marcarNovos();
   await carregarFav();
 }
 

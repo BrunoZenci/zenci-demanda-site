@@ -434,3 +434,42 @@ footer:not(.gfooter){padding-bottom:88px}
 .gcod input{letter-spacing:.35em;font-weight:800;text-align:center}
 .chip.cpc{background:rgba(25,227,207,.12);color:var(--teal)}
 html[data-tema=claro] .chip.cpc{background:rgba(10,156,142,.1)}
+/* novos no radar, planilha, link do Trends */
+.chip.novo{background:rgba(25,227,207,.16);color:var(--teal)}
+.lnew{display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;background:var(--teal);color:#071a18;border-radius:999px;padding:1px 7px;vertical-align:1px}
+.csvb{font-weight:800;font-size:13px;border:2px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;padding:6px 14px;cursor:pointer}
+.csvb:hover{border-color:var(--teal);color:var(--ink)}
+.dlinks{margin:12px 0 0;font-size:14px;line-height:1.4}.dlinks a{color:var(--teal);font-weight:800}.dlinks small{display:block;color:var(--mute);font-size:12.5px}
+/* onde promover: pagina da oferta e hoplink */
+.of>div{min-width:0}
+.oflk{display:inline-block;margin-top:6px;font-size:13.5px;font-weight:800;color:var(--teal)}
+.hop{margin-top:10px;display:grid;gap:6px}
+.hopt{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--gold);display:flex;gap:8px;align-items:center}
+.hop code{font-size:12.5px;word-break:break-all;background:rgba(255,255,255,.06);border-radius:6px;padding:7px 9px;color:var(--ink)}
+.hop label{font-size:12.5px;color:var(--mute);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hop input{min-height:34px;border-radius:6px;border:2px solid var(--line);background:var(--card2);color:var(--ink);padding:0 9px;font-size:14px;width:150px}
+/* conta do teste */
+.calc .cin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.calc label{display:grid;gap:4px;align-content:start;font-size:12.5px;font-weight:800;color:var(--ink)}
+.calc label small{font-weight:500;font-size:11.5px;color:var(--mute)}
+.calc input{min-height:46px;border-radius:6px;border:2px solid var(--line);background:var(--card2);color:var(--ink);padding:0 10px;font-size:18px;font-weight:800;width:100%}
+.calc input:focus,.hop input:focus{outline:none;border-color:var(--teal)}
+.cout{display:grid;gap:10px}
+.cres{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.cres b{font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:900;font-size:30px;line-height:1;color:var(--gold);white-space:nowrap}
+.cres span{color:var(--mute);font-size:14px}
+.cout p{margin:4px 0 0}
+.kbox p.cnote{margin-top:12px;font-size:12.5px}
+@media(max-width:600px){.calc .cin{grid-template-columns:1fr 1fr}.calc .cin label:last-child{grid-column:1/-1}}
+/* kit: negativas e configuracao */
+.negs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+.negs li{font-size:13px;background:rgba(255,255,255,.06);border-radius:999px;padding:3px 10px}
+.cfg{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px;line-height:1.45;color:var(--mute)}.cfg b{color:var(--ink)}
+html[data-tema=claro] .chip.novo{background:rgba(10,156,142,.12)}
+html[data-tema=claro] .lnew{color:#fff}
+html[data-tema=claro] .hop code,html[data-tema=claro] .negs li{background:#fff4ec}
+html[data-tema=claro] .calc input,html[data-tema=claro] .hop input{background:#fffaf6}
+.of>strong{flex:0 0 auto}
+.cbr select{min-height:38px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font-size:13.5px;font-weight:800}
+.ordl{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--mute)}
+@media(max-width:600px){.cbr{width:100%}.ordl{flex:1 1 100%}.ordl select{flex:1;min-width:0}}

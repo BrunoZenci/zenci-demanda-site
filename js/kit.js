@@ -14,6 +14,8 @@ export function titulos(n){
     `${n} explained: what is inside, how it is used and how much it costs. Read more.`];
   return {t:T.filter(x=>x.length<=30).slice(0,8),d:D.filter(x=>x.length<=90).slice(0,4)};
 }
+// Negativas pra campanha de pesquisa de produto: quem quer loja, quem ja comprou e quem nao compra.
+export const NEGATIVAS=['amazon','walmart','ebay','costco','target','cvs','walgreens','gnc','aliexpress','free sample','pdf','reddit','youtube','tiktok','lawsuit','cancel','customer service','phone number','login','track order','affiliate','clickbank','jobs','recipe','homemade'];
 export const kwFmt=k=>S.fmtKw==='exata'?`[${k}]`:S.fmtKw==='frase'?`"${k}"`:k;
 
 // [classe, rotulo, texto] ou null quando ainda nao ha palavras medidas.
@@ -41,7 +43,16 @@ export function renderKit(n,s,X){
   const t=s.rows.filter(r=>!r.isN&&ALVOS.includes(r.cc)&&['Vale testar','Livre','Com cautela'].includes(sinalPais(r)[1])).sort((p,q)=>q.per-p.per);
   const paises=t.slice(0,2).map(r=>`${cname(r.cc)} (${perTxt(r)}${r.cpc?', CPC ~US$ '+usd(r.cpc):''})`);
   const {t:T,d:D}=titulos(n);
-  const kitTxt=[`ZenSpy · ${n}`,paises.length?`Países pra começar: ${listPt(paises)}`:'',risco?`Risco do nome: ${risco[1]}`:'','',`Palavras-chave:`,todas,'',`Títulos:`,T.join('\n'),'',`Descrições:`,D.join('\n')].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n');
+  // configuracao sugerida pra subir a campanha (1 pais por campanha)
+  const p1=t[0];
+  const cfg=[['Tipo','Pesquisa. Desmarca Parceiros de pesquisa e Rede de Display.'],
+    ['Local',`${p1?cname(p1.cc):'um país Tier 1 por campanha'}, com a opção de local "Presença" (só quem está no país).`],
+    ['Idioma','inglês.'],
+    ['Lance',`Maximizar cliques com limite de CPC${p1&&p1.cpc?` perto de US$ ${usd(p1.cpc)} (o CPC medido)`:''}. Depois das primeiras vendas, testa Maximizar conversões.`],
+    ['Orçamento','o da Conta do teste, ali em cima.'],
+    ['Palavras','as da lista, em [exata] e "frase", mais as negativas.'],
+    ['Anúncio','os títulos e descrições daqui, com a tua página de review como URL final.']];
+  const kitTxt=[`ZenSpy · ${n}`,paises.length?`Países pra começar: ${listPt(paises)}`:'',risco?`Risco do nome: ${risco[1]}`:'','',`Palavras-chave:`,todas,'',`Palavras negativas:`,NEGATIVAS.join('\n'),'',`Títulos:`,T.join('\n'),'',`Descrições:`,D.join('\n'),'',`Configuração sugerida:`,cfg.map(([k,v])=>`${k}: ${v}`).join('\n')].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n');
   const btnCp=(txt,rot)=>`<button type="button" class="kbtn" data-cp="${esc(txt)}">${rot}</button>`;
   const li=(x,max)=>`<li><span>${esc(x)}</span><small>${x.length}/${max} ${btnCp(x,'copiar')}</small></li>`;
   const caixa=(h,corpo)=>`<div class="kbox"><h4>${h}</h4>${corpo}</div>`;
@@ -50,8 +61,10 @@ export function renderKit(n,s,X){
    +(paises.length?caixa('Países pra começar',`<p>${esc(listPt(paises))}.</p>`):'')
    +(X.pal.length?caixa(`Palavras-chave <span><button type="button" class="kbtn" data-kf="exata" aria-pressed="${S.fmtKw==='exata'}">[exata]</button> <button type="button" class="kbtn" data-kf="frase" aria-pressed="${S.fmtKw==='frase'}">"frase"</button> ${btnCp(todas,'copiar todas')}</span>`,
       `<table class="kw"><tr><td></td><td>buscas (Tier 1)</td><td>CPC topo EUA</td></tr>${kwRows}</table>`):'')
-   +caixa(`Kit completo ${btnCp(kitTxt,'copiar tudo')}`,`<p>Países, palavras, títulos e descrições num texto só, pra colar no Google Ads Editor, no bloco de notas ou mandar pra alguém.</p>`)
+   +caixa(`Palavras negativas ${btnCp(NEGATIVAS.join('\n'),'copiar todas')}`,`<p>Corta quem procura loja (Amazon, Walmart…), quem já comprou (cancelar, rastrear pedido) e quem não compra (vídeo, receita caseira, vaga de afiliado). Revisa antes de subir: se o produto vende na Amazon, tira "amazon".</p><ul class="negs">${NEGATIVAS.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`)
+   +caixa(`Kit completo ${btnCp(kitTxt,'copiar tudo')}`,`<p>Países, palavras, negativas, títulos, descrições e configuração num texto só, pra colar no Google Ads Editor, no bloco de notas ou mandar pra alguém.</p>`)
    +caixa(`Títulos (até 30) ${btnCp(T.join('\n'),'copiar todos')}`,`<ul class="cp">${T.map(x=>li(x,30)).join('')}</ul>`)
    +caixa(`Descrições (até 90) ${btnCp(D.join('\n'),'copiar todas')}`,`<ul class="cp">${D.map(x=>li(x,90)).join('')}</ul>
-     <p style="margin-top:10px">Sem promessa de cura, resultado garantido ou "site oficial": tudo dentro das regras de saúde do Google Ads. Use com uma página de review sua.</p>`);
+     <p style="margin-top:10px">Sem promessa de cura, resultado garantido ou "site oficial": tudo dentro das regras de saúde do Google Ads. Use com uma página de review sua.</p>`)
+   +caixa('Configuração sugerida pra começar',`<ul class="cfg">${cfg.map(([k,v])=>`<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>`);
 }

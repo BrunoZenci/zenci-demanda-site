@@ -1,7 +1,8 @@
 // Painel lateral do produto: resumo, paises, ofertas, kit e anuncios dos concorrentes.
 import {S} from '../state.js';
-import {$,esc,fmt,nf,usd,short,pl,cname,listPt,selo,urlSegura} from '../util.js';
-import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas} from '../stats.js';
+import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save} from '../util.js';
+import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas,cpcRef} from '../stats.js';
+import {nichoDe,rotuloNicho} from '../nicho.js';
 import {dadosExtra} from '../api.js';
 import {renderKit} from '../kit.js';
 
@@ -35,7 +36,8 @@ function porPais(s){
 
 export function abrir(n){
   if(!S.products[n])return;S.aberto=n;const s=stats(S.products[n]);const v=veredito(s);const m=S.meta[n]||{};const pc=Math.round(s.pct);
-  const chips=[m.plataforma,m.categoria,m.sinal_venda!=null?sinalTxt(m):null,m.trending?`Trending ${nf(m.trending,1)}`:null,m.conversao?`Conversão ${nf(m.conversao)}%`:null,m.payout?`${isGrav(m)?'Comissão média':'Payout'} US$ ${nf(m.payout,0)}`:null].filter(Boolean);
+  const ni=nichoDe(n,m);
+  const chips=[m.plataforma,ni!=='outros'&&ni!=='ecom'?rotuloNicho(ni):m.categoria,S.novos.has(n)?'novo no radar':null,m.sinal_venda!=null?sinalTxt(m):null,m.trending?`Trending ${nf(m.trending,1)}`:null,m.conversao?`Conversão ${nf(m.conversao)}%`:null,m.payout?`${isGrav(m)?'Comissão média':'Payout'} US$ ${nf(m.payout,0)}`:null].filter(Boolean);
   $('dChips').innerHTML=chips.map(c=>`<span class="chip" style="margin:0 6px 6px 0">${esc(c)}</span>`).join('');
   $('dNome').textContent=n;favBtn(n);
   $('dStk').innerHTML=selo(v);
@@ -49,6 +51,8 @@ export function abrir(n){
     [s.tot?pc+'%':'—','das buscas são de afiliado'],
     [a!=null?fmt(a)+(d>0?' ▲':d<0?' ▼':''):'—',a!=null?`anunciantes nas GEOs Tier 1${d!=null?' ('+(d>0?'+':'')+fmt(d)+' na semana)':''}`:'anunciantes (ainda não contados)']
   ].map(([b,t])=>`<div class="num"><b>${b}</b><span>${t}</span></div>`).join('');
+  const tcc=s.best?s.best.cc:'US';
+  $('dLinks').innerHTML=`<a href="https://trends.google.com/trends/explore?date=today%2012-m&geo=${tcc}&q=${encodeURIComponent(n)}" target="_blank" rel="noopener nofollow noreferrer">Ver a procura dos últimos 12 meses no Google Trends (${esc(cname(tcc))}) ↗</a><small>Subindo ou caindo? O Trends mostra a curva; aqui você vê o tamanho.</small>`;
   $('dTodo').innerHTML=porPais(s);
   const max=Math.max(...s.rows.map(r=>r.vol||0),1);
   const ord=[...s.rows].sort((p,q)=>p.isN-q.isN||(p.isN?q.vol-p.vol:q.per-p.per));
@@ -60,19 +64,68 @@ export function abrir(n){
   $('dEu').innerHTML=s.eu.some(r=>r.vol)?s.eu.filter(r=>r.vol).map(r=>`<div class="cty"><div class="l1"><span><span class="cc">${esc(cname(r.cc))}</span></span><span class="stk z" style="font-size:12px">Só volume</span></div>
     <div class="vb"><i style="width:${Math.max((r.vol||0)/emax*100,1)}%"></i></div>
     <div class="l2"><span><b>${fmt(r.vol)}</b> buscas/mês</span>${r.cpc?`<span>CPC US$ <b>${esc(usd(r.cpc))}</b></span>`:''}</div></div>`).join(''):'<p class="count">A Europa entra na próxima coleta desse produto.</p>';
-  renderOfertas(m);
+  renderOfertas(n,m);
+  renderConta(n,s,m);
   extras(n,s);
   document.body.classList.add('open');$('dossie').setAttribute('aria-hidden','false');
 }
 export function fechar(){document.body.classList.remove('open');$('dossie').setAttribute('aria-hidden','true');S.aberto=null}
 
-function renderOfertas(m){
-  const O=ofertas(m);
-  if(O.length<2){$('dOfertas').innerHTML=O[0]&&O[0].restricoes?`<div class="warn" style="margin:0 0 22px"><b>Atenção:</b> na ${esc(O[0].plataforma)}, essa oferta ${esc(O[0].restricoes)}. Confirme com o gerente antes de rodar no Google Ads.</div>`:'';return}
+// Hoplink da ClickBank (formato publico: hop.clickbank.net/?affiliate=APELIDO&vendor=VENDEDOR)
+const CB_VENDOR=/^[a-z0-9]{2,15}$/i;
+const apelidoCB=()=>S.cbNick||'TEUAPELIDO';
+export const hoplink=v=>`https://hop.clickbank.net/?affiliate=${apelidoCB()}&vendor=${String(v).toLowerCase()}`;
+const SEM_DADO=/^(lista|pedido de cliente)$/i;   // origem interna, nao e plataforma de afiliado
+
+function renderOfertas(n,m){
+  let O=ofertas(m).filter(o=>o&&o.plataforma&&!SEM_DADO.test(o.plataforma));
+  if(!O.length&&m.plataforma&&!SEM_DADO.test(m.plataforma))O=[{plataforma:m.plataforma,payout:m.payout,sinal_nome:m.sinal_nome,sinal_venda:m.sinal_venda,trending:m.trending,conversao:m.conversao}];
+  if(!O.length){$('dOfertas').innerHTML='';return}
+  const multi=O.length>1;
   const linha=(o,i)=>{const g=o.sinal_nome==='Gravity';const sinalO=o.sinal_venda!=null?(g?`gravity ${nf(o.sinal_venda,1)}`:`EPC US$ ${nf(o.sinal_venda)}`):'';
     const ex=[sinalO,o.trending?`trending ${nf(o.trending,1)}`:'',o.conversao?`conversão ${nf(o.conversao)}%`:''].filter(Boolean).join(' · ');
-    return `<div class="of${i===0?' of1':''}"><div><b>${esc(o.plataforma)}</b>${i===0?'<span class="tag1">melhor oferta</span>':''}<small>${esc(ex)}</small>${o.restricoes?`<small class="ofr">⚠ ${esc(o.restricoes)}</small>`:''}</div><strong>${o.payout?'US$ '+nf(o.payout,0)+'<em>por venda</em>':'—'}</strong></div>`};
-  $('dOfertas').innerHTML=`<h3>Onde promover</h3><p class="count" style="margin:-4px 0 10px">Esse produto está em ${O.length} plataformas. A melhor é a que libera Google Ads e paga mais comissão por venda.</p><div class="ofs">${O.map(linha).join('')}</div>`;
+    const href=urlSegura(o.url);
+    const cb=/clickbank/i.test(o.plataforma)&&CB_VENDOR.test(o.id_plataforma||'');
+    const hop=cb?`<div class="hop"><span class="hopt">Teu hoplink <button type="button" class="kbtn" data-hopcp="${esc(o.id_plataforma)}">copiar</button></span><code data-hop="${esc(o.id_plataforma)}">${esc(hoplink(o.id_plataforma))}</code>
+      <label>Teu apelido na ClickBank <input type="text" class="cbnick" value="${esc(S.cbNick)}" placeholder="ex.: zenci01" maxlength="15" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>`:'';
+    return `<div class="of${multi&&i===0?' of1':''}"><div><b>${esc(o.plataforma)}</b>${multi&&i===0?'<span class="tag1">melhor oferta</span>':''}<small>${esc(ex)}</small>${o.restricoes?`<small class="ofr">⚠ ${esc(o.restricoes)}. Confirme com o gerente antes de rodar no Google Ads.</small>`:''}${href?`<a class="oflk" href="${esc(href)}" target="_blank" rel="noopener nofollow noreferrer">Ver a página da oferta ↗</a>`:''}${hop}</div><strong>${o.payout?'US$ '+nf(o.payout,0)+'<em>por venda</em>':'—'}</strong></div>`};
+  $('dOfertas').innerHTML=`<h3>Onde promover</h3><p class="count" style="margin:-4px 0 10px">${multi?`Esse produto está em ${O.length} plataformas. A melhor é a que libera Google Ads e paga mais comissão por venda.`:`Comissão e sinais de venda na ${esc(O[0].plataforma)}. Pra pegar o link de afiliado, entra na tua conta da plataforma.`}</p><div class="ofs">${O.map(linha).join('')}</div>`;
+}
+// apelido digitado: atualiza todos os hoplinks abertos sem redesenhar o campo
+export function trocarApelido(v){
+  S.cbNick=String(v||'').replace(/[^a-z0-9]/gi,'').slice(0,15).toLowerCase();save('zs_cbnick',S.cbNick);
+  document.querySelectorAll('[data-hop]').forEach(c=>{c.textContent=hoplink(c.dataset.hop)});
+}
+
+/* ---------- conta do teste: CPC x comissao x orcamento ---------- */
+function renderConta(n,s,m){
+  const p=S.products[n];
+  const b=s.best&&p.c[s.best.cc];
+  const ref=b&&b.cpc>0?{cpc:b.cpc,cc:s.best.cc}:cpcRef(p);
+  $('dConta').innerHTML=`<div class="kbox calc">
+    <div class="cin">
+      <label>CPC (US$)<input id="cCpc" type="number" inputmode="decimal" min="0" step="0.01" value="${ref?ref.cpc.toFixed(2):''}"><small>${ref?'medido '+esc(emPais(ref.cc)):'sem CPC medido: põe um chute'}</small></label>
+      <label>Comissão por venda (US$)<input id="cCom" type="number" inputmode="decimal" min="0" step="1" value="${m.payout?Math.round(m.payout):''}"><small>${m.payout?'da melhor oferta':'confere na plataforma'}</small></label>
+      <label>Orçamento por dia (US$)<input id="cOrc" type="number" inputmode="decimal" min="1" step="1" value="${esc(S.orc)}"><small>fica salvo pros próximos</small></label>
+    </div>
+    <div class="cout" id="cOut" aria-live="polite"></div>
+    <p class="cnote">Conta de padaria: o CPC real muda com o leilão e com a qualidade do anúncio, e reembolso sai da comissão. Serve pra ver se o teste fecha antes de gastar.</p>
+  </div>`;
+  contaCalc();
+}
+export function contaCalc(){
+  const v=id=>{const x=parseFloat(String(($(id)||{}).value||'').replace(',','.'));return Number.isFinite(x)&&x>0?x:0};
+  const cpc=v('cCpc'),com=v('cCom'),orc=v('cOrc');
+  if(orc&&orc!==S.orc){S.orc=orc;save('zs_orc',orc)}
+  const out=$('cOut');if(!out)return;
+  if(!cpc||!com||!orc){out.innerHTML='<p>Preenche CPC, comissão e orçamento pra ver a conta.</p>';return}
+  if(cpc>=com){out.innerHTML=`<p><span class="risk a">Não fecha</span>Cada clique custa mais que a comissão de uma venda. Procura um país com CPC menor ou uma oferta que pague mais.</p>`;return}
+  const cl=orc/cpc,cada=com/cpc,conv=cpc/com*100,sem=orc*7,v7=Math.max(1,Math.ceil(sem/com));
+  const [c,r,t]=conv<=1?['b','Conta folgada','Empata com menos de 1 venda a cada 100 cliques.']:conv<=2.5?['m','Conta no limite','Dá pra fechar, mas a página de review precisa converter bem.']:['a','Conta apertada','Precisa converter muito só pra empatar: tenta um país com CPC menor ou uma oferta com comissão maior.'];
+  out.innerHTML=`<div class="cres"><b>${cl<10?nf(cl,1):fmt(cl)} ${pl(Math.round(cl),'clique','cliques')}</b><span>por dia com US$ ${fmt(orc)}</span></div>
+    <div class="cres"><b>1 venda a cada ${fmt(cada)} cliques</b><span>já empata (conversão de ${nf(conv,1)}%)</span></div>
+    <div class="cres"><b>US$ ${fmt(sem)}</b><span>em 7 dias de teste: ${v7} ${pl(v7,'venda')} já ${v7>1?'pagam':'paga'} tudo</span></div>
+    <p><span class="risk ${c}">${r}</span>${t}</p>`;
 }
 
 function renderAds(n,X){

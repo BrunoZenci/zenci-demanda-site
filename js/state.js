@@ -16,5 +16,9 @@ export const S={
   filtro:'all',limite:24,aberto:null,listaAtual:[],
   fav:new Set(load('zs_fav',[])),
   vista:load('zs_vista','cards'),
-  fmtKw:'exata'   // formato das palavras-chave no kit: exata ou frase
+  fmtKw:'exata',  // formato das palavras-chave no kit: exata ou frase
+  nicho:load('zs_nicho',''),   // filtro de nicho (vazio = todos)
+  orc:load('zs_orc',20),       // orcamento/dia da conta do teste (US$)
+  cbNick:load('zs_cbnick',''), // apelido do cliente na ClickBank, pra montar o hoplink
+  novos:new Set()              // produtos que entraram no radar nos ultimos dias
 };
