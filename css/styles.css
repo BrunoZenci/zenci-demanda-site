@@ -430,3 +430,5 @@ footer .flinks a{color:inherit;opacity:.85}
 /* espaco pro botao flutuante do WhatsApp nao cobrir o rodape */
 footer:not(.gfooter){padding-bottom:88px}
 .gfooter{padding-bottom:96px}
+.gate .gcod{margin-top:12px}
+.gcod input{letter-spacing:.35em;font-weight:800;text-align:center}

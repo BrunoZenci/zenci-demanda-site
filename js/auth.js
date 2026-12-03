@@ -7,10 +7,23 @@ import {config,clienteAtivo} from './api.js';
 const bloquear=()=>document.body.classList.add('locked');
 const gateMsg=t=>{$('loginMsg').textContent=t};
 const MSG_DERRUBADO='Tua conta foi aberta em outro aparelho e este foi desconectado. Cada assinatura vale pra 2 aparelhos: pede um link novo aqui embaixo pra usar neste (o aparelho mais antigo sai).';
-const MSG_ENVIADO=em=>`Foi! Se ${em} tem acesso, o link já tá na caixa de entrada (dá uma olhada no spam também).`;
+const MSG_ENVIADO=em=>`Foi! Se ${em} tem acesso, o link já tá na caixa de entrada (dá uma olhada no spam também). Vale só o último link que chegar.`;
+const MSG_LINK_VENCIDO='Esse link de acesso já foi usado ou venceu: ele vale 1 hora e só o último que chegou funciona. Pede um novo aqui embaixo e toca no mais recente.';
+
+// Link do e-mail vencido/usado volta com #error=...: sem isto a pessoa so via a tela de entrada de novo.
+// Le antes do cliente do Supabase limpar o endereco.
+const ERRO_LINK=(()=>{
+  const h=new URLSearchParams(location.hash.slice(1)),q=new URLSearchParams(location.search);
+  const cod=h.get('error_code')||q.get('error_code'),desc=h.get('error_description')||q.get('error_description')||h.get('error')||q.get('error');
+  if(!cod&&!desc)return'';
+  try{history.replaceState(null,'',location.pathname)}catch(e){}
+  return cod==='otp_expired'||/expired|invalid|used/i.test(desc||'')?MSG_LINK_VENCIDO:'Não rolou entrar com esse link. Pede um novo aqui embaixo.';
+})();
+let entrou=false;
 
 async function entrar(session,aoLiberar){
   if(!session){bloquear();return}
+  if(entrou)return;   // getSession e SIGNED_IN chegam juntos ao abrir o link: entra uma vez so
   if(!(await clienteAtivo(session.user.email))){
     bloquear();
     gateMsg(`Opa, ${session.user.email} ainda não tá liberado ou a assinatura venceu. Chama o suporte no WhatsApp (botão no canto) que a gente resolve.`);
@@ -20,7 +33,7 @@ async function entrar(session,aoLiberar){
   // false = esta sessao ja foi derrubada por um login em outro aparelho.
   const{data:ok,error}=await S.sb.rpc('limitar_aparelhos');
   if(!error&&ok===false){bloquear();await S.sb.auth.signOut({scope:'local'});gateMsg(MSG_DERRUBADO);return}
-  S.email=session.user.email;$('who').textContent=S.email;
+  entrou=true;S.email=session.user.email;$('who').textContent=S.email;
   document.body.classList.remove('locked');
   aoLiberar();
 }
@@ -33,7 +46,7 @@ async function pedirLink(e){
     emailRedirectTo:location.origin+location.pathname,
     // false = so entra quem a compra ja cadastrou (ver supabase/functions/kiwify-webhook)
     shouldCreateUser:config.criarUsuario!==false}});
-  if(!error)return gateMsg(MSG_ENVIADO(em));
+  if(!error){gateMsg(MSG_ENVIADO(em));mostrarCodigo(em);return}
   const limite=error.status===429||/rate limit/i.test(error.message||'');
   // e-mail desconhecido recebe a mesma resposta: nao entrega quem e cliente
   const desconhecido=/signups? not allowed|user not found/i.test(error.message||'');
@@ -41,8 +54,25 @@ async function pedirLink(e){
     :desconhecido?MSG_ENVIADO(em):'Não rolou enviar o link. Confere o e-mail e tenta de novo.');
 }
 
+// Codigo de 6 digitos do mesmo e-mail: entra sem abrir link (bom no celular, no app de e-mail
+// e quando o e-mail esta num aparelho e o ZenSpy em outro). So aparece se o e-mail mandar o codigo.
+let emailDoCodigo='';
+function mostrarCodigo(em){
+  if(!config.codigoNoEmail)return;
+  emailDoCodigo=em;$('codigoForm').hidden=false;$('codigoMsg').textContent='';
+}
+async function entrarComCodigo(e){
+  e.preventDefault();const tok=$('codigo').value.replace(/\D/g,'');
+  if(tok.length!==6)return void($('codigoMsg').textContent='O código tem 6 números.');
+  $('codigoMsg').textContent='Conferindo…';
+  const{error}=await S.sb.auth.verifyOtp({email:emailDoCodigo,token:tok,type:'email'});
+  $('codigoMsg').textContent=error?'Código errado ou vencido. Confere o último e-mail ou pede um novo.':'';
+}
+
 export function iniciarAuth(aoLiberar){
   if(!S.sb){bloquear();gateMsg('Site ainda não configurado.');return}
+  if(ERRO_LINK){gateMsg(ERRO_LINK);setTimeout(()=>{$('loginForm').scrollIntoView({behavior:'smooth',block:'center'});$('email').focus()},400)}
+  $('codigoForm').addEventListener('submit',entrarComCodigo);
   S.sb.auth.getSession().then(({data})=>entrar(data.session,aoLiberar));
   S.sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN')entrar(session,aoLiberar)});
   $('loginForm').addEventListener('submit',pedirLink);

@@ -6,6 +6,8 @@ window.ZENCI_CONFIG = {
 ,
   // false = so entra quem a compra (webhook da Kiwify) ja cadastrou. Ligue depois de publicar o webhook.
   criarUsuario: true,
+  // true depois que o e-mail de acesso passar a mandar o codigo de 6 digitos ({{ .Token }})
+  codigoNoEmail: false,
   // Links de checkout da Kiwify. Vazio = o botao abre o WhatsApp com o plano escolhido.
   checkout: {
     mensal: "https://pay.kiwify.com.br/RVGhIe5",

@@ -65,6 +65,10 @@
     <button class="btn cob go" type="submit">Me manda o link de acesso</button>
     <span class="msg" id="loginMsg" role="status"></span>
     <small class="gsem">Sem senha: o link chega no teu e-mail e vale pra este aparelho.</small></form>
+    <form id="codigoForm" class="glogin gcod" hidden><p class="glt">Chegou um código de 6 dígitos no e-mail? Digita aqui:</p>
+    <label><span class="sr">Código do e-mail</span><input id="codigo" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="123456" required></label>
+    <button class="btn cob go" type="submit">Entrar com o código</button>
+    <span class="msg" id="codigoMsg" role="status"></span></form>
   </div>
   <div class="spy" aria-hidden="true">
     <span class="sticker a">todas as GEOs Tier 1</span>
