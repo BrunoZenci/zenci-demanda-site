@@ -7,14 +7,15 @@ export const restricaoBruta=m=>(ofertas(m)[0]||{}).restricoes||'';
 export const restr=m=>{const r=restricaoBruta(m);return r?(/google/i.test(r)?'⛔ proíbe Google':'⚠ sem brand bidding'):''};
 export const proibeGoogle=m=>/google/i.test(restricaoBruta(m));
 
-// "Novo no radar": entrou nos ultimos 8 dias (a coleta e semanal). A carga inicial do banco nao conta,
-// senao no comeco tudo seria novo.
+// "Novo no radar": entrou nos ultimos 8 dias (a coleta e semanal). Carga grande de uma vez (banco novo,
+// fonte nova com centenas de ofertas) nao e novidade: acima de 20% do catalogo, nada aparece como novo.
 export function marcarNovos(){
   S.novos=new Set();
   const ts=Object.values(S.meta).map(m=>Date.parse(m.criado_em)).filter(Number.isFinite);
   if(!ts.length)return;
   const desde=Math.max(Date.now()-8*864e5,Math.min(...ts)+2*864e5);
   for(const[n,m]of Object.entries(S.meta))if(Date.parse(m.criado_em)>=desde)S.novos.add(n);
+  if(S.novos.size>Object.keys(S.meta).length*.2)S.novos=new Set();
 }
 
 export const isEPC=m=>m.sinal_venda!=null&&(m.sinal_nome||'EPC')==='EPC';
