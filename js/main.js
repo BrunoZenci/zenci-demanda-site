@@ -8,6 +8,7 @@ import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {carregarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js';
 import {iniciarAuth} from './auth.js';
 import {iniciarPlanos} from './planos.js';
+import {iniciarVitrine} from './vitrine.js';
 
 /* ---------- renderizacao ---------- */
 // opcoes do filtro de nicho com a contagem do tipo escolhido (o nicho atual some se ficar vazio)
@@ -125,4 +126,4 @@ if(location.hash==='#demo'){
   document.body.classList.remove('locked');$('demoBar').hidden=false;$('who').textContent='demonstração';
   $('sair').addEventListener('click',()=>{location.hash='';location.reload()});
   import('./demo.js').then(m=>{m.carregarDemo();renderTudo();abrirDoEndereco()});
-}else iniciarAuth(carregar);
+}else{iniciarAuth(carregar);iniciarVitrine()}

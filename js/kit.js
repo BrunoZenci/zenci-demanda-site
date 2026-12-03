@@ -3,6 +3,10 @@ import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,cname,listPt} from './util.js';
 import {sinalPais,perTxt} from './stats.js';
 
+// Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
+// Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
+export const nomeKw=n=>String(n||'').toLowerCase().replace(/[^a-z0-9'&\- ]+/g,' ').split(/\s+/).filter(Boolean).slice(0,10).join(' ');
+
 export function titulos(n){
   const y=new Date().getFullYear();
   const T=[`${n} Review`,`${n} Review ${y}`,`${n} Honest Review`,`Is ${n} Worth It?`,`Is ${n} Legit?`,`${n}: Pros and Cons`,`${n} Customer Reviews`,`Before You Buy ${n}`,`${n} Ingredients & Price`,`Where to Buy ${n}`,`Compare ${n} Prices`,`${n} Reviews: Read First`];
@@ -20,7 +24,7 @@ export const kwFmt=k=>S.fmtKw==='exata'?`[${k}]`:S.fmtKw==='frase'?`"${k}"`:k;
 
 // [classe, rotulo, texto] ou null quando ainda nao ha palavras medidas.
 function riscoDoNome(n,m,pal){
-  const puro=n.toLowerCase();
+  const puro=nomeKw(n);
   if(m.nome_confuso)return['a','Alto',m.nome_alerta||'O Google mistura esse nome com outra busca. Use só palavras com review/buy.'];
   if(!pal.length)return null;
   const soma={};for(const r of pal){soma[r.palavra]=(soma[r.palavra]||0)+(r.volume||0)}
@@ -30,7 +34,7 @@ function riscoDoNome(n,m,pal){
 }
 
 export function renderKit(n,s,X){
-  const m=S.meta[n]||{};const puro=n.toLowerCase();
+  const m=S.meta[n]||{};const puro=nomeKw(n);
   const risco=riscoDoNome(n,m,X.pal);
   const kws={};for(const r of X.pal){const k=kws[r.palavra]||(kws[r.palavra]={vol:0,cpc:0,cpcUS:null});k.vol+=r.volume||0;if(r.pais==='US'&&r.cpc_alto)k.cpcUS=[r.cpc_baixo,r.cpc_alto];k.cpc=Math.max(k.cpc,+r.cpc_alto||0)}
   const lista=Object.entries(kws).filter(([k])=>!(m.nome_confuso&&k===puro)).sort((a,b)=>b[1].vol-a[1].vol);
