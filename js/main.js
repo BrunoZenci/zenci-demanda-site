@@ -1,7 +1,7 @@
 // Ponto de entrada: liga os eventos da tela e orquestra a renderizacao.
 import {S} from './state.js';
 import {$,esc,fmt,pl,cname,fmtData,load,save,toast,copiar} from './util.js';
-import {stats,ofertas,isEPC,isGrav,ads,cpcRef} from './stats.js';
+import {stats,ofertas,isEPC,isGrav,ads,cpcRef,tend3m} from './stats.js';
 import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js';
 import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink} from './views/dossie.js';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
@@ -21,6 +21,8 @@ function opcoesNicho(){
 }
 function renderTudo(){
   opcoesNicho();
+  // ordenar por "procura escalando" so quando o banco ja tem a procura mes a mes
+  const ot=$('ord').querySelector('option[value=tend]');if(ot&&!S.temMensal){if($('ord').value==='tend')$('ord').value='op';ot.remove()}
   const L=linhas();
   const plats=[...new Set(L.flatMap(x=>[x.m.plataforma,...ofertas(x.m).map(o=>o.plataforma)]).filter(Boolean))].sort();
   const cur=$('plat').value;
@@ -48,8 +50,8 @@ function baixar(){
   const txt=v=>{const t=String(v??'');return /^[=+\-@\t\r]/.test(t)?"'"+t:t};
   const num=v=>v==null||v===''?'':String(v).replace('.',',');
   const cc=$('paisf').value;
-  const head=['Produto','Plataforma','Nicho','Veredito','Buscas de comprador/mês','% busca de afiliado','Melhor país','Buscas por anunciante','Anunciantes (Tier 1)','CPC (US$)','País do CPC','Comissão (US$)','EPC (US$)','Gravity','Trending','Nome confuso','Novo na semana','Na minha lista'];
-  const rows=R.map(x=>{const c=cpcRef(S.products[x.n],cc);return[txt(x.n),txt(x.m.plataforma),rotuloNicho(nichoDe(x.n,x.m)),x.v[1],x.s.clean||'',x.s.tot?Math.round(x.s.pct):'',x.s.best?cname(x.s.best.cc):'',x.s.best?Math.round(x.s.best.per):'',ads(x.n)??'',c?num(c.cpc):'',c?cname(c.cc):'',x.m.payout?num(Math.round(x.m.payout)):'',isEPC(x.m)?num(x.m.sinal_venda):'',isGrav(x.m)?num(x.m.sinal_venda):'',num(x.m.trending),x.m.nome_confuso?'sim':'',S.novos.has(x.n)?'sim':'',S.fav.has(x.n)?'sim':'']});
+  const head=['Produto','Plataforma','Nicho','Veredito','Buscas de comprador/mês','% busca de afiliado','Melhor país','Buscas por anunciante','Anunciantes (Tier 1)','CPC (US$)','País do CPC','Comissão (US$)','Procura 3 meses','Procura 3 meses (%)','EPC (US$)','Gravity','Trending','Nome confuso','Novo na semana','Na minha lista'];
+  const rows=R.map(x=>{const c=cpcRef(S.products[x.n],cc);const t=tend3m(x.m);return[txt(x.n),txt(x.m.plataforma),rotuloNicho(nichoDe(x.n,x.m)),x.v[1],x.s.clean||'',x.s.tot?Math.round(x.s.pct):'',x.s.best?cname(x.s.best.cc):'',x.s.best?Math.round(x.s.best.per):'',ads(x.n)??'',c?num(c.cpc):'',c?cname(c.cc):'',x.m.payout?num(Math.round(x.m.payout)):'',t?t.rot:'',t&&t.pct!=null?Math.round(t.pct):'',isEPC(x.m)?num(x.m.sinal_venda):'',isGrav(x.m)?num(x.m.sinal_venda):'',num(x.m.trending),x.m.nome_confuso?'sim':'',S.novos.has(x.n)?'sim':'',S.fav.has(x.n)?'sim':'']});
   const csv='﻿'+[head,...rows].map(r=>r.map(q).join(';')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   a.download=`zenspy-${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);

@@ -1,7 +1,7 @@
 // Painel lateral do produto: resumo, paises, ofertas, kit e anuncios dos concorrentes.
 import {S} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save} from '../util.js';
-import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas,cpcRef} from '../stats.js';
+import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas,cpcRef,tend3m,pctTxt} from '../stats.js';
 import {nichoDe,rotuloNicho} from '../nicho.js';
 import {dadosExtra} from '../api.js';
 import {renderKit} from '../kit.js';
@@ -19,6 +19,22 @@ function resumo(n,s,v,m){
   if(m.nome_confuso)say='⚠ Nome confuso: o volume conta só as buscas com review/buy/scam. '+say;
   return say;
 }
+/* ---------- escalando ou em queda (ultimos 3 meses) ---------- */
+export const tendPill=t=>!t||t.k==='pouca'?'':`<span class="tend ${t.k}">${{up:'▲',down:'▼',flat:'▬'}[t.k]} ${t.rot}${t.pct==null?' · começou a ser buscado':t.k==='flat'?` nos últimos 3 meses`:` · ${pctTxt(t.pct)} em 3 meses`}</span>`;
+function renderTendencia(n,m){
+  const t=tend3m(m);
+  $('dTend').innerHTML=tendPill(t);
+  if(!S.temMensal){$('dSerie').innerHTML='';return}   // banco ainda sem a procura mes a mes
+  if(!t){$('dSerie').innerHTML=`<div class="serie"><p class="count" style="margin:0">A procura mês a mês desse produto entra na próxima medição.</p></div>`;return}
+  const max=Math.max(...t.v,1),per=(a,b)=>`${t.meses[a]} a ${t.meses[b]}`;
+  const exp=t.k==='pouca'?`Menos de 100 buscas por mês nas GEOs Tier 1: pouco pra dizer se sobe ou cai.`
+    :t.pct==null?`Ninguém buscava de ${per(0,2)}; de ${per(3,5)} a média foi de ${fmt(t.agora)} buscas/mês. Produto aparecendo agora.`
+    :`Média de ${per(3,5)}: ${fmt(t.agora)} buscas/mês, contra ${fmt(t.antes)} de ${per(0,2)} (${pctTxt(t.pct)}).`;
+  $('dSerie').innerHTML=`<div class="serie"><div class="sh"><b>Procura nos últimos 6 meses</b>${tendPill(t)}</div>
+    <div class="sbars" role="img" aria-label="${esc(t.meses.map((mm,i)=>`${mm}: ${fmt(t.v[i])}`).join(', '))}">${t.v.map((x,i)=>`<div class="sb${i>2?' r':''}"><em>${esc(short(x))}</em><i style="height:${Math.max(x/max*100,2)}%"></i><small>${t.meses[i]}</small></div>`).join('')}</div>
+    <p>${esc(exp)} Buscas de comprador nas GEOs Tier 1, mês a mês, do Google Ads.</p></div>`;
+}
+
 function porPais(s){
   const t=s.rows.filter(r=>!r.isN&&r.vol).map(r=>({...r,sel:sinalPais(r)[1]}));
   const ord=arr=>arr.sort((p,q)=>q.per-p.per);
@@ -41,6 +57,7 @@ export function abrir(n){
   $('dChips').innerHTML=chips.map(c=>`<span class="chip" style="margin:0 6px 6px 0">${esc(c)}</span>`).join('');
   $('dNome').textContent=n;favBtn(n);
   $('dStk').innerHTML=selo(v);
+  renderTendencia(n,m);
   $('dSay').textContent=resumo(n,s,v,m);
   const cw=s.tot?Math.round(s.clean/s.tot*50):0;
   $('dMeter').innerHTML=s.tot?Array.from({length:50},(_,i)=>i<cw?'<i style="height:100%"></i>':`<i class="n" style="height:${30+((i*37)%55)}%"></i>`).join(''):'';

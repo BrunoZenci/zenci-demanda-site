@@ -46,11 +46,22 @@ async function lerTudo(tabela,cols,ordem){
 
 // paises = resumo pronto que o robo grava a cada coleta: {"US":[volume,anunciantes,cpc],...}
 const COLS='id,nome,plataforma,categoria,sinal_venda,sinal_nome,trending,conversao,payout,ativo,nome_confuso,nome_alerta,ofertas,tipo,paises,coleta';
+// colunas mais novas: se o banco ainda nao tiver alguma, carrega sem ela em vez de quebrar a tela
+// (criado_em = "novos na semana"; mensal = procura mes a mes, base do "escalando / em queda")
+const OPCIONAIS=['criado_em','mensal'];
+async function lerProdutos(){
+  let extra=[...OPCIONAIS];
+  for(;;){
+    try{return await lerTudo('produtos',[COLS,...extra].join(','),['id'])}
+    catch(e){
+      if(!(e&&e.code==='42703')||!extra.length)throw e;
+      const falta=extra.filter(c=>(e.message||'').includes(c));
+      extra=falta.length?extra.filter(c=>!falta.includes(c)):[];
+    }
+  }
+}
 export async function carregarDados(){
-  // criado_em marca os "novos na semana"; se a coluna faltar no banco, carrega sem ela em vez de quebrar
-  const prodQ=lerTudo('produtos',COLS+',criado_em',['id']).catch(e=>{
-    if(e&&(e.code==='42703'||/criado_em/.test(e.message||'')))return lerTudo('produtos',COLS,['id']);throw e});
-  const[prods,tend]=await Promise.all([prodQ,lerTudo('tendencia','produto_id,atual,anterior',['produto_id'])]);
+  const[prods,tend]=await Promise.all([lerProdutos(),lerTudo('tendencia','produto_id,atual,anterior',['produto_id'])]);
   S.products={};S.meta={};S.trend={};S.ultima='';
   for(const p of prods){
     if(p.ativo===false)continue;const n=String(p.nome);const c={};
@@ -59,7 +70,7 @@ export async function carregarDados(){
     if(p.coleta&&p.coleta>S.ultima)S.ultima=p.coleta;
   }
   for(const t of tend)S.trend[t.produto_id]=t;
-  limparNichos();marcarNovos();
+  limparNichos();marcarNovos();S.temMensal=prods.some(p=>p.mensal);
   await carregarFav();
 }
 

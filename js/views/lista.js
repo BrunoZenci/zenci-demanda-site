@@ -1,7 +1,7 @@
 // Podio, destaques, filtros e a lista (cards ou linhas).
 import {S,ALVOS} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,selo,chip} from '../util.js';
-import {stats,veredito,vereditoPais,cpcRef,delta,ads,restr,restricaoBruta,proibeGoogle,isEPC,isGrav,sinalTxt,ofertas} from '../stats.js';
+import {stats,veredito,vereditoPais,cpcRef,delta,ads,restr,restricaoBruta,proibeGoogle,isEPC,isGrav,sinalTxt,ofertas,tend3m,pctTxt} from '../stats.js';
 import {nichoDe,rotuloNicho} from '../nicho.js';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
@@ -64,7 +64,8 @@ export function renderLista(){
   const peso={g:0,y:1,r:2,z:3};
   // com pais escolhido, "melhor oportunidade" e "volume" olham so esse pais
   const perP=x=>{const d=S.products[x.n].c[cc]||{};return d.ads==null?-1:(d.vol||0)/(d.ads+1)};
-  const k={op:cc?(x=>[-perP(x),-vp(x)]):x=>[peso[x.v[0]],-(x.s.best?.per||0),-(x.m.trending||0),-(x.m.sinal_venda||0)],up:x=>[-(x.d??-1e9)],vol:x=>[-vp(x)],cpc:x=>[(cp(x)||{cpc:1e9}).cpc,-vp(x)],epc:x=>[-(isEPC(x.m)?x.m.sinal_venda:0)],grav:x=>[-(isGrav(x.m)?x.m.sinal_venda:0)],tr:x=>[-(x.m.trending||0)],az:x=>[x.n.toLowerCase()]}[$('ord').value];
+  const k={op:cc?(x=>[-perP(x),-vp(x)]):x=>[peso[x.v[0]],-(x.s.best?.per||0),-(x.m.trending||0),-(x.m.sinal_venda||0)],up:x=>[-(x.d??-1e9)],vol:x=>[-vp(x)],cpc:x=>[(cp(x)||{cpc:1e9}).cpc,-vp(x)],epc:x=>[-(isEPC(x.m)?x.m.sinal_venda:0)],grav:x=>[-(isGrav(x.m)?x.m.sinal_venda:0)],tr:x=>[-(x.m.trending||0)],az:x=>[x.n.toLowerCase()],
+    tend:x=>{const t=tend3m(x.m);return[!t||t.k==='pouca'?1e9:t.pct==null?-1e9:-t.pct,-vp(x)]}}[$('ord').value];
   R.sort((a,b)=>{const A=k(a),B=k(b);for(let i=0;i<A.length;i++){if(A[i]<B[i])return-1;if(A[i]>B[i])return 1}return 0});
   const P=[['all','Todos'],['fav','★ Minha lista'],['novo','Novos na semana'],['g','Vale testar'],['y','Com cautela'],['r','Saturado'],['z','Sem veredito']].filter(([f])=>f==='all'||f==='fav'||f===S.filtro||cont[f]);
   $('pills').innerHTML=P.map(([f,t])=>`<button type="button" class="pill" data-f="${f}" aria-pressed="${S.filtro===f}">${t} · ${cont[f]}</button>`).join('');
@@ -121,6 +122,7 @@ function card(x){
   const{n,s,v,m,d}=x;const cw=s.tot?Math.round(s.clean/s.tot*100):0;const O=ofertas(m);
   const chips=[];
   if(S.novos.has(n))chips.push(chip('novo no radar','novo'));
+  const tt=tend3m(m);if(tt&&(tt.k==='up'||tt.k==='down'))chips.push(chip(`${tt.k==='up'?'▲ escalando':'▼ em queda'}${tt.pct!=null?' '+pctTxt(tt.pct):''}`,tt.k==='up'?'up':'queda'));
   const pt=paisTxt(n);if(pt)chips.push(chip(pt,'best'));
   const cr=cpcRef(S.products[n],$('paisf').value);if(cr)chips.push(chip(`CPC ~US$ ${usd(cr.cpc)} · ${cname(cr.cc)}`,'cpc'));
   if(m.sinal_venda!=null&&s.best)chips.push(chip(sinalTxt(m)));
@@ -128,7 +130,7 @@ function card(x){
   if(m.nome_confuso)chips.push(chip('⚠ nome confuso','alerta'));
   if(restr(m))chips.push(`<span class="chip alerta" title="${esc(restricaoBruta(m))}">${restr(m)}</span>`);
   if(m.trending)chips.push(chip('Trending '+nf(m.trending,1)));
-  const a=ads(n);if(a!=null)chips.push(chip(`${fmt(a)} anunciantes${d>0?' ▲ +'+fmt(d):d<0?' ▼ '+fmt(d):''}`,d>0?'up':''));
+  const a=ads(n);if(a!=null)chips.push(chip(`${fmt(a)} ${pl(a,'anunciante')}${d>0?' ▲ +'+fmt(d):d<0?' ▼ '+fmt(d):''}`,d>0?'up':''));
   const strip=s.tot?`<div><div class="strip" aria-label="${cw}% comprador, ${100-cw}% afiliado"><i class="c" style="width:${cw}%"></i><i class="n" style="width:${100-cw}%"></i></div><div class="scap">${cw}% comprador · ${100-cw}% afiliado · ${short(s.clean)} buscas/mês</div></div>`:'';
   const multi=O.length>1;
   return `<article class="card" tabindex="0" role="button" data-p="${esc(n)}">

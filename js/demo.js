@@ -24,7 +24,11 @@ export function carregarDemo(){
   // "novos no radar": dois produtos entraram essa semana
   const dia=864e5,agora=Date.now();
   Object.keys(S.meta).forEach(n=>{S.meta[n].criado_em=new Date(agora-(['Exemplo Vision','Exemplo Lung'].includes(n)?2:90)*dia).toISOString()});
-  limparNichos();marcarNovos();
+  const MS={'Exemplo Gluco':[9100,9400,9900,11800,13900,16400],'Exemplo Slim':[6100,6300,6500,7100,7700,8300],'Exemplo Dental':[12100,11400,10100,8600,7600,6700],
+    'Exemplo Nerve':[11000,10800,11200,11500,11000,11300],'Exemplo Sleep':[3900,4000,3800,4100,3900,4000],'Exemplo Joint':[8900,8600,8100,7300,6500,5900],
+    'Exemplo Vision':[0,0,0,300,900,2100],'Exemplo Hear':[5100,5000,5300,5200,5400,5100],'Exemplo Lung':[40,50,60,50,70,80],'Exemplo Man':[14100,14800,15900,18200,19900,21800]};
+  Object.entries(MS).forEach(([n,v])=>{if(S.meta[n])S.meta[n].mensal={ate:'2026-10',v}});
+  limparNichos();marcarNovos();S.temMensal=true;
   S.ultima='2026-11-23';
 }
 

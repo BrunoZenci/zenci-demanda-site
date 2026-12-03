@@ -20,5 +20,6 @@ export const S={
   nicho:load('zs_nicho',''),   // filtro de nicho (vazio = todos)
   orc:load('zs_orc',20),       // orcamento/dia da conta do teste (US$)
   cbNick:load('zs_cbnick',''), // apelido do cliente na ClickBank, pra montar o hoplink
-  novos:new Set()              // produtos que entraram no radar nos ultimos dias
+  novos:new Set(),             // produtos que entraram no radar nos ultimos dias
+  temMensal:false              // o banco ja tem a procura mes a mes (escalando / em queda)
 };

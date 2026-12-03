@@ -22,3 +22,8 @@ alter table public.clientes add column if not exists plano text;
 
 -- 3) pedidos: o e-mail vem do token de login, nao do navegador
 alter table public.pedidos alter column email set default lower(auth.jwt() ->> 'email');
+
+-- 4) procura mes a mes (ultimos 12 meses do Google Ads): base do "escalando / em queda" no dossie.
+--    O robo preenche; o site le "mensal" junto da lista. Mesmo bloco do v13 em supabase/schema.sql do robo.
+alter table public.produtos add column if not exists mensal jsonb;
+alter table public.produtos add column if not exists mensal_paises jsonb;

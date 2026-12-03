@@ -134,6 +134,7 @@
     <li>Quantos anunciantes disputam cada produto</li>
     <li>Anúncios dos concorrentes no Google</li>
     <li>Kit Google Ads: palavras-chave, negativas, títulos, descrições e configuração sugerida</li>
+    <li>Procura mês a mês: se o produto está escalando ou em queda nos últimos 3 meses</li>
     <li>Conta do teste: CPC × comissão, quantos cliques por venda pra empatar</li>
     <li>Filtro por nicho e produtos novos no radar toda semana</li>
     <li>Melhor oferta quando o produto está em mais de uma plataforma</li>
@@ -209,6 +210,7 @@
   <div class="cbar"><p class="count" id="count"></p><div class="cbr"><label class="ordl">Ordenar <select id="ord">
         <option value="op">Mais espaço pra anunciar</option>
         <option value="up">Anunciantes subindo</option>
+        <option value="tend">Procura escalando (3 meses)</option>
         <option value="vol">Mais procura de comprador</option>
         <option value="cpc">CPC mais barato</option>
         <option value="epc">Maior EPC</option>
@@ -233,13 +235,14 @@
     <div id="dChips"></div>
     <h2 id="dNome"></h2>
     <button type="button" class="favd" id="dFav" aria-pressed="false">☆ Favoritar</button>
-    <span id="dStk"></span>
+    <span id="dStk"></span><span id="dTend"></span>
     <p class="say" id="dSay"></p>
     <div class="meter" id="dMeter" role="img"></div>
     <div class="mleg"><span>▮ neon: procura de comprador</span><span>▮ claro: busca de afiliado</span></div>
   </div>
   <div class="dbody">
     <div class="nums" id="dNums"></div>
+    <div id="dSerie"></div>
     <p class="dlinks" id="dLinks"></p>
     <div class="todo" id="dTodo"></div>
     <div id="dOfertas"></div>
@@ -275,7 +278,7 @@
     <div><b>3. Comprador × afiliado</b><p>A barrinha mostra quanto da busca vem de país de comprador (EUA, Reino Unido, Canadá, Austrália, Nova Zelândia e Irlanda) e quanto vem de país cheio de afiliado (Brasil, Índia, Filipinas). Busca de afiliado não compra.</p></div>
     <div><b>4. Anunciantes subindo</b><p>Mais gente anunciando que na semana passada. Ninguém paga anúncio no prejuízo por muito tempo: é sinal de que tá vendendo.</p></div>
     <div><b>5. EPC, trending e gravity</b><p>Vêm da própria plataforma. EPC é quanto os afiliados ganham, em média, por clique. CPC é o lance estimado pelo Google Ads pra aparecer no topo da busca: quanto menor, mais barato o clique. Trending é o quanto as vendas cresceram. Gravity (ClickBank) mostra quantos afiliados venderam nas últimas semanas.</p></div>
-    <div><b>6. Abre o produto</b><p>No dossiê tem a conta do teste (quantos cliques por venda pra empatar) e o kit pronto: países pra começar, palavras-chave com CPC, negativas, títulos e descrições dentro das regras do Google, configuração sugerida e os anúncios de quem já tá rodando.</p></div>
+    <div><b>6. Abre o produto</b><p>No topo você vê se a procura está escalando ou em queda nos últimos 3 meses. No dossiê tem a conta do teste (quantos cliques por venda pra empatar) e o kit pronto: países pra começar, palavras-chave com CPC, negativas, títulos e descrições dentro das regras do Google, configuração sugerida e os anúncios de quem já tá rodando.</p></div>
   </div>
   <p class="gfoot"><span class="chip alerta">⚠ nome confuso</span> quer dizer que o Google mistura o nome com outra busca. Nesses, use só palavras com review/buy.</p>
   <button class="btn sig" type="button" id="guiaOk">Bora espiar</button>
