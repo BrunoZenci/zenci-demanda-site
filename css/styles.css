@@ -635,3 +635,22 @@ html[data-tema=claro] .planos .tend.up{background:rgba(25,227,207,.18)}
 @media(prefers-reduced-motion:no-preference){.radio.on .req i{animation:eq .8s ease-in-out infinite alternate}.radio.on .req i:nth-child(2){animation-duration:.55s}.radio.on .req i:nth-child(3){animation-duration:.95s;animation-delay:-.3s}.radio.on .req i:nth-child(4){animation-duration:.7s;animation-delay:-.5s}.radio.on .req i:nth-child(5){animation-duration:.6s;animation-delay:-.2s}}
 @keyframes eq{from{transform:scaleY(.18)}to{transform:scaleY(1)}}
 @media(max-width:600px){.radio{left:14px;bottom:14px}.rbtn{padding:11px 15px 11px 12px}.rtxt small{display:none}.rtxt b{font-size:15px}.rnext{width:46px;height:46px}body.open .radio{display:none}}
+/* radio um pouco maior e chamando atencao nas primeiras vezes (pedido do Bruno) */
+.rbtn{gap:12px;padding:12px 22px 12px 16px}
+.req{width:28px;height:24px;gap:2.5px}
+.rtxt b{font-size:20px}
+.rtxt small{font-size:13px}
+.rnext{width:50px;height:50px}
+.rnext svg{width:21px;height:21px}
+.rbtn{position:relative}
+.rbtn::after{content:"";position:absolute;inset:-2px;border-radius:999px;pointer-events:none;box-shadow:0 0 0 2px rgba(255,46,136,.75);opacity:0}
+@media(prefers-reduced-motion:no-preference){.radio:not(.on) .rbtn::after{animation:chamar 2.6s ease-out 1.6s 6}}
+@keyframes chamar{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.28,1.6)}}
+@media(max-width:600px){
+  .rbtn{gap:10px;padding:12px 17px 12px 14px}
+  .req{width:25px;height:21px}
+  .rtxt b{font-size:17px}
+  .rtxt small{display:block;font-size:11.5px;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .radio.on .rtxt small{display:none}
+  .rnext{width:50px;height:50px}
+}

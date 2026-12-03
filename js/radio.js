@@ -6,7 +6,7 @@ import {$,load,save} from './util.js';
 
 const CFG=window.ZENCI_CONFIG||{};
 const AC=window.AudioContext||window.webkitAudioContext;
-let ctx=null,radio=null,carregando=null,ligado=false,est=0,flashT=0;
+let ctx=null,radio=null,carregando=null,ligado=false,est=0,estSalva='',flashT=0;
 
 function ui(estado){
   const box=$('radio'),e=radio&&radio.estacoes[est];
@@ -22,7 +22,7 @@ function flash(){
   f.innerHTML='';f.append(e.nome);const sm=document.createElement('small');sm.textContent=e.sub;f.append(sm);
   f.classList.add('on');clearTimeout(flashT);flashT=setTimeout(()=>f.classList.remove('on'),2300);
 }
-function guardar(){save('zs_radio',{on:ligado,st:est})}
+function guardar(){save('zs_radio',{on:ligado,st:radio?radio.estacoes[est].id:est})}
 
 function ligar(){
   try{
@@ -33,7 +33,9 @@ function ligar(){
   }catch(e){ui('erro');return}
   ligado=true;ui('carregando');
   carregando=carregando||import('./radio-som.js').then(m=>radio=m.criarRadio(ctx));
-  carregando.then(r=>{if(!ligado)return;est%=r.estacoes.length;r.tocar(est);ui('on');flash();guardar()})
+  carregando.then(r=>{if(!ligado)return;
+    if(estSalva){est=Math.max(0,r.estacoes.findIndex(x=>x.id===estSalva));estSalva=''}
+    est%=r.estacoes.length;r.tocar(est);ui('on');flash();guardar()})
     .catch(()=>{ligado=false;carregando=null;ui('erro')});
 }
 function desligar(){ligado=false;if(radio)radio.parar();ui('off');guardar()}
@@ -45,8 +47,9 @@ function proxima(){
 export function iniciarRadio(){
   const box=$('radio');
   if(!box||!AC||CFG.radio===false)return;
-  const salvo=load('zs_radio',{on:false,st:0});
-  est=Math.max(0,+salvo.st||0);
+  const salvo=load('zs_radio',{on:false,st:''});
+  // estacao guardada pelo nome (id); antes era a posicao na lista. Sem nome conhecido, comeca no lofi.
+  estSalva=typeof salvo.st==='string'?salvo.st:'';
   box.hidden=false;ui('off');
   $('radioBtn').addEventListener('click',()=>ligado?desligar():ligar());
   $('radioNext').addEventListener('click',proxima);
