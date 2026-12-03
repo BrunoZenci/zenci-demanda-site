@@ -52,6 +52,11 @@ a.logo svg{transition:transform .25s,filter .25s}a.logo:hover svg{filter:drop-sh
 .hint{margin-top:14px;font-size:14px;color:#ffe9f3}
 .hint button{background:rgba(20,8,31,.45);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:5px 12px;margin:4px 6px 0 0;font-size:14px}
 .demo{background:var(--teal);color:#071a18;text-align:center;font-weight:800;font-size:14px;padding:8px 16px}
+.appbar{position:relative;background:var(--teal);color:#071a18;text-align:center;font-weight:700;font-size:14px;line-height:1.45;padding:8px 46px}
+.appbar .appok{margin-left:10px;background:#071a18;color:var(--teal);border:0;border-radius:999px;padding:4px 14px;font:inherit;font-weight:800;cursor:pointer}
+.appbar .appx{position:absolute;right:6px;top:50%;translate:0 -50%;background:none;border:0;color:inherit;font-size:24px;line-height:1;padding:6px 10px;cursor:pointer}
+.appbar .appios{display:block;margin-top:6px;font-weight:600}.appbar .appios[hidden]{display:none}.appbar svg{width:16px;height:16px;vertical-align:-3px}
+body.locked .appbar{display:none}
 /* destaques */
 .highs{position:relative;margin-top:-26px;z-index:3}
 .hgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}

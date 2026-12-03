@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "ZenSpy",
+  "short_name": "ZenSpy",
+  "description": "Ofertas com comprador procurando e pouca concorrência no Google Ads, país por país. Atualiza toda segunda.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#14081f",
+  "theme_color": "#14081f",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "screenshots": [
+    {"src": "/img/previa-lista.webp", "sizes": "390x640", "type": "image/webp", "form_factor": "narrow", "label": "Ofertas da semana com o selo de cada uma"},
+    {"src": "/img/previa-dossie.webp", "sizes": "390x640", "type": "image/webp", "form_factor": "narrow", "label": "Dossiê do produto: procura e anunciantes por país"},
+    {"src": "/img/previa-kit.webp", "sizes": "390x640", "type": "image/webp", "form_factor": "narrow", "label": "Kit da campanha pronto pra copiar"}
+  ]
+}

@@ -11,6 +11,7 @@ import {iniciarPlanos} from './planos.js';
 import {iniciarVitrine} from './vitrine.js';
 import {iniciarRadio} from './radio.js';
 import {iniciarEfeitos} from './efeitos.js';
+import {registrarApp,convidarApp} from './app.js';
 
 /* ---------- renderizacao ---------- */
 // opcoes do filtro de nicho com a contagem do tipo escolhido (o nicho atual some se ficar vazio)
@@ -122,7 +123,7 @@ function ligarTema(){
 async function carregar(){
   try{
     await carregarDados();
-    renderTudo();abrirDoEndereco();
+    renderTudo();abrirDoEndereco();convidarApp();
     if(!load('zs_guia',0))setTimeout(abreGuia,700);
   }catch(e){console.error(e);if(await sessaoInvalida(e))return;$('greetT').textContent='Deu ruim ao carregar.';$('greetS').textContent='Atualiza a página daqui a pouco.'}
 }
@@ -131,6 +132,7 @@ ligarEventos();
 iniciarPlanos();
 iniciarRadio();
 iniciarEfeitos();
+registrarApp();
 if(location.hash==='#demo'){
   S.demo=true;S.fav=new Set(load('zs_fav',[]));
   document.body.classList.remove('locked');$('demoBar').hidden=false;$('who').textContent='demonstração';
