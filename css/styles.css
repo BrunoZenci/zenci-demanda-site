@@ -545,3 +545,93 @@ html[data-tema=claro] .planos .tend.up{background:rgba(25,227,207,.18)}
 .prevs figcaption{line-height:1.45}
 .prevs figcaption b{color:#fff4ec}
 @media(max-width:900px){.prevs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(240px,78%);overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 8px 14px;margin:0 -8px}.prevs figure{scroll-snap-align:start}}
+
+/* ---------- movimento (tudo em transform/opacity: roda liso no celular) ---------- */
+.scene .cs-reflexo{transform-origin:58.75% 84%}
+.scene .cs-palmas{transform-origin:68% 100%}
+.sticker.a{--r:-8deg}.sticker.b{--r:5deg}
+.mini i{height:var(--h);transform-origin:50% 100%;animation-name:pulsoY}
+@keyframes pulsoY{50%{transform:scaleY(.55)}}
+.btn.sig{position:relative;overflow:hidden;isolation:isolate}
+.btn.sig::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:36%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:translateX(-160%) skewX(-18deg);pointer-events:none;z-index:1}
+.plano{transition:transform .25s ease,box-shadow .25s ease}
+@media(hover:hover){.plano:hover{transform:translateY(-6px)}.plano.dest:hover{box-shadow:0 0 0 2px #ff2e88,0 0 52px rgba(255,46,136,.55)}}
+/* varredura do radar no cartao */
+.rsweep{position:relative;flex:0 0 34px;width:34px;height:34px;align-self:center;border-radius:50%;border:1.5px solid rgba(25,227,207,.75);overflow:hidden;
+  background:radial-gradient(circle,rgba(25,227,207,.9) 0 1.5px,transparent 2.5px),repeating-radial-gradient(circle,transparent 0 6px,rgba(25,227,207,.28) 6px 7px);box-shadow:0 0 12px rgba(25,227,207,.45)}
+.rsweep::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0deg 280deg,rgba(25,227,207,.08) 280deg,rgba(25,227,207,.8) 360deg)}
+.rsweep::after{content:"";position:absolute;top:8px;left:20px;width:4px;height:4px;border-radius:50%;background:#ff2e88;box-shadow:0 0 6px #ff2e88;opacity:0}
+/* nome escondido nos achados */
+.tarja{position:relative;display:block;height:22px;margin:0 0 10px;border-radius:4px;overflow:hidden;background:repeating-linear-gradient(90deg,#07030c 0 14px,#0d0616 14px 15px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.tarja::after{content:"";position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,46,136,.35),transparent);transform:translateX(-120%)}
+/* blocos que aparecem ao rolar (efeitos.js poe e tira as classes) */
+.rv{opacity:0;transform:translateY(26px)}
+.rv.vis{opacity:1;transform:none;transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i,0) * 90ms)}
+
+@media(prefers-reduced-motion:no-preference){
+  /* cenario: sol respirando e afundando devagar, mar brilhando, palmeiras no vento */
+  .scene .cs-sol{animation:solRespira 11s ease-in-out infinite alternate}
+  .scene .cs-reflexo{animation:brilhaMar 3.4s ease-in-out infinite alternate}
+  .scene .cs-palmas{animation:vento 7s ease-in-out infinite alternate}
+  /* entrada da pagina de venda */
+  .gate .logo{animation:sobe .7s .05s both}
+  .gate .gkick{animation:sobe .7s .15s both}
+  .gate h1{animation:entraEsq .8s .25s both}
+  .gate h1 .grad{animation:neonLiga 1.4s .65s both,neonPisca 9s 3.2s infinite}
+  .gate .sub{animation:sobe .8s .45s both}
+  .gate .gcta{animation:sobe .8s .6s both}
+  .gate .gconf{animation:sobe .8s .7s both}
+  .gate .gentrar{animation:sobe .8s .8s both}
+  .gate .spy{animation:cai 1s .35s both}
+  .gate .sticker{animation:carimbo .5s both}
+  .gate .sticker.a{animation-delay:1.15s}.gate .sticker.b{animation-delay:1.3s}
+  .pselo{animation:balancaSelo 4s 1s ease-in-out infinite}
+  .btn.sig::after{animation:brilho 5.5s 2.2s ease-in-out infinite}
+  .rsweep::before{animation:gira 2.8s linear infinite}
+  .rsweep::after{animation:blip 2.8s linear infinite}
+  .tarja::after{animation:varre 2.6s ease-in-out infinite}
+  .ach .lock{animation:respira 2.4s ease-in-out infinite}
+}
+@media(prefers-reduced-motion:no-preference) and (min-width:901px){.gate .spycard{animation:flutua 7s 1.4s ease-in-out infinite}}
+@keyframes solRespira{from{opacity:.85;transform:translateY(0)}to{opacity:1;transform:translateY(1.4%)}}
+@keyframes brilhaMar{from{opacity:.7;transform:scaleX(.95)}to{opacity:1;transform:scaleX(1.05)}}
+@keyframes vento{from{transform:skewX(-.9deg)}to{transform:skewX(.7deg)}}
+@keyframes sobe{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes entraEsq{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+@keyframes neonLiga{0%{opacity:0}8%{opacity:1}11%{opacity:.15}15%{opacity:1}19%{opacity:.3}24%,100%{opacity:1}}
+@keyframes neonPisca{0%,93%,100%{opacity:1}94%{opacity:.4}95%{opacity:1}96.5%{opacity:.55}97.5%{opacity:1}}
+@keyframes cai{from{opacity:0;transform:translateY(-46px) rotate(9deg)}to{opacity:1;transform:none}}
+@keyframes carimbo{0%{opacity:0;transform:scale(2.3) rotate(var(--r,0deg))}60%{opacity:1;transform:scale(.9) rotate(var(--r,0deg))}100%{opacity:1;transform:scale(1) rotate(var(--r,0deg))}}
+@keyframes flutua{0%,100%{transform:rotate(3deg) translateY(0)}50%{transform:rotate(2.2deg) translateY(-9px)}}
+@keyframes balancaSelo{0%,100%{transform:rotate(3deg)}50%{transform:rotate(-2deg) scale(1.06)}}
+@keyframes brilho{0%,70%{transform:translateX(-160%) skewX(-18deg)}100%{transform:translateX(420%) skewX(-18deg)}}
+@keyframes gira{to{transform:rotate(360deg)}}
+@keyframes blip{0%,28%{opacity:0}32%{opacity:1}75%,100%{opacity:0}}
+@keyframes varre{0%{transform:translateX(-120%)}100%{transform:translateX(260%)}}
+@keyframes respira{0%,100%{opacity:.75}50%{opacity:1}}
+
+/* ---------- radio ---------- */
+.radio{position:fixed;left:18px;bottom:18px;z-index:19;display:flex;align-items:center;gap:8px}
+.radio[hidden]{display:none}
+.rbtn{display:flex;align-items:center;gap:10px;border:0;cursor:pointer;font:inherit;text-align:left;color:#fff4ec;background:rgba(20,8,31,.88);backdrop-filter:blur(6px);border-radius:999px;padding:9px 18px 9px 13px;
+  box-shadow:0 0 0 1.5px rgba(255,46,136,.6),0 0 22px rgba(255,46,136,.3),0 10px 24px rgba(10,3,18,.45);transition:box-shadow .2s,transform .2s}
+.rbtn:hover{transform:translateY(-2px);box-shadow:0 0 0 1.5px #ff2e88,0 0 32px rgba(255,46,136,.5),0 10px 24px rgba(10,3,18,.45)}
+.rbtn:focus-visible,.rnext:focus-visible{outline:2px solid #19e3cf;outline-offset:3px}
+.req{display:flex;align-items:flex-end;gap:2px;width:22px;height:18px}
+.req i{flex:1;height:100%;border-radius:1px;background:#19e3cf;box-shadow:0 0 6px rgba(25,227,207,.6);transform-origin:50% 100%;transform:scaleY(.3)}
+.req i:nth-child(2){transform:scaleY(.55)}.req i:nth-child(3){transform:scaleY(.4)}.req i:nth-child(4){transform:scaleY(.7)}.req i:nth-child(5){transform:scaleY(.35)}
+.rtxt{display:flex;flex-direction:column;line-height:1.05}
+.rtxt b{font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;font-size:17px;letter-spacing:.02em;color:#fff}
+.rtxt small{font-size:12px;color:#e4d3f0}
+.radio.on .rbtn{box-shadow:0 0 0 1.5px #19e3cf,0 0 26px rgba(25,227,207,.4),0 10px 24px rgba(10,3,18,.45)}
+.rnext{display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:50%;cursor:pointer;color:#fff;background:rgba(20,8,31,.88);box-shadow:0 0 0 1.5px rgba(25,227,207,.65),0 0 16px rgba(25,227,207,.3)}
+.rnext svg{width:18px;height:18px;fill:currentColor}
+.rnext[hidden]{display:none}
+.rflash{position:fixed;left:50%;top:22px;z-index:35;pointer-events:none;opacity:0;transform:translate(-50%,-24px);text-align:center;white-space:nowrap;
+  font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;font-size:clamp(30px,6vw,52px);line-height:1;color:#fff;
+  text-shadow:0 0 8px #ff2e88,0 0 24px #ff2e88,0 3px 0 rgba(20,8,31,.7);transition:opacity .35s,transform .35s}
+.rflash small{display:block;margin-top:4px;font-family:"Familjen Grotesk",sans-serif;font-style:normal;font-weight:700;text-transform:none;font-size:15px;color:#ffe9f3;text-shadow:0 0 8px rgba(20,8,31,.95)}
+.rflash.on{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:no-preference){.radio.on .req i{animation:eq .8s ease-in-out infinite alternate}.radio.on .req i:nth-child(2){animation-duration:.55s}.radio.on .req i:nth-child(3){animation-duration:.95s;animation-delay:-.3s}.radio.on .req i:nth-child(4){animation-duration:.7s;animation-delay:-.5s}.radio.on .req i:nth-child(5){animation-duration:.6s;animation-delay:-.2s}}
+@keyframes eq{from{transform:scaleY(.18)}to{transform:scaleY(1)}}
+@media(max-width:600px){.radio{left:14px;bottom:14px}.rbtn{padding:11px 15px 11px 12px}.rtxt small{display:none}.rtxt b{font-size:15px}.rnext{width:46px;height:46px}body.open .radio{display:none}}

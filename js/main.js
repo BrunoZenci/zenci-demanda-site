@@ -9,6 +9,8 @@ import {carregarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js';
 import {iniciarAuth} from './auth.js';
 import {iniciarPlanos} from './planos.js';
 import {iniciarVitrine} from './vitrine.js';
+import {iniciarRadio} from './radio.js';
+import {iniciarEfeitos} from './efeitos.js';
 
 /* ---------- renderizacao ---------- */
 // opcoes do filtro de nicho com a contagem do tipo escolhido (o nicho atual some se ficar vazio)
@@ -121,6 +123,8 @@ async function carregar(){
 
 ligarEventos();
 iniciarPlanos();
+iniciarRadio();
+iniciarEfeitos();
 if(location.hash==='#demo'){
   S.demo=true;S.fav=new Set(load('zs_fav',[]));
   document.body.classList.remove('locked');$('demoBar').hidden=false;$('who').textContent='demonstração';
