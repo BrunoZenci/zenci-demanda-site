@@ -19,6 +19,15 @@ const ERRO_LINK=(()=>{
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   return cod==='otp_expired'||/expired|invalid|used/i.test(desc||'')?MSG_LINK_VENCIDO:'Não rolou entrar com esse link. Pede um novo aqui embaixo.';
 })();
+// Pagina de obrigado da Kiwify manda pra ?comprou=1: boas-vindas e o campo de e-mail pronto.
+const COMPROU=(()=>{
+  const q=new URLSearchParams(location.search);
+  if(!q.has('comprou'))return false;
+  q.delete('comprou');
+  try{history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}catch(e){}
+  return true;
+})();
+const MSG_COMPROU='Compra aprovada, bem-vindo ao ZenSpy! Põe no campo acima o mesmo e-mail da compra e toca no botão: o link de acesso chega na hora.';
 let entrando=null;   // getSession e SIGNED_IN chegam juntos ao abrir o link: entra uma vez so
 
 function entrar(session,aoLiberar){
@@ -74,7 +83,7 @@ async function entrarComCodigo(e){
 
 export function iniciarAuth(aoLiberar){
   if(!S.sb){bloquear();gateMsg('Site ainda não configurado.');return}
-  if(ERRO_LINK){gateMsg(ERRO_LINK);setTimeout(()=>{$('loginForm').scrollIntoView({behavior:'smooth',block:'center'});$('email').focus()},400)}
+  if(ERRO_LINK||COMPROU){gateMsg(ERRO_LINK||MSG_COMPROU);setTimeout(()=>{$('loginForm').scrollIntoView({behavior:'smooth',block:'center'});$('email').focus()},400)}
   $('codigoForm').addEventListener('submit',entrarComCodigo);
   S.sb.auth.getSession().then(({data})=>entrar(data.session,aoLiberar));
   S.sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN')entrar(session,aoLiberar)});
