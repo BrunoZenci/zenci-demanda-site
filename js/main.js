@@ -97,6 +97,12 @@ function ligarEventos(){
   $('guiaBtn').addEventListener('click',abreGuia);$('guiaX').addEventListener('click',fechaGuia);$('guiaOk').addEventListener('click',fechaGuia);
   guia().addEventListener('close',()=>save('zs_guia',1));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.aberto)fecharNav()});
+  // logo = voltar ao inicio: na demonstracao segue o link (pagina inicial do site); na venda e no painel sobe pro topo e fecha o produto aberto
+  document.addEventListener('click',e=>{
+    if(S.demo||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!e.target.closest('[data-inicio]'))return;
+    e.preventDefault();if(S.aberto)fecharNav();
+    scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  });
   // copiar e trocar formato das palavras-chave (botoes gerados dentro do dossie)
   document.addEventListener('click',e=>{
     const c=e.target.closest('[data-cp]');if(c){copiar(c.dataset.cp);return}
