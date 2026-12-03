@@ -21,6 +21,7 @@ export function marcarNovos(){
 // Procura escalando ou em queda nos ultimos 3 meses: o ultimo mes contra o nivel de 3 meses antes
 // (mediana dos 3 meses em volta, pra um pico isolado nao enganar). Buscas de comprador das GEOs Tier 1,
 // mes a mes, do Google Ads. +-25% muda o selo; abaixo de 300 buscas/mes nao da pra medir.
+// Subiu, mas o ultimo mes ja caiu 30% ou mais do pico recente: conta como em queda (esfriando).
 const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 export function tend3m(m){
   const t=m&&m.mensal;
@@ -31,10 +32,14 @@ export function tend3m(m){
   const antes=[v[1],v[2],v[3]].sort((x,y)=>x-y)[1],agora=v[5];
   const base={v,meses,antes,agora};
   if(Math.max(antes,agora)<300)return{...base,k:'pouca',rot:'Pouca busca pra medir',pct:null};
-  if(!antes)return{...base,k:'up',rot:'Escalando',pct:null};
-  const pct=(agora-antes)/antes*100;
-  const k=pct>=25?'up':pct<=-25?'down':'flat';
-  return{...base,k,pct,rot:{up:'Escalando',down:'Em queda',flat:'Estável'}[k]};
+  const pct=antes?(agora-antes)/antes*100:null;
+  if(pct==null||pct>=25){
+    const ip=v[4]>=v[3]?4:3,pico=v[ip];
+    if(pico>=300&&agora<=pico*.7)return{...base,k:'down',rot:'Em queda',pct:(agora-pico)/pico*100,pico,picoMes:meses[ip]};
+    return{...base,k:'up',rot:'Escalando',pct};
+  }
+  const k=pct<=-25?'down':'flat';
+  return{...base,k,pct,rot:{down:'Em queda',flat:'Estável'}[k]};
 }
 // +38% / −27%; a partir de 4x vira multiplicador (fica mais facil de ler que +1.900%)
 export const pctTxt=p=>p>=300?`${fmt(1+p/100)}x`:`${p>0?'+':p<0?'−':''}${fmt(Math.abs(p))}%`;

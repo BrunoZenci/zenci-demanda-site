@@ -20,7 +20,7 @@ function resumo(n,s,v,m){
   return say;
 }
 /* ---------- escalando ou em queda (ultimos 3 meses) ---------- */
-export const tendPill=t=>!t||t.k==='pouca'?'':`<span class="tend ${t.k}">${{up:'▲',down:'▼',flat:'▬'}[t.k]} ${t.rot}${t.pct==null?' · começou a ser buscado':t.k==='flat'?` nos últimos 3 meses`:` · ${pctTxt(t.pct)} em 3 meses`}</span>`;
+export const tendPill=t=>!t||t.k==='pouca'?'':`<span class="tend ${t.k}">${{up:'▲',down:'▼',flat:'▬'}[t.k]} ${t.rot}${t.pct==null?' · começou a ser buscado':t.k==='flat'?` nos últimos 3 meses`:t.pico?` · ${pctTxt(t.pct)} desde o pico de ${t.picoMes}`:` · ${pctTxt(t.pct)} em 3 meses`}</span>`;
 function renderTendencia(n,m){
   const t=tend3m(m);
   $('dTend').innerHTML=tendPill(t);
@@ -28,6 +28,7 @@ function renderTendencia(n,m){
   if(!t){$('dSerie').innerHTML=`<div class="serie"><p class="count" style="margin:0">A procura mês a mês desse produto entra na próxima medição.</p></div>`;return}
   const max=Math.max(...t.v,1),antes=`três meses antes (${t.meses[1]} a ${t.meses[3]})`,ult=t.meses[5];
   const exp=t.k==='pouca'?`Menos de 300 buscas por mês nas GEOs Tier 1: pouco pra dizer se sobe ou cai.`
+    :t.pico?`Subiu até ${t.picoMes} (${fmt(t.pico)} buscas/mês) e caiu pra ${fmt(t.agora)} em ${ult}: ${pctTxt(t.pct)} desde o pico. ${t.antes?`Três meses antes (${t.meses[1]} a ${t.meses[3]}) eram cerca de ${fmt(t.antes)}.`:'É um produto novo que já está esfriando.'}`
     :t.pct==null?`Quase ninguém buscava ${antes}; em ${ult} foram ${fmt(t.agora)} buscas/mês. Produto aparecendo agora.`
     :`Em ${ult} foram ${fmt(t.agora)} buscas/mês, contra cerca de ${fmt(t.antes)} ${antes}: ${pctTxt(t.pct)}.`;
   $('dSerie').innerHTML=`<div class="serie"><div class="sh"><b>Procura nos últimos 6 meses</b>${tendPill(t)}</div>
