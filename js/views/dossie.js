@@ -26,10 +26,10 @@ function renderTendencia(n,m){
   $('dTend').innerHTML=tendPill(t);
   if(!S.temMensal){$('dSerie').innerHTML='';return}   // banco ainda sem a procura mes a mes
   if(!t){$('dSerie').innerHTML=`<div class="serie"><p class="count" style="margin:0">A procura mês a mês desse produto entra na próxima medição.</p></div>`;return}
-  const max=Math.max(...t.v,1),per=(a,b)=>`${t.meses[a]} a ${t.meses[b]}`;
-  const exp=t.k==='pouca'?`Menos de 100 buscas por mês nas GEOs Tier 1: pouco pra dizer se sobe ou cai.`
-    :t.pct==null?`Ninguém buscava de ${per(0,2)}; de ${per(3,5)} a média foi de ${fmt(t.agora)} buscas/mês. Produto aparecendo agora.`
-    :`Média de ${per(3,5)}: ${fmt(t.agora)} buscas/mês, contra ${fmt(t.antes)} de ${per(0,2)} (${pctTxt(t.pct)}).`;
+  const max=Math.max(...t.v,1),antes=`três meses antes (${t.meses[1]} a ${t.meses[3]})`,ult=t.meses[5];
+  const exp=t.k==='pouca'?`Menos de 300 buscas por mês nas GEOs Tier 1: pouco pra dizer se sobe ou cai.`
+    :t.pct==null?`Quase ninguém buscava ${antes}; em ${ult} foram ${fmt(t.agora)} buscas/mês. Produto aparecendo agora.`
+    :`Em ${ult} foram ${fmt(t.agora)} buscas/mês, contra cerca de ${fmt(t.antes)} ${antes}: ${pctTxt(t.pct)}.`;
   $('dSerie').innerHTML=`<div class="serie"><div class="sh"><b>Procura nos últimos 6 meses</b>${tendPill(t)}</div>
     <div class="sbars" role="img" aria-label="${esc(t.meses.map((mm,i)=>`${mm}: ${fmt(t.v[i])}`).join(', '))}">${t.v.map((x,i)=>`<div class="sb${i>2?' r':''}"><em>${esc(short(x))}</em><i style="height:${Math.max(x/max*100,2)}%"></i><small>${t.meses[i]}</small></div>`).join('')}</div>
     <p>${esc(exp)} Buscas de comprador nas GEOs Tier 1, mês a mês, do Google Ads.</p></div>`;

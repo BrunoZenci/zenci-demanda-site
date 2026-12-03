@@ -18,8 +18,9 @@ export function marcarNovos(){
   if(S.novos.size>Object.keys(S.meta).length*.2)S.novos=new Set();
 }
 
-// Procura escalando ou em queda: media dos ultimos 3 meses x os 3 meses anteriores
-// (buscas de comprador das GEOs Tier 1 somadas, mes a mes, do Google Ads). +-20% muda o selo.
+// Procura escalando ou em queda nos ultimos 3 meses: o ultimo mes contra o nivel de 3 meses antes
+// (mediana dos 3 meses em volta, pra um pico isolado nao enganar). Buscas de comprador das GEOs Tier 1,
+// mes a mes, do Google Ads. +-25% muda o selo; abaixo de 300 buscas/mes nao da pra medir.
 const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 export function tend3m(m){
   const t=m&&m.mensal;
@@ -27,15 +28,16 @@ export function tend3m(m){
   const v=t.v.slice(-6).map(x=>Math.max(0,+x||0));
   const[a,mm]=t.ate.split('-').map(Number);const fim=a*12+mm-1;
   const meses=v.map((_,i)=>MESES[(fim-5+i)%12]);
-  const antes=(v[0]+v[1]+v[2])/3,agora=(v[3]+v[4]+v[5])/3;
+  const antes=[v[1],v[2],v[3]].sort((x,y)=>x-y)[1],agora=v[5];
   const base={v,meses,antes,agora};
-  if(Math.max(antes,agora)<100)return{...base,k:'pouca',rot:'Pouca busca pra medir',pct:null};
+  if(Math.max(antes,agora)<300)return{...base,k:'pouca',rot:'Pouca busca pra medir',pct:null};
   if(!antes)return{...base,k:'up',rot:'Escalando',pct:null};
   const pct=(agora-antes)/antes*100;
-  const k=pct>=20?'up':pct<=-20?'down':'flat';
+  const k=pct>=25?'up':pct<=-25?'down':'flat';
   return{...base,k,pct,rot:{up:'Escalando',down:'Em queda',flat:'Estável'}[k]};
 }
-export const pctTxt=p=>`${p>0?'+':p<0?'−':''}${fmt(Math.abs(p))}%`;
+// +38% / −27%; a partir de 4x vira multiplicador (fica mais facil de ler que +1.900%)
+export const pctTxt=p=>p>=300?`${fmt(1+p/100)}x`:`${p>0?'+':p<0?'−':''}${fmt(Math.abs(p))}%`;
 
 export const isEPC=m=>m.sinal_venda!=null&&(m.sinal_nome||'EPC')==='EPC';
 export const isGrav=m=>m.sinal_venda!=null&&m.sinal_nome==='Gravity';
