@@ -13,7 +13,7 @@ const subida=p=>p==null||+p>=400?'▲ produto novo em alta':`▲ ${pctTxt(+p)} e
 
 function radar(v){
   const linhas=[
-    ['Ofertas medidas',fmt(v.ofertas)],
+    ['Ofertas no radar',fmt(v.ofertas)],
     nOk(v.vale)?['Com selo Vale testar',fmt(v.vale)]:null,
     nOk(v.escalando)?['Procura escalando (3 meses)',fmt(v.escalando)]:null,
     +v.comissao>0?['Comissão típica por venda',`US$ ${fmt(v.comissao)}`]:null
