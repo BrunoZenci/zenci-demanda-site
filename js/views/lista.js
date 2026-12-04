@@ -17,6 +17,7 @@ export function renderPodio(L){
     .map(x=>{const per=Math.max(x.s.best.per,1),cl=Math.max(x.s.clean,1),pay=Math.min((x.m.payout||100)/200,1),d=x.d>0?Math.min(x.d,5)/5:0;
       let sc=.45*Math.min(Math.log10(per)/4,1)+.3*Math.min(Math.log10(cl)/5,1)+.15*pay+.1*d;
       if(restr(x.m))sc*=.85;return{...x,sc}}).sort((a,b)=>b.sc-a.sc).slice(0,3);
+  S.podio=C.map(x=>x.n);   // a busca nao sugere quem ja esta no Top 3
   const em=S.nicho?`<small>em ${esc(rotuloNicho(S.nicho))}</small>`:'<small>essa semana</small>';
   if(!C.length){$('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span>${S.nicho?em:''}</h2><p class="pvaz">${S.nicho?'Nenhum produto desse nicho com folga e procura nesta coleta. Tenta outro nicho ou olha a lista abaixo.':'Aparece depois da primeira coleta com volume e anunciantes.'}</p>`;return}
   const why=x=>[`${short(x.s.clean)} buscas/mês`,`${fmt(ads(x.n))} ${pl(ads(x.n),'anunciante')}`,x.m.payout?`US$ ${nf(x.m.payout,0)}/venda`:null,x.d>0?`▲ ${fmt(x.d)} na semana`:null].filter(Boolean).map(t=>`<span class="nw">${esc(t)}</span>`).join(' · ');

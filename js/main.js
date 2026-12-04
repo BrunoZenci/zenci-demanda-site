@@ -12,6 +12,7 @@ import {iniciarVitrine} from './vitrine.js';
 import {iniciarRadio} from './radio.js';
 import {iniciarEfeitos} from './efeitos.js';
 import {registrarApp,convidarApp} from './app.js';
+import {procuraFirme} from './firme.js';
 
 /* ---------- renderizacao ---------- */
 // opcoes do filtro de nicho com a contagem do tipo escolhido (o nicho atual some se ficar vazio)
@@ -33,9 +34,9 @@ function renderTudo(){
   $('plat').innerHTML=`<option value="">Todas as plataformas</option>`+plats.map(p=>`<option${p===cur?' selected':''}>${esc(p)}</option>`).join('');
   const medidos=L.filter(x=>x.s.tot).length;
   $('greetS').textContent=L.length?`${fmt(L.length)} produtos no radar${medidos?` · ${fmt(medidos)} já medidos`:''}${S.ultima?` · última coleta ${fmtData(S.ultima)}`:''}`:'';
-  const top=L.filter(x=>x.m.trending).sort((a,b)=>b.m.trending-a.m.trending).slice(0,3);
-  $('hint').innerHTML=top.length?`Tenta: ${top.map(x=>`<button type="button" data-try="${esc(x.n)}">${esc(x.n)}</button>`).join('')}`:'';
   renderPodio(L);renderHighs(L);renderLista();
+  // sugestoes embaixo da busca: procura firme e estavel, fora do Top 3 (firme.js)
+  procuraFirme(L).then(top=>{if(top==null)return;$('hint').innerHTML=top.length?`<span title="Procura de comprador alta e estável nos últimos 6 meses, com espaço pra anunciar">Procura firme:</span> ${top.map(x=>`<button type="button" data-try="${esc(x.n)}" title="~${fmt(Math.round(x.media))} buscas/mês nos últimos 6 meses">${esc(x.n)}</button>`).join('')}`:''}).catch(()=>{$('hint').innerHTML=''});
   if(S.aberto)abrir(S.aberto);
   save('zs_noise',[...S.noise]);save('zs_th',S.th);
 }
