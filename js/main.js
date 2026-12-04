@@ -1,7 +1,7 @@
 // Ponto de entrada: liga os eventos da tela e orquestra a renderizacao.
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,load,save,toast,copiar} from './util.js';
-import {stats,ofertas} from './stats.js';
+import {stats,ofertas} from './stats.js?v=12';
 import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js';
 import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink} from './views/dossie.js';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';

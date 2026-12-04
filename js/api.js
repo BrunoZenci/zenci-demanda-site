@@ -3,7 +3,7 @@
 import {S,ALVOS} from './state.js';
 import {$,toast,save} from './util.js';
 import {limparNichos} from './nicho.js';
-import {marcarNovos} from './stats.js';
+import {marcarNovos,marcarSaia} from './stats.js?v=12';
 
 const CFG=window.ZENCI_CONFIG||{};
 export const config=CFG;
@@ -70,7 +70,7 @@ export async function carregarDados(){
     if(p.coleta&&p.coleta>S.ultima)S.ultima=p.coleta;
   }
   for(const t of tend)S.trend[t.produto_id]=t;
-  limparNichos();marcarNovos();S.temMensal=prods.some(p=>p.mensal);
+  limparNichos();marcarNovos();marcarSaia();S.temMensal=prods.some(p=>p.mensal);
   await carregarFav();
 }
 

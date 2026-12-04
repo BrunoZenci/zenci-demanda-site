@@ -41,6 +41,38 @@ export function tend3m(m){
   const k=pct<=-25?'down':'flat';
   return{...base,k,pct,rot:{down:'Em queda',flat:'Estável'}[k]};
 }
+// "Saia na frente": lancamento recente, antes da concorrencia chegar. Dois sinais:
+// 1) procura nova no Google: os 2 primeiros meses da serie com no maximo 10% do pico dos ultimos 3 meses e
+//    procura viva agora (ultimo mes com 500+ buscas e pelo menos metade desse pico: o que explodiu e ja morreu fica fora);
+// 2) lancado na plataforma ha ate 120 dias (data de ativacao da ClickBank), desde que o nome nao tenha procura
+//    antiga (produto velho que so entrou numa plataforma nova nao e lancamento).
+const MESES_LONGOS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+export const LANC_DIAS=120;
+export function saiaNaFrente(m){
+  const t=m&&m.mensal;let procura=null,antiga=false;
+  if(t&&Array.isArray(t.v)&&t.v.length>=6&&/^\d{4}-\d{2}$/.test(t.ate||'')){
+    const v=t.v.map(x=>Math.max(0,+x||0)),n=v.length;
+    const rec=Math.max(...v.slice(-3)),ant=Math.max(...v.slice(0,n-4)),ult=v[n-1];
+    antiga=ant>=300;
+    if(rec>=500&&ant<=rec*.1&&ult>=500&&ult>=rec*.5){
+      const i=v.findIndex(x=>x>=Math.max(100,rec*.1));
+      const[a,mm]=t.ate.split('-').map(Number);const idx=a*12+mm-1-(n-1-i);
+      procura={desde:MESES_LONGOS[idx%12],ts:Date.UTC(Math.floor(idx/12),idx%12,1),agora:ult};
+    }
+  }
+  const datas=ofertas(m).map(o=>o&&o.lancado_em).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')).sort();
+  const lanc=datas[0]||null;
+  const dias=lanc?Math.floor((Date.now()-Date.parse(lanc))/864e5):null;
+  const plat=lanc&&dias>=0&&dias<=LANC_DIAS&&!antiga?{lanc,dias,plataforma:(ofertas(m).find(o=>o&&o.lancado_em===lanc)||{}).plataforma||m.plataforma}:null;
+  if(!procura&&!plat)return null;
+  return{procura,plat,ts:plat?Date.parse(plat.lanc):procura.ts};
+}
+export function marcarSaia(){S.saia=new Map();for(const[n,m]of Object.entries(S.meta)){const r=saiaNaFrente(m);if(r)S.saia.set(n,r)}}
+const haQuanto=d=>d<14?`${d} ${d===1?'dia':'dias'}`:d<60?`${Math.round(d/7)} semanas`:`${Math.round(d/30)} meses`;
+// curto (card) e longo (dossie)
+export const saiaTxt=r=>r.plat?`🚀 lançado há ${haQuanto(r.plat.dias)}`:`🚀 procura nova desde ${r.procura.desde}`;
+export const saiaLongo=r=>r.plat?`🚀 Lançado há ${haQuanto(r.plat.dias)}${r.plat.plataforma?' na '+r.plat.plataforma:''}${r.procura?', procura subindo desde '+r.procura.desde:''}`:`🚀 Procura nova: as buscas começaram em ${r.procura.desde}`;
+
 // +38% / −27%; a partir de 4x vira multiplicador (fica mais facil de ler que +1.900%)
 export const pctTxt=p=>p>=300?`${fmt(1+p/100)}x`:`${p>0?'+':p<0?'−':''}${fmt(Math.abs(p))}%`;
 

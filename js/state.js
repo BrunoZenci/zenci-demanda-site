@@ -21,5 +21,6 @@ export const S={
   orc:load('zs_orc',20),       // orcamento/dia da conta do teste (US$)
   cbNick:load('zs_cbnick',''), // apelido do cliente na ClickBank, pra montar o hoplink
   novos:new Set(),             // produtos que entraram no radar nos ultimos dias
+  saia:new Map(),              // lancamentos recentes (filtro "Saia na frente"): nome -> {procura, plat, ts}
   temMensal:false              // o banco ja tem a procura mes a mes (escalando / em queda)
 };

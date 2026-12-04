@@ -442,6 +442,9 @@ footer:not(.gfooter){padding-bottom:88px}
 html[data-tema=claro] .chip.cpc{background:rgba(10,156,142,.1)}
 /* novos no radar, link do Trends */
 .chip.novo{background:rgba(25,227,207,.16);color:var(--teal)}
+.chip.saia{background:linear-gradient(90deg,rgba(255,46,136,.22),rgba(255,138,61,.22));color:#ffc3a0}
+.lnew.lsaia{background:linear-gradient(90deg,#ff2e88,#ff8a3d);color:#fff}
+.pill[data-f=saia]{border-color:rgba(255,138,61,.55)}.pill[data-f=saia][aria-pressed=true]{background:linear-gradient(90deg,#ff2e88,#ff8a3d);border-color:transparent;color:#fff}
 .lnew{display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;background:var(--teal);color:#071a18;border-radius:999px;padding:1px 7px;vertical-align:1px}
 .dlinks{margin:12px 0 0;font-size:14px;line-height:1.4}.dlinks a{color:var(--teal);font-weight:800}.dlinks small{display:block;color:var(--mute);font-size:12.5px}
 /* onde promover: pagina da oferta e hoplink */
@@ -470,6 +473,7 @@ html[data-tema=claro] .chip.cpc{background:rgba(10,156,142,.1)}
 .negs li{font-size:13px;background:rgba(255,255,255,.06);border-radius:999px;padding:3px 10px}
 .cfg{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px;line-height:1.45;color:var(--mute)}.cfg b{color:var(--ink)}
 html[data-tema=claro] .chip.novo{background:rgba(10,156,142,.12)}
+html[data-tema=claro] .chip.saia{color:#c2185b}
 html[data-tema=claro] .lnew{color:#fff}
 html[data-tema=claro] .hop code,html[data-tema=claro] .negs li{background:#fff4ec}
 html[data-tema=claro] .calc input,html[data-tema=claro] .hop input{background:#fffaf6}
