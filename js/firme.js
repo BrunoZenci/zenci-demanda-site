@@ -10,6 +10,12 @@ import {nomeKw} from './kit.js';
 import {nichoDe} from './nicho.js';
 
 const generico = new Map();   // id do produto -> true/false (checado uma vez por sessao)
+// nome feito so de ingrediente/formato ("Dopamine Patches", "NAD+ Patches") e categoria, nao marca
+const CATEGORIA = new Set(`patch patches gummies gummy drops drop capsules caps tablets pills powder tea coffee oil serum cream spray
+  supplement supplements formula complex support nad nmn dopamine magnesium collagen creatine berberine ashwagandha turmeric
+  probiotic probiotics prebiotic keto glp-1 glp1 glp shilajit colostrum melatonin cbd hemp mushroom mushrooms vitamin zinc
+  omega protein fiber electrolyte electrolytes peptide peptides retinol biotin lymphatic drainage apple cider vinegar acv sea moss`.split(/\s+/));
+const soCategoria = n => { const p = nomeKw(n).split(' ').filter(Boolean); return p.length > 0 && p.every(w => CATEGORIA.has(w)) };
 let vez = 0;
 
 export function procuraEstavel(m){
@@ -47,7 +53,7 @@ export async function procuraFirme(L){
   if (minha !== vez) return null;   // outra renderizacao comecou depois desta
   const out = [], nichos = new Set();
   for (const x of cand) {
-    if (generico.get(x.m.id)) continue;
+    if (generico.get(x.m.id) || soCategoria(x.n)) continue;
     const ni = nichoDe(x.n, x.m);
     if (ni !== 'outros' && nichos.has(ni)) continue;
     nichos.add(ni); out.push(x);
