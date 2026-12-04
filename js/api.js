@@ -1,7 +1,7 @@
 // Acesso ao Supabase: leitura dos dados, favoritos, pedidos e palavras/anuncios do dossie.
 // A seguranca real mora no banco (RLS, ver supabase/rls.sql). Aqui so se trata o erro.
 import {S,ALVOS} from './state.js';
-import {$,toast,save} from './util.js';
+import {$,toast,load,save} from './util.js';
 import {limparNichos} from './nicho.js';
 import {marcarNovos,marcarSaia} from './stats.js?v=12';
 
@@ -30,17 +30,22 @@ export async function clienteAtivo(userEmail){
   return !!c&&c.ativo===true&&(!c.expira_em||new Date(c.expira_em)>new Date());
 }
 
-// Le a tabela inteira em paginas de 1000. A primeira pagina traz o total;
-// as outras vao todas ao mesmo tempo (antes era uma por vez e travava a entrada).
-async function lerTudo(tabela,cols,ordem){
-  const pag=(i,contar)=>S.sb.from(tabela).select(cols,contar?{count:'exact'}:undefined)
-    .order(ordem[0]).order(ordem[1]||ordem[0]).range(i,i+999);
-  const{data,error,count}=await pag(0,true);
-  if(error)throw error;
-  const out=data||[];
-  if(!count||count<=out.length)return out;
-  const resto=[];for(let i=1000;i<count;i+=1000)resto.push(pag(i,false));
-  for(const{data:d,error:e}of await Promise.all(resto)){if(e)throw e;out.push(...(d||[]))}
+// Le a tabela inteira em paginas de 1000, todas ao mesmo tempo. Pede logo as paginas que devem existir
+// (quantas deram da ultima vez; o radar tem ~1.400 produtos = 2 paginas) em vez de esperar o total da primeira
+// pra so depois pedir o resto: uma ida ao banco a menos no reload. Se a ultima vier cheia, pede as seguintes.
+const PAG=1000;
+async function lerTudo(tabela,cols,ordem,filtro){
+  const chave='zs_pags_'+tabela;
+  const pag=i=>{let q=S.sb.from(tabela).select(cols);if(filtro)q=filtro(q);for(const c of ordem)q=q.order(c);return q.range(i*PAG,i*PAG+PAG-1)};
+  const out=[];let i=0,n=Math.min(10,Math.max(1,+load(chave,2)||2));
+  for(;;){
+    const rs=await Promise.all(Array.from({length:n},(_,k)=>pag(i+k)));
+    for(const{data,error}of rs){if(error)throw error;out.push(...(data||[]))}
+    i+=n;
+    if((rs[n-1].data||[]).length<PAG)break;
+    n=2;
+  }
+  save(chave,Math.floor(out.length/PAG)+1);
   return out;
 }
 
@@ -49,10 +54,12 @@ const COLS='id,nome,plataforma,categoria,sinal_venda,sinal_nome,trending,convers
 // colunas mais novas: se o banco ainda nao tiver alguma, carrega sem ela em vez de quebrar a tela
 // (criado_em = "novos na semana"; mensal = procura mes a mes, base do "escalando / em queda")
 const OPCIONAIS=['criado_em','mensal'];
+// produto desativado nem vem do banco (o painel nao mostra)
+const soAtivos=q=>q.not('ativo','is',false);
 async function lerProdutos(){
   let extra=[...OPCIONAIS];
   for(;;){
-    try{return await lerTudo('produtos',[COLS,...extra].join(','),['id'])}
+    try{return await lerTudo('produtos',[COLS,...extra].join(','),['id'],soAtivos)}
     catch(e){
       if(!(e&&e.code==='42703')||!extra.length)throw e;
       const falta=extra.filter(c=>(e.message||'').includes(c));
@@ -60,8 +67,14 @@ async function lerProdutos(){
     }
   }
 }
-export async function carregarDados(){
-  const[prods,tend]=await Promise.all([lerProdutos(),lerTudo('tendencia','produto_id,atual,anterior',['produto_id'])]);
+// Tudo que o painel precisa, ao mesmo tempo. Comeca assim que a sessao salva aparece (auth.js), junto com a
+// conferencia da assinatura e do aparelho: o banco so entrega dado pra cliente ativo com aparelho valido (RLS),
+// e a tela so mostra depois que as duas conferencias passam. Antes ia um pedido depois do outro e o reload engasgava.
+export function buscarDados(){
+  return Promise.all([lerProdutos(),lerTudo('tendencia','produto_id,atual,anterior',['produto_id']),lerFav()]);
+}
+export async function carregarDados(pre){
+  const[prods,tend,favs]=await(pre||buscarDados());
   S.products={};S.meta={};S.trend={};S.ultima='';
   for(const p of prods){
     if(p.ativo===false)continue;const n=String(p.nome);const c={};
@@ -71,7 +84,7 @@ export async function carregarDados(){
   }
   for(const t of tend)S.trend[t.produto_id]=t;
   limparNichos();marcarNovos();marcarSaia();S.temMensal=prods.some(p=>p.mensal);
-  await carregarFav();
+  if(favs){const porId={};for(const n in S.meta)porId[S.meta[n].id]=n;S.fav=new Set(favs.map(r=>porId[r.produto_id]).filter(Boolean))}
 }
 
 export async function dadosExtra(n){
@@ -89,11 +102,11 @@ export async function dadosExtra(n){
 /* ---------- favoritos ---------- */
 // Em producao o servidor manda; so a demonstracao guarda no navegador.
 export const favSave=()=>{if(S.demo)save('zs_fav',[...S.fav])};
-async function carregarFav(){
-  if(!S.sb)return;
-  const{data,error}=await S.sb.from('favoritos').select('produto_id');if(error){console.error(error);return}
-  const porId={};for(const n in S.meta)porId[S.meta[n].id]=n;
-  S.fav=new Set((data||[]).map(r=>porId[r.produto_id]).filter(Boolean));
+// null = nao deu pra ler (fica o que ja tinha); erro aqui nao derruba o painel
+async function lerFav(){
+  const{data,error}=await S.sb.from('favoritos').select('produto_id');
+  if(error){console.error(error);return null}
+  return data||[];
 }
 // Devolve true se salvou (ou se nao ha servidor pra salvar).
 export async function salvarFav(n,on){

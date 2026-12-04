@@ -290,8 +290,10 @@ footer p{margin:0;color:var(--mute);font-size:14px}
 h1{text-shadow:0 0 2px #fff,0 0 18px rgba(255,46,136,.55),0 0 42px rgba(255,46,136,.3)}
 .grad{filter:drop-shadow(0 0 12px rgba(255,46,136,.55)) drop-shadow(0 3px 0 rgba(20,8,31,.35))!important}
 .tools h2,.dbody h3,.empty h3{text-shadow:0 0 14px rgba(255,46,136,.6)}
-.logo b span{animation:flick 7s infinite}
-@keyframes flick{0%,18%,20%,22%,60%,100%{opacity:1;text-shadow:0 0 6px #ff2e88,0 0 16px #ff2e88,0 0 30px rgba(255,46,136,.7)}19%,21%{opacity:.55;text-shadow:none}}
+/* neon do "spy": brilho fixo e a piscada so na opacidade, que a placa de video faz sozinha
+   (animar o text-shadow redesenhava a logo a cada quadro e comia ~10% da CPU do painel parado) */
+.logo b span{text-shadow:0 0 6px #ff2e88,0 0 16px #ff2e88,0 0 30px rgba(255,46,136,.7);animation:flick 7s infinite}
+@keyframes flick{0%,18%,20%,22%,60%,100%{opacity:1}19%,21%{opacity:.4}}
 .card,.hcard{clip-path:none!important;border-radius:14px}
 .card{box-shadow:0 0 0 1px rgba(255,46,136,.25),0 0 26px rgba(255,46,136,.16)}
 .card:hover{box-shadow:0 0 0 1px rgba(25,227,207,.6),0 0 34px rgba(25,227,207,.3)}
@@ -305,8 +307,22 @@ h1{text-shadow:0 0 2px #fff,0 0 18px rgba(255,46,136,.55),0 0 42px rgba(255,46,1
 .pill[aria-pressed=true]{box-shadow:0 0 16px rgba(255,46,136,.55)}
 .spycard{clip-path:none;border-radius:14px;box-shadow:0 0 0 1px rgba(255,46,136,.4),0 0 34px rgba(255,46,136,.3),0 30px 70px rgba(10,3,18,.5)}
 footer{box-shadow:0 -1px 18px rgba(255,46,136,.35)}
-@media(prefers-reduced-motion:reduce){.logo b span{animation:none}}
+@media(prefers-reduced-motion:reduce){.logo b span{animation:none;text-shadow:0 0 14px rgba(255,46,136,.8)}}
 body.locked .app{display:none}body:not(.locked) .gate,body:not(.locked) .planos,body:not(.locked) .gfooter{display:none}
+/* sessao salva (tema-init.js): o painel aparece desde o primeiro quadro enquanto a conta e conferida e os dados chegam */
+html.entrando body.locked .gate,html.entrando body.locked .planos,html.entrando body.locked .gfooter{display:none}
+html.entrando body.locked .app{display:block}
+html.carregando #greetS::before{content:"Abrindo o radar…"}
+html.carregando #podio:empty::before{content:"Montando o Top 3 da semana…";display:block;color:#d9c4e6;font-size:15px;padding:4px 0}
+html.carregando #grid:empty::before{content:"Carregando os produtos…";color:var(--mute);font-size:15px;padding:8px 0 40px}
+@media(prefers-reduced-motion:no-preference){html.carregando #greetS::before,html.carregando #podio:empty::before,html.carregando #grid:empty::before{animation:respira 1.4s ease-in-out infinite}}
+/* lugar guardado pro Top 3 e pros destaques: quando os dados chegam, a tela nao da o pulo */
+html.carregando #podio:empty{min-height:470px}
+html.carregando #highs:empty{min-height:350px}
+html.carregando #hint:empty,#hint.reserva{min-height:37px}
+@media(min-width:601px) and (max-width:1000px){html.carregando #podio:empty{min-height:380px}}
+@media(max-width:900px){html.carregando #highs:empty{min-height:480px}}
+@media(max-width:600px){html.carregando #podio:empty{min-height:490px}html.carregando #hint:empty,#hint.reserva{min-height:75px}html.carregando #greetS{min-height:52px}}
 /* ---------- planos (tela de login) ---------- */
 .verplanos{display:inline-block;margin-top:20px;font-size:15px;color:#ffe9f3;text-decoration:none;border-bottom:1px dashed rgba(255,233,243,.5);padding-bottom:2px}
 .verplanos b{color:#19e3cf;font-weight:800}
@@ -559,10 +575,21 @@ html[data-tema=claro] .planos .tend.up{background:rgba(25,227,207,.18)}
 /* ---------- movimento (tudo em transform/opacity: roda liso no celular) ---------- */
 .scene .cs-reflexo{transform-origin:58.75% 84%}
 .scene .cs-palmas{transform-origin:68% 100%}
+/* estrelas em 4 camadas que piscam fora de compasso + estrela cadente: so a opacidade e o deslocamento da camada
+   inteira mudam, e isso a placa de video faz sozinha (antes cada estrela piscava em SMIL e o ceu era redesenhado a
+   cada quadro: ~30% da CPU do painel parado num celular medio). --o = brilho maximo (no celular o cenario e mais apagado) */
+.scene .cs-est,.scene .cs-cadente{--o:1}
+@media(max-width:600px){.scene .cs-est,.scene .cs-cadente{--o:.35}}
+.scene .cs-est{opacity:calc(.7*var(--o))}
+.scene .cs-cadente{opacity:0}
+@keyframes pisca{from{opacity:calc(.25*var(--o))}to{opacity:var(--o)}}
+@keyframes cadente{0%{opacity:0;transform:translate(0,0)}2.5%{opacity:var(--o);transform:translate(6.5625%,4.3%)}10%,100%{opacity:0;transform:translate(26.25%,17.2%)}}
 .sticker.a{--r:-8deg}.sticker.b{--r:5deg}
 .mini i{height:var(--h);transform-origin:50% 100%;animation-name:pulsoY}
 @keyframes pulsoY{50%{transform:scaleY(.55)}}
 .btn.sig{position:relative;overflow:hidden;isolation:isolate}
+/* o brilho precisa de position, mas o Espiar continua dentro da barra de busca no computador (no celular fica embaixo) */
+.search .btn.go{position:absolute}@media(max-width:600px){.search .btn.go{position:static}}
 .btn.sig::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:36%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:translateX(-160%) skewX(-18deg);pointer-events:none;z-index:1}
 .plano{transition:transform .25s ease,box-shadow .25s ease}
 @media(hover:hover){.plano:hover{transform:translateY(-6px)}.plano.dest:hover{box-shadow:0 0 0 2px #ff2e88,0 0 52px rgba(255,46,136,.55)}}
@@ -583,6 +610,11 @@ html[data-tema=claro] .planos .tend.up{background:rgba(25,227,207,.18)}
   .scene .cs-sol{animation:solRespira 11s ease-in-out infinite alternate}
   .scene .cs-reflexo{animation:brilhaMar 3.4s ease-in-out infinite alternate}
   .scene .cs-palmas{animation:vento 7s ease-in-out infinite alternate}
+  .scene .e1{animation:pisca 1.4s ease-in-out -.9s infinite alternate}
+  .scene .e2{animation:pisca 1.9s ease-in-out -1.6s infinite alternate}
+  .scene .e3{animation:pisca 2.3s ease-in-out -.4s infinite alternate}
+  .scene .e4{animation:pisca 2.8s ease-in-out -2.1s infinite alternate}
+  .scene .cs-cadente{animation:cadente 12s linear 3s infinite}
   /* entrada da pagina de venda */
   .gate .logo{animation:sobe .7s .05s both}
   .gate .gkick{animation:sobe .7s .15s both}

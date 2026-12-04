@@ -3,10 +3,10 @@ import {S} from './state.js';
 import {$,esc,fmt,fmtData,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
 import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink} from './views/dossie.js';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink} from './views/dossie.js?v=2';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
-import {carregarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js';
-import {iniciarAuth} from './auth.js';
+import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=2';
+import {iniciarAuth} from './auth.js?v=2';
 import {iniciarPlanos} from './planos.js';
 import {iniciarVitrine} from './vitrine.js';
 import {iniciarRadio} from './radio.js';
@@ -35,8 +35,10 @@ function renderTudo(){
   const medidos=L.filter(x=>x.s.tot).length;
   $('greetS').textContent=L.length?`${fmt(L.length)} produtos no radar${medidos?` · ${fmt(medidos)} já medidos`:''}${S.ultima?` · última coleta ${fmtData(S.ultima)}`:''}`:'';
   renderPodio(L);renderHighs(L);renderLista();
-  // sugestoes embaixo da busca: procura firme e estavel, fora do Top 3 (firme.js)
-  procuraFirme(L).then(top=>{if(top==null)return;$('hint').innerHTML=top.length?`<span title="Procura de comprador alta e estável nos últimos 6 meses, com espaço pra anunciar">Procura firme:</span> ${top.map(x=>`<button type="button" data-try="${esc(x.n)}" title="~${fmt(Math.round(x.media))} buscas/mês nos últimos 6 meses">${esc(x.n)}</button>`).join('')}`:''}).catch(()=>{$('hint').innerHTML=''});
+  // sugestoes embaixo da busca: procura firme e estavel, fora do Top 3 (firme.js).
+  // Enquanto confere os nomes no banco (1a vez da coleta), a linha fica guardada: o Top 3 nao pula quando ela chega.
+  const dica=$('hint');if(!dica.innerHTML)dica.classList.add('reserva');
+  procuraFirme(L).then(top=>{if(top==null)return;dica.classList.remove('reserva');dica.innerHTML=top.length?`<span title="Procura de comprador alta e estável nos últimos 6 meses, com espaço pra anunciar">Procura firme:</span> ${top.map(x=>`<button type="button" data-try="${esc(x.n)}" title="~${fmt(Math.round(x.media))} buscas/mês nos últimos 6 meses">${esc(x.n)}</button>`).join('')}`:''}).catch(()=>{dica.classList.remove('reserva');dica.innerHTML=''});
   if(S.aberto)abrir(S.aberto);
   save('zs_noise',[...S.noise]);save('zs_th',S.th);
 }
@@ -121,12 +123,14 @@ function ligarTema(){
 }
 
 /* ---------- partida ---------- */
-async function carregar(){
+// pre = busca que o auth.js ja disparou junto com a conferencia da conta
+async function carregar(pre){
   try{
-    await carregarDados();
+    await carregarDados(pre);
     renderTudo();abrirDoEndereco();convidarApp();
     if(!load('zs_guia',0))setTimeout(abreGuia,700);
   }catch(e){console.error(e);if(await sessaoInvalida(e))return;$('greetT').textContent='Deu ruim ao carregar.';$('greetS').textContent='Atualiza a página daqui a pouco.'}
+  finally{document.documentElement.classList.remove('carregando','entrando')}
 }
 
 ligarEventos();
@@ -136,7 +140,8 @@ iniciarEfeitos();
 registrarApp();
 if(location.hash==='#demo'){
   S.demo=true;S.fav=new Set(load('zs_fav',[]));
+  document.documentElement.classList.remove('carregando','entrando');
   document.body.classList.remove('locked');$('demoBar').hidden=false;$('who').textContent='demonstração';
   $('sair').addEventListener('click',()=>{location.hash='';location.reload()});
   import('./demo.js').then(m=>{m.carregarDemo();renderTudo();abrirDoEndereco()});
-}else{iniciarAuth(carregar);iniciarVitrine()}
+}else{iniciarAuth(carregar,buscarDados);iniciarVitrine()}

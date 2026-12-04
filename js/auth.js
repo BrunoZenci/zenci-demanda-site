@@ -2,9 +2,10 @@
 // quem barra os dados de verdade e o RLS do banco.
 import {S} from './state.js';
 import {$,emailValido} from './util.js';
-import {config,clienteAtivo} from './api.js';
+import {config,clienteAtivo} from './api.js?v=2';
 
-const bloquear=()=>document.body.classList.add('locked');
+// volta pra pagina de venda (e tira o "abrindo o radar" que o tema-init.js pos pra quem tinha sessao salva)
+const bloquear=()=>{document.body.classList.add('locked');document.documentElement.classList.remove('entrando','carregando')};
 const gateMsg=t=>{$('loginMsg').textContent=t};
 const MSG_DERRUBADO='Tua conta foi aberta em outro aparelho e este foi desconectado. Cada assinatura vale pra 2 aparelhos: pede um link novo aqui embaixo pra usar neste (o aparelho mais antigo sai).';
 const MSG_ENVIADO=em=>`Foi! Se ${em} tem acesso, o link já tá na caixa de entrada (dá uma olhada no spam também). Vale só o último link que chegar.`;
@@ -29,6 +30,7 @@ const COMPROU=(()=>{
 })();
 const MSG_COMPROU='Compra aprovada, bem-vindo ao ZenSpy! Põe no campo acima o mesmo e-mail da compra e toca no botão: o link de acesso chega na hora.';
 let entrando=null;   // getSession e SIGNED_IN chegam juntos ao abrir o link: entra uma vez so
+let preCarregar=null;   // busca dos dados do painel (api.js), disparada junto com as conferencias
 
 function entrar(session,aoLiberar){
   if(!session){bloquear();return}
@@ -36,18 +38,22 @@ function entrar(session,aoLiberar){
   return entrando;
 }
 async function entrarDeVerdade(session,aoLiberar){
-  if(!(await clienteAtivo(session.user.email))){
+  // Os dados ja vem vindo enquanto confere assinatura e aparelho (o banco so entrega pra quem passa nas duas);
+  // a tela so mostra depois que as duas conferencias passam. Antes era uma coisa depois da outra.
+  const dados=preCarregar?preCarregar():null;
+  if(dados)dados.catch(()=>{});   // erro e tratado em quem usa (main.js); se a conta nao passar, ninguem usa
+  // limite de aparelhos: o banco mantem esta sessao + a outra usada mais recentemente.
+  // false = esta sessao ja foi derrubada por um login em outro aparelho.
+  const[ativo,{data:ok,error}]=await Promise.all([clienteAtivo(session.user.email),S.sb.rpc('limitar_aparelhos')]);
+  if(!ativo){
     bloquear();
     gateMsg(`Opa, ${session.user.email} ainda não tá liberado ou a assinatura venceu. Chama o suporte no WhatsApp (botão no canto) que a gente resolve.`);
     await S.sb.auth.signOut({scope:'local'});return;
   }
-  // limite de aparelhos: o banco mantem esta sessao + a outra usada mais recentemente.
-  // false = esta sessao ja foi derrubada por um login em outro aparelho.
-  const{data:ok,error}=await S.sb.rpc('limitar_aparelhos');
   if(!error&&ok===false){bloquear();await S.sb.auth.signOut({scope:'local'});gateMsg(MSG_DERRUBADO);return}
   S.email=session.user.email;$('who').textContent=S.email;
-  document.body.classList.remove('locked');
-  aoLiberar();
+  document.body.classList.remove('locked');document.documentElement.classList.remove('entrando');
+  aoLiberar(dados);
 }
 
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -95,7 +101,8 @@ async function entrarComCodigo(e){
   $('codigoMsg').textContent=error?'Código errado ou vencido. Confere o último e-mail ou pede um novo.':'';
 }
 
-export function iniciarAuth(aoLiberar){
+export function iniciarAuth(aoLiberar,buscar){
+  preCarregar=buscar||null;
   if(!S.sb){bloquear();gateMsg('Site ainda não configurado.');return}
   if(ERRO_LINK||COMPROU){gateMsg(ERRO_LINK||MSG_COMPROU);setTimeout(()=>{$('loginForm').scrollIntoView({behavior:'smooth',block:'center'});$('email').focus()},400)}
   $('codigoForm').addEventListener('submit',entrarComCodigo);

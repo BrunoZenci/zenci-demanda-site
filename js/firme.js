@@ -9,7 +9,22 @@ import {proibeGoogle} from './stats.js?v=12';
 import {nomeKw} from './kit.js';
 import {nichoDe} from './nicho.js';
 
-const generico = new Map();   // id do produto -> true/false (checado uma vez por sessao)
+const generico = new Map();   // id do produto -> true/false (checado uma vez por coleta)
+// O resultado fica guardado no navegador ate a proxima coleta: no reload as sugestoes saem junto com o resto
+// da tela, sem esperar o banco (antes a linha aparecia ~1 s depois e empurrava o Top 3 pra baixo).
+const CACHE = 'zs_generico';
+let cacheDe = null;
+function lerCache(){
+  if (cacheDe === S.ultima) return;
+  cacheDe = S.ultima;
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE) || 'null');
+    if (c && c.c === S.ultima) for (const [id, v] of Object.entries(c.g || {})) if (!generico.has(+id)) generico.set(+id, !!v);
+  } catch (e) {}
+}
+function gravarCache(){
+  try { localStorage.setItem(CACHE, JSON.stringify({c: S.ultima, g: Object.fromEntries([...generico].map(([k, v]) => [k, v ? 1 : 0]))})) } catch (e) {}
+}
 // nome feito so de ingrediente/formato ("Dopamine Patches", "NAD+ Patches") e categoria, nao marca
 const CATEGORIA = new Set(`patch patches gummies gummy drops drop capsules caps tablets pills powder tea coffee oil serum cream spray
   supplement supplements formula complex support nad nmn dopamine magnesium collagen creatine berberine ashwagandha turmeric
@@ -29,6 +44,7 @@ export function procuraEstavel(m){
 }
 
 async function checarGenericos(cand){
+  lerCache();
   const faltam = cand.map(x => x.m.id).filter(id => id && !generico.has(id));
   if (!faltam.length) return true;
   const {data, error} = await S.sb.from('palavras').select('produto_id,palavra,volume').in('produto_id', faltam).in('pais', ALVOS);
@@ -40,6 +56,7 @@ async function checarGenericos(cand){
     else mods[p.produto_id] = (mods[p.produto_id] || 0) + v;
   }
   for (const id of faltam) { const b = base[id] || 0; generico.set(id, b >= 1000 && (mods[id] || 0) < b * .05) }
+  gravarCache();
   return true;
 }
 

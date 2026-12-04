@@ -26,7 +26,7 @@ export function contar(el,alvo,pre=''){
 
 export function iniciarEfeitos(){
   if(calmo()){
-    // o cenario tem estrelas e estrela cadente em SMIL: o CSS nao para essas
+    // o cenario anima so com CSS (ja parado pela regra de movimento reduzido); SVG com SMIL, se um dia tiver, para aqui
     document.querySelectorAll('.scene svg').forEach(s=>{try{s.pauseAnimations()}catch(e){}});
     return;
   }
