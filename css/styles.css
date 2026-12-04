@@ -549,6 +549,9 @@ html[data-tema=claro] .planos .tend.up{background:rgba(25,227,207,.18)}
 .ach dd{margin:0;font-weight:800;color:#fff4ec;white-space:nowrap}
 .ach .lock{display:block;margin-top:12px;font-size:13px;color:#c7b3d9}
 .achnota{margin:12px 0 0;font-size:14px;color:#c7b3d9}
+.achnota a{color:#19e3cf;font-weight:700}
+.achnota a:hover{text-decoration:underline}
+.gfooter nav a.ig span{color:#19e3cf;font-weight:600}
 .pchips{list-style:none;padding:0;margin:0 0 22px;display:flex;flex-wrap:wrap;gap:8px}
 .pchips li{background:rgba(25,227,207,.1);border:1px solid rgba(25,227,207,.45);color:#dffcf8;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px}
 .pchips li::before{content:"✓ ";color:#19e3cf;font-weight:900}
