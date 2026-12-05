@@ -12,9 +12,16 @@ const lg=Math.log10;
 // guardada por produto ate mudar a coleta, a regua ou os paises de afiliado
 const memo=new Map();let memoSig='';
 // x: {n,s,m} (linha da lista) ou so o nome
+// a assinatura (coleta, regua, paises de afiliado...) e calculada uma vez por passada de desenho, nao uma vez
+// por produto: ordenar 1.400 produtos por nota recalculava ela 1.400 vezes (e contava os produtos a cada vez)
+let sigTmp=null;
+function assinatura(){
+  if(sigTmp==null){sigTmp=JSON.stringify([S.ultima,S.th,[...S.noise].sort(),Object.keys(S.products).length,S.saia.size]);queueMicrotask(()=>{sigTmp=null})}
+  return sigTmp;
+}
 export function notaDe(x){
   const n=typeof x==='string'?x:x.n;const p=S.products[n];if(!p)return null;
-  const sig=JSON.stringify([S.ultima,S.th,[...S.noise].sort(),Object.keys(S.products).length,S.saia.size]);
+  const sig=assinatura();
   if(sig!==memoSig){memo.clear();memoSig=sig}
   const c=memo.get(n);if(c&&c.p===p)return c.N;
   const N=calc(n,p,x);memo.set(n,{p,N});return N;
