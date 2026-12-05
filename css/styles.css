@@ -1285,3 +1285,4 @@ html[data-tema=claro] .kint.c{background:#e3f5f1;color:#0a6157}
 html[data-tema=claro] .kint.p{background:#eef3fe;color:#1a47a6}
 html[data-tema=claro] .kint.j{background:#fdeef4;color:#a3164f}
 html[data-tema=claro] .risk.b{color:#07685f}html[data-tema=claro] .risk.m{color:#8a5a00}html[data-tema=claro] .risk.a{color:#b0124f}
+.dfav{border-left-color:var(--gold);color:#fff1c9}

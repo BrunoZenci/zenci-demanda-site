@@ -14,6 +14,7 @@ import {faltaTxt,renderAlternativas} from '../alternativas.js?v=2';
 import {renderHistorico,coletasDe} from '../historico.js';
 import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js';
 import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js';
+import {desdeFav} from '../favdesde.js';
 ligarSazonal();
 
 export function favBtn(n){const on=S.fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ Favoritado · tá na Minha lista':'☆ Favoritar'}
@@ -71,6 +72,7 @@ export function abrir(n){
   renderTendencia(n,m);renderSazonal(n);
   $('dSay').textContent=resumo(n,s,v,m);
   const fm=fraseMudou(n);$('dMud').hidden=!fm;$('dMud').textContent=fm;
+  const fd=desdeFav(n);$('dFavD').hidden=!fd;$('dFavD').textContent=fd;
   const ft=faltaTxt(n);$('dFalta').hidden=!ft;$('dFalta').textContent=ft;
   navDossie(n);
   const cw=s.tot?Math.round(s.clean/s.tot*50):0;

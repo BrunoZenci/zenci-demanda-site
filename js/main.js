@@ -3,13 +3,14 @@ import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,pl,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
 import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=27';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=23';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=24';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js?v=3';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=4';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=6';
 import {ligarTestes} from './testes.js';
 import {ligarMapa} from './mapa.js';
 import {ligarVisoes,lerDoLink,renderBuscas} from './visoes.js?v=5';
+import {favFoto,conferirFavs} from './favdesde.js';
 import {ligarAv,renderAv,definirAv} from './avancado.js';
 import {renderPanorama} from './panorama.js?v=2';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
@@ -49,7 +50,7 @@ function renderTudo(){
   const medidos=L.filter(x=>x.s.tot).length;
   $('greetS').textContent=L.length?`${fmt(L.length)} produtos no radar${medidos?` · ${fmt(medidos)} já medidos`:''}${S.ultima?` · última coleta ${fmtData(S.ultima)}`:''}${S.demo?'':` · próxima ${proxColeta()}`}`:'';
   calcMudou(L);renderMudou();renderBarra();
-  renderPodio(L);renderHighs(L);renderPanorama(L,S.nicho?linhas(true):L);renderLista();renderBuscas();   // +N nas buscas salvas
+  renderPodio(L);renderHighs(L);renderPanorama(L,S.nicho?linhas(true):L);renderLista();renderBuscas();conferirFavs();   // +N nas buscas salvas; foto dos favoritos sem foto
   // sugestoes embaixo da busca: procura firme e estavel, fora do Top 3 (firme.js).
   // Enquanto confere os nomes no banco (1a vez da coleta), a linha fica guardada: o Top 3 nao pula quando ela chega.
   const dica=$('hint');if(!dica.innerHTML)dica.classList.add('reserva');
@@ -59,10 +60,10 @@ function renderTudo(){
 }
 
 async function togFav(n){
-  const on=!S.fav.has(n);on?S.fav.add(n):S.fav.delete(n);favSave();if(S.aberto===n)favBtn(n);renderLista();
+  const on=!S.fav.has(n);on?S.fav.add(n):S.fav.delete(n);favSave();favFoto(n,on);if(S.aberto===n)favBtn(n);renderLista();
   toast(on?`★ ${n} favoritado! Tá na sua Minha lista.`:`${n} saiu da Minha lista.`);
   if(await salvarFav(n,on))return;
-  on?S.fav.delete(n):S.fav.add(n);favSave();if(S.aberto===n)favBtn(n);renderLista();toast('Não deu pra salvar agora. Tenta de novo.');
+  on?S.fav.delete(n):S.fav.add(n);favSave();favFoto(n,!on);if(S.aberto===n)favBtn(n);renderLista();toast('Não deu pra salvar agora. Tenta de novo.');
 }
 
 /* ---------- produto aberto no historico ----------
