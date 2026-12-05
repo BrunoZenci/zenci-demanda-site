@@ -50,6 +50,25 @@ function variacao(v){
 }
 const rotMes=(fim,j,ano)=>{const m=fim-11+j;return MESES[m%12]+(ano?'/'+String(Math.floor(m/12)).slice(2):'')};
 
+// "Vem aí" (como a sazonalidade dos buscadores de tendência gringos): os próximos 3 meses do calendário,
+// no ano passado, contra o resto do ano. É o que aconteceu, não previsão. Se o resto do ano subiu ou caiu
+// muito, fica de fora: com um ano só de dado, a tendência se passaria por época forte ou fraca.
+export function vemAi(v,fim,hoje=new Date()){
+  const m0=hoje.getFullYear()*12+hoje.getMonth(),js=[0,1,2].map(k=>m0+k-12-(fim-11));
+  if(js.some(j=>j<0||j>11||v[j]==null))return null;
+  const resto=v.map((x,j)=>[j,x]).filter(([j,x])=>x!=null&&!js.includes(j));
+  if(resto.length<7)return null;
+  const med=resto.reduce((a,[,x])=>a+x,0)/resto.length;if(med<100)return null;
+  const mj=resto.reduce((a,[j])=>a+j,0)/resto.length;
+  const incl=resto.reduce((a,[j,x])=>a+(j-mj)*(x-med),0)/resto.reduce((a,[j])=>a+(j-mj)**2,0);
+  if(Math.abs(incl*11/med)>.3)return null;   // o resto do ano nao ficou estavel
+  const p=(js.reduce((a,j)=>a+v[j],0)/3-med)/med*100;
+  if(Math.abs(p)<15)return null;
+  const de=`de ${MESES[m0%12]} a ${MESES[(m0+2)%12]}`,q=pctTxt(Math.abs(p)).replace(/^\+/,'');
+  return p>0?`🗓️ Vem aí época forte: no ano passado, ${de} a procura ficou ${q} acima do resto do ano nas GEOs Tier 1.`
+    :`🗓️ Vem aí época fraca: no ano passado, ${de} a procura ficou ${q} abaixo do resto do ano. Conta com menos busca nesses meses.`;
+}
+
 function leituras(t1,linhas,fim){
   const out=[],mes=j=>rotMes(fim,j,true),abs=p=>pctTxt(Math.abs(p)).replace(/^\+/,'');
   if(t1&&t1.max>=300){
@@ -62,6 +81,7 @@ function leituras(t1,linhas,fim){
     else if(r&&r<1.3)out.push(`📅 Procura constante: entre ${short(mv)} e ${short(pv)} buscas/mês nas GEOs Tier 1 nos últimos 12 meses.`);
     const med=media(v),ult=v[11];
     if(ult!=null&&med){const p=(ult-med)/med*100;if(Math.abs(p)>=15)out.push(`${p>0?'🔥':'🧊'} Em ${mes(11)}, a procura ficou ${abs(p)} ${p>0?'acima':'abaixo'} da média dos 12 meses.`)}
+    const vem=vemAi(v,fim);if(vem)out.push(vem);
   }
   // so pais que aparece no mapa e com procura de verdade no trimestre
   const cand=linhas.map(r=>({...r,d:variacao(r.v),q:media(r.v.slice(9,12))})).filter(r=>r.d!=null&&r.q>=200);
