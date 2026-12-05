@@ -90,7 +90,7 @@ export async function carregarDados(pre){
 export async function dadosExtra(n){
   const m=S.meta[n]||{};
   if(cache[n])return cache[n];
-  if(S.demo){const{demoExtra}=await import('./demo.js?v=6');return cache[n]=demoExtra(n)}
+  if(S.demo){const{demoExtra}=await import('./demo.js?v=7');return cache[n]=demoExtra(n)}
   if(!S.sb||!m.id)return {pal:[],ads:[],hist:[]};
   // hist: dominio, data e titulo das coletas anteriores, pra saber ha quanto tempo cada anunciante (e cada texto) esta no ar
   const [a,b,h]=await Promise.all([

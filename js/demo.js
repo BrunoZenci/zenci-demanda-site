@@ -76,6 +76,9 @@ export function demoMensalPaises(n){
 }
 
 // historico de anunciantes por coleta (concorrencia coleta a coleta no dossie): 6 segundas ate a coleta atual
+// anunciantes das coletas anteriores que dao o selo da coleta passada do radar da demo (Com cautela):
+// Nerve e Slim viraram Vale testar nesta coleta, o Sleep saturou
+const ANTES={'Exemplo Nerve':{US:10,GB:2,CA:2,AU:1},'Exemplo Slim':{US:5,GB:2,CA:2,AU:1},'Exemplo Sleep':{US:5,GB:2,CA:2}};
 export function demoHistorico(n){
   const p=S.products[n];if(!p)return[];
   const h=s=>{let x=11;for(const ch of s)x=(x*37+ch.charCodeAt(0))%7919;return x};
@@ -83,8 +86,10 @@ export function demoHistorico(n){
   const out=[];
   for(const cc of ALVOS){
     const d=p.c[cc];if(!d||d.ads==null)continue;
-    const k=h(n+cc),passo=((k%5)-2)*.12;   // uns sobem, outros caem
-    datas.forEach((dt,i)=>{const t=5-i;out.push({pais:cc,data:dt,anunciantes:Math.max(0,Math.round(d.ads*(1-passo*t/5)+(t?((k*(i+1))%3)-1:0))),cpc:+(d.cpc*(1-passo*t/12)).toFixed(2)})});
+    const k=h(n+cc),passo=((k%5)-2)*.12,pv=((k%7)-3)*.06;   // uns sobem, outros caem
+    const ant=ANTES[n]&&ANTES[n][cc];
+    datas.forEach((dt,i)=>{const t=5-i;out.push({pais:cc,data:dt,anunciantes:t&&ant!=null?ant+((k*(i+1))%2):Math.max(0,Math.round(d.ads*(1-passo*t/5)+(t?((k*(i+1))%3)-1:0))),cpc:+(d.cpc*(1-passo*t/12)).toFixed(2),
+      volume:i%2&&t?null:Math.round((d.vol||0)*(1-pv*t/5))})});   // volume medido de 2 em 2 coletas
   }
   return out;
 }

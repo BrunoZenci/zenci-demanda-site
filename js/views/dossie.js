@@ -3,7 +3,7 @@ import {S} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save,fmtData} from '../util.js';
 import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas,cpcRef,tend3m,pctTxt,saiaLongo} from '../stats.js?v=12';
 import {nichoDe,rotuloNicho} from '../nicho.js';
-import {dadosExtra} from '../api.js?v=4';
+import {dadosExtra} from '../api.js?v=5';
 import {renderKit} from '../kit.js';
 import {fraseMudou} from '../mudou.js?v=3';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';

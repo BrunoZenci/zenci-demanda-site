@@ -11,7 +11,7 @@ export function carregarConc(){
   if(pedido)return pedido;
   pedido=(async()=>{
     let rows=[];
-    if(S.demo){const d=await import('./demo.js?v=6');rows=Object.keys(S.products).flatMap(n=>d.demoExtra(n).ads.map(a=>({n,pais:a.pais,dominio:a.dominio,data:'x'})))}
+    if(S.demo){const d=await import('./demo.js?v=7');rows=Object.keys(S.products).flatMap(n=>d.demoExtra(n).ads.map(a=>({n,pais:a.pais,dominio:a.dominio,data:'x'})))}
     else if(S.sb){
       const porId={};for(const n in S.meta)porId[S.meta[n].id]=n;
       const{data,error}=await S.sb.from('anuncios').select('produto_id,pais,dominio,data').order('data',{ascending:false}).limit(5000);
