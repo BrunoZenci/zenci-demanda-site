@@ -1129,3 +1129,5 @@ html[data-tema=claro] :is(.szh .szm.ult,.szh .szv,.szr.tot .szn,.szm.ano){color:
 html[data-tema=claro] .lnew:not(.lsaia):not(.lmud):not(.lteste){background:#07685f}
 html[data-tema=claro] .lnew.lmud:not(.up):not(.queda):not(.novo){background:#ffe8d8;color:#a33f00}
 html[data-tema=claro] .szh .szm small{opacity:1}
+.pselo{color:#14081f}
+.prevs:focus-visible{outline:3px solid var(--teal);outline-offset:6px;border-radius:12px}
