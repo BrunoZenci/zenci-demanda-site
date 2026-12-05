@@ -16,7 +16,7 @@ const cache=new Map();
 async function mensalPaises(n){
   if(cache.has(n))return cache.get(n);
   let r=null;
-  if(S.demo){const d=await import('./demo.js?v=3');r=d.demoMensalPaises?d.demoMensalPaises(n):null}
+  if(S.demo){const d=await import('./demo.js?v=4');r=d.demoMensalPaises?d.demoMensalPaises(n):null}
   else if(S.sb&&S.meta[n]&&S.meta[n].id!=null){
     const{data,error}=await S.sb.from('produtos').select('mensal_paises').eq('id',S.meta[n].id).limit(1);
     if(error)throw error;

@@ -3,7 +3,7 @@ import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
 import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=11';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=9';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=10';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao} from './comparar.js?v=2';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=3';
@@ -237,5 +237,5 @@ if(location.hash==='#demo'){
   document.documentElement.classList.remove('carregando','entrando');
   document.body.classList.remove('locked');$('demoBar').hidden=false;$('who').textContent='demonstração';
   $('sair').addEventListener('click',()=>{location.hash='';location.reload()});
-  import('./demo.js?v=3').then(m=>{m.carregarDemo();registrarRadar();renderTudo();const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');abrirDoEndereco()});
+  import('./demo.js?v=4').then(m=>{m.carregarDemo();registrarRadar();renderTudo();const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');abrirDoEndereco()});
 }else{iniciarAuth(carregar,buscarDados);iniciarVitrine()}

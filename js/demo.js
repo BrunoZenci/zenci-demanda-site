@@ -68,3 +68,17 @@ export function demoMensalPaises(n){
   }
   return out;
 }
+
+// historico de anunciantes por coleta (concorrencia coleta a coleta no dossie): 6 segundas ate a coleta atual
+export function demoHistorico(n){
+  const p=S.products[n];if(!p)return[];
+  const h=s=>{let x=11;for(const ch of s)x=(x*37+ch.charCodeAt(0))%7919;return x};
+  const datas=[];const fim=Date.parse(S.ultima+'T12:00:00Z');for(let i=5;i>=0;i--)datas.push(new Date(fim-i*7*864e5).toISOString().slice(0,10));
+  const out=[];
+  for(const cc of ALVOS){
+    const d=p.c[cc];if(!d||d.ads==null)continue;
+    const k=h(n+cc),passo=((k%5)-2)*.12;   // uns sobem, outros caem
+    datas.forEach((dt,i)=>{const t=5-i;out.push({pais:cc,data:dt,anunciantes:Math.max(0,Math.round(d.ads*(1-passo*t/5)+(t?((k*(i+1))%3)-1:0))),cpc:+(d.cpc*(1-passo*t/12)).toFixed(2)})});
+  }
+  return out;
+}

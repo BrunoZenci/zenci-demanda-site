@@ -11,6 +11,7 @@ import {cmpBtn} from '../comparar.js?v=2';
 import {renderTeste} from '../testes.js';
 import {renderNota} from '../nota.js';
 import {faltaTxt,renderAlternativas} from '../alternativas.js';
+import {renderHistorico} from '../historico.js';
 ligarSazonal();
 
 export function favBtn(n){const on=S.fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ Favoritado · tá na Minha lista':'☆ Favoritar'}
@@ -92,7 +93,7 @@ export function abrir(n){
   $('dEu').innerHTML=s.eu.some(r=>r.vol)?s.eu.filter(r=>r.vol).map(r=>`<div class="cty"><div class="l1"><span><span class="cc">${esc(cname(r.cc))}</span></span><span class="stk z" style="font-size:12px">Só volume</span></div>
     <div class="vb"><i style="width:${Math.max((r.vol||0)/emax*100,1)}%"></i></div>
     <div class="l2"><span><b>${fmt(r.vol)}</b> buscas/mês</span>${r.cpc?`<span>CPC US$ <b>${esc(usd(r.cpc))}</b></span>`:''}</div></div>`).join(''):'<p class="count">A Europa entra na próxima coleta desse produto.</p>';
-  renderAlternativas(n);
+  renderAlternativas(n);renderHistorico(n);
   renderOfertas(n,m);
   renderConta(n,s,m);
   extras(n,s);
