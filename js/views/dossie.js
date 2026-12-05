@@ -10,7 +10,7 @@ import {renderSazonal,ligarSazonal} from '../sazonal.js';
 import {cmpBtn} from '../comparar.js?v=3';
 import {renderTeste} from '../testes.js';
 import {renderNota} from '../nota.js';
-import {faltaTxt,renderAlternativas} from '../alternativas.js';
+import {faltaTxt,renderAlternativas} from '../alternativas.js?v=2';
 import {renderHistorico} from '../historico.js';
 import {carregarConc,qtdDominio} from '../concorrentes.js';
 ligarSazonal();

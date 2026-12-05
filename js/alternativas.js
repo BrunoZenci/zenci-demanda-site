@@ -11,6 +11,9 @@ export function faltaTxt(n){
   const p=S.products[n];if(!p)return'';
   const s=stats(p),v=veredito(s);
   if(v[0]==='g')return'';
+  const afOk0=!(s.tot&&s.pct>=S.th.n);
+  // o melhor pais ja tem espaco: o que segura o selo e so a busca de afiliado
+  if(s.best&&(s.best.ads===0||s.best.per>=S.th.g))return afOk0?'':`🎯 Já tem espaço ${emPais(s.best.cc)}: pra virar Vale testar, falta a busca de afiliado ficar abaixo de ${fmt(S.th.n)}% (hoje ${fmt(s.pct)}%).`;
   const ops=[];
   for(const cc of ALVOS){
     const d=p.c[cc];if(!d||d.ads==null||(d.vol||0)<S.th.m)continue;
