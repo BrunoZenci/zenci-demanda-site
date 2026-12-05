@@ -1101,3 +1101,15 @@ html[data-tema=claro] .ftog{background:#fff}
 .tadd:hover{color:var(--ink);border-color:var(--teal)}
 /* barra do comparar acima do radio e do suporte quando a tela nao tem largura pra ficar entre eles */
 @media(max-width:1240px) and (min-width:701px){.cmpbar{bottom:90px}body.cmpon .toast{bottom:156px}}
+/* ---------- pra voce (js/pravc.js) ---------- */
+.pravc{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-bottom:12px;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,rgba(255,46,136,.1),rgba(255,138,61,.06));border:1px solid rgba(255,46,136,.3)}
+.pvl{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ff9cc6}
+.pravc>small{font-size:12.5px;color:var(--mute);margin-right:4px}
+.pravc button{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:3px 12px 3px 4px;cursor:pointer;max-width:240px}
+.pravc button:hover{border-color:var(--pink)}
+.pravc button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pravc .nz.p{margin-left:0;width:26px;height:26px}.pravc .nz.p b{font-size:10.5px}
+.pill[data-f=nv]{border-style:dashed}
+html[data-tema=claro] .pravc{background:linear-gradient(90deg,#fff1f6,#fff8f0)}
+html[data-tema=claro] .pvl{color:#c4105f}
+html[data-tema=claro] .pravc button{background:#fff}

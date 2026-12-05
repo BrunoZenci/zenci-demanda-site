@@ -2,7 +2,7 @@
 // pra mandar pro sócio ou guardar nos favoritos do navegador (quem abre precisa estar logado).
 import {S} from './state.js';
 import {$,esc,load,save,toast,copiar} from './util.js';
-import {partesFiltro} from './busca.js?v=3';
+import {partesFiltro} from './busca.js?v=4';
 
 const K='zs_buscas',MAX=12;
 const PARAMS={q:'q',selo:'f',pais:'pais',tipo:'tipo',nicho:'nicho',plat:'plat',cpc:'cpc',vol:'vol',ordem:'ord'};

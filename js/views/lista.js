@@ -5,7 +5,8 @@ import {stats,veredito,vereditoPais,cpcRef,delta,ads,restr,restricaoBruta,proibe
 import {nichoDe,rotuloNicho} from '../nicho.js';
 import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js';
 import {naComparacao} from '../comparar.js?v=2';
-import {notaNome,nichoDaBusca,norm} from '../busca.js?v=3';
+import {notaNome,nichoDaBusca,norm} from '../busca.js?v=4';
+import {renderPraVc} from '../pravc.js';
 import {chipTeste,temTeste} from '../testes.js';
 import {mapaH} from '../mapa.js';
 import {notaDe,anel} from '../nota.js';
@@ -59,7 +60,7 @@ export function renderHighs(L){
 
 /* ---------- lista ---------- */
 export function renderLista(){
-  const L=linhas();
+  const L=linhas();renderPraVc(L);
   const q=$('q').value.trim();
   // busca esperta: nome sem espaco/acento/erro de digitacao + nicho por palavra ("sono", "sleep") + plataforma/categoria
   const nota=new Map();let qNicho=null;
@@ -81,9 +82,9 @@ export function renderLista(){
   let R=L.filter(x=>(!q||casa(x))&&(!plat||x.m.plataforma===plat||ofertas(x.m).some(o=>o.plataforma===plat))&&(!cc||vp(x)>0)&&(!volMin||vp(x)>=volMin)&&(!cpcMax||((cp(x)||{}).cpc??1e9)<=cpcMax));
   // pais Tier 1 escolhido: o selo passa a ser o daquele pais (Europa nao tem anunciantes contados)
   if(cc&&ALVOS.includes(cc))R=R.map(x=>({...x,v:vereditoPais(S.products[x.n],cc)}));
-  const cont={all:R.length,g:0,y:0,r:0,z:0,fav:0,novo:0,saia:0,mud:0,testes:0};const fm=S.filtro.startsWith('mud:')?S.filtro:null;if(fm)cont[fm]=0;
-  R.forEach(x=>{cont[x.v[0]]++;if(S.fav.has(x.n))cont.fav++;if(S.novos.has(x.n))cont.novo++;if(S.saia.has(x.n))cont.saia++;if(temTeste(x.n))cont.testes++;if(S.mudou.has(x.n)){cont.mud++;if(fm&&passaMudou(x.n,fm))cont[fm]++}});
-  if(S.filtro==='fav')R=R.filter(x=>S.fav.has(x.n));else if(S.filtro==='testes')R=R.filter(x=>temTeste(x.n));else if(S.filtro==='mud'||fm)R=R.filter(x=>passaMudou(x.n,fm||'mud'));else if(S.filtro==='novo')R=R.filter(x=>S.novos.has(x.n));else if(S.filtro==='saia')R=R.filter(x=>S.saia.has(x.n));else if(S.filtro!=='all')R=R.filter(x=>x.v[0]===S.filtro);
+  const cont={all:R.length,g:0,y:0,r:0,z:0,fav:0,novo:0,saia:0,mud:0,testes:0,nv:0};const viu=S.vistos||new Set(),nvOk=viu.size>=5;const fm=S.filtro.startsWith('mud:')?S.filtro:null;if(fm)cont[fm]=0;
+  R.forEach(x=>{cont[x.v[0]]++;if(S.fav.has(x.n))cont.fav++;if(S.novos.has(x.n))cont.novo++;if(S.saia.has(x.n))cont.saia++;if(temTeste(x.n))cont.testes++;if(nvOk&&!viu.has(x.n))cont.nv++;if(S.mudou.has(x.n)){cont.mud++;if(fm&&passaMudou(x.n,fm))cont[fm]++}});
+  if(S.filtro==='fav')R=R.filter(x=>S.fav.has(x.n));else if(S.filtro==='testes')R=R.filter(x=>temTeste(x.n));else if(S.filtro==='nv')R=R.filter(x=>!viu.has(x.n));else if(S.filtro==='mud'||fm)R=R.filter(x=>passaMudou(x.n,fm||'mud'));else if(S.filtro==='novo')R=R.filter(x=>S.novos.has(x.n));else if(S.filtro==='saia')R=R.filter(x=>S.saia.has(x.n));else if(S.filtro!=='all')R=R.filter(x=>x.v[0]===S.filtro);
   const peso={g:0,y:1,r:2,z:3};
   // com pais escolhido, "melhor oportunidade" e "volume" olham so esse pais
   const perP=x=>{const d=S.products[x.n].c[cc]||{};return d.ads==null?-1:(d.vol||0)/(d.ads+1)};
@@ -93,7 +94,7 @@ export function renderLista(){
   const kq=q?(x=>[-(nota.get(x.n)||0),...k(x)]):k;
   const KS=new Map(R.map(x=>[x,kq(x)]));   // chave calculada uma vez por produto (a nota e o pais custam)
   R.sort((a,b)=>{const A=KS.get(a),B=KS.get(b);for(let i=0;i<A.length;i++){if(A[i]<B[i])return-1;if(A[i]>B[i])return 1}return 0});
-  const P=[['all','Todos'],['fav','★ Minha lista'],['testes','🧪 Meus testes'],['mud','📡 Mudou pra você'],...(fm?[[fm,rotuloFiltroMudou(fm)]]:[]),['saia','🚀 Saia na frente'],['novo','Novos na semana'],['g','Vale testar'],['y','Com cautela'],['r','Saturado'],['z','Sem veredito']].filter(([f])=>f==='all'||f==='fav'||f===S.filtro||cont[f]);
+  const P=[['all','Todos'],['fav','★ Minha lista'],['testes','🧪 Meus testes'],['mud','📡 Mudou pra você'],['nv','◌ Ainda não vi'],...(fm?[[fm,rotuloFiltroMudou(fm)]]:[]),['saia','🚀 Saia na frente'],['novo','Novos na semana'],['g','Vale testar'],['y','Com cautela'],['r','Saturado'],['z','Sem veredito']].filter(([f])=>f==='all'||f==='fav'||f===S.filtro||cont[f]);
   $('pills').innerHTML=P.map(([f,t])=>`<button type="button" class="pill" data-f="${f}" aria-pressed="${S.filtro===f}">${t} · ${cont[f]}</button>`).join('');
   // celular: os filtros ficam recolhidos num botao que conta quantos estao ligados
   const nAt=[$('tipof').value,S.nicho,plat,cc,volMin,cpcMax].filter(Boolean).length,ft=$('fTog');
