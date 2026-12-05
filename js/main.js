@@ -242,7 +242,8 @@ async function carregar(pre){
     await carregarDados(pre);
     registrarRadar();renderTudo();
     const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');   // link compartilhado com filtros
-    if(!cmpDoLink())abrirDoEndereco();   // link de comparacao abre a janela; senao, produto do enderecoconvidarApp();
+    if(!cmpDoLink())abrirDoEndereco();   // link de comparacao abre a janela; senao, produto do endereco
+    convidarApp();
     if(!load('zs_guia',0)){save('zs_novid',NOVID);setTimeout(abreGuia,700)}   // quem chega agora ja ve tudo no guia
     else if(load('zs_novid','')!==NOVID)$('novid').hidden=false;   // quem ja usava: aviso das novidades
   }catch(e){console.error(e);if(await sessaoInvalida(e))return;$('greetT').textContent='Deu ruim ao carregar.';$('greetS').textContent='Atualiza a página daqui a pouco.'}
