@@ -1149,3 +1149,6 @@ html[data-tema=claro] .szh .szm small{opacity:1}
 @media(max-width:600px){.gferr{grid-template-columns:1fr}}
 /* lista em linhas: coluna do selo cabe o selo e a nota lado a lado */
 @media(min-width:901px){.lhead,.lrow{grid-template-columns:34px minmax(170px,1.6fr) 142px 1fr 1fr 1fr .9fr .9fr .8fr}.lst{gap:6px}.lst .nz.p{margin-left:0}.lhead span{line-height:1.2;align-self:end}}
+/* trecho buscado marcado no nome */
+.cnome mark{background:rgba(25,227,207,.22);box-shadow:inset 0 -.14em 0 rgba(25,227,207,.9);color:inherit;border-radius:3px;padding:0 .04em}
+html[data-tema=claro] .cnome mark{background:rgba(10,156,142,.14);box-shadow:inset 0 -.14em 0 rgba(10,156,142,.8)}

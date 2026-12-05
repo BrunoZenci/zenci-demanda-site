@@ -126,6 +126,11 @@ export function renderLista(){
 }
 
 const favAria=n=>S.fav.has(n);
+// nome com o trecho buscado marcado (so quando o texto aparece igual no nome)
+function nomeH(n){
+  const q=$('q').value.trim();const i=q.length>=2?n.toLowerCase().indexOf(q.toLowerCase()):-1;
+  return i<0?esc(n):`${esc(n.slice(0,i))}<mark>${esc(n.slice(i,i+q.length))}</mark>${esc(n.slice(i+q.length))}`;
+}
 // numeros do pais escolhido no filtro (vazio sem filtro)
 function paisTxt(n){
   const cc=$('paisf').value;if(!cc)return'';const d=S.products[n].c[cc]||{};
@@ -136,7 +141,7 @@ function listaH(R){
     const sinal=m.sinal_venda!=null?(isGrav(m)?`<b>${nf(m.sinal_venda,1)}</b><small>gravity</small>`:`<b>US$ ${usd(m.sinal_venda)}</b><small>EPC</small>`):'—';
     return `<div class="lrow" data-p="${esc(n)}">
       <button type="button" class="lfav" data-fav="${esc(n)}" aria-pressed="${favAria(n)}" aria-label="${favAria(n)?'Tirar dos favoritos':'Favoritar'}">${favAria(n)?'★':'☆'}</button>
-      <div class="lnm"><strong><button type="button" class="cnome" data-p="${esc(n)}">${esc(n)}</button></strong><small>${(te=>te?`<span class="lnew lteste ${te[1]}">${esc(te[0])}</span> `:'')(chipTeste(n))}${(mu=>mu?`<span class="lnew lmud ${mu[1]}" title="${esc(mu[2])}">${esc(mu[0])}</span> `:'')(chipMudou(n))}${S.saia.has(n)?'<span class="lnew lsaia">🚀 lançamento</span> ':''}${S.novos.has(n)?'<span class="lnew">novo</span> ':''}${m.tipo==='ecommerce'?'🛒 ':''}${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}${restr(m)?' <span class="lwarn">'+restr(m)+'</span>':''}${paisTxt(n)?' <span class="lbest">'+esc(paisTxt(n))+'</span>':''}</small></div>
+      <div class="lnm"><strong><button type="button" class="cnome" data-p="${esc(n)}">${nomeH(n)}</button></strong><small>${(te=>te?`<span class="lnew lteste ${te[1]}">${esc(te[0])}</span> `:'')(chipTeste(n))}${(mu=>mu?`<span class="lnew lmud ${mu[1]}" title="${esc(mu[2])}">${esc(mu[0])}</span> `:'')(chipMudou(n))}${S.saia.has(n)?'<span class="lnew lsaia">🚀 lançamento</span> ':''}${S.novos.has(n)?'<span class="lnew">novo</span> ':''}${m.tipo==='ecommerce'?'🛒 ':''}${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}${restr(m)?' <span class="lwarn">'+restr(m)+'</span>':''}${paisTxt(n)?' <span class="lbest">'+esc(paisTxt(n))+'</span>':''}</small></div>
       <div class="lst">${selo(v)}${anel(notaDe(x),1)}</div>
       <div class="lc" data-l="Busca/anunc."><b class="lbig">${s.best?(s.best.ads===0?'livre':fmt(s.best.per)):'—'}</b><small>${s.best?esc(cname(s.best.cc)):'por anunciante'}</small></div>
       <div class="lc" data-l="Comprador"><b>${s.tot?short(s.clean):'—'}</b><small>${pc!=null?(100-pc)+'% comprador':'por mês'}</small></div>
@@ -176,6 +181,6 @@ function card(x){
   // o card inteiro abre o produto no clique; pro teclado, o botao e o nome (botao dentro de botao confunde leitor de tela)
   return `<article class="card" data-p="${esc(n)}">
     <div class="chead">${anel(notaDe(x))}<span class="chip${multi?' best':''}" title="${multi?'Melhor oferta na '+esc(m.plataforma)+'. Também em: '+esc(O.slice(1).map(o=>o.plataforma).join(', ')):''}">${multi?'★ '+esc(m.plataforma)+' +'+(O.length-1):esc(m.plataforma||'—')}</span>${selo(v)}</div>
-    <h3><button type="button" class="cnome" data-p="${esc(n)}">${esc(n)}</button></h3>${strip}${bigDoCard(s,m)}<div class="cfoot">${chips.join('')}</div>
+    <h3><button type="button" class="cnome" data-p="${esc(n)}">${nomeH(n)}</button></h3>${strip}${bigDoCard(s,m)}<div class="cfoot">${chips.join('')}</div>
     <div class="cact"><button type="button" class="fav" data-fav="${esc(n)}" aria-pressed="${favAria(n)}">${favAria(n)?'★ Favoritado':'☆ Favoritar'}</button><button type="button" class="cmpb" data-cmp="${esc(n)}" aria-pressed="${naComparacao(n)}" title="Comparar lado a lado (até 3)">${naComparacao(n)?'⇄ Na comparação':'⇄ Comparar'}</button>${S.vistos&&S.vistos.has(n)?'<span class="cvisto" title="Você já abriu esse produto">visto</span>':''}</div></article>`;
 }

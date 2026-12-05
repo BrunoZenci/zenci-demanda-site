@@ -99,6 +99,7 @@ export function abrir(n){
   renderToc();
   extras(n,s);
   document.body.classList.add('open');$('dossie').setAttribute('aria-hidden','false');
+  if(!tituloBase)tituloBase=document.title;document.title=`${n} · ZenSpy`;
 }
 // anterior / proximo na ordem da lista que esta na tela (some se o produto nao esta nela)
 export function vizinhos(n){
@@ -117,7 +118,8 @@ function renderToc(){
   const nav=$('dToc');if(!nav)return;
   nav.innerHTML=TOC.filter(([id])=>{const el=$(id);return el&&(el.tagName==='H3'||el.innerHTML.trim())}).map(([id,r])=>`<a href="#${id}" data-toc="${id}">${esc(r)}</a>`).join('');
 }
-export function fechar(){document.body.classList.remove('open');$('dossie').setAttribute('aria-hidden','true');S.aberto=null}
+let tituloBase='';
+export function fechar(){document.body.classList.remove('open');$('dossie').setAttribute('aria-hidden','true');S.aberto=null;if(tituloBase)document.title=tituloBase}
 
 // Hoplink da ClickBank (formato publico: hop.clickbank.net/?affiliate=APELIDO&vendor=VENDEDOR)
 const CB_VENDOR=/^[a-z0-9]{2,15}$/i;
