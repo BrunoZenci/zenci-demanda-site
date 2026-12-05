@@ -2,10 +2,10 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
-import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=20';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=16';
+import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=21';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=17';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js?v=3';
-import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao} from './comparar.js?v=2';
+import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=3';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=4';
 import {ligarTestes} from './testes.js';
 import {ligarMapa} from './mapa.js';
@@ -242,7 +242,7 @@ async function carregar(pre){
     await carregarDados(pre);
     registrarRadar();renderTudo();
     const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');   // link compartilhado com filtros
-    abrirDoEndereco();convidarApp();
+    if(!cmpDoLink())abrirDoEndereco();   // link de comparacao abre a janela; senao, produto do enderecoconvidarApp();
     if(!load('zs_guia',0)){save('zs_novid',NOVID);setTimeout(abreGuia,700)}   // quem chega agora ja ve tudo no guia
     else if(load('zs_novid','')!==NOVID)$('novid').hidden=false;   // quem ja usava: aviso das novidades
   }catch(e){console.error(e);if(await sessaoInvalida(e))return;$('greetT').textContent='Deu ruim ao carregar.';$('greetS').textContent='Atualiza a página daqui a pouco.'}
@@ -259,5 +259,5 @@ if(location.hash==='#demo'){
   document.documentElement.classList.remove('carregando','entrando');
   document.body.classList.remove('locked');$('demoBar').hidden=false;$('who').textContent='demonstração';
   $('sair').addEventListener('click',()=>{location.hash='';location.reload()});
-  import('./demo.js?v=4').then(m=>{m.carregarDemo();registrarRadar();renderTudo();const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');abrirDoEndereco()});
+  import('./demo.js?v=4').then(m=>{m.carregarDemo();registrarRadar();renderTudo();const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');if(!cmpDoLink())abrirDoEndereco()});
 }else{iniciarAuth(carregar,buscarDados);iniciarVitrine()}

@@ -4,7 +4,7 @@ import {$,esc,fmt,nf,usd,short,pl,cname,emPais,selo,chip} from '../util.js';
 import {stats,veredito,vereditoPais,cpcRef,delta,ads,restr,restricaoBruta,proibeGoogle,isEPC,isGrav,sinalTxt,ofertas,tend3m,pctTxt,saiaTxt} from '../stats.js?v=12';
 import {nichoDe,rotuloNicho} from '../nicho.js';
 import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js?v=3';
-import {naComparacao} from '../comparar.js?v=2';
+import {naComparacao} from '../comparar.js?v=3';
 import {notaNome,nichoDaBusca,norm} from '../busca.js?v=4';
 import {renderPraVc} from '../pravc.js';
 import {chipTeste,temTeste} from '../testes.js';

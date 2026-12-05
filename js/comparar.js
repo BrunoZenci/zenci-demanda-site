@@ -1,7 +1,7 @@
 // Comparar até 3 ofertas lado a lado: os mesmos números do card e do dossiê, linha por linha,
 // com o melhor de cada linha marcado. Escolha guardada neste navegador.
 import {S,ALVOS} from './state.js';
-import {$,esc,fmt,nf,usd,short,pl,cname,emPais,load,save,toast} from './util.js';
+import {$,esc,fmt,nf,usd,short,pl,cname,emPais,load,save,toast,copiar} from './util.js';
 import {stats,veredito,ads,delta,isGrav,ofertas,cpcRef,tend3m,pctTxt,restr,saiaTxt} from './stats.js?v=12';
 import {notaDe,rotNivel} from './nota.js';
 
@@ -77,6 +77,14 @@ const LINHAS=[
   ['lanc','Lançamento',null],
 ];
 
+// link compartilhado (?cmp=A|B|C): poe os produtos na comparacao e abre a janela; tira do endereco
+export function cmpDoLink(){
+  const sp=new URLSearchParams(location.search),v=sp.get('cmp');if(!v)return false;
+  try{const u=new URL(location.href);u.searchParams.delete('cmp');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}catch(e){}
+  const N=v.split('|').map(s=>s.trim()).filter(n=>S.products[n]).slice(0,MAX);
+  if(N.length<2)return false;
+  S.cmp=N;save('zs_cmp',S.cmp);renderBarra();aoMudar();abrirComparacao();return true;
+}
 export function abrirComparacao(){
   const N=S.cmp.filter(n=>S.products[n]);if(N.length<2)return;
   const D=N.map(linhasDe),vit=N.map(()=>0);let cont=0;
@@ -93,7 +101,7 @@ export function abrirComparacao(){
   const head=`<div class="cr chd" style="--n:${N.length}">${N.map((n,i)=>`<div class="cv"><strong>${esc(n)}</strong><small>${esc(S.meta[n]?.plataforma||'')}</small><span class="cvb"><button type="button" class="kbtn" data-cmpopen="${esc(n)}">abrir</button><button type="button" class="kbtn" data-cmpx="${esc(n)}">tirar</button></span><em class="cpl">★ ${vit[i]} de ${cont}</em></div>`).join('')}</div>`;
   const dlg=$('cmpD');
   dlg.querySelector('.cmpc').innerHTML=`<h2 id="cmpT">Lado a lado</h2>
-    <p class="count">${lider?`<b>${esc(lider)}</b> leva ${topo} de ${cont} critérios.`:`Empate: cada um ganha em critérios diferentes.`} ★ marca o melhor de cada linha. Números da última coleta.</p>
+    <p class="count">${lider?`<b>${esc(lider)}</b> leva ${topo} de ${cont} critérios.`:`Empate: cada um ganha em critérios diferentes.`} ★ marca o melhor de cada linha. Números da última coleta. <button type="button" class="kbtn" data-cmplink>🔗 copiar link desta comparação</button></p>
     <div class="ctab">${head}${corpo}</div>`;
   if(!dlg.open)dlg.showModal?dlg.showModal():dlg.setAttribute('open','');
 }
@@ -111,7 +119,8 @@ export function ligarComparar({abrir,mudou}){
     if(e.target===dlg){fecharDlg();return}   // clique fora da caixa
     if(e.target.closest('[data-cmpclose]')){fecharDlg();return}
     const o=e.target.closest('[data-cmpopen]');if(o){fecharDlg();abrir(o.dataset.cmpopen);return}
-    const x=e.target.closest('[data-cmpx]');if(x){togCmp(x.dataset.cmpx);if(S.cmp.length>=2)abrirComparacao();else fecharDlg()}
+    const x=e.target.closest('[data-cmpx]');if(x){togCmp(x.dataset.cmpx);if(S.cmp.length>=2)abrirComparacao();else fecharDlg();return}
+    if(e.target.closest('[data-cmplink]')){const u=new URL(location.href);u.search='';u.searchParams.set('cmp',S.cmp.join('|'));if(S.demo)u.hash='demo';copiar(u.toString());if(!S.demo)setTimeout(()=>toast('Link da comparação copiado. Quem abrir precisa estar logado.'),900)}
   });
   $('dCmp').addEventListener('click',()=>{if(S.aberto){togCmp(S.aberto);cmpBtn(S.aberto)}});
   renderBarra();
