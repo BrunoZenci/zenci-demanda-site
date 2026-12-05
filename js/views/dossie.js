@@ -6,6 +6,8 @@ import {nichoDe,rotuloNicho} from '../nicho.js';
 import {dadosExtra} from '../api.js?v=2';
 import {renderKit} from '../kit.js';
 import {fraseMudou} from '../mudou.js';
+import {renderSazonal,ligarSazonal} from '../sazonal.js';
+ligarSazonal();
 
 export function favBtn(n){const on=S.fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ Favoritado · tá na Minha lista':'☆ Favoritar'}
 
@@ -59,7 +61,7 @@ export function abrir(n){
   $('dChips').innerHTML=chips.map(c=>`<span class="chip" style="margin:0 6px 6px 0">${esc(c)}</span>`).join('');
   $('dNome').textContent=n;favBtn(n);
   $('dStk').innerHTML=selo(v);
-  renderTendencia(n,m);
+  renderTendencia(n,m);renderSazonal(n);
   $('dSay').textContent=resumo(n,s,v,m);
   const fm=fraseMudou(n);$('dMud').hidden=!fm;$('dMud').textContent=fm;
   const cw=s.tot?Math.round(s.clean/s.tot*50):0;

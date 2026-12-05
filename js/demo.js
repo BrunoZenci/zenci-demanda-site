@@ -45,3 +45,26 @@ export function demoExtra(n){
     .map(([d,cc,t,ds])=>({pais:cc,dominio:d,titulo:t?`${n} ${t}`:'Vitamins & Supplements - Shop Online',descricao:ds||'Free shipping on orders over $49. Trusted brands.',url:'#',busca:b+' review'}));
   return {pal,ads};
 }
+
+// 12 meses por pais (mapa de calor do dossie): formato do mensal Tier 1 + um pouco de sazonalidade
+// e tendencia propria de cada pais. Numeros arredondados como os do Google Ads.
+export function demoMensalPaises(n){
+  const p=S.products[n],m=S.meta[n];if(!p)return null;
+  const t=m&&m.mensal&&m.mensal.v,ult=t?(t[t.length-1]||1):1;
+  const forma=t?t.map(x=>x/ult):[1,1,1,1,1,1];
+  const h=s=>{let x=7;for(const ch of s)x=(x*31+ch.charCodeAt(0))%9973;return x};
+  const r2=v=>{if(v<10)return v<5?0:10;const e=Math.pow(10,Math.floor(Math.log10(v))-1);return Math.round(v/e)*e};
+  const saz=(mes,a)=>1+a*Math.cos(2*Math.PI*mes/12);   // pico em janeiro
+  const out={};
+  for(const[cc,d]of Object.entries(p.c)){
+    if(!d.vol)continue;
+    const k=h(n+cc),g=1+((k%5)-2)*.035,a=.08+(k%4)*.05;
+    out[cc]={ate:'2026-10',v:Array.from({length:12},(_,j)=>{
+      const mes=(10+j)%12;   // j=0 -> nov/25
+      const base=j>=6?forma[j-6]:forma[0]*saz(mes,a)/saz(4,a);
+      const ruido=1+(((k*(j+3))%11)-5)/100;
+      return r2(d.vol*base*Math.pow(g,j-11)*ruido);
+    })};
+  }
+  return out;
+}

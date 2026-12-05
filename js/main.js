@@ -3,7 +3,7 @@ import {S} from './state.js';
 import {$,esc,fmt,fmtData,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
 import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=2';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink} from './views/dossie.js?v=3';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink} from './views/dossie.js?v=4';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=2';
@@ -152,5 +152,5 @@ if(location.hash==='#demo'){
   document.documentElement.classList.remove('carregando','entrando');
   document.body.classList.remove('locked');$('demoBar').hidden=false;$('who').textContent='demonstração';
   $('sair').addEventListener('click',()=>{location.hash='';location.reload()});
-  import('./demo.js?v=2').then(m=>{m.carregarDemo();registrarRadar();renderTudo();abrirDoEndereco()});
+  import('./demo.js?v=3').then(m=>{m.carregarDemo();registrarRadar();renderTudo();abrirDoEndereco()});
 }else{iniciarAuth(carregar,buscarDados);iniciarVitrine()}
