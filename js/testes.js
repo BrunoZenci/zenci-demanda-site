@@ -43,7 +43,7 @@ export function renderTeste(n){
   const linha=t.st?`${info(t.st)[1]} ${info(t.st)[2]}${quando}`:'Marca em que pé está esse produto na tua operação.';
   // sem status nem anotacao: so a linha de botoes (a anotacao abre no "+ anotar")
   const cheio=!!(t.st||t.nota||abrirNota===n);
-  box.innerHTML=`<div class="teste${cheio?'':' tcurto'}"><div class="th"><b>Meu teste</b><small>fica salvo só neste navegador</small></div>
+  box.innerHTML=`<div class="tbox${cheio?'':' tcurto'}"><div class="th"><b>Meu teste</b><small>fica salvo só neste navegador</small></div>
     <div class="tst" role="group" aria-label="Status do teste">${ST.map(([k,e,r])=>`<button type="button" data-st="${k}" class="${k}" aria-pressed="${t.st===k}">${e} ${r}</button>`).join('')}${cheio?'':'<button type="button" class="tadd" data-tnota>+ anotar</button>'}</div>
     ${cheio?`<p class="tdias">${esc(linha)}</p>
     <label class="tnota"><span>Anotações</span><textarea id="tNota" maxlength="600" rows="2" placeholder="Lance, página, país, o que funcionou...">${esc(t.nota||'')}</textarea></label>`:''}</div>`;

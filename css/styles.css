@@ -918,10 +918,10 @@ html[data-tema=claro] .pcard em.dn{color:#c4105f}
 @media(max-width:900px){.pngrid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(280px,86%);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.pcard{scroll-snap-align:start}}
 .pcard em.cau b{color:var(--gold)}
 /* ---------- mesa de testes (js/testes.js) ---------- */
-.teste{border-radius:12px;padding:14px 16px;background:var(--card);border:1px solid var(--line);margin-bottom:14px;box-shadow:0 2px 10px rgba(110,30,90,.06)}
-.teste .th{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.teste .th b{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
-.teste .th small{font-size:12px;color:var(--mute)}
+.tbox{border-radius:12px;padding:14px 16px;background:var(--card);border:1px solid var(--line);margin-bottom:14px;box-shadow:0 2px 10px rgba(110,30,90,.06)}
+.tbox .th{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tbox .th b{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.tbox .th small{font-size:12px;color:var(--mute)}
 .tst{display:flex;flex-wrap:wrap;gap:6px}
 .tst button{font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:6px 11px;cursor:pointer;transition:background .15s}
 .tst button:hover{background:rgba(255,255,255,.1)}
@@ -1095,8 +1095,8 @@ html[data-tema=claro] .hb i{background:rgba(34,16,58,.15)}
   .tools.fab .ftog{border-color:var(--teal)}
 }
 html[data-tema=claro] .ftog{background:#fff}
-.teste.tcurto{padding:12px 14px}
-.teste.tcurto .th{margin-bottom:8px}
+.tbox.tcurto{padding:12px 14px}
+.tbox.tcurto .th{margin-bottom:8px}
 .tadd{font:inherit;font-size:13px;font-weight:700;color:var(--mute);background:transparent;border:1px dashed var(--line);border-radius:999px;padding:6px 11px;cursor:pointer}
 .tadd:hover{color:var(--ink);border-color:var(--teal)}
 /* barra do comparar acima do radio e do suporte quando a tela nao tem largura pra ficar entre eles */
@@ -1119,7 +1119,7 @@ html[data-tema=claro] .pravc button{background:#fff}
 .card:focus-within{box-shadow:0 0 0 2px var(--teal),0 0 30px rgba(25,227,207,.3)}
 .lrow:focus-within{border-color:var(--pink);box-shadow:0 0 18px rgba(255,46,136,.28)}
 .lnm strong .cnome{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html[data-tema=claro] :is(.teste .th b,.nh>div b,.ah b,.hh b,.saz .sh b,.serie .sh b,.kbox h4,.ck,.blab,.np .npr){color:#8a5200}
+html[data-tema=claro] :is(.tbox .th b,.nh>div b,.ah b,.hh b,.saz .sh b,.serie .sh b,.kbox h4,.ck,.blab,.np .npr){color:#8a5200}
 html[data-tema=claro] :is(.cpl,.pcard em b,.pcard em.up,.mtopo p b,.pch i,.szv em.up,.chip.teste.testando,.lnew.lmud,.lnew.lteste,.mc.g b,.mc.s b,.mc.n b,.pli.apl .pit b,.raiox>b,.rxa i,.quis button){color:#07685f}
 html[data-tema=claro] :is(.chip.teste.quero,.lnew.lteste.quero,.mc.f b){color:#8a5200}
 /* contraste: selo Saturado com texto escuro (branco no rosa dava 3,5:1); verde-agua e ouro mais escuros no texto miudo do tema claro */
@@ -1138,3 +1138,12 @@ html[data-tema=claro] .szh .szm small{opacity:1}
 .dtoc a:hover,.dtoc a:focus-visible{color:var(--ink);border-color:var(--teal)}
 .dtoc:empty{display:none}
 @media(max-width:600px){.dtoc{margin:0 -18px 14px;padding:8px 18px}}
+/* ---------- guia: quadro de ferramentas ---------- */
+.gsub{font-size:24px;margin:20px 0 10px}
+.gferr{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+.gferr p{display:flex;gap:10px;align-items:flex-start;margin:0;font-size:13.5px;line-height:1.45;color:var(--mute)}
+.gferr p>span:last-child{flex:1}
+.gferr p b{color:var(--ink)}
+.gferr .chip{flex:none;margin-top:1px}
+.gferr .nz{flex:none;width:30px;height:30px}.gferr .nz::before{inset:3px}.gferr .nz b{font-size:11px}
+@media(max-width:600px){.gferr{grid-template-columns:1fr}}
