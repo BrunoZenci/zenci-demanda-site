@@ -2,12 +2,13 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
-import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=6';
+import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=7';
 import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink} from './views/dossie.js?v=6';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao} from './comparar.js';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=2';
 import {ligarTestes} from './testes.js';
+import {ligarMapa} from './mapa.js';
 import {renderPanorama} from './panorama.js';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=2';
@@ -185,7 +186,7 @@ function ligarEventos(){
   $('dCtry').addEventListener('click',e=>{const b=e.target.closest('[data-cc]');if(!b)return;const cc=b.dataset.cc;S.noise.has(cc)?S.noise.delete(cc):S.noise.add(cc);renderTudo()});
   const ids={tGreen:S.th.g,tYellow:S.th.y,tNoise:S.th.n,tMin:S.th.m};
   Object.keys(ids).forEach(id=>{$(id).value=ids[id];$(id).addEventListener('input',()=>{S.th={g:+$('tGreen').value||1000,y:+$('tYellow').value||300,n:+$('tNoise').value||30,m:+$('tMin').value||300};renderTudo()})});
-  ligarTestes(()=>renderLista());
+  ligarTestes(()=>renderLista());ligarMapa();
   ligarComparar({abrir:abrirComFoco,mudou:()=>{renderLista();if(S.aberto)cmpBtn(S.aberto)}});
   ligarTema();
 }

@@ -7,6 +7,7 @@ import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js';
 import {naComparacao} from '../comparar.js';
 import {notaNome,nichoDaBusca,norm} from '../busca.js?v=2';
 import {chipTeste,temTeste} from '../testes.js';
+import {mapaH} from '../mapa.js';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
 export function linhas(semNicho){
@@ -105,10 +106,11 @@ export function renderLista(){
       `<div class="empty"><h3>Nada por aqui ainda</h3><p>Assim que o robô fizer a coleta, os produtos aparecem aqui.</p></div>`;
     $('mais').hidden=true;return;
   }
-  $('grid').classList.toggle('modo-lista',S.vista==='lista');
+  $('grid').classList.toggle('modo-lista',S.vista==='lista');$('grid').classList.toggle('modo-mapa',S.vista==='mapa');
+  document.querySelectorAll('.vtog [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.vista));
+  if(S.vista==='mapa'){$('grid').innerHTML=mapaH(R);$('mais').hidden=true;return}   // o mapa mostra tudo de uma vez
   const pag=R.slice(0,S.limite);
   $('grid').innerHTML=S.vista==='lista'?listaH(pag):pag.map(card).join('');
-  document.querySelectorAll('.vtog [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.vista));
   $('mais').hidden=R.length<=S.limite;
 }
 
