@@ -880,3 +880,40 @@ html[data-tema=claro] .pli[aria-selected=true]{background:rgba(10,156,142,.1)}
 html[data-tema=claro] .pli:hover,html[data-tema=claro] .palx,html[data-tema=claro] .palf kbd{background:rgba(34,16,58,.05)}
 html[data-tema=claro] .quis button{color:#0a7c71}
 @media(max-width:600px){.pal{margin-top:12px;max-height:calc(100vh - 24px)}.palf{display:none}.pli .stk{min-width:0}.entendi{font-size:13px}}
+/* ---------- panorama do mercado (js/panorama.js) ---------- */
+.pano{padding:46px 0 0}
+.phead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 18px;margin-bottom:16px}
+.phead h2{font-size:clamp(34px,4.2vw,48px)}
+.phead p{margin:0;color:var(--mute);font-size:14px}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.pcard{position:relative;background:var(--card);border-radius:10px;padding:18px 18px 14px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.pcard h3{font-size:28px;margin-bottom:6px}
+.pcard>p{margin:0 0 12px;color:var(--mute);font-size:13px;line-height:1.4}
+.pcard ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pcard li button{width:100%;display:flex;align-items:center;gap:10px;text-align:left;font:inherit;color:var(--ink);background:rgba(255,255,255,.05);border:0;border-radius:8px;padding:9px 11px;cursor:pointer}
+.pcard li button:hover{background:rgba(255,46,136,.16)}
+.pnm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;font-weight:800;font-size:14.5px}
+.pnm small{font-weight:500;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard em{font-style:normal;font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap}
+.pcard em b{color:var(--teal);font-size:15px}
+.pcard em.up{color:var(--teal);font-weight:800;font-size:14px}
+.pcard em.dn{color:#ff7ab3;font-weight:800;font-size:14px}
+.pbars{display:inline-flex;align-items:flex-end;gap:2px;height:22px;width:44px;flex:none}
+.pbars i{flex:1;background:rgba(255,255,255,.22);border-radius:2px 2px 0 0}
+.pbars i.r{background:var(--sunset)}
+.pbar{flex:0 0 74px;display:flex;height:8px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden}
+.pbar i.g,.pleg i.g{background:var(--teal)}
+.pbar i.y,.pleg i.y{background:var(--gold)}
+.pleg{margin:10px 0 0;font-size:12px;color:var(--mute);display:flex;gap:6px;align-items:center}
+.pleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:6px}
+.psub{margin:12px 0 6px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.pvazio{color:var(--mute);font-size:13px;padding:6px 2px}
+.pcard.n::before,.pcard.p::before,.pcard.f::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:10px 10px 0 0}
+.pcard.n::before{background:var(--sunset)}.pcard.p::before{background:linear-gradient(90deg,var(--teal),#7cf3ff)}.pcard.f::before{background:linear-gradient(90deg,var(--gold),var(--orange))}
+html[data-tema=claro] .pcard{box-shadow:0 2px 10px rgba(110,30,90,.06)}
+html[data-tema=claro] .pcard li button{background:rgba(34,16,58,.04)}
+html[data-tema=claro] .pbars i{background:rgba(34,16,58,.18)}
+html[data-tema=claro] .pbar{background:rgba(34,16,58,.08)}
+html[data-tema=claro] .pcard em.dn{color:#c4105f}
+@media(max-width:900px){.pgrid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(280px,86%);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.pcard{scroll-snap-align:start}}
+.pcard em.cau b{color:var(--gold)}

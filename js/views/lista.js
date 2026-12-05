@@ -8,8 +8,8 @@ import {naComparacao} from '../comparar.js';
 import {notaNome,nichoDaBusca,norm} from '../busca.js';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
-export function linhas(){
-  const tp=$('tipof').value,ni=S.nicho;
+export function linhas(semNicho){
+  const tp=$('tipof').value,ni=semNicho?'':S.nicho;
   return Object.keys(S.products).filter(n=>{const m=S.meta[n]||{};return(!tp||(m.tipo||'nutra')===tp)&&(!ni||nichoDe(n,m)===ni)})
     .map(n=>{const s=stats(S.products[n]);return{n,s,v:veredito(s),m:S.meta[n]||{},d:delta(n)}});
 }

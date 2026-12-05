@@ -2,11 +2,12 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
-import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=4';
+import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=5';
 import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink} from './views/dossie.js?v=5';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao} from './comparar.js';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js';
+import {renderPanorama} from './panorama.js';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=2';
 import {iniciarAuth} from './auth.js?v=2';
@@ -38,7 +39,7 @@ function renderTudo(){
   const medidos=L.filter(x=>x.s.tot).length;
   $('greetS').textContent=L.length?`${fmt(L.length)} produtos no radar${medidos?` · ${fmt(medidos)} já medidos`:''}${S.ultima?` · última coleta ${fmtData(S.ultima)}`:''}`:'';
   calcMudou(L);renderMudou();renderBarra();
-  renderPodio(L);renderHighs(L);renderLista();
+  renderPodio(L);renderHighs(L);renderPanorama(L,S.nicho?linhas(true):L);renderLista();
   // sugestoes embaixo da busca: procura firme e estavel, fora do Top 3 (firme.js).
   // Enquanto confere os nomes no banco (1a vez da coleta), a linha fica guardada: o Top 3 nao pula quando ela chega.
   const dica=$('hint');if(!dica.innerHTML)dica.classList.add('reserva');
@@ -125,6 +126,14 @@ function ligarEventos(){
   $('busca').addEventListener('submit',e=>{e.preventDefault();
     const r=entendi();if(r&&!ehNome($('q').value.trim())){aplicarFiltros(r);return}   // "vale testar eua" + Enter = filtros
     S.limite=24;renderLista();irPraLista()});
+  // panorama: nicho, pais ou plataforma vira filtro (mantem o tipo; pais e plataforma mantem o nicho)
+  $('pano').addEventListener('click',e=>{
+    const b=e.target.closest('[data-pn]');if(!b)return;
+    const i=b.dataset.pn.indexOf(':'),k=b.dataset.pn.slice(0,i),v=b.dataset.pn.slice(i+1),tipo=$('tipof').value||undefined;
+    if(k==='nicho')aplicarFiltros({nicho:v,tipo,ordem:S.temMensal?'tend':undefined});
+    else if(k==='pais')aplicarFiltros({pais:v,selo:'g',tipo,nicho:S.nicho||undefined});
+    else if(k==='plat')aplicarFiltros({plat:v,selo:'g',tipo,nicho:S.nicho||undefined});
+  });
   $('entendi').addEventListener('click',e=>{if(e.target.closest('#entendiOk')&&$('entendi')._r)aplicarFiltros($('entendi')._r)});
   $('palBtn').addEventListener('click',()=>abrePaleta($('q').value.trim()));
   $('palBtn').textContent=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)?'⌘K':'Ctrl K';
