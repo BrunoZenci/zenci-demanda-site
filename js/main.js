@@ -2,14 +2,14 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
-import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=23';
+import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=24';
 import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=20';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js?v=3';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=4';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=5';
 import {ligarTestes} from './testes.js';
 import {ligarMapa} from './mapa.js';
-import {ligarVisoes,lerDoLink} from './visoes.js?v=3';
+import {ligarVisoes,lerDoLink,renderBuscas} from './visoes.js?v=4';
 import {ligarAv,renderAv,definirAv} from './avancado.js';
 import {renderPanorama} from './panorama.js?v=2';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
@@ -49,7 +49,7 @@ function renderTudo(){
   const medidos=L.filter(x=>x.s.tot).length;
   $('greetS').textContent=L.length?`${fmt(L.length)} produtos no radar${medidos?` · ${fmt(medidos)} já medidos`:''}${S.ultima?` · última coleta ${fmtData(S.ultima)}`:''}${S.demo?'':` · próxima ${proxColeta()}`}`:'';
   calcMudou(L);renderMudou();renderBarra();
-  renderPodio(L);renderHighs(L);renderPanorama(L,S.nicho?linhas(true):L);renderLista();
+  renderPodio(L);renderHighs(L);renderPanorama(L,S.nicho?linhas(true):L);renderLista();renderBuscas();   // +N nas buscas salvas
   // sugestoes embaixo da busca: procura firme e estavel, fora do Top 3 (firme.js).
   // Enquanto confere os nomes no banco (1a vez da coleta), a linha fica guardada: o Top 3 nao pula quando ela chega.
   const dica=$('hint');if(!dica.innerHTML)dica.classList.add('reserva');
@@ -132,7 +132,7 @@ function entendi(){
 let paleta=null;
 async function abrePaleta(inicial){
   if(!Object.keys(S.products).length)return;
-  try{paleta=paleta||await import('./paleta.js?v=8')}catch(e){console.error(e);return}
+  try{paleta=paleta||await import('./paleta.js?v=9')}catch(e){console.error(e);return}
   paleta.abrirPaleta({abrir:abrirComFoco,aplicar:aplicarFiltros,comparar:abrirComparacao,tema:()=>$('temaBtn').click(),guia:abreGuia,
     vista:v=>{S.vista=v;save('zs_vista',v);renderLista();irPraLista()},pedir:t=>{$('q').value=t;pedir()},dominio:verDominio},inicial);
 }
@@ -228,7 +228,7 @@ function ligarEventos(){
   $('dCtry').addEventListener('click',e=>{const b=e.target.closest('[data-cc]');if(!b)return;const cc=b.dataset.cc;S.noise.has(cc)?S.noise.delete(cc):S.noise.add(cc);renderTudo()});
   const ids={tGreen:S.th.g,tYellow:S.th.y,tNoise:S.th.n,tMin:S.th.m};
   Object.keys(ids).forEach(id=>{$(id).value=ids[id];$(id).addEventListener('input',()=>{S.th={g:+$('tGreen').value||1000,y:+$('tYellow').value||300,n:+$('tNoise').value||30,m:+$('tMin').value||300};renderTudo()})});
-  ligarTestes(()=>renderLista());ligarMapa();ligarVisoes({aplicar:aplicarFiltros});
+  ligarTestes(()=>renderLista());ligarMapa();ligarVisoes({aplicar:aplicarFiltros,produtos:produtosDaBusca,abrir:n=>abrirComFoco(n)});
   ligarAv(rolar=>{S.limite=24;renderLista();if(rolar)irPraLista()});
   ligarComparar({abrir:abrirComFoco,mudou:()=>{renderLista();if(S.aberto)cmpBtn(S.aberto)}});
   ligarTema();

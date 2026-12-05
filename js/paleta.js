@@ -6,7 +6,7 @@ import {$,esc,fmt,short,emPais,load} from './util.js';
 import {stats,veredito,ofertas} from './stats.js?v=12';
 import {notaNome,lerFrase,temFiltro,norm,plataformas,ehNome,partesFiltro} from './busca.js?v=5';
 import {nTestes} from './testes.js';
-import {lerBuscas} from './visoes.js?v=3';
+import {lerBuscas} from './visoes.js?v=4';
 import {ATALHOS} from './avancado.js';
 
 let ctx=null,itens=[],sel=0;

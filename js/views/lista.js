@@ -11,19 +11,61 @@ import {chipTeste,temTeste} from '../testes.js';
 import {mapaH} from '../mapa.js';
 import {notaDe,anel} from '../nota.js';
 import {produtosDoDominio} from '../concorrentes.js';
-import {nAv,passaAv} from '../avancado.js';
+import {passaAvCom} from '../avancado.js';
 import {sparkSvg,fase} from '../spark.js';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
 // stats e selo de cada produto ficam guardados ate mudar a coleta, a regua ou os paises de afiliado
 // (a tela chama linhas() varias vezes por desenho: podio, destaques, panorama, lista)
 const memo=new Map();let memoSig='';
-export function linhas(semNicho){
+function itens(tp,ni){
   const sig=JSON.stringify([S.ultima,S.th,[...S.noise].sort(),Object.keys(S.products).length]);
   if(sig!==memoSig){memo.clear();memoSig=sig}
-  const tp=$('tipof').value,ni=semNicho?'':S.nicho;
   return Object.keys(S.products).filter(n=>{const m=S.meta[n]||{};return(!tp||(m.tipo||'nutra')===tp)&&(!ni||nichoDe(n,m)===ni)})
     .map(n=>{let c=memo.get(n);if(!c||c.p!==S.products[n]){const s=stats(S.products[n]);c={p:S.products[n],s,v:veredito(s)};memo.set(n,c)}return{n,s:c.s,v:c.v,m:S.meta[n]||{},d:delta(n)}});
+}
+export const linhas=semNicho=>itens($('tipof').value,semNicho?'':S.nicho);
+
+// busca, plataforma, pais, volume, CPC e faixas: o recorte da lista antes da pilula (selo, minha lista...).
+// f = filtros da tela ou de uma busca salva: {q, pais, plat, vol, cpc, av}
+function recorte(L,f){
+  const q=String(f.q||'').trim(),cc=f.pais||'',plat=f.plat||'',volMin=+f.vol||0,cpcMax=+f.cpc||0;
+  // busca esperta: nome sem espaco/acento/erro de digitacao + nicho por palavra ("sono", "sleep") + plataforma/categoria
+  const nota=new Map();let qNicho=null;
+  if(q){
+    for(const x of L){const s=notaNome(x.n,q);if(s>=40)nota.set(x.n,s)}
+    const forte=[...nota.values()].some(s=>s>=70);
+    if(forte)for(const[n,s]of nota)if(s<70)nota.delete(n);   // achou pelo nome: tira os parecidos
+    qNicho=nichoDaBusca(q,forte?'pt':null);
+  }
+  const nq=norm(q);
+  const casa=x=>nota.has(x.n)||(qNicho&&nichoDe(x.n,x.m)===qNicho)||norm(x.m.plataforma).includes(nq)||(nq.length>=4&&norm(x.m.categoria).includes(nq));
+  // filtro por pais: so produto com busca la; o volume minimo passa a valer pra esse pais
+  const vp=x=>cc?((S.products[x.n].c[cc]||{}).vol||0):x.s.clean;
+  const cp=x=>cpcRef(S.products[x.n],cc);
+  let R=L.filter(x=>(!q||casa(x))&&(!plat||x.m.plataforma===plat||ofertas(x.m).some(o=>o.plataforma===plat))&&(!cc||vp(x)>0)&&(!volMin||vp(x)>=volMin)&&(!cpcMax||((cp(x)||{}).cpc??1e9)<=cpcMax));
+  if(f.av&&Object.keys(f.av).length)R=R.filter(passaAvCom(f.av));   // filtros avancados (faixas)
+  // pais Tier 1 escolhido: o selo passa a ser o daquele pais (Europa nao tem anunciantes contados)
+  if(cc&&ALVOS.includes(cc))R=R.map(x=>({...x,v:vereditoPais(S.products[x.n],cc)}));
+  return{R,q,nota,qNicho,nq,cc,plat,volMin,cpcMax,vp,cp};
+}
+// a pilula escolhida: selo, minha lista, testes, ainda nao vi, anunciante, mudou, novos, lancamentos
+function porPilula(R,filtro){
+  const fm=filtro.startsWith('mud:')?filtro:null,fd=filtro.startsWith('dom:')?filtro:null;
+  if(filtro==='fav')return R.filter(x=>S.fav.has(x.n));
+  if(filtro==='testes')return R.filter(x=>temTeste(x.n));
+  if(filtro==='nv'){const viu=S.vistos||new Set();return R.filter(x=>!viu.has(x.n))}
+  if(fd){const dp=produtosDoDominio(fd.slice(4))||new Set();return R.filter(x=>dp.has(x.n))}
+  if(filtro==='mud'||fm)return R.filter(x=>passaMudou(x.n,fm||'mud'));
+  if(filtro==='novo')return R.filter(x=>S.novos.has(x.n));
+  if(filtro==='saia')return R.filter(x=>S.saia.has(x.n));
+  if(filtro!=='all')return R.filter(x=>x.v[0]===filtro);
+  return R;
+}
+// produtos de uma busca salva com os dados de agora (base do aviso "+N novos" na busca)
+export function produtosDaBusca(r){
+  const L=itens(r.tipo||'',r.nicho||'');
+  return porPilula(recorte(L,r).R,r.selo||'all').map(x=>x.n);
 }
 
 /* ---------- destaques ---------- */
@@ -64,32 +106,12 @@ export function renderHighs(L){
 /* ---------- lista ---------- */
 export function renderLista(){
   const L=linhas();renderPraVc(L);
-  const q=$('q').value.trim();
-  // busca esperta: nome sem espaco/acento/erro de digitacao + nicho por palavra ("sono", "sleep") + plataforma/categoria
-  const nota=new Map();let qNicho=null;
-  if(q){
-    for(const x of L){const s=notaNome(x.n,q);if(s>=40)nota.set(x.n,s)}
-    const forte=[...nota.values()].some(s=>s>=70);
-    if(forte)for(const[n,s]of nota)if(s<70)nota.delete(n);   // achou pelo nome: tira os parecidos
-    qNicho=nichoDaBusca(q,forte?'pt':null);
-  }
-  const nq=norm(q);
-  const casa=x=>nota.has(x.n)||(qNicho&&nichoDe(x.n,x.m)===qNicho)||norm(x.m.plataforma).includes(nq)||(nq.length>=4&&norm(x.m.categoria).includes(nq));
-  const plat=$('plat').value;
-  const volMin=+$('volf').value;
-  // filtro por pais: so produto com busca la; o volume minimo passa a valer pra esse pais
-  const cc=$('paisf').value;
-  const vp=x=>cc?((S.products[x.n].c[cc]||{}).vol||0):x.s.clean;
-  const cpcMax=+$('cpcf').value;
-  const cp=x=>cpcRef(S.products[x.n],cc);
-  let R=L.filter(x=>(!q||casa(x))&&(!plat||x.m.plataforma===plat||ofertas(x.m).some(o=>o.plataforma===plat))&&(!cc||vp(x)>0)&&(!volMin||vp(x)>=volMin)&&(!cpcMax||((cp(x)||{}).cpc??1e9)<=cpcMax));
-  if(nAv())R=R.filter(passaAv);   // filtros avancados (faixas)
-  // pais Tier 1 escolhido: o selo passa a ser o daquele pais (Europa nao tem anunciantes contados)
-  if(cc&&ALVOS.includes(cc))R=R.map(x=>({...x,v:vereditoPais(S.products[x.n],cc)}));
+  const F=recorte(L,{q:$('q').value,pais:$('paisf').value,plat:$('plat').value,vol:$('volf').value,cpc:$('cpcf').value,av:S.av});
+  const{q,nota,qNicho,nq,cc,plat,volMin,cpcMax,vp,cp}=F;let R=F.R;
   const cont={all:R.length,g:0,y:0,r:0,z:0,fav:0,novo:0,saia:0,mud:0,testes:0,nv:0};const viu=S.vistos||new Set(),nvOk=viu.size>=5;const fm=S.filtro.startsWith('mud:')?S.filtro:null;if(fm)cont[fm]=0;
   const fd=S.filtro.startsWith('dom:')?S.filtro:null,dp=fd?produtosDoDominio(fd.slice(4))||new Set():null;if(fd)cont[fd]=0;
   R.forEach(x=>{cont[x.v[0]]++;if(S.fav.has(x.n))cont.fav++;if(S.novos.has(x.n))cont.novo++;if(S.saia.has(x.n))cont.saia++;if(temTeste(x.n))cont.testes++;if(nvOk&&!viu.has(x.n))cont.nv++;if(dp&&dp.has(x.n))cont[fd]++;if(S.mudou.has(x.n)){cont.mud++;if(fm&&passaMudou(x.n,fm))cont[fm]++}});
-  if(S.filtro==='fav')R=R.filter(x=>S.fav.has(x.n));else if(S.filtro==='testes')R=R.filter(x=>temTeste(x.n));else if(S.filtro==='nv')R=R.filter(x=>!viu.has(x.n));else if(fd)R=R.filter(x=>dp.has(x.n));else if(S.filtro==='mud'||fm)R=R.filter(x=>passaMudou(x.n,fm||'mud'));else if(S.filtro==='novo')R=R.filter(x=>S.novos.has(x.n));else if(S.filtro==='saia')R=R.filter(x=>S.saia.has(x.n));else if(S.filtro!=='all')R=R.filter(x=>x.v[0]===S.filtro);
+  R=porPilula(R,S.filtro);
   const peso={g:0,y:1,r:2,z:3};
   // com pais escolhido, "melhor oportunidade" e "volume" olham so esse pais
   const perP=x=>{const d=S.products[x.n].c[cc]||{};return d.ads==null?-1:(d.vol||0)/(d.ads+1)};

@@ -1219,3 +1219,12 @@ html[data-tema=claro] .spk.eq polyline,html[data-tema=claro] .spk.z polyline{str
 .vida.vv{background:#f1f3f4;color:#4d5156;border:1px solid #dadce0}
 .vres{margin:8px 0 0;font-size:13.5px;line-height:1.5;color:var(--mute)}
 .vres b{color:var(--ink)}.vres small{display:block;font-size:12px;opacity:.85;margin-top:2px}
+/* ---------- alerta das buscas salvas (+N novos) ---------- */
+.bch.tem{border-color:var(--teal);background:rgba(25,227,207,.1)}
+.bnv{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:800;line-height:1;padding:3px 7px;border-radius:999px;background:var(--teal);color:#0b0614;vertical-align:1px}
+.bavi{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;padding:8px 10px 8px 12px;border-radius:12px;background:rgba(25,227,207,.08);border:1px solid rgba(25,227,207,.4);font-size:13.5px;color:var(--mute)}
+.bavi>span{margin-right:2px}.bavi b{color:var(--ink)}.bavi em{font-style:normal;font-weight:700;color:var(--mute)}
+.bavi .bdel{margin-left:auto}
+html[data-tema=claro] .bch.tem{background:#e3f7f3;border-color:#0fa596}
+html[data-tema=claro] .bnv{background:#07766c;color:#fff}
+html[data-tema=claro] .bavi{background:#effaf8;border-color:#7fd3c8}

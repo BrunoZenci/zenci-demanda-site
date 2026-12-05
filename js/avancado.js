@@ -34,13 +34,20 @@ export const nAv=()=>Object.keys(S.av).length;
 export function definirAv(o){S.av=limpo(o);save('zs_av',S.av)}
 
 // passa no filtro? produto sem o dado fica de fora quando o campo esta em uso
+// teste de um conjunto de faixas (o da tela ou o de uma busca salva)
+export function passaAvCom(av){
+  const E=Object.entries(av||{}).filter(([k])=>POR[k]);
+  return x=>{
+    for(const[k,lim]of E){
+      const c=POR[k];const v=c[4](x);
+      if(v==null||Number.isNaN(v))return false;
+      if(c[2]==='min'?v<lim:v>lim)return false;
+    }
+    return true;
+  };
+}
 export function passaAv(x){
-  for(const[k,lim]of Object.entries(S.av)){
-    const c=POR[k];const v=c[4](x);
-    if(v==null||Number.isNaN(v))return false;
-    if(c[2]==='min'?v<lim:v>lim)return false;
-  }
-  return true;
+  return passaAvCom(S.av)(x);
 }
 // "Nota ≥ 65", "Anunciantes ≤ 3"
 export function partesAv(o=S.av){

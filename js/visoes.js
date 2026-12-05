@@ -1,14 +1,52 @@
 // Minhas buscas: guarda combinações de filtro com nome (neste navegador) e gera link da lista filtrada
 // pra mandar pro sócio ou guardar nos favoritos do navegador (quem abre precisa estar logado).
+// Alerta de busca salva (como os "saved searches" com aviso dos espiões gringos): cada busca guarda uma foto
+// dos produtos que batiam nela; depois da coleta seguinte, o que entrou aparece como "+N" no botão da busca.
 import {S} from './state.js';
-import {$,esc,load,save,toast,copiar} from './util.js';
+import {$,esc,load,save,toast,copiar,fmtData,pl} from './util.js';
 import {partesFiltro} from './busca.js?v=5';
 import {nAv,avTexto,avDeTexto} from './avancado.js';
+import {semana} from './mudou.js?v=3';
 
 const K='zs_buscas',MAX=12;
 const PARAMS={q:'q',selo:'f',pais:'pais',tipo:'tipo',nicho:'nicho',plat:'plat',cpc:'cpc',vol:'vol',ordem:'ord'};
-let ctx=null,salvando=false;
+let ctx=null,salvando=false,aviso=null;
 export const lerBuscas=()=>{const b=load(K,[]);return Array.isArray(b)?b.filter(x=>x&&x.nome&&x.r):[]};
+
+/* ---------- alerta: o que entrou na busca desde a coleta vista ---------- */
+// pilulas pessoais (minha lista, testes, mudou, ainda nao vi, anunciante) mudam sem coleta nova: sem aviso
+const avisavel=b=>!/^(fav|testes|nv|mud|dom:)/.test(String(b.r.selo||''));
+// a regua e os paises de afiliado mudam o selo: com regua diferente da foto, a foto e refeita sem aviso
+const regua=()=>JSON.stringify([S.th.g,S.th.y,S.th.n,S.th.m,[...S.noise].sort()]);
+const pronto=()=>!!(ctx&&ctx.produtos&&S.ultima&&Object.keys(S.products).length);
+let memo=new Map(),memoSig='';
+function produtos(r){
+  const sig=S.ultima+'|'+regua()+'|'+Object.keys(S.products).length;
+  if(sig!==memoSig){memo.clear();memoSig=sig}
+  const k=JSON.stringify(r);if(!memo.has(k))memo.set(k,ctx.produtos(r));
+  return memo.get(k);
+}
+const foto=b=>({c:semana(S.ultima),g:regua(),n:produtos(b.r)});
+// quem entrou na busca desde a foto (so quando a foto e de uma coleta anterior)
+function novosDe(b){
+  if(!pronto()||!avisavel(b)||!b.f||b.f.c===semana(S.ultima)||b.f.g!==regua())return[];
+  const antes=new Set(b.f.n||[]);return produtos(b.r).filter(n=>!antes.has(n));
+}
+// busca sem foto (salva antes do alerta existir) ou com regua diferente: tira a foto agora, sem aviso
+function conferirFotos(){
+  if(!pronto())return;
+  const B=lerBuscas();let mudou=false;
+  for(const b of B)if(avisavel(b)&&(!b.f||b.f.g!==regua())){b.f=foto(b);mudou=true}
+  if(mudou)save(K,B);
+}
+// uma vez por coleta: avisa no canto se alguma busca salva ganhou produto
+function avisarUmaVez(){
+  if(!pronto()||S.demo)return;
+  const c=semana(S.ultima);if(load('zs_buscas_av','')===c)return;
+  const N=lerBuscas().map(b=>[b.nome,novosDe(b).length]).filter(x=>x[1]);
+  save('zs_buscas_av',c);
+  if(N.length)setTimeout(()=>toast(`🔔 ${N.length===1?`Tua busca “${N[0][0]}” ganhou ${N[0][1]} ${pl(N[0][1],'produto')}`:`${N.length} buscas tuas ganharam produto`} nesta coleta. Toca no +${N.length===1?N[0][1]:'N'} em Minhas buscas.`),1800);
+}
 
 // filtros que estao na tela agora
 export function estadoAtual(){
@@ -47,12 +85,17 @@ export function lerDoLink(){
 
 export function renderBuscas(){
   const box=$('buscas');if(!box)return;
+  conferirFotos();
   const B=lerBuscas();
   if(!B.length&&!salvando){box.hidden=true;box.innerHTML='';return}
   box.hidden=false;
   const form=salvando?`<form class="bsave" id="bForm"><input id="bNome" maxlength="60" aria-label="Nome da busca" value="${esc(nomeSugerido(estadoAtual()))}"><button type="submit" class="lbtn ok">Salvar</button><button type="button" class="lbtn" data-bx="cancelar">Cancelar</button></form>`:'';
-  box.innerHTML=`<span class="blab">Minhas buscas</span>${B.map((b,i)=>`<span class="bch"><button type="button" data-bi="${i}" title="${esc(partesFiltro({...b.r,resto:b.r.q}).join(' · '))}">${esc(b.nome)}</button><button type="button" class="bdel" data-bd="${i}" aria-label="Apagar a busca ${esc(b.nome)}">×</button></span>`).join('')}${form}`;
+  const chip=(b,i)=>{const nv=novosDe(b).length,dica=partesFiltro({...b.r,resto:b.r.q}).join(' · ');
+    return`<span class="bch${nv?' tem':''}"><button type="button" data-bi="${i}" title="${esc(nv?`${nv} ${pl(nv,'produto entrou','produtos entraram')} nessa busca desde a coleta de ${fmtData(b.f.c)}${dica?` · ${dica}`:''}`:dica)}">${esc(b.nome)}${nv?` <b class="bnv" aria-label="${nv} ${pl(nv,'novo','novos')}">+${nv}</b>`:''}</button><button type="button" class="bdel" data-bd="${i}" aria-label="Apagar a busca ${esc(b.nome)}">×</button></span>`};
+  const av=aviso?`<div class="bavi" role="status"><span>🔔 ${aviso.novos.length===1?'Entrou':'Entraram'} em <b>${esc(aviso.nome)}</b> desde a coleta de ${esc(fmtData(aviso.c))}:</span>${aviso.novos.slice(0,8).map(n=>`<button type="button" class="kbtn" data-p="${esc(n)}">${esc(n)}</button>`).join('')}${aviso.novos.length>8?`<em>+${aviso.novos.length-8}</em>`:''}<button type="button" class="bdel" data-bavx aria-label="Fechar o aviso">×</button></div>`:'';
+  box.innerHTML=`<span class="blab">Minhas buscas</span>${B.map(chip).join('')}${form}${av}`;
   if(salvando){const i=$('bNome');i.focus();i.select()}
+  avisarUmaVez();
 }
 
 export function ligarVisoes(c){
@@ -69,13 +112,25 @@ export function ligarVisoes(c){
   const box=$('buscas');
   box.addEventListener('submit',e=>{
     e.preventDefault();const nome=$('bNome').value.trim().slice(0,60)||nomeSugerido(estadoAtual());
-    const B=lerBuscas().filter(b=>b.nome!==nome);B.push({nome,r:estadoAtual()});save(K,B.slice(-MAX));
+    const r=estadoAtual(),B=lerBuscas().filter(b=>b.nome!==nome),nova={nome,r};
+    if(pronto()&&avisavel(nova))nova.f=foto(nova);   // foto de agora: o aviso conta o que entrar daqui pra frente
+    B.push(nova);save(K,B.slice(-MAX));
     salvando=false;renderBuscas();toast(`Busca “${nome}” guardada.`);
   });
   box.addEventListener('click',e=>{
     if(e.target.closest('[data-bx]')){salvando=false;renderBuscas();return}
-    const d=e.target.closest('[data-bd]');if(d){const B=lerBuscas();const[x]=B.splice(+d.dataset.bd,1);save(K,B);renderBuscas();if(x)toast(`Busca “${x.nome}” apagada.`);return}
-    const a=e.target.closest('[data-bi]');if(a){const b=lerBuscas()[+a.dataset.bi];if(b)ctx.aplicar(b.r,`Busca “${b.nome}”`)}
+    if(e.target.closest('[data-bavx]')){aviso=null;renderBuscas();return}
+    const p=e.target.closest('[data-p]');if(p){if(ctx.abrir)ctx.abrir(p.dataset.p);return}
+    const d=e.target.closest('[data-bd]');if(d){const B=lerBuscas();const[x]=B.splice(+d.dataset.bd,1);save(K,B);if(x&&aviso&&aviso.nome===x.nome)aviso=null;renderBuscas();if(x)toast(`Busca “${x.nome}” apagada.`);return}
+    const a=e.target.closest('[data-bi]');
+    if(a){
+      const B=lerBuscas(),b=B[+a.dataset.bi];if(!b)return;
+      // abriu a busca: mostra quem entrou e atualiza a foto (o +N some)
+      const nv=novosDe(b);
+      aviso=nv.length?{nome:b.nome,c:b.f.c,novos:nv}:aviso&&aviso.nome===b.nome?null:aviso;
+      if(pronto()&&avisavel(b)){b.f=foto(b);save(K,B)}
+      ctx.aplicar(b.r,`Busca “${b.nome}”`);renderBuscas();
+    }
   });
   box.addEventListener('keydown',e=>{if(e.key==='Escape'&&salvando){salvando=false;renderBuscas()}});
   renderBuscas();
