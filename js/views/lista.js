@@ -13,6 +13,7 @@ import {notaDe,anel} from '../nota.js';
 import {produtosDoDominio} from '../concorrentes.js';
 import {passaAvCom} from '../avancado.js';
 import {sparkSvg,fase} from '../spark.js';
+import {nichosH} from '../nichos.js';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
 // stats e selo de cada produto ficam guardados ate mudar a coleta, a regua ou os paises de afiliado
@@ -130,6 +131,14 @@ export function renderLista(){
   $('listT').textContent=q?`Resultado pra “${q}”${qNicho&&!norm(rotuloNicho(qNicho)).includes(nq)?` · ${rotuloNicho(qNicho)}`:''}`:cc?`${nT||'Produtos'} com busca ${emPais(cc)}`:nT||'Todos os produtos';
   S.listaAtual=R;
   $('count').textContent=R.length?`${fmt(R.length)} ${pl(R.length,'produto')}`:'';
+  if(S.vista==='nichos'){   // nichos lado a lado: o nicho escolhido nao recorta, o resto dos filtros vale
+    const Rn=porPilula(recorte(linhas(true),{q,pais:cc,plat,vol:volMin,cpc:cpcMax,av:S.av}).R,S.filtro);
+    $('grid').classList.remove('modo-lista','modo-mapa');$('grid').classList.add('modo-nichos');
+    document.querySelectorAll('.vtog [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.vista));
+    $('listT').textContent='Nichos lado a lado';$('count').textContent=Rn.length?`${fmt(Rn.length)} ${pl(Rn.length,'produto')}`:'';
+    $('grid').innerHTML=nichosH(Rn,{cc,vp,cp});$('mais').hidden=true;return;
+  }
+  $('grid').classList.remove('modo-nichos');
   if(!R.length){
     const t=$('q').value.trim();
     if(S.filtro==='fav'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Sua lista tá vazia</h3><p>Toca na estrela ☆ de um produto pra guardar aqui os que você quer testar. Fica salvo na sua conta.</p></div>`;$('mais').hidden=true;return}

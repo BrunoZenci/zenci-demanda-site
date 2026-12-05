@@ -34,6 +34,8 @@ const CMD=[
   {t:'Como ler o ZenSpy em 1 minuto',k:'como ler guia ajuda tutorial explicar',run:()=>ctx.guia()},
   {t:'Ver a lista em linhas',k:'ver lista tabela linhas',run:()=>ctx.vista('lista')},
   {t:'Ver a lista em cards',k:'ver cards cartoes grade',run:()=>ctx.vista('cards')},
+  {t:'Ver o mapa de oportunidades',k:'ver mapa grafico oportunidades dispersao',run:()=>ctx.vista('mapa')},
+  {t:'◫ Nichos lado a lado',k:'ver nichos lado a lado comparar nicho mercado tabela',run:()=>ctx.vista('nichos')},
 ];
 const EXEMPLOS=['vale testar eua cpc até 1','emagrecimento escalando','lançamentos diabetes','saturados no canadá','clickbank sono','e-commerce mais procurados'];
 const bate=(q,txt)=>{const w=norm(q).split(/\s+/).filter(Boolean),t=norm(txt);return w.length&&w.every(p=>t.split(/[^a-z0-9]+/).some(x=>x.startsWith(p)))};

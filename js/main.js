@@ -1,8 +1,8 @@
 // Ponto de entrada: liga os eventos da tela e orquestra a renderizacao.
 import {S} from './state.js';
-import {$,esc,fmt,fmtData,short,usd,load,save,toast,copiar} from './util.js';
+import {$,esc,fmt,fmtData,short,usd,pl,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
-import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=24';
+import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=25';
 import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=21';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js?v=3';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=4';
@@ -132,7 +132,7 @@ function entendi(){
 let paleta=null;
 async function abrePaleta(inicial){
   if(!Object.keys(S.products).length)return;
-  try{paleta=paleta||await import('./paleta.js?v=9')}catch(e){console.error(e);return}
+  try{paleta=paleta||await import('./paleta.js?v=10')}catch(e){console.error(e);return}
   paleta.abrirPaleta({abrir:abrirComFoco,aplicar:aplicarFiltros,comparar:abrirComparacao,tema:()=>$('temaBtn').click(),guia:abreGuia,
     vista:v=>{S.vista=v;save('zs_vista',v);renderLista();irPraLista()},pedir:t=>{$('q').value=t;pedir()},dominio:verDominio},inicial);
 }
@@ -181,7 +181,9 @@ function ligarEventos(){
   $('ord').addEventListener('change',renderLista);
   $('fTog').addEventListener('click',()=>{const t=$('fTog'),ab=t.getAttribute('aria-expanded')!=='true';t.setAttribute('aria-expanded',ab);document.querySelector('.tools').classList.toggle('fab',ab);t.textContent=t.textContent.replace(/[▾▴]$/,ab?'▴':'▾')});
   $('mais').addEventListener('click',()=>{S.limite+=24;renderLista()});
-  $('grid').addEventListener('click',e=>{if(e.target.closest('#pedir'))return pedir();const c=e.target.closest('[data-cmp]');if(c){e.stopPropagation();togCmp(c.dataset.cmp);return}const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();togFav(f.dataset.fav);return}abreDe(e)});
+  $('grid').addEventListener('click',e=>{if(e.target.closest('#pedir'))return pedir();
+    const nk=e.target.closest('[data-nicho]');   // vista de nichos: abre os produtos do nicho em cards, com os mesmos filtros
+    if(nk){S.nicho=nk.dataset.nicho;save('zs_nicho',S.nicho);S.vista='cards';save('zs_vista','cards');S.limite=24;renderTudo();irPraLista();toast(`${rotuloNicho(S.nicho)}: ${fmt(S.listaAtual.length)} ${pl(S.listaAtual.length,'produto')} com os filtros de agora.`);return}const c=e.target.closest('[data-cmp]');if(c){e.stopPropagation();togCmp(c.dataset.cmp);return}const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();togFav(f.dataset.fav);return}abreDe(e)});
   $('grid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card,.lrow')){e.preventDefault();abrirComFoco(e.target.dataset.p)}});
   $('highs').addEventListener('click',abreDe);$('podio').addEventListener('click',abreDe);$('dAlt').addEventListener('click',abreDe);$('praVc').addEventListener('click',abreDe);
   // anterior / proximo no dossie: setas, teclado (<- ->) e deslizar o dedo no topo

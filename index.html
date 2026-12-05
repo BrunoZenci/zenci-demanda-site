@@ -30,21 +30,22 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800;1,900&family=Familjen+Grotesk:wght@400;500;600;700&family=Mr+Dafoe&display=swap">
-<link rel="stylesheet" href="css/styles.css?v=44">
+<link rel="stylesheet" href="css/styles.css?v=45">
 <script src="js/tema-init.js?v=2"></script>
 <!-- modulos do app pedidos todos de uma vez (sem isso vinham em 3 levas: main.js, depois os imports, depois o kit) -->
-<link rel="modulepreload" href="js/main.js?v=49">
+<link rel="modulepreload" href="js/main.js?v=50">
 <link rel="modulepreload" href="js/state.js">
 <link rel="modulepreload" href="js/util.js">
 <link rel="modulepreload" href="js/stats.js?v=12">
 <link rel="modulepreload" href="js/api.js?v=4">
 <link rel="modulepreload" href="js/auth.js?v=4">
-<link rel="modulepreload" href="js/views/lista.js?v=24">
+<link rel="modulepreload" href="js/views/lista.js?v=25">
 <link rel="modulepreload" href="js/views/dossie.js?v=21">
 <link rel="modulepreload" href="js/mudou.js?v=3">
 <link rel="modulepreload" href="js/sazonal.js">
 <link rel="modulepreload" href="js/comparar.js?v=4">
 <link rel="modulepreload" href="js/spark.js">
+<link rel="modulepreload" href="js/nichos.js">
 <link rel="modulepreload" href="js/busca.js?v=5">
 <link rel="modulepreload" href="js/avancado.js">
 <link rel="modulepreload" href="js/testes.js">
@@ -297,7 +298,7 @@
         <option value="grav">Maior gravity (ClickBank)</option>
         <option value="tr">Mais trending</option>
         <option value="az">Nome (A–Z)</option>
-      </select></label><div class="vtog" role="group" aria-label="Ver como"><button type="button" data-v="cards" aria-pressed="true">▦ Cards</button><button type="button" data-v="lista" aria-pressed="false">☰ Lista</button><button type="button" data-v="mapa" aria-pressed="false" title="Mapa de oportunidades: todos os produtos num gráfico">✦ Mapa</button></div></div></div>
+      </select></label><div class="vtog" role="group" aria-label="Ver como"><button type="button" data-v="cards" aria-pressed="true">▦ Cards</button><button type="button" data-v="lista" aria-pressed="false">☰ Lista</button><button type="button" data-v="mapa" aria-pressed="false" title="Mapa de oportunidades: todos os produtos num gráfico">✦ Mapa</button><button type="button" data-v="nichos" aria-pressed="false" title="Nichos lado a lado: espaço, procura e concorrência de cada nicho">◫ Nichos</button></div></div></div>
   <div class="grid" id="grid"></div>
   <div class="more"><button class="btn cob" type="button" id="mais" hidden>Mostrar mais</button></div>
 </div></section>
@@ -379,6 +380,10 @@
     <p><span class="chip mud up">📡 Mudou</span><span>A coleta nova contra a última que você viu: o que virou Vale testar, saturou, entrou no radar ou ganhou e perdeu concorrência.</span></p>
     <p><span class="chip saia">🚀 Saia na frente</span><span>Lançamentos: ativado há pouco na plataforma ou procura nova no Google, ainda subindo.</span></p>
     <p><span class="chip best">✦ Mapa</span><span>Todos os produtos num gráfico: mais pra cima e mais pra esquerda, melhor. O canto de cima à esquerda é o ponto doce.</span></p>
+    <p><span class="chip best">◫ Nichos</span><span>Cada nicho lado a lado com os filtros de agora: quantos Vale testar, procura, buscas por anunciante, CPC e comissão. Toca num nicho pra ver os produtos.</span></p>
+    <p><span class="chip up">🚀 explodindo</span><span>Procura dobrou em 3 meses. O mini gráfico do card mostra os últimos 6 meses; "passou do pico" é procura caindo depois de subir.</span></p>
+    <p><span class="chip novo">🔔 +3</span><span>Busca salva ganhou produto desde a coleta que você viu. Toca nela pra ver quem entrou.</span></p>
+    <p><span class="chip">🕐 Tempo no ar</span><span>Nos anúncios do dossiê: há quanto tempo cada site anuncia o produto e se o texto mudou. Quem fica semanas pagando clique com o mesmo texto é sinal de que a conta fecha pra ele.</span></p>
     <p><span class="chip cpc">⇄ Comparar</span><span>Até 3 produtos lado a lado, com o melhor de cada linha marcado.</span></p>
     <p><span class="chip teste testando">🧪 Meus testes</span><span>No dossiê, o status de cada produto na tua operação e as anotações. Vira filtro na lista.</span></p>
     <p><span class="chip">🕵️ Concorrente</span><span>No panorama e nos anúncios do dossiê: toca num site pra ver todos os produtos em que ele aparece anunciando.</span></p>
@@ -390,7 +395,7 @@
 </div>
 <script src="js/vendor/supabase.js"></script>
 <script src="config.js?v=5"></script>
-<script type="module" src="js/main.js?v=49"></script>
+<script type="module" src="js/main.js?v=50"></script>
 <a class="zap" href="https://wa.me/5547988356496?text=Oi!%20Vim%20pelo%20ZenSpy%20e%20preciso%20de%20ajuda." target="_blank" rel="noopener" aria-label="Suporte no WhatsApp: (47) 98835-6496"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.2 20.8l4.5-1.2A8.8 8.8 0 1 0 12 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.9 8.2c.2-.4.5-.4.7-.4h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.6c-.1.1-.1.3 0 .5.4.8 1.4 1.9 2.4 2.4.2.1.4.1.5 0l.6-.6c.2-.2.4-.2.6-.1l1.6.7c.2.1.4.3.3.5 0 .9-.6 1.8-1.6 1.9-2.6.4-6.3-3.3-6-5.9 0-.5.4-1.1.8-1.3z" fill="currentColor"/></svg><span>Suporte</span></a>
 <div class="radio" id="radio" hidden>
   <button type="button" class="rbtn" id="radioBtn" aria-pressed="false" aria-label="Ligar o rádio ZenSpy: synthwave dos anos 80"><span class="req" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="rtxt"><b id="radioNome">Rádio ZenSpy</b><small id="radioSub">liga o som</small></span></button>
