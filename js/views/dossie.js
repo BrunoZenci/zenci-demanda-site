@@ -7,8 +7,9 @@ import {dadosExtra} from '../api.js?v=2';
 import {renderKit} from '../kit.js';
 import {fraseMudou} from '../mudou.js';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
-import {cmpBtn} from '../comparar.js';
+import {cmpBtn} from '../comparar.js?v=2';
 import {renderTeste} from '../testes.js';
+import {renderNota} from '../nota.js';
 ligarSazonal();
 
 export function favBtn(n){const on=S.fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ Favoritado · tá na Minha lista':'☆ Favoritar'}
@@ -61,7 +62,7 @@ export function abrir(n){
   const ni=nichoDe(n,m);
   const chips=[S.saia.has(n)?saiaLongo(S.saia.get(n)):null,m.plataforma,ni!=='outros'&&ni!=='ecom'?rotuloNicho(ni):m.categoria,S.novos.has(n)?'novo no radar':null,m.sinal_venda!=null?sinalTxt(m):null,m.trending?`Trending ${nf(m.trending,1)}`:null,m.conversao?`Conversão ${nf(m.conversao)}%`:null,m.payout?`${isGrav(m)?'Comissão média':'Payout'} US$ ${nf(m.payout,0)}`:null].filter(Boolean);
   $('dChips').innerHTML=chips.map(c=>`<span class="chip" style="margin:0 6px 6px 0">${esc(c)}</span>`).join('');
-  $('dNome').textContent=n;favBtn(n);cmpBtn(n);renderTeste(n);
+  $('dNome').textContent=n;favBtn(n);cmpBtn(n);renderTeste(n);renderNota(n);
   $('dStk').innerHTML=selo(v);
   renderTendencia(n,m);renderSazonal(n);
   $('dSay').textContent=resumo(n,s,v,m);

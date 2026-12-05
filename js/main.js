@@ -2,11 +2,11 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
-import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=7';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink} from './views/dossie.js?v=6';
+import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=8';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink} from './views/dossie.js?v=7';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js';
-import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao} from './comparar.js';
-import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=2';
+import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao} from './comparar.js?v=2';
+import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=3';
 import {ligarTestes} from './testes.js';
 import {ligarMapa} from './mapa.js';
 import {renderPanorama} from './panorama.js';
@@ -118,7 +118,7 @@ function entendi(){
 let paleta=null;
 async function abrePaleta(inicial){
   if(!Object.keys(S.products).length)return;
-  try{paleta=paleta||await import('./paleta.js?v=2')}catch(e){console.error(e);return}
+  try{paleta=paleta||await import('./paleta.js?v=3')}catch(e){console.error(e);return}
   paleta.abrirPaleta({abrir:abrirComFoco,aplicar:aplicarFiltros,comparar:abrirComparacao,tema:()=>$('temaBtn').click(),guia:abreGuia,
     vista:v=>{S.vista=v;save('zs_vista',v);renderLista();irPraLista()},pedir:t=>{$('q').value=t;pedir()}},inicial);
 }

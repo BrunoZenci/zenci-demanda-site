@@ -78,7 +78,7 @@ const PAISES=[['US',/\b(eua|usa|us|estados unidos|america(no)?s?|norte.?american
   ['NO',/\b(noruega|norway)\b/],['DK',/\b(dinamarca|denmark)\b/],['CH',/\b(suica|switzerland)\b/],['AT',/\b(austria)\b/]];
 const SELOS=[['g',/\b(vale testar|vale a pena|verdes?|oportunidades?)\b/],['y',/\b(com cautela|cautela|amarelos?)\b/],['r',/\b(saturados?|vermelhos?)\b/],
   ['fav',/\b(minha lista|favoritos?|salvos?)\b/],['testes',/\b(meus testes|testando|em teste|mesa de testes?)\b/],['saia',/\b(saia na frente|lancamentos?|lancados?)\b/],['novo',/\b(novos?( na semana)?|recem.?chegados?)\b/],['mud',/\b(mudou|mudaram|mudancas?)\b/]];
-const ORDENS=[['cpc',/\b(mais barato|cpc barato|clique barato|cpc mais baixo|menor cpc)\b/],['tend',/\b(escalando|subindo|crescendo|em alta)\b/],['vol',/\b(mais procura(do)?s?|mais buscados?|mais volume|maior volume)\b/],
+const ORDENS=[['nota',/\b(maior nota|melhor nota|melhores notas|nota zenspy)\b/],['cpc',/\b(mais barato|cpc barato|clique barato|cpc mais baixo|menor cpc)\b/],['tend',/\b(escalando|subindo|crescendo|em alta)\b/],['vol',/\b(mais procura(do)?s?|mais buscados?|mais volume|maior volume)\b/],
   ['up',/\b(anunciantes subindo|mais anunciantes)\b/],['epc',/\b(maior epc|epc)\b/],['grav',/\b(gravity)\b/],['tr',/\b(trending)\b/],['az',/\b(a.?z|alfabetica)\b/]];
 const TIPOS=[['nutra',/\b(nutra|suplementos?)\b/],['ecommerce',/\b(e.?commerce|ecom|gadgets?)\b/]];
 
@@ -112,7 +112,7 @@ export const temFiltro=r=>['pais','selo','ordem','tipo','nicho','plat','cpc','vo
 
 /* ---------- pecas usadas pela busca da lista e pela paleta ---------- */
 const NOME_SELO={g:'Vale testar',y:'Com cautela',r:'Saturado',fav:'★ Minha lista',testes:'🧪 Meus testes',saia:'🚀 Saia na frente',novo:'Novos na semana',mud:'📡 Mudou pra você'};
-export const NOME_ORD={op:'mais espaço pra anunciar',up:'anunciantes subindo',tend:'procura escalando',vol:'mais procura',cpc:'CPC mais barato',epc:'maior EPC',grav:'maior gravity',tr:'mais trending',az:'nome A–Z'};
+export const NOME_ORD={op:'mais espaço pra anunciar',nota:'maior nota ZenSpy',up:'anunciantes subindo',tend:'procura escalando',vol:'mais procura',cpc:'CPC mais barato',epc:'maior EPC',grav:'maior gravity',tr:'mais trending',az:'nome A–Z'};
 export const plataformas=()=>[...new Set(Object.values(S.meta).flatMap(m=>[m.plataforma,...ofertas(m).map(o=>o&&o.plataforma)]).filter(Boolean))];
 export const ehNome=t=>Object.keys(S.products).some(n=>notaNome(n,t)>=70);
 // filtros da frase em palavras (chips e aviso depois de aplicar)

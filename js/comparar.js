@@ -3,6 +3,7 @@
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,load,save,toast} from './util.js';
 import {stats,veredito,ads,delta,isGrav,ofertas,cpcRef,tend3m,pctTxt,restr,saiaTxt} from './stats.js?v=12';
+import {notaDe,rotNivel} from './nota.js';
 
 const MAX=3;
 S.cmp=(S.cmp||load('zs_cmp',[])).filter(n=>typeof n==='string').slice(0,MAX);
@@ -39,7 +40,9 @@ function linhasDe(n){
   const per=s.best?(s.best.ads===0?Infinity:s.best.per):null;
   const conv=c&&m.payout?c.cpc/m.payout*100:null;
   const plats=[...new Set([m.plataforma,...O.map(o=>o&&o.plataforma)].filter(Boolean))];
+  const N=notaDe(n);
   return{
+    nota:[N?N.tot:null,N?`<b>${N.tot}/100</b><small>${esc(rotNivel(N.nivel))}</small>`:'—'],
     selo:[PESO[v[0]],`<span class="stk ${v[0]}">${esc(v[1])}</span>`],
     per:[per,per==null?'—':per===Infinity?`<b>livre</b><small>${short(s.best.vol)} buscas e ninguém anunciando</small>`:`<b>${fmt(per)}</b><small>${esc(emPais(s.best.cc))}</small>`],
     vol:[s.tot?s.clean:null,s.tot?`<b>${short(s.clean)}</b><small>buscas/mês Tier 1</small>`:'—'],
@@ -57,6 +60,7 @@ function linhasDe(n){
   };
 }
 const LINHAS=[
+  ['nota','Nota ZenSpy','max','Resumo de espaço, procura, conta, momento e tráfego'],
   ['selo','Selo','max'],
   ['per','Buscas por anunciante','max','No melhor país Tier 1: quanto maior, mais espaço pra você'],
   ['vol','Procura de comprador','max'],
