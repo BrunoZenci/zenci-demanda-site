@@ -52,6 +52,7 @@ export function registrarRadar(){
 
 const TAGS={
   g:['↑','viraram Vale testar','virou Vale testar'],
+  m:['↗','saíram do Saturado','saiu do Saturado'],
   r:['↓','saturaram','saturou'],
   p:['↓','saíram do Vale testar','saiu do Vale testar'],
   n:['+','entraram no radar','entrou no radar'],
@@ -59,7 +60,7 @@ const TAGS={
   s:['▼','com anunciantes saindo','com anunciantes saindo'],
 };
 export const rotuloMudou=t=>TAGS[t]?TAGS[t][1]:'';
-const ORDEM=['g','n','a','s','r','p'];
+const ORDEM=['g','m','n','a','s','r','p'];
 
 // Compara as linhas da tela (já recortadas por tipo e nicho) com a base. Guarda em S.mudou: nome -> {tags,de,para,da,aa}
 export function calcMudou(L){
@@ -73,6 +74,7 @@ export function calcMudou(L){
       if(para==='g')tags.add('g');
       else if(para==='r'&&(de==='g'||de==='y'))tags.add('r');
       else if(de==='g')tags.add('p');
+      else if(de==='r'&&para==='y')tags.add('m');
     }
     if(b.a>=0&&a!=null){const d=a-b.a;if(d>=Math.max(3,b.a*.5))tags.add('a');else if(-d>=Math.max(3,b.a*.4))tags.add('s')}
     if(tags.size)S.mudou.set(x.n,{tags,de,para,da:b.a,aa:a});
@@ -100,6 +102,7 @@ export function chipMudou(n){
   if(T.has('g'))return[`↑ virou Vale testar`,'up',`Era ${NOME_SELO[x.de]} na coleta de ${fmtData(S.radar.c)}`];
   if(T.has('r'))return[`↓ saturou`,'queda',`Era ${NOME_SELO[x.de]} na coleta de ${fmtData(S.radar.c)}`];
   if(T.has('p'))return[`↓ saiu do Vale testar`,'queda',`Agora é ${NOME_SELO[x.para]}`];
+  if(T.has('m'))return[`↗ saiu do Saturado`,'up',`Era Saturado na coleta de ${fmtData(S.radar.c)}; agora é Com cautela`];
   if(T.has('a'))return[`▲ +${fmt(x.aa-x.da)} anunciantes desde ${fmtData(S.radar.c)}`,'',`Eram ${fmt(x.da)}, agora ${fmt(x.aa)}`];
   if(T.has('s'))return[`▼ ${fmt(x.da-x.aa)} anunciantes saíram`,'up',`Eram ${fmt(x.da)}, agora ${fmt(x.aa)}`];
   if(T.has('n')&&!S.novos.has(n))return['novo pra você','novo',`Entrou no radar depois da coleta de ${fmtData(S.radar.c)}`];
@@ -111,7 +114,7 @@ export function fraseMudou(n){
   const desde=`na coleta de ${fmtData(S.radar.c)}, a última que você viu`;
   const p=[];
   if(x.tags.has('n'))return`📡 Entrou no radar depois da coleta de ${fmtData(S.radar.c)}, a última que você viu.`;
-  if(x.de!==x.para&&(x.tags.has('g')||x.tags.has('r')||x.tags.has('p')))p.push(`era ${NOME_SELO[x.de]} ${desde}; agora é ${NOME_SELO[x.para]}`);
+  if(x.de!==x.para&&(x.tags.has('g')||x.tags.has('r')||x.tags.has('p')||x.tags.has('m')))p.push(`era ${NOME_SELO[x.de]} ${desde}; agora é ${NOME_SELO[x.para]}`);
   if(x.tags.has('a')||x.tags.has('s'))p.push(`os anunciantes foram de ${fmt(x.da)} pra ${fmt(x.aa)}${p.length?'':' desde a coleta de '+fmtData(S.radar.c)}`);
   return p.length?`📡 Mudou: ${p.join(', e ')}.`:'';
 }
@@ -127,7 +130,7 @@ export function renderMudou(){
     box.innerHTML=`<div class="wrap"><div class="mbox mdica"><span class="mic" aria-hidden="true">📡</span><p><b>Radar de mudanças ligado.</b> Volta depois da coleta de segunda: aqui vai aparecer o que virou Vale testar, o que saturou e o que entrou no radar desde a tua visita.</p><button type="button" class="mx" data-mx="dica" aria-label="Esconder aviso">×</button></div></div>`;
     return;
   }
-  const cnt={g:0,r:0,p:0,n:0,a:0,s:0},fav=[];
+  const cnt={g:0,m:0,r:0,p:0,n:0,a:0,s:0},fav=[];
   for(const[n,x]of S.mudou){for(const t of x.tags)cnt[t]++;if(S.fav.has(n))fav.push(n)}
   const tot=S.mudou.size;
   if(!S.demo&&load('zs_radar_x','')===semana(S.ultima)){box.hidden=true;return}
@@ -140,7 +143,7 @@ export function renderMudou(){
   const chips=ORDEM.filter(t=>cnt[t]).map(t=>`<button type="button" class="mc ${t}" data-mf="mud:${t}"><b>${TAGS[t][0]} ${fmt(cnt[t])}</b> ${esc(cnt[t]===1?TAGS[t][2]:TAGS[t][1])}</button>`);
   if(fav.length)chips.unshift(`<button type="button" class="mc f" data-mf="mud:f"><b>★ ${fmt(fav.length)}</b> ${fav.length===1?'da tua lista mudou':'da tua lista mudaram'}</button>`);
   // destaques: até 3 nomes, primeiro os que viraram Vale testar (mais procura primeiro)
-  const pri=n=>{const x=S.mudou.get(n);return(S.fav.has(n)?0:4)+(x.tags.has('g')?0:x.tags.has('n')?1:x.tags.has('a')?2:3)};
+  const pri=n=>{const x=S.mudou.get(n);return(S.fav.has(n)?0:5)+(x.tags.has('g')?0:x.tags.has('m')?1:x.tags.has('n')?2:x.tags.has('a')?3:4)};
   const vol=n=>stats(S.products[n]).clean;
   const top=[...S.mudou.keys()].sort((p,q)=>pri(p)-pri(q)||vol(q)-vol(p)).slice(0,3);
   const linha=n=>{const c=chipMudou(n)||[S.mudou.get(n).tags.has('n')?'entrou no radar':'mudou'];return`<button type="button" data-p="${esc(n)}"><span>${esc(n)}</span><em>${esc(c[0])}</em></button>`};

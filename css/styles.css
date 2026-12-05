@@ -715,7 +715,7 @@ html[data-tema=claro] .planos .tend.up{background:rgba(25,227,207,.18)}
 .mc b{font-weight:800}
 .mc:hover{background:rgba(255,255,255,.12)}
 .mc:active{transform:scale(.97)}
-.mc.g b,.mc.s b,.mc.n b{color:var(--teal)}
+.mc.g b,.mc.s b,.mc.n b,.mc.m b{color:var(--teal)}
 .mc.g{border-color:rgba(25,227,207,.5)}
 .mc.r b,.mc.p b{color:#ff7ab3}
 .mc.a b{color:var(--orange)}
