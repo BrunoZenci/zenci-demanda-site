@@ -1,11 +1,12 @@
 // Ponto de entrada: liga os eventos da tela e orquestra a renderizacao.
 import {S} from './state.js';
-import {$,esc,fmt,fmtData,load,save,toast,copiar} from './util.js';
+import {$,esc,fmt,fmtData,short,usd,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
-import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=3';
+import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=4';
 import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink} from './views/dossie.js?v=5';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js';
-import {togCmp,cmpBtn,renderBarra,ligarComparar} from './comparar.js';
+import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao} from './comparar.js';
+import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=2';
 import {iniciarAuth} from './auth.js?v=2';
@@ -58,6 +59,7 @@ async function togFav(n){
 const urlCom=n=>{const u=new URL(location.href);if(n)u.searchParams.set('p',n);else u.searchParams.delete('p');return u.pathname+u.search+u.hash};
 function abrirNav(n){
   if(!S.products[n])return;
+  save('zs_recentes',[n,...load('zs_recentes',[]).filter(x=>x!==n)].slice(0,8));   // "vistos por ultimo" da paleta
   try{const st={zsP:n};history.state&&history.state.zsP?history.replaceState(st,'',urlCom(n)):history.pushState(st,'',urlCom(n))}catch(e){}
   abrir(n);
 }
@@ -82,9 +84,57 @@ const abrirComFoco=n=>{abrirNav(n);$('fechar').focus()};
 const abreDe=e=>{const c=e.target.closest('[data-p]');if(c)abrirComFoco(c.dataset.p)};
 const irPraLista=()=>document.querySelector('.list').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 
+/* ---------- filtros escritos ("vale testar eua cpc ate 1") ---------- */
+// valor que nao existe no select (CPC 1,50; 2 mil buscas): cria a opcao na hora
+function porNoSelect(id,v,rot){const s=$(id),val=String(v);if(![...s.options].some(o=>o.value===val)){const o=document.createElement('option');o.value=val;o.textContent=rot;s.appendChild(o)}s.value=val}
+function aplicarFiltros(r){
+  $('q').value=r.resto&&ehNome(r.resto)?r.resto:'';
+  S.filtro=r.selo&&(r.selo!=='mud'||S.mudou.size)?r.selo:'all';
+  $('paisf').value=r.pais||'';save('zs_pais',$('paisf').value);
+  $('tipof').value=r.tipo||'';save('zs_tipo',$('tipof').value);
+  S.nicho=r.nicho||'';save('zs_nicho',S.nicho);
+  $('plat').value=r.plat||'';
+  if(r.cpc!=null)porNoSelect('cpcf',r.cpc,`CPC até US$ ${usd(r.cpc)}`);else $('cpcf').value='0';
+  if(r.vol!=null)porNoSelect('volf',r.vol,`${short(r.vol)}+ buscas/mês`);else $('volf').value='0';
+  const o=$('ord');o.value=r.ordem&&o.querySelector(`option[value="${r.ordem}"]`)?r.ordem:'op';
+  S.limite=24;renderTudo();entendi();irPraLista();
+  const ps=partesFiltro({...r,resto:$('q').value});
+  toast(ps.length?`Filtros: ${ps.join(' · ')}`:'Filtros limpos: mostrando tudo.');
+}
+// linha "Entendi:" embaixo da busca quando o texto vira filtro (so nicho a lista ja resolve sozinha)
+function entendi(){
+  const box=$('entendi'),q=$('q').value.trim();box._r=null;
+  const r=q.length>=3?lerFrase(q,plataformas(),ehNome):null;
+  const util=r&&temFiltro(r)&&['pais','selo','ordem','tipo','plat','cpc','vol'].some(k=>r[k]!=null);
+  if(!util){box.hidden=true;box.innerHTML='';return null}
+  if(r.resto&&!ehNome(r.resto))r.resto='';
+  box._r=r;box.hidden=false;
+  box.innerHTML=`<span>⚡ Entendi:</span>${partesFiltro(r).map(p=>`<i>${esc(p)}</i>`).join('')}<button type="button" id="entendiOk">Aplicar filtros</button>`;
+  return r;
+}
+let paleta=null;
+async function abrePaleta(inicial){
+  if(!Object.keys(S.products).length)return;
+  try{paleta=paleta||await import('./paleta.js')}catch(e){console.error(e);return}
+  paleta.abrirPaleta({abrir:abrirComFoco,aplicar:aplicarFiltros,comparar:abrirComparacao,tema:()=>$('temaBtn').click(),guia:abreGuia,
+    vista:v=>{S.vista=v;save('zs_vista',v);renderLista();irPraLista()},pedir:t=>{$('q').value=t;pedir()}},inicial);
+}
+
 function ligarEventos(){
-  $('q').addEventListener('input',reset(renderLista));
-  $('busca').addEventListener('submit',e=>{e.preventDefault();S.limite=24;renderLista();document.querySelector('.list').scrollIntoView({behavior:'smooth'})});
+  $('q').addEventListener('input',()=>{S.limite=24;renderLista();entendi()});
+  $('busca').addEventListener('submit',e=>{e.preventDefault();
+    const r=entendi();if(r&&!ehNome($('q').value.trim())){aplicarFiltros(r);return}   // "vale testar eua" + Enter = filtros
+    S.limite=24;renderLista();irPraLista()});
+  $('entendi').addEventListener('click',e=>{if(e.target.closest('#entendiOk')&&$('entendi')._r)aplicarFiltros($('entendi')._r)});
+  $('palBtn').addEventListener('click',()=>abrePaleta($('q').value.trim()));
+  $('palBtn').textContent=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)?'⌘K':'Ctrl K';
+  // Ctrl/⌘+K abre a paleta de qualquer lugar; "/" vai pra busca
+  document.addEventListener('keydown',e=>{
+    if(document.body.classList.contains('locked'))return;
+    if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==='k'||e.key==='K')){e.preventDefault();abrePaleta('');return}
+    const a=document.activeElement;
+    if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))&&!document.querySelector('dialog[open]')&&!S.aberto){e.preventDefault();$('q').focus()}
+  });
   $('hint').addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(b){$('q').value=b.dataset.try;renderLista();abrirComFoco(b.dataset.try)}});
   $('pills').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){S.filtro=b.dataset.f;S.limite=24;renderLista()}});
   $('plat').addEventListener('change',reset(renderLista));$('volf').addEventListener('change',reset(renderLista));$('cpcf').addEventListener('change',reset(renderLista));

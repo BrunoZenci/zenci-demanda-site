@@ -5,6 +5,7 @@ import {stats,veredito,vereditoPais,cpcRef,delta,ads,restr,restricaoBruta,proibe
 import {nichoDe,rotuloNicho} from '../nicho.js';
 import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js';
 import {naComparacao} from '../comparar.js';
+import {notaNome,nichoDaBusca,norm} from '../busca.js';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
 export function linhas(){
@@ -51,7 +52,17 @@ export function renderHighs(L){
 /* ---------- lista ---------- */
 export function renderLista(){
   const L=linhas();
-  const q=$('q').value.trim().toLowerCase();
+  const q=$('q').value.trim();
+  // busca esperta: nome sem espaco/acento/erro de digitacao + nicho por palavra ("sono", "sleep") + plataforma/categoria
+  const nota=new Map();let qNicho=null;
+  if(q){
+    for(const x of L){const s=notaNome(x.n,q);if(s>=40)nota.set(x.n,s)}
+    const forte=[...nota.values()].some(s=>s>=70);
+    if(forte)for(const[n,s]of nota)if(s<70)nota.delete(n);   // achou pelo nome: tira os parecidos
+    qNicho=nichoDaBusca(q,forte?'pt':null);
+  }
+  const nq=norm(q);
+  const casa=x=>nota.has(x.n)||(qNicho&&nichoDe(x.n,x.m)===qNicho)||norm(x.m.plataforma).includes(nq)||(nq.length>=4&&norm(x.m.categoria).includes(nq));
   const plat=$('plat').value;
   const volMin=+$('volf').value;
   // filtro por pais: so produto com busca la; o volume minimo passa a valer pra esse pais
@@ -59,7 +70,7 @@ export function renderLista(){
   const vp=x=>cc?((S.products[x.n].c[cc]||{}).vol||0):x.s.clean;
   const cpcMax=+$('cpcf').value;
   const cp=x=>cpcRef(S.products[x.n],cc);
-  let R=L.filter(x=>(!q||x.n.toLowerCase().includes(q)||(x.m.plataforma||'').toLowerCase().includes(q))&&(!plat||x.m.plataforma===plat||ofertas(x.m).some(o=>o.plataforma===plat))&&(!cc||vp(x)>0)&&(!volMin||vp(x)>=volMin)&&(!cpcMax||((cp(x)||{}).cpc??1e9)<=cpcMax));
+  let R=L.filter(x=>(!q||casa(x))&&(!plat||x.m.plataforma===plat||ofertas(x.m).some(o=>o.plataforma===plat))&&(!cc||vp(x)>0)&&(!volMin||vp(x)>=volMin)&&(!cpcMax||((cp(x)||{}).cpc??1e9)<=cpcMax));
   // pais Tier 1 escolhido: o selo passa a ser o daquele pais (Europa nao tem anunciantes contados)
   if(cc&&ALVOS.includes(cc))R=R.map(x=>({...x,v:vereditoPais(S.products[x.n],cc)}));
   const cont={all:R.length,g:0,y:0,r:0,z:0,fav:0,novo:0,saia:0,mud:0};const fm=S.filtro.startsWith('mud:')?S.filtro:null;if(fm)cont[fm]=0;
@@ -70,11 +81,13 @@ export function renderLista(){
   const perP=x=>{const d=S.products[x.n].c[cc]||{};return d.ads==null?-1:(d.vol||0)/(d.ads+1)};
   const k={op:cc?(x=>[-perP(x),-vp(x)]):x=>[peso[x.v[0]],-(x.s.best?.per||0),-(x.m.trending||0),-(x.m.sinal_venda||0)],up:x=>[-(x.d??-1e9)],vol:x=>[-vp(x)],cpc:x=>[(cp(x)||{cpc:1e9}).cpc,-vp(x)],epc:x=>[-(isEPC(x.m)?x.m.sinal_venda:0)],grav:x=>[-(isGrav(x.m)?x.m.sinal_venda:0)],tr:x=>[-(x.m.trending||0)],az:x=>[x.n.toLowerCase()],
     tend:x=>{const t=tend3m(x.m);return[!t||t.k==='pouca'?1e9:t.pct==null?-1e9:-t.pct,-vp(x)]}}[$('ord').value];
-  R.sort((a,b)=>{const A=k(a),B=k(b);for(let i=0;i<A.length;i++){if(A[i]<B[i])return-1;if(A[i]>B[i])return 1}return 0});
+  // com busca: quem bate pelo nome vem primeiro (exato, comeca com, contem, parecido); o resto na ordem escolhida
+  const kq=q?(x=>[-(nota.get(x.n)||0),...k(x)]):k;
+  R.sort((a,b)=>{const A=kq(a),B=kq(b);for(let i=0;i<A.length;i++){if(A[i]<B[i])return-1;if(A[i]>B[i])return 1}return 0});
   const P=[['all','Todos'],['fav','★ Minha lista'],['mud','📡 Mudou pra você'],...(fm?[[fm,rotuloFiltroMudou(fm)]]:[]),['saia','🚀 Saia na frente'],['novo','Novos na semana'],['g','Vale testar'],['y','Com cautela'],['r','Saturado'],['z','Sem veredito']].filter(([f])=>f==='all'||f==='fav'||f===S.filtro||cont[f]);
   $('pills').innerHTML=P.map(([f,t])=>`<button type="button" class="pill" data-f="${f}" aria-pressed="${S.filtro===f}">${t} · ${cont[f]}</button>`).join('');
   const nT=S.nicho?rotuloNicho(S.nicho):'';
-  $('listT').textContent=q?`Resultado pra “${$('q').value.trim()}”`:cc?`${nT||'Produtos'} com busca ${emPais(cc)}`:nT||'Todos os produtos';
+  $('listT').textContent=q?`Resultado pra “${q}”${qNicho?` · ${rotuloNicho(qNicho)}`:''}`:cc?`${nT||'Produtos'} com busca ${emPais(cc)}`:nT||'Todos os produtos';
   S.listaAtual=R;
   $('count').textContent=R.length?`${fmt(R.length)} ${pl(R.length,'produto')}`:'';
   if(!R.length){
@@ -83,7 +96,10 @@ export function renderLista(){
     if((S.filtro==='mud'||fm)&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nada mudou com esses filtros</h3><p>Aqui aparece o que mudou desde a coleta que você viu por último: selo novo, produto que entrou no radar e concorrência entrando ou saindo. Tira algum filtro pra ver tudo.</p></div>`;$('mais').hidden=true;return}
     if(S.filtro==='saia'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nenhum lançamento com esses filtros</h3><p>Aqui aparecem os produtos lançados nos últimos meses: quem foi ativado na plataforma há pouco ou começou a ser procurado no Google agora. Tira algum filtro pra ver todos.</p></div>`;$('mais').hidden=true;return}
     if(S.filtro==='novo'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nenhum produto novo com esses filtros</h3><p>Os produtos que entram no radar aparecem aqui por uma semana, depois da coleta de segunda.</p></div>`;$('mais').hidden=true;return}
-    $('grid').innerHTML=t?`<div class="empty"><h3>“${esc(t)}” ainda não tá no radar</h3><p>Pede pra gente espiar: o robô passa a medir essa palavra na próxima coleta (toda segunda) e ela aparece aqui.</p><button class="btn cob" type="button" id="pedir">Espiar “${esc(t)}”</button></div>`:
+    // parecidos no radar inteiro (ignora os filtros): erro de digitacao ou produto escondido por filtro
+    const par=t?Object.keys(S.products).map(n=>[n,notaNome(n,t)]).filter(x=>x[1]>=40).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]):[];
+    const sug=par.length?`<p class="quis">Você quis dizer: ${par.map(n=>`<button type="button" data-p="${esc(n)}">${esc(n)}</button>`).join('')}</p>`:'';
+    $('grid').innerHTML=t?`<div class="empty">${par.length?`<h3>Nada com “${esc(t)}” nesses filtros</h3>${sug}<p>Ou pede pra gente espiar esse nome: o robô passa a medir na próxima coleta (toda segunda).</p>`:`<h3>“${esc(t)}” ainda não tá no radar</h3><p>Pede pra gente espiar: o robô passa a medir essa palavra na próxima coleta (toda segunda) e ela aparece aqui.</p>`}<button class="btn cob" type="button" id="pedir">Espiar “${esc(t)}”</button></div>`:
       `<div class="empty"><h3>Nada por aqui ainda</h3><p>Assim que o robô fizer a coleta, os produtos aparecem aqui.</p></div>`;
     $('mais').hidden=true;return;
   }
