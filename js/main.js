@@ -2,13 +2,14 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
-import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=8';
+import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=9';
 import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink} from './views/dossie.js?v=7';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao} from './comparar.js?v=2';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=3';
 import {ligarTestes} from './testes.js';
 import {ligarMapa} from './mapa.js';
+import {ligarVisoes,lerDoLink} from './visoes.js';
 import {renderPanorama} from './panorama.js';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=2';
@@ -90,8 +91,9 @@ const irPraLista=()=>document.querySelector('.list').scrollIntoView({behavior:ma
 /* ---------- filtros escritos ("vale testar eua cpc ate 1") ---------- */
 // valor que nao existe no select (CPC 1,50; 2 mil buscas): cria a opcao na hora
 function porNoSelect(id,v,rot){const s=$(id),val=String(v);if(![...s.options].some(o=>o.value===val)){const o=document.createElement('option');o.value=val;o.textContent=rot;s.appendChild(o)}s.value=val}
-function aplicarFiltros(r){
-  $('q').value=r.resto&&ehNome(r.resto)?r.resto:'';
+// r: filtros (como os da busca escrita); rotulo: nome pra mostrar no aviso (busca guardada, link)
+function aplicarFiltros(r,rotulo){
+  $('q').value=r.q!=null?String(r.q):r.resto&&ehNome(r.resto)?r.resto:'';
   S.filtro=r.selo&&(r.selo!=='mud'||S.mudou.size)?r.selo:'all';
   $('paisf').value=r.pais||'';save('zs_pais',$('paisf').value);
   $('tipof').value=r.tipo||'';save('zs_tipo',$('tipof').value);
@@ -102,7 +104,7 @@ function aplicarFiltros(r){
   const o=$('ord');o.value=r.ordem&&o.querySelector(`option[value="${r.ordem}"]`)?r.ordem:'op';
   S.limite=24;renderTudo();entendi();irPraLista();
   const ps=partesFiltro({...r,resto:$('q').value});
-  toast(ps.length?`Filtros: ${ps.join(' · ')}`:'Filtros limpos: mostrando tudo.');
+  toast(rotulo?`${rotulo} aplicada${ps.length?': '+ps.join(' · '):''}`:ps.length?`Filtros: ${ps.join(' · ')}`:'Filtros limpos: mostrando tudo.');
 }
 // linha "Entendi:" embaixo da busca quando o texto vira filtro (so nicho a lista ja resolve sozinha)
 function entendi(){
@@ -118,7 +120,7 @@ function entendi(){
 let paleta=null;
 async function abrePaleta(inicial){
   if(!Object.keys(S.products).length)return;
-  try{paleta=paleta||await import('./paleta.js?v=3')}catch(e){console.error(e);return}
+  try{paleta=paleta||await import('./paleta.js?v=4')}catch(e){console.error(e);return}
   paleta.abrirPaleta({abrir:abrirComFoco,aplicar:aplicarFiltros,comparar:abrirComparacao,tema:()=>$('temaBtn').click(),guia:abreGuia,
     vista:v=>{S.vista=v;save('zs_vista',v);renderLista();irPraLista()},pedir:t=>{$('q').value=t;pedir()}},inicial);
 }
@@ -186,7 +188,7 @@ function ligarEventos(){
   $('dCtry').addEventListener('click',e=>{const b=e.target.closest('[data-cc]');if(!b)return;const cc=b.dataset.cc;S.noise.has(cc)?S.noise.delete(cc):S.noise.add(cc);renderTudo()});
   const ids={tGreen:S.th.g,tYellow:S.th.y,tNoise:S.th.n,tMin:S.th.m};
   Object.keys(ids).forEach(id=>{$(id).value=ids[id];$(id).addEventListener('input',()=>{S.th={g:+$('tGreen').value||1000,y:+$('tYellow').value||300,n:+$('tNoise').value||30,m:+$('tMin').value||300};renderTudo()})});
-  ligarTestes(()=>renderLista());ligarMapa();
+  ligarTestes(()=>renderLista());ligarMapa();ligarVisoes({aplicar:aplicarFiltros});
   ligarComparar({abrir:abrirComFoco,mudou:()=>{renderLista();if(S.aberto)cmpBtn(S.aberto)}});
   ligarTema();
 }
@@ -200,7 +202,9 @@ function ligarTema(){
 async function carregar(pre){
   try{
     await carregarDados(pre);
-    registrarRadar();renderTudo();abrirDoEndereco();convidarApp();
+    registrarRadar();renderTudo();
+    const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');   // link compartilhado com filtros
+    abrirDoEndereco();convidarApp();
     if(!load('zs_guia',0))setTimeout(abreGuia,700);
   }catch(e){console.error(e);if(await sessaoInvalida(e))return;$('greetT').textContent='Deu ruim ao carregar.';$('greetS').textContent='Atualiza a página daqui a pouco.'}
   finally{document.documentElement.classList.remove('carregando','entrando')}
@@ -216,5 +220,5 @@ if(location.hash==='#demo'){
   document.documentElement.classList.remove('carregando','entrando');
   document.body.classList.remove('locked');$('demoBar').hidden=false;$('who').textContent='demonstração';
   $('sair').addEventListener('click',()=>{location.hash='';location.reload()});
-  import('./demo.js?v=3').then(m=>{m.carregarDemo();registrarRadar();renderTudo();abrirDoEndereco()});
+  import('./demo.js?v=3').then(m=>{m.carregarDemo();registrarRadar();renderTudo();const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');abrirDoEndereco()});
 }else{iniciarAuth(carregar,buscarDados);iniciarVitrine()}

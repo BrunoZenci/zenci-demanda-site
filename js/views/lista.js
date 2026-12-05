@@ -86,11 +86,12 @@ export function renderLista(){
     tend:x=>{const t=tend3m(x.m);return[!t||t.k==='pouca'?1e9:t.pct==null?-1e9:-t.pct,-vp(x)]}}[$('ord').value];
   // com busca: quem bate pelo nome vem primeiro (exato, comeca com, contem, parecido); o resto na ordem escolhida
   const kq=q?(x=>[-(nota.get(x.n)||0),...k(x)]):k;
-  R.sort((a,b)=>{const A=kq(a),B=kq(b);for(let i=0;i<A.length;i++){if(A[i]<B[i])return-1;if(A[i]>B[i])return 1}return 0});
+  const KS=new Map(R.map(x=>[x,kq(x)]));   // chave calculada uma vez por produto (a nota e o pais custam)
+  R.sort((a,b)=>{const A=KS.get(a),B=KS.get(b);for(let i=0;i<A.length;i++){if(A[i]<B[i])return-1;if(A[i]>B[i])return 1}return 0});
   const P=[['all','Todos'],['fav','★ Minha lista'],['testes','🧪 Meus testes'],['mud','📡 Mudou pra você'],...(fm?[[fm,rotuloFiltroMudou(fm)]]:[]),['saia','🚀 Saia na frente'],['novo','Novos na semana'],['g','Vale testar'],['y','Com cautela'],['r','Saturado'],['z','Sem veredito']].filter(([f])=>f==='all'||f==='fav'||f===S.filtro||cont[f]);
   $('pills').innerHTML=P.map(([f,t])=>`<button type="button" class="pill" data-f="${f}" aria-pressed="${S.filtro===f}">${t} · ${cont[f]}</button>`).join('');
   const nT=S.nicho?rotuloNicho(S.nicho):'';
-  $('listT').textContent=q?`Resultado pra “${q}”${qNicho?` · ${rotuloNicho(qNicho)}`:''}`:cc?`${nT||'Produtos'} com busca ${emPais(cc)}`:nT||'Todos os produtos';
+  $('listT').textContent=q?`Resultado pra “${q}”${qNicho&&!norm(rotuloNicho(qNicho)).includes(nq)?` · ${rotuloNicho(qNicho)}`:''}`:cc?`${nT||'Produtos'} com busca ${emPais(cc)}`:nT||'Todos os produtos';
   S.listaAtual=R;
   $('count').textContent=R.length?`${fmt(R.length)} ${pl(R.length,'produto')}`:'';
   if(!R.length){

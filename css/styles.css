@@ -1006,3 +1006,20 @@ html[data-tema=claro] .mapa .mdoce{fill:rgba(10,156,142,.08)}
 html[data-tema=claro] .nz{background:conic-gradient(var(--c) calc(var(--v)*1%),rgba(34,16,58,.1) 0)}
 html[data-tema=claro] .npb{background:rgba(34,16,58,.08)}
 html[data-tema=claro] .npen{color:#c4105f}
+/* ---------- minhas buscas e link da lista (js/visoes.js) ---------- */
+.cbl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vb{font:inherit;font-size:13px;font-weight:700;color:var(--mute);background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer;white-space:nowrap}
+.vb:hover{color:var(--ink);border-color:var(--teal)}
+.vb.ok{background:var(--teal);color:#071a18;border-color:var(--teal)}
+.buscas{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-bottom:12px}
+.blab{font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-right:2px}
+.bch{display:inline-flex;align-items:center;background:rgba(255,209,102,.1);border:1px solid rgba(255,209,102,.45);border-radius:999px;padding:0 2px 0 0}
+.bch button{font:inherit;background:transparent;border:0;color:var(--ink);cursor:pointer}
+.bch button:first-child{font-size:13.5px;font-weight:700;padding:6px 6px 6px 13px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bdel{font-size:16px;line-height:1;width:24px;height:24px;border-radius:999px;color:var(--mute)!important}
+.bdel:hover{background:rgba(255,255,255,.1)}
+.bsave{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.bsave input{font:inherit;font-size:14px;color:var(--ink);background:rgba(255,255,255,.05);border:1px solid var(--teal);border-radius:999px;padding:6px 13px;min-width:220px;outline:none}
+html[data-tema=claro] .bch{background:#fff8e6;border-color:#e0a63a}
+html[data-tema=claro] .bsave input{background:#fff}
+@media(max-width:600px){.cbl{width:100%}.vb{font-size:12.5px;padding:5px 9px}.bsave input{min-width:0;flex:1 1 100%}}

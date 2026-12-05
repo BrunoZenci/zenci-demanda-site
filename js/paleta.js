@@ -6,6 +6,7 @@ import {$,esc,fmt,short,emPais,load} from './util.js';
 import {stats,veredito,ofertas} from './stats.js?v=12';
 import {notaNome,lerFrase,temFiltro,norm,plataformas,ehNome,partesFiltro} from './busca.js?v=3';
 import {nTestes} from './testes.js';
+import {lerBuscas} from './visoes.js';
 
 let ctx=null,itens=[],sel=0;
 function produtos(q,lim=7){
@@ -41,6 +42,7 @@ function montar(q){
   if(!t){
     const rec=(load('zs_recentes',[])||[]).filter(n=>S.products[n]).slice(0,5);
     rec.forEach(n=>add('Vistos por último',infoProduto(n),()=>ctx.abrir(n)));
+    lerBuscas().slice(-5).reverse().forEach(b=>add('Minhas buscas',`<span class="pit"><b>☆ ${esc(b.nome)}</b></span>`,()=>ctx.aplicar(b.r,`Busca “${b.nome}”`)));
     CMD.filter(c=>!c.se||c.se()).slice(0,4).forEach(c=>add('Atalhos',`<span class="pit"><b>${esc(c.t)}</b></span>`,c.run));
     EXEMPLOS.forEach(e=>add('Experimenta escrever',`<span class="pit"><b>⚡ ${esc(e)}</b></span>`,()=>{const i=$('palQ');i.value=e;atualizar()},'ex'));
     return;
@@ -53,6 +55,7 @@ function montar(q){
     add('Filtrar a lista',`<span class="pit"><b>⚡ Aplicar filtros</b><span class="pch">${ps.map(p=>`<i>${esc(p)}</i>`).join('')}</span></span>`,()=>ctx.aplicar(rr),'apl');
   }
   P.forEach(n=>add('Produtos',infoProduto(n),()=>ctx.abrir(n)));
+  lerBuscas().filter(b=>bate(t,b.nome)).slice(0,3).forEach(b=>add('Minhas buscas',`<span class="pit"><b>☆ ${esc(b.nome)}</b></span>`,()=>ctx.aplicar(b.r,`Busca “${b.nome}”`)));
   CMD.filter(c=>(!c.se||c.se())&&bate(t,c.t+' '+c.k)).slice(0,4).forEach(c=>add('Atalhos',`<span class="pit"><b>${esc(c.t)}</b></span>`,c.run));
   if(t.length>=3&&!temFiltro(r)&&!P.some(n=>notaNome(n,t)>=70))
     add('Não achou?',`<span class="pit"><b>Pedir pra espiar “${esc(t)}”</b><small>o robô mede na próxima coleta (segunda)</small></span>`,()=>ctx.pedir(t));
