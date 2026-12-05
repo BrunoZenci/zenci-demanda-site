@@ -1,6 +1,6 @@
 // Painel lateral do produto: resumo, paises, ofertas, kit e anuncios dos concorrentes.
 import {S} from '../state.js';
-import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save} from '../util.js';
+import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save,fmtData} from '../util.js';
 import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas,cpcRef,tend3m,pctTxt,saiaLongo} from '../stats.js?v=12';
 import {nichoDe,rotuloNicho} from '../nicho.js';
 import {dadosExtra} from '../api.js?v=2';
@@ -63,7 +63,7 @@ function porPais(s){
 export function abrir(n){
   if(!S.products[n])return;S.aberto=n;const s=stats(S.products[n]);const v=veredito(s);const m=S.meta[n]||{};const pc=Math.round(s.pct);
   const ni=nichoDe(n,m);
-  const chips=[S.saia.has(n)?saiaLongo(S.saia.get(n)):null,m.plataforma,ni!=='outros'&&ni!=='ecom'?rotuloNicho(ni):m.categoria,S.novos.has(n)?'novo no radar':null,m.sinal_venda!=null?sinalTxt(m):null,m.trending?`Trending ${nf(m.trending,1)}`:null,m.conversao?`Conversão ${nf(m.conversao)}%`:null,m.payout?`${isGrav(m)?'Comissão média':'Payout'} US$ ${nf(m.payout,0)}`:null].filter(Boolean);
+  const chips=[S.saia.has(n)?saiaLongo(S.saia.get(n)):null,m.plataforma,ni!=='outros'&&ni!=='ecom'?rotuloNicho(ni):m.categoria,S.novos.has(n)?'novo no radar':null,m.sinal_venda!=null?sinalTxt(m):null,m.trending?`Trending ${nf(m.trending,1)}`:null,m.conversao?`Conversão ${nf(m.conversao)}%`:null,m.payout?`${isGrav(m)?'Comissão média':'Payout'} US$ ${nf(m.payout,0)}`:null,m.coleta?`medido em ${fmtData(m.coleta)}`:null].filter(Boolean);
   $('dChips').innerHTML=chips.map(c=>`<span class="chip" style="margin:0 6px 6px 0">${esc(c)}</span>`).join('');
   $('dNome').textContent=n;favBtn(n);cmpBtn(n);renderTeste(n);renderNota(n);
   $('dStk').innerHTML=selo(v);

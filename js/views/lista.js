@@ -34,7 +34,7 @@ export function renderPodio(L){
   const em=S.nicho?`<small>em ${esc(rotuloNicho(S.nicho))}</small>`:'<small>essa semana</small>';
   if(!C.length){$('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span>${S.nicho?em:''}</h2><p class="pvaz">${S.nicho?'Nenhum produto desse nicho com folga e procura nesta coleta. Tenta outro nicho ou olha a lista abaixo.':'Aparece depois da primeira coleta com volume e anunciantes.'}</p>`;return}
   const why=x=>[`${short(x.s.clean)} buscas/mês`,`${fmt(ads(x.n))} ${pl(ads(x.n),'anunciante')}`,x.m.payout?`US$ ${nf(x.m.payout,0)}/venda`:null,x.d>0?`▲ ${fmt(x.d)} na semana`:null].filter(Boolean).map(t=>`<span class="nw">${esc(t)}</span>`).join(' · ');
-  $('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span>${em}</h2>`+C.map((x,i)=>`<button type="button" class="pod" data-p="${esc(x.n)}"><b class="pn">${i+1}</b><span class="pt"><strong>${esc(x.n)}</strong><small>${why(x)}</small><em>${esc(x.m.plataforma||'')}${restr(x.m)?' · '+restr(x.m):''} · melhor ${esc(emPais(x.s.best.cc))}</em></span></button>`).join('')
+  $('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span>${em}</h2>`+C.map((x,i)=>`<button type="button" class="pod" data-p="${esc(x.n)}"><b class="pn">${i+1}</b><span class="pt"><strong>${esc(x.n)}${anel(notaDe(x),1)}</strong><small>${why(x)}</small><em>${esc(x.m.plataforma||'')}${restr(x.m)?' · '+restr(x.m):''} · melhor ${esc(emPais(x.s.best.cc))}</em></span></button>`).join('')
     +`<p class="pfoot">Espaço pra anunciar + procura de comprador + comissão. Só produto liberado pro Google e sem nome confuso.</p>`;
 }
 const item=x=>`<li><button type="button" data-p="${esc(x.n)}"><span>${esc(x.n)}</span><em>${x.t}</em></button></li>`;
