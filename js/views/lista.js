@@ -10,6 +10,7 @@ import {renderPraVc} from '../pravc.js';
 import {chipTeste,temTeste} from '../testes.js';
 import {mapaH} from '../mapa.js';
 import {notaDe,anel} from '../nota.js';
+import {produtosDoDominio} from '../concorrentes.js';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
 // stats e selo de cada produto ficam guardados ate mudar a coleta, a regua ou os paises de afiliado
@@ -83,8 +84,9 @@ export function renderLista(){
   // pais Tier 1 escolhido: o selo passa a ser o daquele pais (Europa nao tem anunciantes contados)
   if(cc&&ALVOS.includes(cc))R=R.map(x=>({...x,v:vereditoPais(S.products[x.n],cc)}));
   const cont={all:R.length,g:0,y:0,r:0,z:0,fav:0,novo:0,saia:0,mud:0,testes:0,nv:0};const viu=S.vistos||new Set(),nvOk=viu.size>=5;const fm=S.filtro.startsWith('mud:')?S.filtro:null;if(fm)cont[fm]=0;
-  R.forEach(x=>{cont[x.v[0]]++;if(S.fav.has(x.n))cont.fav++;if(S.novos.has(x.n))cont.novo++;if(S.saia.has(x.n))cont.saia++;if(temTeste(x.n))cont.testes++;if(nvOk&&!viu.has(x.n))cont.nv++;if(S.mudou.has(x.n)){cont.mud++;if(fm&&passaMudou(x.n,fm))cont[fm]++}});
-  if(S.filtro==='fav')R=R.filter(x=>S.fav.has(x.n));else if(S.filtro==='testes')R=R.filter(x=>temTeste(x.n));else if(S.filtro==='nv')R=R.filter(x=>!viu.has(x.n));else if(S.filtro==='mud'||fm)R=R.filter(x=>passaMudou(x.n,fm||'mud'));else if(S.filtro==='novo')R=R.filter(x=>S.novos.has(x.n));else if(S.filtro==='saia')R=R.filter(x=>S.saia.has(x.n));else if(S.filtro!=='all')R=R.filter(x=>x.v[0]===S.filtro);
+  const fd=S.filtro.startsWith('dom:')?S.filtro:null,dp=fd?produtosDoDominio(fd.slice(4))||new Set():null;if(fd)cont[fd]=0;
+  R.forEach(x=>{cont[x.v[0]]++;if(S.fav.has(x.n))cont.fav++;if(S.novos.has(x.n))cont.novo++;if(S.saia.has(x.n))cont.saia++;if(temTeste(x.n))cont.testes++;if(nvOk&&!viu.has(x.n))cont.nv++;if(dp&&dp.has(x.n))cont[fd]++;if(S.mudou.has(x.n)){cont.mud++;if(fm&&passaMudou(x.n,fm))cont[fm]++}});
+  if(S.filtro==='fav')R=R.filter(x=>S.fav.has(x.n));else if(S.filtro==='testes')R=R.filter(x=>temTeste(x.n));else if(S.filtro==='nv')R=R.filter(x=>!viu.has(x.n));else if(fd)R=R.filter(x=>dp.has(x.n));else if(S.filtro==='mud'||fm)R=R.filter(x=>passaMudou(x.n,fm||'mud'));else if(S.filtro==='novo')R=R.filter(x=>S.novos.has(x.n));else if(S.filtro==='saia')R=R.filter(x=>S.saia.has(x.n));else if(S.filtro!=='all')R=R.filter(x=>x.v[0]===S.filtro);
   const peso={g:0,y:1,r:2,z:3};
   // com pais escolhido, "melhor oportunidade" e "volume" olham so esse pais
   const perP=x=>{const d=S.products[x.n].c[cc]||{};return d.ads==null?-1:(d.vol||0)/(d.ads+1)};
@@ -94,7 +96,7 @@ export function renderLista(){
   const kq=q?(x=>[-(nota.get(x.n)||0),...k(x)]):k;
   const KS=new Map(R.map(x=>[x,kq(x)]));   // chave calculada uma vez por produto (a nota e o pais custam)
   R.sort((a,b)=>{const A=KS.get(a),B=KS.get(b);for(let i=0;i<A.length;i++){if(A[i]<B[i])return-1;if(A[i]>B[i])return 1}return 0});
-  const P=[['all','Todos'],['fav','★ Minha lista'],['testes','🧪 Meus testes'],['mud','📡 Mudou pra você'],['nv','◌ Ainda não vi'],...(fm?[[fm,rotuloFiltroMudou(fm)]]:[]),['saia','🚀 Saia na frente'],['novo','Novos na semana'],['g','Vale testar'],['y','Com cautela'],['r','Saturado'],['z','Sem veredito']].filter(([f])=>f==='all'||f==='fav'||f===S.filtro||cont[f]);
+  const P=[['all','Todos'],['fav','★ Minha lista'],['testes','🧪 Meus testes'],['mud','📡 Mudou pra você'],['nv','◌ Ainda não vi'],...(fm?[[fm,rotuloFiltroMudou(fm)]]:[]),...(fd?[[fd,`🕵️ ${fd.slice(4)}`]]:[]),['saia','🚀 Saia na frente'],['novo','Novos na semana'],['g','Vale testar'],['y','Com cautela'],['r','Saturado'],['z','Sem veredito']].filter(([f])=>f==='all'||f==='fav'||f===S.filtro||cont[f]);
   $('pills').innerHTML=P.map(([f,t])=>`<button type="button" class="pill" data-f="${f}" aria-pressed="${S.filtro===f}">${t} · ${cont[f]}</button>`).join('');
   // celular: os filtros ficam recolhidos num botao que conta quantos estao ligados
   const nAt=[$('tipof').value,S.nicho,plat,cc,volMin,cpcMax].filter(Boolean).length,ft=$('fTog');
@@ -106,6 +108,7 @@ export function renderLista(){
   if(!R.length){
     const t=$('q').value.trim();
     if(S.filtro==='fav'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Sua lista tá vazia</h3><p>Toca na estrela ☆ de um produto pra guardar aqui os que você quer testar. Fica salvo na sua conta.</p></div>`;$('mais').hidden=true;return}
+    if(fd&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nada desse anunciante com esses filtros</h3><p>${esc(fd.slice(4))} aparece anunciando em produtos que estão fora dos filtros de agora. Tira algum filtro pra ver todos.</p></div>`;$('mais').hidden=true;return}
     if(S.filtro==='testes'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Tua mesa de testes tá vazia</h3><p>Abre um produto e marca em que pé ele está: Quero testar, Testando, Escalando, Pausei ou Descartei. Dá pra anotar lance, página e o que funcionou. Fica salvo neste navegador.</p></div>`;$('mais').hidden=true;return}
     if((S.filtro==='mud'||fm)&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nada mudou com esses filtros</h3><p>Aqui aparece o que mudou desde a coleta que você viu por último: selo novo, produto que entrou no radar e concorrência entrando ou saindo. Tira algum filtro pra ver tudo.</p></div>`;$('mais').hidden=true;return}
     if(S.filtro==='saia'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nenhum lançamento com esses filtros</h3><p>Aqui aparecem os produtos lançados nos últimos meses: quem foi ativado na plataforma há pouco ou começou a ser procurado no Google agora. Tira algum filtro pra ver todos.</p></div>`;$('mais').hidden=true;return}

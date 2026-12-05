@@ -2,15 +2,15 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
-import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=16';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=12';
+import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=17';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=13';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao} from './comparar.js?v=2';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=4';
 import {ligarTestes} from './testes.js';
 import {ligarMapa} from './mapa.js';
 import {ligarVisoes,lerDoLink} from './visoes.js?v=2';
-import {renderPanorama} from './panorama.js';
+import {renderPanorama} from './panorama.js?v=2';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=2';
 import {iniciarAuth} from './auth.js?v=2';
@@ -135,6 +135,12 @@ async function abrePaleta(inicial){
     vista:v=>{S.vista=v;save('zs_vista',v);renderLista();irPraLista()},pedir:t=>{$('q').value=t;pedir()}},inicial);
 }
 
+// lista so com os produtos que um anunciante (dominio) esta anunciando
+function verDominio(d){
+  if(S.aberto)fecharNav();
+  S.filtro='dom:'+d;S.limite=24;renderLista();irPraLista();toast(`Produtos em que ${d} aparece anunciando.`);
+}
+
 function ligarEventos(){
   $('q').addEventListener('input',()=>{S.limite=24;renderLista();entendi()});
   $('busca').addEventListener('submit',e=>{e.preventDefault();
@@ -147,6 +153,7 @@ function ligarEventos(){
     if(k==='nicho')aplicarFiltros({nicho:v,tipo,ordem:S.temMensal?'tend':undefined});
     else if(k==='pais')aplicarFiltros({pais:v,selo:'g',tipo,nicho:S.nicho||undefined});
     else if(k==='plat')aplicarFiltros({plat:v,selo:'g',tipo,nicho:S.nicho||undefined});
+    else if(k==='dom')verDominio(v);
   });
   $('entendi').addEventListener('click',e=>{if(e.target.closest('#entendiOk')&&$('entendi')._r)aplicarFiltros($('entendi')._r)});
   $('palBtn').addEventListener('click',()=>abrePaleta($('q').value.trim()));
@@ -212,6 +219,7 @@ function ligarEventos(){
   });
   // copiar e trocar formato das palavras-chave (botoes gerados dentro do dossie)
   document.addEventListener('click',e=>{
+    const dm=e.target.closest('[data-dom]');if(dm){verDominio(dm.dataset.dom);return}
     const c=e.target.closest('[data-cp]');if(c){copiar(c.dataset.cp);return}
     const f=e.target.closest('[data-kf]');if(f&&S.aberto){S.fmtKw=f.dataset.kf;extras(S.aberto,stats(S.products[S.aberto]))}
   });

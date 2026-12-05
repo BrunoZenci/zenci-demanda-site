@@ -12,6 +12,7 @@ import {renderTeste} from '../testes.js';
 import {renderNota} from '../nota.js';
 import {faltaTxt,renderAlternativas} from '../alternativas.js';
 import {renderHistorico} from '../historico.js';
+import {carregarConc,qtdDominio} from '../concorrentes.js';
 ligarSazonal();
 
 export function favBtn(n){const on=S.fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ Favoritado · tá na Minha lista':'☆ Favoritar'}
@@ -207,7 +208,7 @@ function renderAds(n,X){
   const fala=x=>alvo.length>2&&[x.titulo,x.descricao,x.url,x.dominio].some(t=>norm(t).includes(alvo));
   const rel=L.filter(fala),out=L.filter(x=>!fala(x));
   const rx=rel.length>=2?raioX(n,rel):'';
-  const adH=x=>{const href=urlSegura(x.url);return `<div class="ad"><div class="du"><span>Patrocinado · <b>${esc(x.dominio)}</b></span><span>${[...x.ps].map(cname).join(', ')}</span></div>
+  const adH=x=>{const href=urlSegura(x.url),q=qtdDominio(String(x.dominio||'').toLowerCase());return `<div class="ad"><div class="du"><span>Patrocinado · <b>${esc(x.dominio)}</b>${q>1?` <button type="button" class="kbtn" data-dom="${esc(String(x.dominio).toLowerCase())}">ver os ${q} produtos dele</button>`:''}</span><span>${[...x.ps].map(cname).join(', ')}</span></div>
     <h5>${esc(x.titulo||'(sem título)')}</h5><p>${esc(x.descricao||'')}</p>${href?`<a href="${esc(href)}" target="_blank" rel="noopener nofollow noreferrer">ver a página ↗</a>`:''}</div>`};
   $('dAds').innerHTML=(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy").</p>`+rx+rel.map(adH).join('')
      :`<div class="kbox"><p>Nenhum anúncio cita ${esc(n)} pelo nome. Quem aparece nessa busca são lojas genéricas: espaço pra um anúncio focado no produto.</p></div>`)
@@ -216,7 +217,7 @@ function renderAds(n,X){
 
 export async function extras(n,s){
   $('dKit').innerHTML='<div class="kbox"><p>Carregando…</p></div>';$('dAds').innerHTML='';
-  let X;try{X=await dadosExtra(n)}catch(e){console.error(e);X={pal:[],ads:[]}}
+  let X;try{[X]=await Promise.all([dadosExtra(n),carregarConc()])}catch(e){console.error(e);X={pal:[],ads:[]}}
   if(S.aberto!==n)return;
   renderKit(n,s,X);renderAds(n,X);
 }

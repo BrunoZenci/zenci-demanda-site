@@ -1,0 +1,38 @@
+// Quem mais anuncia: junta os anúncios coletados (última coleta de cada produto) por domínio.
+// Mostra os anunciantes que aparecem em mais produtos e deixa filtrar a lista pelo que cada um anuncia.
+import {S} from './state.js';
+import {esc,fmt,pl,cname} from './util.js';
+
+S.dom=S.dom||null;   // dominio -> {d, prods:Set(nome), paises:Set}
+let pedido=null;
+
+export function carregarConc(){
+  if(S.dom)return Promise.resolve(S.dom);
+  if(pedido)return pedido;
+  pedido=(async()=>{
+    let rows=[];
+    if(S.demo){const d=await import('./demo.js?v=4');rows=Object.keys(S.products).flatMap(n=>d.demoExtra(n).ads.map(a=>({n,pais:a.pais,dominio:a.dominio,data:'x'})))}
+    else if(S.sb){
+      const porId={};for(const n in S.meta)porId[S.meta[n].id]=n;
+      const{data,error}=await S.sb.from('anuncios').select('produto_id,pais,dominio,data').order('data',{ascending:false}).limit(5000);
+      if(error)throw error;
+      const ult={};for(const r of data||[]){if(!(r.produto_id in ult))ult[r.produto_id]=r.data}
+      rows=(data||[]).filter(r=>r.data===ult[r.produto_id]&&porId[r.produto_id]).map(r=>({n:porId[r.produto_id],pais:r.pais,dominio:String(r.dominio||'').toLowerCase()}));
+    }
+    const M=new Map();
+    for(const r of rows){if(!r.dominio)continue;const x=M.get(r.dominio)||{d:r.dominio,prods:new Set(),paises:new Set()};x.prods.add(r.n);x.paises.add(r.pais);M.set(r.dominio,x)}
+    S.dom=M;return M;
+  })().catch(e=>{console.error(e);pedido=null;return null});
+  return pedido;
+}
+export const produtosDoDominio=d=>(S.dom&&S.dom.get(d)&&S.dom.get(d).prods)||null;
+export const qtdDominio=d=>{const p=produtosDoDominio(d);return p?p.size:0};
+
+// quadro do panorama (vai pro lugar do "carregando" quando os anuncios chegam)
+export function cardConc(){
+  if(!S.dom)return`<div class="pcard d" id="pConc"><h3>Quem mais <span class="grad">anuncia</span></h3><p>Carregando os anúncios da última coleta…</p></div>`;
+  const top=[...S.dom.values()].filter(x=>x.prods.size>=2).sort((a,b)=>b.prods.size-a.prods.size||b.paises.size-a.paises.size).slice(0,6);
+  if(!top.length)return'';
+  return`<div class="pcard d" id="pConc"><h3>Quem mais <span class="grad">anuncia</span></h3><p>Sites que aparecem anunciando em mais produtos do radar (buscas review/buy, última coleta). Toca pra ver tudo que cada um anuncia.</p>
+    <ol>${top.map(x=>`<li><button type="button" data-pn="dom:${esc(x.d)}"><span class="pnm">${esc(x.d)}<small>${esc([...x.paises].map(cname).join(', '))}</small></span><em><b>${fmt(x.prods.size)}</b> ${pl(x.prods.size,'produto')}</em></button></li>`).join('')}</ol></div>`;
+}

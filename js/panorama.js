@@ -5,6 +5,7 @@ import {S,ALVOS} from './state.js';
 import {$,esc,fmt,short,usd,cname,pl} from './util.js';
 import {pctTxt,tend3m} from './stats.js?v=12';
 import {nichoDe,rotuloNicho} from './nicho.js';
+import {carregarConc,cardConc} from './concorrentes.js';
 
 const idx=a=>{const m=/^(\d{4})-(\d{2})$/.exec(a||'');return m?(+m[1])*12+(+m[2])-1:null};
 const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
@@ -68,5 +69,7 @@ export function renderPanorama(L,Ltipo){
     <p class="pleg"><i class="g"></i>com folga <i class="y"></i>com cautela</p></div>`:'';
   const cardF=F.length?`<div class="pcard f"><h3>Plataformas <span class="grad">com folga</span></h3><p>Quantas ofertas de cada plataforma estão com selo Vale testar${S.nicho?` em ${esc(rotuloNicho(S.nicho))}`:''} nesta coleta.</p>
     <ol>${F.map(r=>`<li><button type="button" data-pn="plat:${esc(r.p)}"><span class="pnm">${esc(r.p)}<small>${fmt(r.tot)} no radar${r.pay?` · comissão ~US$ ${fmt(r.pay)}`:''}</small></span><em><b>${fmt(r.g)}</b> Vale testar</em></button></li>`).join('')}</ol></div>`:'';
-  box.innerHTML=`<div class="wrap"><div class="phead"><h2>Panorama <span class="grad">do mercado</span></h2><p>O radar inteiro em três quadros. Toca numa linha pra filtrar a lista.</p></div><div class="pngrid">${cardN}${cardP}${cardF}</div></div>`;
+  box.innerHTML=`<div class="wrap"><div class="phead"><h2>Panorama <span class="grad">do mercado</span></h2><p>O radar inteiro num olhar. Toca numa linha pra filtrar a lista.</p></div><div class="pngrid">${cardN}${cardP}${cardF}${cardConc()}</div></div>`;
+  // anuncios chegam depois (leve, uma vez so): troca o "carregando" pelo quadro
+  if(!S.dom)carregarConc().then(()=>{const el=$('pConc');if(el)el.outerHTML=cardConc()});
 }

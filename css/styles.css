@@ -1159,3 +1159,8 @@ html[data-tema=claro] .cnome mark{background:rgba(10,156,142,.14);box-shadow:ins
 #novidVer{font:inherit;font-weight:800;font-size:13.5px;background:var(--teal);color:#071a18;border:0;border-radius:999px;padding:6px 14px;cursor:pointer}
 .novx{position:absolute;right:8px;top:8px;width:30px;height:30px;border:0;border-radius:999px;background:transparent;color:#d9c4e6;font-size:20px;cursor:pointer}
 .novx:hover{background:rgba(255,255,255,.1);color:#fff}
+/* ---------- quem mais anuncia (js/concorrentes.js) ---------- */
+@media(min-width:901px){.pngrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pcard.d::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:10px 10px 0 0;background:linear-gradient(90deg,#b388ff,var(--pink))}
+.pill[data-f^="dom:"]{border-color:rgba(179,136,255,.6)}
+.ad .du .kbtn{margin-left:6px;font-size:11.5px;padding:2px 8px;vertical-align:1px}
