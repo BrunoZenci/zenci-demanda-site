@@ -9,7 +9,7 @@ import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from 
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=6';
 import {ligarTestes} from './testes.js';
 import {ligarMapa} from './mapa.js';
-import {ligarVisoes,lerDoLink,renderBuscas} from './visoes.js?v=5';
+import {ligarVisoes,lerDoLink,renderBuscas} from './visoes.js?v=6';
 import {favFoto,conferirFavs} from './favdesde.js';
 import {ligarAv,renderAv,definirAv} from './avancado.js';
 import {renderPanorama} from './panorama.js?v=2';
@@ -133,7 +133,7 @@ function entendi(){
 let paleta=null;
 async function abrePaleta(inicial){
   if(!Object.keys(S.products).length)return;
-  try{paleta=paleta||await import('./paleta.js?v=11')}catch(e){console.error(e);return}
+  try{paleta=paleta||await import('./paleta.js?v=12')}catch(e){console.error(e);return}
   paleta.abrirPaleta({abrir:abrirComFoco,aplicar:aplicarFiltros,comparar:abrirComparacao,tema:()=>$('temaBtn').click(),guia:abreGuia,
     vista:v=>{S.vista=v;save('zs_vista',v);renderLista();irPraLista()},pedir:t=>{$('q').value=t;pedir()},dominio:verDominio},inicial);
 }

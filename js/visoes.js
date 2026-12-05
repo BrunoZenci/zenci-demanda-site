@@ -26,17 +26,21 @@ function produtos(r){
   const k=JSON.stringify(r);if(!memo.has(k))memo.set(k,ctx.produtos(r));
   return memo.get(k);
 }
+// a demonstracao (produtos ficticios) guarda a foto dela em outro lugar: nao mistura com a do painel de verdade
+const KF=()=>S.demo?'fd':'f';
 const foto=b=>({c:semana(S.ultima),g:regua(),n:produtos(b.r)});
+const fotoServe=f=>!!f&&f.g===regua();
 // quem entrou na busca desde a foto (so quando a foto e de uma coleta anterior)
 function novosDe(b){
-  if(!pronto()||!avisavel(b)||!b.f||b.f.c===semana(S.ultima)||b.f.g!==regua())return[];
-  const antes=new Set(b.f.n||[]);return produtos(b.r).filter(n=>!antes.has(n));
+  const f=b[KF()];
+  if(!pronto()||!avisavel(b)||!fotoServe(f)||f.c===semana(S.ultima))return[];
+  const antes=new Set(f.n||[]);return produtos(b.r).filter(n=>!antes.has(n));
 }
 // busca sem foto (salva antes do alerta existir) ou com regua diferente: tira a foto agora, sem aviso
 function conferirFotos(){
   if(!pronto())return;
   const B=lerBuscas();let mudou=false;
-  for(const b of B)if(avisavel(b)&&(!b.f||b.f.g!==regua())){b.f=foto(b);mudou=true}
+  for(const b of B)if(avisavel(b)&&!fotoServe(b[KF()])){b[KF()]=foto(b);mudou=true}
   if(mudou)save(K,B);
 }
 // uma vez por coleta: avisa no canto se alguma busca salva ganhou produto
@@ -91,7 +95,7 @@ export function renderBuscas(){
   box.hidden=false;
   const form=salvando?`<form class="bsave" id="bForm"><input id="bNome" maxlength="60" aria-label="Nome da busca" value="${esc(nomeSugerido(estadoAtual()))}"><button type="submit" class="lbtn ok">Salvar</button><button type="button" class="lbtn" data-bx="cancelar">Cancelar</button></form>`:'';
   const chip=(b,i)=>{const nv=novosDe(b).length,dica=partesFiltro({...b.r,resto:b.r.q}).join(' · ');
-    return`<span class="bch${nv?' tem':''}"><button type="button" data-bi="${i}" title="${esc(nv?`${nv} ${pl(nv,'produto entrou','produtos entraram')} nessa busca desde a coleta de ${fmtData(b.f.c)}${dica?` · ${dica}`:''}`:dica)}">${esc(b.nome)}${nv?` <b class="bnv" aria-label="${nv} ${pl(nv,'novo','novos')}">+${nv}</b>`:''}</button><button type="button" class="bdel" data-bd="${i}" aria-label="Apagar a busca ${esc(b.nome)}">×</button></span>`};
+    return`<span class="bch${nv?' tem':''}"><button type="button" data-bi="${i}" title="${esc(nv?`${nv} ${pl(nv,'produto entrou','produtos entraram')} nessa busca desde a coleta de ${fmtData(b[KF()].c)}${dica?` · ${dica}`:''}`:dica)}">${esc(b.nome)}${nv?` <b class="bnv" aria-label="${nv} ${pl(nv,'novo','novos')}">+${nv}</b>`:''}</button><button type="button" class="bdel" data-bd="${i}" aria-label="Apagar a busca ${esc(b.nome)}">×</button></span>`};
   const av=aviso?`<div class="bavi" role="status"><span>🔔 ${aviso.novos.length===1?'Entrou':'Entraram'} em <b>${esc(aviso.nome)}</b> desde a coleta de ${esc(fmtData(aviso.c))}:</span>${aviso.novos.slice(0,8).map(n=>`<button type="button" class="kbtn" data-p="${esc(n)}">${esc(n)}</button>`).join('')}${aviso.novos.length>8?`<em>+${aviso.novos.length-8}</em>`:''}<button type="button" class="bdel" data-bavx aria-label="Fechar o aviso">×</button></div>`:'';
   box.innerHTML=`<span class="blab">Minhas buscas</span>${B.map(chip).join('')}${form}${av}`;
   if(salvando){const i=$('bNome');i.focus();i.select()}
@@ -113,7 +117,7 @@ export function ligarVisoes(c){
   box.addEventListener('submit',e=>{
     e.preventDefault();const nome=$('bNome').value.trim().slice(0,60)||nomeSugerido(estadoAtual());
     const r=estadoAtual(),B=lerBuscas().filter(b=>b.nome!==nome),nova={nome,r};
-    if(pronto()&&avisavel(nova))nova.f=foto(nova);   // foto de agora: o aviso conta o que entrar daqui pra frente
+    if(pronto()&&avisavel(nova))nova[KF()]=foto(nova);   // foto de agora: o aviso conta o que entrar daqui pra frente
     B.push(nova);save(K,B.slice(-MAX));
     salvando=false;renderBuscas();toast(`Busca “${nome}” guardada.`);
   });
@@ -127,8 +131,8 @@ export function ligarVisoes(c){
       const B=lerBuscas(),b=B[+a.dataset.bi];if(!b)return;
       // abriu a busca: mostra quem entrou e atualiza a foto (o +N some)
       const nv=novosDe(b);
-      aviso=nv.length?{nome:b.nome,c:b.f.c,novos:nv}:aviso&&aviso.nome===b.nome?null:aviso;
-      if(pronto()&&avisavel(b)){b.f=foto(b);save(K,B)}
+      aviso=nv.length?{nome:b.nome,c:b[KF()].c,novos:nv}:aviso&&aviso.nome===b.nome?null:aviso;
+      if(pronto()&&avisavel(b)){b[KF()]=foto(b);save(K,B)}
       ctx.aplicar(b.r,`Busca “${b.nome}”`);renderBuscas();
     }
   });
