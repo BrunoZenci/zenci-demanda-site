@@ -5,6 +5,7 @@ import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas,cpcRef
 import {nichoDe,rotuloNicho} from '../nicho.js';
 import {dadosExtra} from '../api.js?v=2';
 import {renderKit} from '../kit.js';
+import {fraseMudou} from '../mudou.js';
 
 export function favBtn(n){const on=S.fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ Favoritado · tá na Minha lista':'☆ Favoritar'}
 
@@ -60,6 +61,7 @@ export function abrir(n){
   $('dStk').innerHTML=selo(v);
   renderTendencia(n,m);
   $('dSay').textContent=resumo(n,s,v,m);
+  const fm=fraseMudou(n);$('dMud').hidden=!fm;$('dMud').textContent=fm;
   const cw=s.tot?Math.round(s.clean/s.tot*50):0;
   $('dMeter').innerHTML=s.tot?Array.from({length:50},(_,i)=>i<cw?'<i style="height:100%"></i>':`<i class="n" style="height:${30+((i*37)%55)}%"></i>`).join(''):'';
   $('dMeter').setAttribute('aria-label',s.tot?`${Math.round(s.clean/s.tot*100)}% das buscas são de comprador`:'sem dados');

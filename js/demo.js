@@ -32,6 +32,10 @@ export function carregarDemo(){
   S.meta['Exemplo Lung'].ofertas=[{plataforma:'MediaScalers',sinal_nome:'EPC',sinal_venda:2.52,payout:150,lancado_em:new Date(agora-36*dia).toISOString().slice(0,10)}];
   limparNichos();marcarNovos();marcarSaia();S.temMensal=true;
   S.ultima='2026-11-23';
+  // "Mudou desde a tua ultima visita": como estava na coleta anterior (o radar compara com a atual)
+  S.demoBase={c:'2026-11-16',fora:['Exemplo Vision','Exemplo Lung'],
+    v:{'Exemplo Nerve':'y','Exemplo Slim':'y','Exemplo Sleep':'y','Exemplo Dental':'g'},
+    a:{'Exemplo Sleep':9,'Exemplo Man':24,'Exemplo Hear':33}};
 }
 
 export function demoExtra(n){

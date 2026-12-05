@@ -2,8 +2,9 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
-import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink} from './views/dossie.js?v=2';
+import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=2';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink} from './views/dossie.js?v=3';
+import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=2';
 import {iniciarAuth} from './auth.js?v=2';
@@ -34,6 +35,7 @@ function renderTudo(){
   $('plat').innerHTML=`<option value="">Todas as plataformas</option>`+plats.map(p=>`<option${p===cur?' selected':''}>${esc(p)}</option>`).join('');
   const medidos=L.filter(x=>x.s.tot).length;
   $('greetS').textContent=L.length?`${fmt(L.length)} produtos no radar${medidos?` · ${fmt(medidos)} já medidos`:''}${S.ultima?` · última coleta ${fmtData(S.ultima)}`:''}`:'';
+  calcMudou(L);renderMudou();
   renderPodio(L);renderHighs(L);renderLista();
   // sugestoes embaixo da busca: procura firme e estavel, fora do Top 3 (firme.js).
   // Enquanto confere os nomes no banco (1a vez da coleta), a linha fica guardada: o Top 3 nao pula quando ela chega.
@@ -77,6 +79,7 @@ const abreGuia=()=>{const d=guia();d.showModal?d.showModal():d.setAttribute('ope
 const fechaGuia=()=>{const d=guia();d.close?d.close():d.removeAttribute('open');save('zs_guia',1)};
 const abrirComFoco=n=>{abrirNav(n);$('fechar').focus()};
 const abreDe=e=>{const c=e.target.closest('[data-p]');if(c)abrirComFoco(c.dataset.p)};
+const irPraLista=()=>document.querySelector('.list').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 
 function ligarEventos(){
   $('q').addEventListener('input',reset(renderLista));
@@ -95,6 +98,12 @@ function ligarEventos(){
   $('grid').addEventListener('click',e=>{if(e.target.closest('#pedir'))return pedir();const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();togFav(f.dataset.fav);return}abreDe(e)});
   $('grid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card,.lrow')){e.preventDefault();abrirComFoco(e.target.dataset.p)}});
   $('highs').addEventListener('click',abreDe);$('podio').addEventListener('click',abreDe);
+  // faixa "mudou desde a tua ultima visita": chips filtram a lista, nomes abrem o produto
+  $('mudou').addEventListener('click',e=>{
+    const x=e.target.closest('[data-mx]');if(x){fecharMudou(x.dataset.mx);return}
+    const f=e.target.closest('[data-mf]');if(f){S.filtro=f.dataset.mf;S.limite=24;renderLista();irPraLista();return}
+    abreDe(e);
+  });
   $('fechar').addEventListener('click',fecharNav);$('scrim').addEventListener('click',fecharNav);
   $('dFav').addEventListener('click',()=>S.aberto&&togFav(S.aberto));
   document.querySelector('.vtog').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.vista=b.dataset.v;save('zs_vista',S.vista);renderLista()});
@@ -127,7 +136,7 @@ function ligarTema(){
 async function carregar(pre){
   try{
     await carregarDados(pre);
-    renderTudo();abrirDoEndereco();convidarApp();
+    registrarRadar();renderTudo();abrirDoEndereco();convidarApp();
     if(!load('zs_guia',0))setTimeout(abreGuia,700);
   }catch(e){console.error(e);if(await sessaoInvalida(e))return;$('greetT').textContent='Deu ruim ao carregar.';$('greetS').textContent='Atualiza a página daqui a pouco.'}
   finally{document.documentElement.classList.remove('carregando','entrando')}
@@ -143,5 +152,5 @@ if(location.hash==='#demo'){
   document.documentElement.classList.remove('carregando','entrando');
   document.body.classList.remove('locked');$('demoBar').hidden=false;$('who').textContent='demonstração';
   $('sair').addEventListener('click',()=>{location.hash='';location.reload()});
-  import('./demo.js').then(m=>{m.carregarDemo();renderTudo();abrirDoEndereco()});
+  import('./demo.js?v=2').then(m=>{m.carregarDemo();registrarRadar();renderTudo();abrirDoEndereco()});
 }else{iniciarAuth(carregar,buscarDados);iniciarVitrine()}
