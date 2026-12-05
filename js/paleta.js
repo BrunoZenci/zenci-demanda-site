@@ -4,9 +4,10 @@
 import {S} from './state.js';
 import {$,esc,fmt,short,emPais,load} from './util.js';
 import {stats,veredito,ofertas} from './stats.js?v=12';
-import {notaNome,lerFrase,temFiltro,norm,plataformas,ehNome,partesFiltro} from './busca.js?v=4';
+import {notaNome,lerFrase,temFiltro,norm,plataformas,ehNome,partesFiltro} from './busca.js?v=5';
 import {nTestes} from './testes.js';
-import {lerBuscas} from './visoes.js?v=2';
+import {lerBuscas} from './visoes.js?v=3';
+import {ATALHOS} from './avancado.js';
 
 let ctx=null,itens=[],sel=0;
 function produtos(q,lim=7){
@@ -27,6 +28,7 @@ const CMD=[
   {t:'🧪 Meus testes',k:'meus testes testando escalando pausei descartei mesa anotacoes',se:()=>nTestes()>0,run:()=>ctx.aplicar({selo:'testes'})},
   {t:'📡 Mudou desde a minha última visita',k:'mudou mudancas radar visita semana',se:()=>S.mudou&&S.mudou.size,run:()=>ctx.aplicar({selo:'mud'})},
   {t:'⇄ Comparar os escolhidos',k:'comparar lado a lado comparacao',se:()=>S.cmp&&S.cmp.length>=2,run:()=>ctx.comparar()},
+  ...ATALHOS.map(([r,o,d])=>({t:r,k:'atalho pronto filtro avancado '+d,run:()=>ctx.aplicar({av:o},`Atalho “${r.replace(/^\S+\s/,'')}”`)})),
   {t:'Limpar todos os filtros',k:'limpar filtros resetar tudo todos zerar',run:()=>ctx.aplicar({})},
   {t:'Trocar modo claro / escuro',k:'tema modo claro escuro dark light noite dia',run:()=>ctx.tema()},
   {t:'Como ler o ZenSpy em 1 minuto',k:'como ler guia ajuda tutorial explicar',run:()=>ctx.guia()},

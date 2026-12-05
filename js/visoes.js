@@ -2,7 +2,8 @@
 // pra mandar pro sócio ou guardar nos favoritos do navegador (quem abre precisa estar logado).
 import {S} from './state.js';
 import {$,esc,load,save,toast,copiar} from './util.js';
-import {partesFiltro} from './busca.js?v=4';
+import {partesFiltro} from './busca.js?v=5';
+import {nAv,avTexto,avDeTexto} from './avancado.js';
 
 const K='zs_buscas',MAX=12;
 const PARAMS={q:'q',selo:'f',pais:'pais',tipo:'tipo',nicho:'nicho',plat:'plat',cpc:'cpc',vol:'vol',ordem:'ord'};
@@ -21,6 +22,7 @@ export function estadoAtual(){
   if(+v('cpcf'))r.cpc=+v('cpcf');
   if(+v('volf'))r.vol=+v('volf');
   if(v('ord')&&v('ord')!=='op')r.ordem=v('ord');
+  if(nAv())r.av={...S.av};
   return r;
 }
 const vazio=r=>!Object.keys(r).length;
@@ -30,14 +32,16 @@ export function linkDe(r){
   const u=new URL(location.href);u.search='';u.hash=S.demo?'demo':'';
   if(S.demo)u.searchParams.set('demo','');
   for(const[k,p]of Object.entries(PARAMS))if(r[k]!=null&&r[k]!=='')u.searchParams.set(p,String(r[k]));
+  if(r.av&&Object.keys(r.av).length)u.searchParams.set('av',avTexto(r.av));
   return u.toString().replace('demo=&','demo&').replace(/demo=(#|$)/,'demo$1');
 }
 // filtros que vieram no endereco (link compartilhado); tira do endereco depois de ler
 export function lerDoLink(){
   const sp=new URLSearchParams(location.search),r={};
   for(const[k,p]of Object.entries(PARAMS)){const v=sp.get(p);if(v!=null&&v!=='')r[k]=k==='cpc'||k==='vol'?+v:v}
+  const av=avDeTexto(sp.get('av'));if(Object.keys(av).length)r.av=av;
   if(vazio(r))return null;
-  try{const u=new URL(location.href);Object.values(PARAMS).forEach(p=>u.searchParams.delete(p));history.replaceState(history.state,'',u.pathname+u.search.replace('demo=','demo')+u.hash)}catch(e){}
+  try{const u=new URL(location.href);[...Object.values(PARAMS),'av'].forEach(p=>u.searchParams.delete(p));history.replaceState(history.state,'',u.pathname+u.search.replace('demo=','demo')+u.hash)}catch(e){}
   return r;
 }
 

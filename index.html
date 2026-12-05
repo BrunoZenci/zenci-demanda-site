@@ -30,25 +30,26 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800;1,900&family=Familjen+Grotesk:wght@400;500;600;700&family=Mr+Dafoe&display=swap">
-<link rel="stylesheet" href="css/styles.css?v=39">
+<link rel="stylesheet" href="css/styles.css?v=40">
 <script src="js/tema-init.js?v=2"></script>
 <!-- modulos do app pedidos todos de uma vez (sem isso vinham em 3 levas: main.js, depois os imports, depois o kit) -->
-<link rel="modulepreload" href="js/main.js?v=44">
+<link rel="modulepreload" href="js/main.js?v=45">
 <link rel="modulepreload" href="js/state.js">
 <link rel="modulepreload" href="js/util.js">
 <link rel="modulepreload" href="js/stats.js?v=12">
 <link rel="modulepreload" href="js/api.js?v=2">
 <link rel="modulepreload" href="js/auth.js?v=2">
-<link rel="modulepreload" href="js/views/lista.js?v=21">
+<link rel="modulepreload" href="js/views/lista.js?v=22">
 <link rel="modulepreload" href="js/views/dossie.js?v=18">
 <link rel="modulepreload" href="js/mudou.js?v=3">
 <link rel="modulepreload" href="js/sazonal.js">
 <link rel="modulepreload" href="js/comparar.js?v=3">
-<link rel="modulepreload" href="js/busca.js?v=4">
+<link rel="modulepreload" href="js/busca.js?v=5">
+<link rel="modulepreload" href="js/avancado.js">
 <link rel="modulepreload" href="js/testes.js">
 <link rel="modulepreload" href="js/mapa.js">
 <link rel="modulepreload" href="js/nota.js">
-<link rel="modulepreload" href="js/visoes.js?v=2">
+<link rel="modulepreload" href="js/visoes.js?v=3">
 <link rel="modulepreload" href="js/alternativas.js?v=2">
 <link rel="modulepreload" href="js/historico.js">
 <link rel="modulepreload" href="js/pravc.js">
@@ -275,8 +276,11 @@
       <select id="paisf" aria-label="País"><option value="">Todos os países</option><optgroup label="GEOs Tier 1"><option value="US">EUA</option><option value="GB">Reino Unido</option><option value="CA">Canadá</option><option value="AU">Austrália</option><option value="NZ">Nova Zelândia</option><option value="IE">Irlanda</option></optgroup><optgroup label="Europa (só volume)"><option value="DE">Alemanha</option><option value="FR">França</option><option value="IT">Itália</option><option value="ES">Espanha</option><option value="NL">Holanda</option><option value="BE">Bélgica</option><option value="SE">Suécia</option><option value="NO">Noruega</option><option value="DK">Dinamarca</option><option value="CH">Suíça</option><option value="AT">Áustria</option></optgroup></select>
       <select id="volf" aria-label="Volume de busca"><option value="0">Qualquer volume</option><option value="500">500+ buscas/mês</option><option value="1000">1 mil+ buscas/mês</option><option value="5000">5 mil+ buscas/mês</option><option value="10000">10 mil+ buscas/mês</option><option value="50000">50 mil+ buscas/mês</option></select>
       <select id="cpcf" aria-label="CPC máximo"><option value="0">Qualquer CPC</option><option value="0.5">CPC até US$ 0,50</option><option value="1">CPC até US$ 1</option><option value="2">CPC até US$ 2</option><option value="3">CPC até US$ 3</option></select>
+      <button type="button" class="avbtn" id="avBtn" aria-expanded="false" aria-controls="avP">⚡ Atalhos e filtros avançados ▾</button>
     </div>
   </div>
+  <div class="avp" id="avP" hidden></div>
+  <div class="avativos" id="avAtivos" hidden></div>
   <div class="pravc" id="praVc" hidden></div>
   <div class="buscas" id="buscas" hidden></div>
   <div class="pills" id="pills" style="margin-bottom:14px"></div>
@@ -368,6 +372,7 @@
   <h3 class="gsub">Ferramentas</h3>
   <div class="gferr">
     <p><span class="nz a" style="--v:76"><b>76</b></span><span><b>Nota ZenSpy:</b> espaço (35), procura (25), conta do clique (20), momento (10) e tráfego (10) num número só. Resumo, não garantia de venda.</span></p>
+    <p><span class="chip best">⚡ Atalhos</span><span>Filtros prontos (“Joia escondida”, “Escalando com pouca briga”…) e faixas de mínimo e máximo pra nota, espaço, procura, anunciantes, CPC, comissão e tráfego.</span></p>
     <p><span class="chip novo">⚡ Busca</span><span>Escreve como fala: “vale testar eua cpc até 1”, “lançamentos diabetes”. Acha o produto até com erro de digitação.</span></p>
     <p><span class="chip mud up">📡 Mudou</span><span>A coleta nova contra a última que você viu: o que virou Vale testar, saturou, entrou no radar ou ganhou e perdeu concorrência.</span></p>
     <p><span class="chip saia">🚀 Saia na frente</span><span>Lançamentos: ativado há pouco na plataforma ou procura nova no Google, ainda subindo.</span></p>
@@ -383,7 +388,7 @@
 </div>
 <script src="js/vendor/supabase.js"></script>
 <script src="config.js?v=5"></script>
-<script type="module" src="js/main.js?v=44"></script>
+<script type="module" src="js/main.js?v=45"></script>
 <a class="zap" href="https://wa.me/5547988356496?text=Oi!%20Vim%20pelo%20ZenSpy%20e%20preciso%20de%20ajuda." target="_blank" rel="noopener" aria-label="Suporte no WhatsApp: (47) 98835-6496"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.2 20.8l4.5-1.2A8.8 8.8 0 1 0 12 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.9 8.2c.2-.4.5-.4.7-.4h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.6c-.1.1-.1.3 0 .5.4.8 1.4 1.9 2.4 2.4.2.1.4.1.5 0l.6-.6c.2-.2.4-.2.6-.1l1.6.7c.2.1.4.3.3.5 0 .9-.6 1.8-1.6 1.9-2.6.4-6.3-3.3-6-5.9 0-.5.4-1.1.8-1.3z" fill="currentColor"/></svg><span>Suporte</span></a>
 <div class="radio" id="radio" hidden>
   <button type="button" class="rbtn" id="radioBtn" aria-pressed="false" aria-label="Ligar o rádio ZenSpy: synthwave dos anos 80"><span class="req" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="rtxt"><b id="radioNome">Rádio ZenSpy</b><small id="radioSub">liga o som</small></span></button>

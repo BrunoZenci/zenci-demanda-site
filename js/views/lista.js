@@ -5,12 +5,13 @@ import {stats,veredito,vereditoPais,cpcRef,delta,ads,restr,restricaoBruta,proibe
 import {nichoDe,rotuloNicho} from '../nicho.js';
 import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js?v=3';
 import {naComparacao} from '../comparar.js?v=3';
-import {notaNome,nichoDaBusca,norm} from '../busca.js?v=4';
+import {notaNome,nichoDaBusca,norm} from '../busca.js?v=5';
 import {renderPraVc} from '../pravc.js';
 import {chipTeste,temTeste} from '../testes.js';
 import {mapaH} from '../mapa.js';
 import {notaDe,anel} from '../nota.js';
 import {produtosDoDominio} from '../concorrentes.js';
+import {nAv,passaAv} from '../avancado.js';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
 // stats e selo de cada produto ficam guardados ate mudar a coleta, a regua ou os paises de afiliado
@@ -81,6 +82,7 @@ export function renderLista(){
   const cpcMax=+$('cpcf').value;
   const cp=x=>cpcRef(S.products[x.n],cc);
   let R=L.filter(x=>(!q||casa(x))&&(!plat||x.m.plataforma===plat||ofertas(x.m).some(o=>o.plataforma===plat))&&(!cc||vp(x)>0)&&(!volMin||vp(x)>=volMin)&&(!cpcMax||((cp(x)||{}).cpc??1e9)<=cpcMax));
+  if(nAv())R=R.filter(passaAv);   // filtros avancados (faixas)
   // pais Tier 1 escolhido: o selo passa a ser o daquele pais (Europa nao tem anunciantes contados)
   if(cc&&ALVOS.includes(cc))R=R.map(x=>({...x,v:vereditoPais(S.products[x.n],cc)}));
   const cont={all:R.length,g:0,y:0,r:0,z:0,fav:0,novo:0,saia:0,mud:0,testes:0,nv:0};const viu=S.vistos||new Set(),nvOk=viu.size>=5;const fm=S.filtro.startsWith('mud:')?S.filtro:null;if(fm)cont[fm]=0;

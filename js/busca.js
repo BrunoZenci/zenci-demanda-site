@@ -5,6 +5,7 @@ import {S} from './state.js';
 import {short,usd,cname} from './util.js';
 import {ofertas} from './stats.js?v=12';
 import {NICHOS,rotuloNicho} from './nicho.js';
+import {partesAv} from './avancado.js';
 
 export const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 export const compacto=s=>norm(s).replace(/[^a-z0-9]/g,'');
@@ -92,6 +93,14 @@ export function lerFrase(q,plats=[],ehNome=()=>false){
   if(m){r.cpc=parseFloat(m[1].replace(',','.'))}
   m=tirar(/(?:mais de|acima de|>=?|minimo(?: de)?)?\s*(\d+(?:[.,]\d+)?)\s*(mil|k)?\s*\+?\s*(?:buscas|procura|volume|pesquisas)(?:\s*(?:por mes|\/mes|mensais))?/);
   if(m){let v=parseFloat(m[1].replace(',','.'));if(m[2])v*=1000;if(v>0)r.vol=Math.round(v)}
+  // faixas dos filtros avancados: "nota 70+", "comissao acima de 100", "ate 3 anunciantes", "afiliado abaixo de 10%", "conversao ate 1%"
+  const av={},num=s=>parseFloat(String(s).replace(',','.'));
+  if((m=tirar(/\bnota\s*(?:acima de|maior que|a partir de|minima de|de|>=?)?\s*(\d{1,3})\s*\+?/)))av.nota=num(m[1]);
+  if((m=tirar(/\bcomiss(?:ao|oes)\s*(?:acima de|maior que|a partir de|minima de|de|>=?)?\s*(?:us\$|\$)?\s*(\d+(?:[.,]\d+)?)\s*\+?/)))av.pay=num(m[1]);
+  if((m=tirar(/\b(?:ate|no maximo|<=?|menos de)\s*(\d+)\s*anunciantes?\b/))||(m=tirar(/\banunciantes?\s*(?:ate|<=?|no maximo)\s*(\d+)/)))av.ads=num(m[1]);
+  if((m=tirar(/\b(?:busca de )?afiliados?\s*(?:abaixo de|ate|<=?|menos de|no maximo)\s*(\d+(?:[.,]\d+)?)\s*%?/)))av.af=num(m[1]);
+  if((m=tirar(/\b(?:conversao|empata(?:r)?(?: com)?)\s*(?:ate|abaixo de|<=?|de)?\s*(\d+(?:[.,]\d+)?)\s*%?/)))av.conv=num(m[1]);
+  if(Object.keys(av).length)r.av=av;
   for(const[k,rx]of SELOS)if(r.selo==null&&tirar(rx))r.selo=k;
   for(const[k,rx]of ORDENS)if(r.ordem==null&&tirar(rx))r.ordem=k;
   for(const[k,rx]of TIPOS)if(r.tipo==null&&tirar(rx))r.tipo=k;
@@ -108,7 +117,7 @@ export function lerFrase(q,plats=[],ehNome=()=>false){
   return r;
 }
 // tem algum filtro na frase?
-export const temFiltro=r=>['pais','selo','ordem','tipo','nicho','plat','cpc','vol'].some(k=>r[k]!=null);
+export const temFiltro=r=>['pais','selo','ordem','tipo','nicho','plat','cpc','vol'].some(k=>r[k]!=null)||!!(r.av&&Object.keys(r.av).length);
 
 /* ---------- pecas usadas pela busca da lista e pela paleta ---------- */
 const NOME_SELO={g:'Vale testar',y:'Com cautela',r:'Saturado',fav:'★ Minha lista',testes:'🧪 Meus testes',nv:'◌ Ainda não vi',saia:'🚀 Saia na frente',novo:'Novos na semana',mud:'📡 Mudou pra você'};
@@ -118,5 +127,5 @@ export const ehNome=t=>Object.keys(S.products).some(n=>notaNome(n,t)>=70);
 // filtros da frase em palavras (chips e aviso depois de aplicar)
 export function partesFiltro(r){
   return[r.selo&&NOME_SELO[r.selo],r.pais&&cname(r.pais),r.plat,r.tipo&&(r.tipo==='nutra'?'só nutra':'só e-commerce'),r.nicho&&rotuloNicho(r.nicho),
-    r.cpc!=null&&`CPC até US$ ${usd(r.cpc)}`,r.vol!=null&&`${short(r.vol)}+ buscas/mês`,r.ordem&&`ordem: ${NOME_ORD[r.ordem]}`,r.resto&&`nome “${r.resto}”`].filter(Boolean);
+    r.cpc!=null&&`CPC até US$ ${usd(r.cpc)}`,r.vol!=null&&`${short(r.vol)}+ buscas/mês`,...(r.av?partesAv(r.av):[]),r.ordem&&`ordem: ${NOME_ORD[r.ordem]}`,r.resto&&`nome “${r.resto}”`].filter(Boolean);
 }
