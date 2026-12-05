@@ -130,9 +130,9 @@ function entendi(){
 let paleta=null;
 async function abrePaleta(inicial){
   if(!Object.keys(S.products).length)return;
-  try{paleta=paleta||await import('./paleta.js?v=5')}catch(e){console.error(e);return}
+  try{paleta=paleta||await import('./paleta.js?v=7')}catch(e){console.error(e);return}
   paleta.abrirPaleta({abrir:abrirComFoco,aplicar:aplicarFiltros,comparar:abrirComparacao,tema:()=>$('temaBtn').click(),guia:abreGuia,
-    vista:v=>{S.vista=v;save('zs_vista',v);renderLista();irPraLista()},pedir:t=>{$('q').value=t;pedir()}},inicial);
+    vista:v=>{S.vista=v;save('zs_vista',v);renderLista();irPraLista()},pedir:t=>{$('q').value=t;pedir()},dominio:verDominio},inicial);
 }
 
 // lista so com os produtos que um anunciante (dominio) esta anunciando

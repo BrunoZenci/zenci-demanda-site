@@ -55,9 +55,12 @@ function montar(q){
     add('Filtrar a lista',`<span class="pit"><b>⚡ Aplicar filtros</b><span class="pch">${ps.map(p=>`<i>${esc(p)}</i>`).join('')}</span></span>`,()=>ctx.aplicar(rr),'apl');
   }
   P.forEach(n=>add('Produtos',infoProduto(n),()=>ctx.abrir(n)));
+  // anunciante (dominio) que aparece nos anuncios coletados: "healthline", "reviews.com"
+  if(S.dom&&t.length>=3){const tq=norm(t).replace(/\s+/g,'');[...S.dom.values()].filter(x=>x.d.includes(tq)).sort((a,b)=>b.prods.size-a.prods.size).slice(0,3)
+    .forEach(x=>add('Anunciantes',`<span class="pit"><b>🕵️ ${esc(x.d)}</b><small>aparece anunciando em ${x.prods.size} ${x.prods.size===1?'produto':'produtos'}</small></span>`,()=>ctx.dominio(x.d)))}
   lerBuscas().filter(b=>bate(t,b.nome)).slice(0,3).forEach(b=>add('Minhas buscas',`<span class="pit"><b>☆ ${esc(b.nome)}</b></span>`,()=>ctx.aplicar(b.r,`Busca “${b.nome}”`)));
   CMD.filter(c=>(!c.se||c.se())&&bate(t,c.t+' '+c.k)).slice(0,4).forEach(c=>add('Atalhos',`<span class="pit"><b>${esc(c.t)}</b></span>`,c.run));
-  if(t.length>=3&&!temFiltro(r)&&!P.some(n=>notaNome(n,t)>=70))
+  if(t.length>=3&&!temFiltro(r)&&!P.some(n=>notaNome(n,t)>=70)&&!itens.some(i=>i.g==='Anunciantes'))
     add('Não achou?',`<span class="pit"><b>Pedir pra espiar “${esc(t)}”</b><small>o robô mede na próxima coleta (segunda)</small></span>`,()=>ctx.pedir(t));
 }
 
