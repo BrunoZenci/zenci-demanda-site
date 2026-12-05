@@ -42,8 +42,12 @@ export function demoExtra(n){
   const b=n.toLowerCase();const r=(i)=>[2400,880,880,320,140,390][i];
   const pal=['','review','reviews','buy','official website','scam'].flatMap((v,i)=>ALVOS.map((cc,j)=>({pais:cc,palavra:(b+' '+v).trim(),volume:Math.round(r(i)/(j+1)),cpc_baixo:.4+i*.1,cpc_alto:1.6+i*.3})));
   const ads=[['healthline-reviews.com','US','Honest Review','Ingredients, price and refund policy explained.'],['supplementfacts.net','US','Read Before Buying','Pros, cons and real customer feedback.'],['bestbuyreviews.co.uk','GB','2026 Review','Our full breakdown with prices in GBP.'],['vitaminshop.com','US','','']]
-    .map(([d,cc,t,ds])=>({pais:cc,dominio:d,titulo:t?`${n} ${t}`:'Vitamins & Supplements - Shop Online',descricao:ds||'Free shipping on orders over $49. Trusted brands.',url:'#',busca:b+' review'}));
-  return {pal,ads};
+    .map(([d,cc,t,ds])=>({pais:cc,dominio:d,data:S.ultima,titulo:t?`${n} ${t}`:'Vitamins & Supplements - Shop Online',descricao:ds||'Free shipping on orders over $49. Trusted brands.',url:'#',busca:b+' review'}));
+  // historico das 6 coletas semanais (mesmas datas do demoHistorico): coleta 0 = mais antiga, 5 = a ultima
+  const fim=Date.parse(S.ultima+'T12:00:00Z'),dt=i=>new Date(fim-(5-i)*7*864e5).toISOString().slice(0,10);
+  const vez={'healthline-reviews.com':[0,1,2,3,4,5],'supplementfacts.net':[3,4,5],'bestbuyreviews.co.uk':[5],'vitaminshop.com':[0,1,5]};
+  const hist=ads.flatMap(a=>(vez[a.dominio]||[5]).map(i=>({pais:a.pais,dominio:a.dominio,data:dt(i)})));
+  return {pal,ads,hist};
 }
 
 // 12 meses por pais (mapa de calor do dossie): formato do mensal Tier 1 + um pouco de sazonalidade

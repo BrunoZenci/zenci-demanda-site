@@ -3,7 +3,7 @@ import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
 import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=23';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=19';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=20';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js?v=3';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=4';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=5';
@@ -13,8 +13,8 @@ import {ligarVisoes,lerDoLink} from './visoes.js?v=3';
 import {ligarAv,renderAv,definirAv} from './avancado.js';
 import {renderPanorama} from './panorama.js?v=2';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
-import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=2';
-import {iniciarAuth} from './auth.js?v=2';
+import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=3';
+import {iniciarAuth} from './auth.js?v=3';
 import {iniciarPlanos} from './planos.js';
 import {iniciarVitrine} from './vitrine.js';
 import {iniciarRadio} from './radio.js';
@@ -263,5 +263,5 @@ if(location.hash==='#demo'){
   document.documentElement.classList.remove('carregando','entrando');
   document.body.classList.remove('locked');$('demoBar').hidden=false;$('who').textContent='demonstração';
   $('sair').addEventListener('click',()=>{location.hash='';location.reload()});
-  import('./demo.js?v=4').then(m=>{m.carregarDemo();registrarRadar();renderTudo();const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');if(!cmpDoLink())abrirDoEndereco()});
+  import('./demo.js?v=5').then(m=>{m.carregarDemo();registrarRadar();renderTudo();const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');if(!cmpDoLink())abrirDoEndereco()});
 }else{iniciarAuth(carregar,buscarDados);iniciarVitrine()}

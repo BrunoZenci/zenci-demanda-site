@@ -3,7 +3,7 @@ import {S} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save,fmtData} from '../util.js';
 import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas,cpcRef,tend3m,pctTxt,saiaLongo} from '../stats.js?v=12';
 import {nichoDe,rotuloNicho} from '../nicho.js';
-import {dadosExtra} from '../api.js?v=2';
+import {dadosExtra} from '../api.js?v=3';
 import {renderKit} from '../kit.js';
 import {fraseMudou} from '../mudou.js?v=3';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
@@ -11,7 +11,8 @@ import {cmpBtn} from '../comparar.js?v=4';
 import {renderTeste} from '../testes.js';
 import {renderNota} from '../nota.js';
 import {faltaTxt,renderAlternativas} from '../alternativas.js?v=2';
-import {renderHistorico} from '../historico.js';
+import {renderHistorico,coletasDe} from '../historico.js';
+import {vidaDosAnuncios,vidaTxt,firme,pesoVida} from '../vida.js';
 import {carregarConc,qtdDominio} from '../concorrentes.js';
 ligarSazonal();
 
@@ -199,25 +200,42 @@ function raioX(n,rel){
     ${nin.length&&rel.length>=3?`<p class="rxd">💡 Ninguém usa ${esc(nin.slice(0,3).join(', ').replace(/, ([^,]*)$/,' nem $1').toLowerCase())}: dá pra se diferenciar por aí (dentro das regras do Google e da oferta).</p>`:''}</div>`;
 }
 
-function renderAds(n,X){
-  const a=ads(n);
-  if(!X.ads.length){$('dAds').innerHTML=`<div class="kbox"><p>${a==null?'Os anúncios desse produto entram quando o robô contar os anunciantes dele.':`Ninguém anunciando em "${esc(n)} review" e "${esc(n)} buy" nos GEOs Tier 1 na última coleta. Espaço livre.`}</p></div>`;return}
+function renderAds(n,X,C){
+  const a=ads(n),livre=`Ninguém anunciando em "${esc(n)} review" e "${esc(n)} buy" nos GEOs Tier 1 na última coleta. Espaço livre.`;
+  if(!X.ads.length){$('dAds').innerHTML=`<div class="kbox"><p>${a==null?'Os anúncios desse produto entram quando o robô contar os anunciantes dele.':livre}</p></div>`;return}
+  // ha quanto tempo cada um esta no ar (com 2 coletas ou mais). antigo = a ultima contagem nao achou ninguem
+  const V=vidaDosAnuncios(X.hist,C),vale=V&&!V.antigo;
+  const vd=x=>vale?V.por.get(String(x.dominio||'').toLowerCase()):null;
   const by={};for(const x of X.ads){const k=x.dominio;(by[k]||(by[k]={...x,ps:new Set()})).ps.add(x.pais)}
-  const L=Object.values(by).sort((p,q)=>q.ps.size-p.ps.size||(p.posicao||9)-(q.posicao||9));
+  const L=Object.values(by).sort((p,q)=>(vale?pesoVida(vd(q))-pesoVida(vd(p)):0)||q.ps.size-p.ps.size||(p.posicao||9)-(q.posicao||9));
   const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');const alvo=norm(n);
   const fala=x=>alvo.length>2&&[x.titulo,x.descricao,x.url,x.dominio].some(t=>norm(t).includes(alvo));
   const rel=L.filter(fala),out=L.filter(x=>!fala(x));
   const rx=rel.length>=2?raioX(n,rel):'';
-  const adH=x=>{const href=urlSegura(x.url),q=qtdDominio(String(x.dominio||'').toLowerCase());return `<div class="ad"><div class="du"><span>Patrocinado · <b>${esc(x.dominio)}</b>${q>1?` <button type="button" class="kbtn" data-dom="${esc(String(x.dominio).toLowerCase())}">ver os ${q} produtos dele</button>`:''}</span><span>${[...x.ps].map(cname).join(', ')}</span></div>
+  const adH=x=>{const href=urlSegura(x.url),q=qtdDominio(String(x.dominio||'').toLowerCase()),t=vidaTxt(vd(x));return `<div class="ad"><div class="du"><span>Patrocinado · <b>${esc(x.dominio)}</b>${q>1?` <button type="button" class="kbtn" data-dom="${esc(String(x.dominio).toLowerCase())}">ver os ${q} produtos dele</button>`:''}</span><span>${t?`<span class="vida ${t.cls}" title="${esc(t.dica)}">${esc(t.txt)}</span>`:''}${[...x.ps].map(cname).join(', ')}</span></div>
     <h5>${esc(x.titulo||'(sem título)')}</h5><p>${esc(x.descricao||'')}</p>${href?`<a href="${esc(href)}" target="_blank" rel="noopener nofollow noreferrer">ver a página ↗</a>`:''}</div>`};
-  $('dAds').innerHTML=(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy").</p>`+rx+rel.map(adH).join('')
+  if(V&&V.antigo){   // zero anunciante na ultima contagem: os guardados sao de antes, sem etiqueta de tempo no ar
+    $('dAds').innerHTML=`<div class="kbox"><p>${livre}</p></div><details class="adx"><summary>Quem anunciava na coleta de ${esc(fmtData(V.ult))} (${L.length} ${pl(L.length,'anúncio')})</summary>${L.map(adH).join('')}</details>`;return}
+  const vres=vale&&rel.length?resumoVida(rel.map(vd)):'';
+  $('dAds').innerHTML=(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy").</p>`+vres+rx+rel.map(adH).join('')
      :`<div class="kbox"><p>Nenhum anúncio cita ${esc(n)} pelo nome. Quem aparece nessa busca são lojas genéricas: espaço pra um anúncio focado no produto.</p></div>`)
    +(out.length?`<details class="adx"${rel.length?'':' open'}><summary>${out.length} ${pl(out.length,'outro')} ${pl(out.length,'anúncio')} na mesma busca (lojas genéricas)</summary>${out.map(adH).join('')}</details>`:'');
 }
 
+// resumo do tempo no ar dos anunciantes que falam do produto: firmes (2+ semanas), novos e os que voltaram
+function resumoVida(vs){
+  const f=vs.filter(firme).length,nv=vs.filter(v=>v&&v.seg===1&&!v.voltou).length,vt=vs.filter(v=>v&&v.voltou).length,tot=vs.length;
+  const p=[];
+  if(f)p.push(`🕐 <b>${f} de ${tot}</b> no ar há 2 semanas ou mais: quem paga clique tanto tempo no mesmo produto costuma ter a conta fechando`);
+  if(nv)p.push(`🆕 <b>${nv}</b> ${pl(nv,'entrou','entraram')} nesta coleta`);
+  if(vt)p.push(`↩ <b>${vt}</b> ${pl(vt,'voltou','voltaram')} depois de sumir`);
+  if(!p.length)p.push(`🕐 Todos já estavam na coleta anterior`);
+  return`<p class="vres">${p.join('. ')}. <small>Ordem: há mais tempo no ar primeiro.</small></p>`;
+}
+
 export async function extras(n,s){
   $('dKit').innerHTML='<div class="kbox"><p>Carregando…</p></div>';$('dAds').innerHTML='';
-  let X;try{[X]=await Promise.all([dadosExtra(n),carregarConc()])}catch(e){console.error(e);X={pal:[],ads:[]}}
+  let X,C=[];try{[X,C]=await Promise.all([dadosExtra(n),coletasDe(n),carregarConc()])}catch(e){console.error(e);X={pal:[],ads:[],hist:[]}}
   if(S.aberto!==n)return;
-  renderKit(n,s,X);renderAds(n,X);
+  renderKit(n,s,X);renderAds(n,X,C);
 }

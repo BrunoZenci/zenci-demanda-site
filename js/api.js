@@ -90,13 +90,15 @@ export async function carregarDados(pre){
 export async function dadosExtra(n){
   const m=S.meta[n]||{};
   if(cache[n])return cache[n];
-  if(S.demo){const{demoExtra}=await import('./demo.js');return cache[n]=demoExtra(n)}
-  if(!S.sb||!m.id)return {pal:[],ads:[]};
-  const [a,b]=await Promise.all([
+  if(S.demo){const{demoExtra}=await import('./demo.js?v=5');return cache[n]=demoExtra(n)}
+  if(!S.sb||!m.id)return {pal:[],ads:[],hist:[]};
+  // hist: so dominio e data das coletas anteriores (leve), pra saber ha quanto tempo cada anunciante esta no ar
+  const [a,b,h]=await Promise.all([
     S.sb.from('palavras').select('pais,palavra,volume,cpc_baixo,cpc_alto').eq('produto_id',m.id).in('pais',ALVOS),
-    S.sb.from('anuncios').select('pais,dominio,data,busca,titulo,descricao,url,posicao').eq('produto_id',m.id).order('data',{ascending:false}).limit(80)]);
+    S.sb.from('anuncios').select('pais,dominio,data,busca,titulo,descricao,url,posicao').eq('produto_id',m.id).order('data',{ascending:false}).limit(80),
+    S.sb.from('anuncios').select('pais,dominio,data').eq('produto_id',m.id).order('data',{ascending:false}).limit(1000)]);
   const lista=b.data||[];const ult=lista.length?lista[0].data:null;
-  return cache[n]={pal:a.data||[],ads:lista.filter(x=>x.data===ult)};
+  return cache[n]={pal:a.data||[],ads:lista.filter(x=>x.data===ult),hist:h.error?[]:(h.data||[])};
 }
 
 /* ---------- favoritos ---------- */

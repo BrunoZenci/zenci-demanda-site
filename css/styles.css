@@ -1210,3 +1210,12 @@ html[data-tema=claro] .spk.up polyline{stroke:#07766c}html[data-tema=claro] .spk
 html[data-tema=claro] .spk.dn polyline{stroke:#c4105f}html[data-tema=claro] .spk.dn circle,html[data-tema=claro] .spk.dn polygon{fill:#c4105f}
 html[data-tema=claro] .spk.eq polyline,html[data-tema=claro] .spk.z polyline{stroke:#a86500}html[data-tema=claro] .spk.eq circle,html[data-tema=claro] .spk.eq polygon,html[data-tema=claro] .spk.z circle,html[data-tema=claro] .spk.z polygon{fill:#a86500}
 .spk.z{opacity:.6}
+/* ---------- tempo no ar dos anuncios (js/vida.js) ---------- */
+.ad .du>span:first-child{min-width:0;overflow-wrap:anywhere}
+.ad .du>span:last-child{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right;flex:0 0 auto;max-width:55%}
+.vida{display:inline-block;font:700 11.5px/1.5 Arial,sans-serif;padding:1px 8px;border-radius:999px;white-space:nowrap;cursor:help}
+.vida.vf{background:#e3f5f1;color:#0a6157;border:1px solid #b5e3da}
+.vida.vn{background:#fff3d1;color:#7a4f00;border:1px solid #f3dc9b}
+.vida.vv{background:#f1f3f4;color:#4d5156;border:1px solid #dadce0}
+.vres{margin:8px 0 0;font-size:13.5px;line-height:1.5;color:var(--mute)}
+.vres b{color:var(--ink)}.vres small{display:block;font-size:12px;opacity:.85;margin-top:2px}

@@ -7,13 +7,16 @@ const cache=new Map();
 async function linhas(n){
   if(cache.has(n))return cache.get(n);
   let r=[];
-  if(S.demo){const d=await import('./demo.js?v=4');r=d.demoHistorico?d.demoHistorico(n):[]}
+  if(S.demo){const d=await import('./demo.js?v=5');r=d.demoHistorico?d.demoHistorico(n):[]}
   else if(S.sb&&S.meta[n]&&S.meta[n].id!=null){
-    const{data,error}=await S.sb.from('medicoes').select('pais,data,anunciantes,cpc').eq('produto_id',S.meta[n].id).in('pais',ALVOS).not('anunciantes','is',null).order('data').limit(400);
-    if(error)throw error;r=data||[];
+    // as mais novas primeiro (com limite, em ordem crescente viriam as mais antigas), depois em ordem de data
+    const{data,error}=await S.sb.from('medicoes').select('pais,data,anunciantes,cpc').eq('produto_id',S.meta[n].id).in('pais',ALVOS).not('anunciantes','is',null).order('data',{ascending:false}).limit(400);
+    if(error)throw error;r=(data||[]).reverse();
   }
   cache.set(n,r);return r;
 }
+// datas em que os anunciantes do produto foram contados (base do "no ar há N semanas" dos anúncios)
+export async function coletasDe(n){try{return[...new Set((await linhas(n)).map(r=>r.data))].sort()}catch(e){console.error(e);return[]}}
 const mediana=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),k=b.length>>1;return b.length%2?b[k]:(b[k-1]+b[k])/2};
 
 export async function renderHistorico(n){
