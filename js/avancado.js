@@ -17,7 +17,8 @@ export const CAMPOS=[
   ['pay','Comissão por venda','min','US$',x=>+x.m.payout||null,'Comissão'],
   ['conv','Conversão pra empatar','max','%',conv,'Empata com'],
   ['af','Busca de afiliado','max','%',x=>x.s.tot?x.s.pct:null,'Afiliado'],
-  ['tend','Procura em 3 meses','min','%',x=>{const t=tend3m(x.m);return t&&t.k!=='pouca'?t.pct:null},'Procura em 3 meses'],
+  // procura que comecou agora (sem base pra %) conta como crescimento sem teto
+  ['tend','Procura em 3 meses','min','%',x=>{const t=tend3m(x.m);return!t||t.k==='pouca'?null:t.pct==null?(t.k==='up'?Infinity:null):t.pct},'Procura em 3 meses'],
 ];
 const POR={};CAMPOS.forEach(c=>POR[c[0]]=c);
 export const ATALHOS=[
@@ -26,6 +27,7 @@ export const ATALHOS=[
   ['💎 Joia escondida',{nota:65,ads:3},'Nota 65+ e no máximo 3 anunciantes'],
   ['🔥 Muita procura, pouca concorrência',{vol:10000,ads:5},'10 mil+ buscas de comprador e até 5 anunciantes'],
   ['🧼 Tráfego limpo',{af:10,vol:3000},'Até 10% de busca de afiliado e 3 mil+ buscas de comprador'],
+  ['💥 Procura explodindo',{tend:100,vol:1000},'Procura dobrou em 3 meses, com 1.000+ buscas de comprador'],
 ];
 
 const limpo=o=>{const r={};for(const[k,v]of Object.entries(o||{}))if(POR[k]&&v!==''&&v!=null&&Number.isFinite(+v))r[k]=+v;return r};
