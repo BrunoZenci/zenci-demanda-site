@@ -1147,3 +1147,5 @@ html[data-tema=claro] .szh .szm small{opacity:1}
 .gferr .chip{flex:none;margin-top:1px}
 .gferr .nz{flex:none;width:30px;height:30px}.gferr .nz::before{inset:3px}.gferr .nz b{font-size:11px}
 @media(max-width:600px){.gferr{grid-template-columns:1fr}}
+/* lista em linhas: coluna do selo cabe o selo e a nota lado a lado */
+@media(min-width:901px){.lhead,.lrow{grid-template-columns:34px minmax(170px,1.6fr) 142px 1fr 1fr 1fr .9fr .9fr .8fr}.lst{gap:6px}.lst .nz.p{margin-left:0}.lhead span{line-height:1.2;align-self:end}}

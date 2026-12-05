@@ -145,7 +145,7 @@ function listaH(R){
       <div class="lc" data-l="Comissão"><b>${m.payout?'US$ '+nf(m.payout,0):'—'}</b><small>por venda</small></div>
       <div class="lc" data-l="CPC">${(c=>c?`<b>US$ ${usd(c.cpc)}</b><small>${esc(cname(c.cc))}</small>`:'<b>—</b><small>sem dado</small>')(cpcRef(S.products[n],$('paisf').value))}</div>
     </div>`};
-  return `<div class="lhead" aria-hidden="true"><span></span><span>Produto</span><span>Selo</span><span>Buscas/anunciante</span><span>Comprador</span><span>Anunciantes</span><span>EPC / gravity</span><span>Comissão</span><span>CPC</span></div>${R.map(lin).join('')}`;
+  return `<div class="lhead" aria-hidden="true"><span></span><span>Produto</span><span>Selo</span><span>Buscas por anunciante</span><span>Comprador</span><span>Anunciantes</span><span>EPC / gravity</span><span>Comissão</span><span>CPC</span></div>${R.map(lin).join('')}`;
 }
 function bigDoCard(s,m){
   if(s.best&&s.best.ads===0)return`<div class="big"><b>${short(s.best.vol)}</b><span>buscas/mês ${esc(emPais(s.best.cc))}<br>e ninguém anunciando</span></div>`;
