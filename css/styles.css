@@ -917,3 +917,36 @@ html[data-tema=claro] .pbar{background:rgba(34,16,58,.08)}
 html[data-tema=claro] .pcard em.dn{color:#c4105f}
 @media(max-width:900px){.pgrid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(280px,86%);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.pcard{scroll-snap-align:start}}
 .pcard em.cau b{color:var(--gold)}
+/* ---------- mesa de testes (js/testes.js) ---------- */
+.teste{border-radius:12px;padding:14px 16px;background:var(--card);border:1px solid var(--line);margin-bottom:14px;box-shadow:0 2px 10px rgba(110,30,90,.06)}
+.teste .th{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.teste .th b{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.teste .th small{font-size:12px;color:var(--mute)}
+.tst{display:flex;flex-wrap:wrap;gap:6px}
+.tst button{font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:6px 11px;cursor:pointer;transition:background .15s}
+.tst button:hover{background:rgba(255,255,255,.1)}
+.tst button[aria-pressed=true]{color:#14081f;border-color:transparent}
+.tst .quero[aria-pressed=true]{background:var(--gold)}
+.tst .testando[aria-pressed=true]{background:var(--teal)}
+.tst .escalando[aria-pressed=true]{background:var(--sunset)}
+.tst .pausado[aria-pressed=true]{background:#c7b3d9}
+.tst .descartado[aria-pressed=true]{background:#ff7ab3}
+.tdias{margin:10px 0 0;font-size:13.5px;color:var(--mute)}
+.tnota{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:12px;font-weight:700;color:var(--mute)}
+.tnota textarea{font:inherit;font-size:14px;font-weight:400;color:var(--ink);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical;min-height:44px}
+.tnota textarea:focus{outline:none;border-color:var(--teal)}
+.chip.teste{font-weight:800}
+.chip.teste.quero{background:rgba(255,209,102,.16);color:var(--gold)}
+.chip.teste.testando{background:rgba(25,227,207,.18);color:var(--teal)}
+.chip.teste.escalando{background:linear-gradient(90deg,rgba(255,46,136,.25),rgba(255,138,61,.25));color:#ffc3a0}
+.chip.teste.pausado{background:rgba(255,255,255,.08);color:var(--mute)}
+.chip.teste.descartado{background:rgba(255,46,136,.12);color:#ff9cc6;text-decoration:line-through}
+.lnew.lteste{background:rgba(25,227,207,.18);color:var(--teal)}
+.lnew.lteste.quero{background:rgba(255,209,102,.2);color:var(--gold)}
+.lnew.lteste.escalando{background:linear-gradient(90deg,#ff2e88,#ff8a3d);color:#fff}
+.lnew.lteste.pausado,.lnew.lteste.descartado{background:rgba(255,255,255,.1);color:var(--mute)}
+.pill[data-f=testes]{border-color:rgba(25,227,207,.5)}
+html[data-tema=claro] .tst button{background:#fff}
+html[data-tema=claro] .tnota textarea{background:#fff}
+html[data-tema=claro] .chip.teste.escalando{color:#c2185b}
+html[data-tema=claro] .chip.teste.descartado{color:#c4105f}

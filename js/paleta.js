@@ -4,7 +4,8 @@
 import {S} from './state.js';
 import {$,esc,fmt,short,emPais,load} from './util.js';
 import {stats,veredito,ofertas} from './stats.js?v=12';
-import {notaNome,lerFrase,temFiltro,norm,plataformas,ehNome,partesFiltro} from './busca.js';
+import {notaNome,lerFrase,temFiltro,norm,plataformas,ehNome,partesFiltro} from './busca.js?v=2';
+import {nTestes} from './testes.js';
 
 let ctx=null,itens=[],sel=0;
 function produtos(q,lim=7){
@@ -22,6 +23,7 @@ const CMD=[
   {t:'Vale testar agora',k:'vale testar verde oportunidade melhores',run:()=>ctx.aplicar({selo:'g'})},
   {t:'🚀 Saia na frente: lançamentos',k:'saia na frente lancamentos lancados novidades',run:()=>ctx.aplicar({selo:'saia'})},
   {t:'★ Minha lista',k:'minha lista favoritos salvos estrela',run:()=>ctx.aplicar({selo:'fav'})},
+  {t:'🧪 Meus testes',k:'meus testes testando escalando pausei descartei mesa anotacoes',se:()=>nTestes()>0,run:()=>ctx.aplicar({selo:'testes'})},
   {t:'📡 Mudou desde a minha última visita',k:'mudou mudancas radar visita semana',se:()=>S.mudou&&S.mudou.size,run:()=>ctx.aplicar({selo:'mud'})},
   {t:'⇄ Comparar os escolhidos',k:'comparar lado a lado comparacao',se:()=>S.cmp&&S.cmp.length>=2,run:()=>ctx.comparar()},
   {t:'Limpar todos os filtros',k:'limpar filtros resetar tudo todos zerar',run:()=>ctx.aplicar({})},
