@@ -61,12 +61,12 @@ export function renderPanorama(L,Ltipo){
   box.hidden=false;
   const linhaN=g=>`<li><button type="button" data-pn="nicho:${esc(g.k)}"><span class="pnm">${esc(rotuloNicho(g.k))}<small>${fmt(g.n)} ${pl(g.n,'produto')} · ${short(g.agora)} buscas em ${esc(N.meses[5])}</small></span>${barras(g.v)}<em class="${g.pct>0?'up':'dn'}">${esc(pctTxt(g.pct))}</em></button></li>`;
   const cardN=N&&(N.sobe.length||N.cai.length)?`<div class="pcard n"><h3>Nichos <span class="grad">esquentando</span></h3><p>Procura de ${esc(N.meses[5])} contra os 3 meses antes, somando os produtos do nicho nas GEOs Tier 1 (mesma regra do “escalando” do produto).</p>
-    <ol>${N.sobe.map(linhaN).join('')||'<li class="pvazio">Nenhum nicho escalando agora (+25% ou mais).</li>'}</ol>${N.cai.length?`<p class="psub">Esfriando</p><ol>${N.cai.map(linhaN).join('')}</ol>`:''}</div>`:'';
+    <ol>${N.sobe.map(linhaN).join('')||'<li class="pvazio">Nenhum nicho escalando agora (+25% ou mais).</li>'}</ol>${N.cai.length?`<p class="pesf">Esfriando</p><ol>${N.cai.map(linhaN).join('')}</ol>`:''}</div>`:'';
   const mx=Math.max(...P.map(r=>r.g+r.y),1);
   const cardP=P.length?`<div class="pcard p"><h3>Onde tem <span class="grad">espaço</span></h3><p>Produtos com folga pra anunciar em cada país${S.nicho?` (${esc(rotuloNicho(S.nicho))})`:''}: procura de ${fmt(S.th.m)}+ buscas e ${fmt(S.th.g)}+ buscas por anunciante.</p>
     <ol>${P.map(r=>`<li><button type="button" data-pn="pais:${r.cc}"><span class="pnm">${esc(cname(r.cc))}<small>${r.cpc!=null?`CPC mediano US$ ${usd(r.cpc)}`:'sem CPC medido'}</small></span><span class="pbar" aria-hidden="true"><i class="g" style="width:${r.g/mx*100}%"></i><i class="y" style="width:${r.y/mx*100}%"></i></span>${r.g?`<em><b>${fmt(r.g)}</b> com folga</em>`:`<em class="cau"><b>${fmt(r.y)}</b> com cautela</em>`}</button></li>`).join('')}</ol>
     <p class="pleg"><i class="g"></i>com folga <i class="y"></i>com cautela</p></div>`:'';
   const cardF=F.length?`<div class="pcard f"><h3>Plataformas <span class="grad">com folga</span></h3><p>Quantas ofertas de cada plataforma estão com selo Vale testar${S.nicho?` em ${esc(rotuloNicho(S.nicho))}`:''} nesta coleta.</p>
     <ol>${F.map(r=>`<li><button type="button" data-pn="plat:${esc(r.p)}"><span class="pnm">${esc(r.p)}<small>${fmt(r.tot)} no radar${r.pay?` · comissão ~US$ ${fmt(r.pay)}`:''}</small></span><em><b>${fmt(r.g)}</b> Vale testar</em></button></li>`).join('')}</ol></div>`:'';
-  box.innerHTML=`<div class="wrap"><div class="phead"><h2>Panorama <span class="grad">do mercado</span></h2><p>O radar inteiro em três quadros. Toca numa linha pra filtrar a lista.</p></div><div class="pgrid">${cardN}${cardP}${cardF}</div></div>`;
+  box.innerHTML=`<div class="wrap"><div class="phead"><h2>Panorama <span class="grad">do mercado</span></h2><p>O radar inteiro em três quadros. Toca numa linha pra filtrar a lista.</p></div><div class="pngrid">${cardN}${cardP}${cardF}</div></div>`;
 }

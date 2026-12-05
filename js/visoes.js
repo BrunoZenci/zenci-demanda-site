@@ -46,7 +46,7 @@ export function renderBuscas(){
   const B=lerBuscas();
   if(!B.length&&!salvando){box.hidden=true;box.innerHTML='';return}
   box.hidden=false;
-  const form=salvando?`<form class="bsave" id="bForm"><input id="bNome" maxlength="60" aria-label="Nome da busca" value="${esc(nomeSugerido(estadoAtual()))}"><button type="submit" class="vb ok">Salvar</button><button type="button" class="vb" data-bx="cancelar">Cancelar</button></form>`:'';
+  const form=salvando?`<form class="bsave" id="bForm"><input id="bNome" maxlength="60" aria-label="Nome da busca" value="${esc(nomeSugerido(estadoAtual()))}"><button type="submit" class="lbtn ok">Salvar</button><button type="button" class="lbtn" data-bx="cancelar">Cancelar</button></form>`:'';
   box.innerHTML=`<span class="blab">Minhas buscas</span>${B.map((b,i)=>`<span class="bch"><button type="button" data-bi="${i}" title="${esc(partesFiltro({...b.r,resto:b.r.q}).join(' · '))}">${esc(b.nome)}</button><button type="button" class="bdel" data-bd="${i}" aria-label="Apagar a busca ${esc(b.nome)}">×</button></span>`).join('')}${form}`;
   if(salvando){const i=$('bNome');i.focus();i.select()}
 }

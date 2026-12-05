@@ -7,7 +7,7 @@ export const ST=[['quero','🎯','Quero testar'],['testando','🧪','Testando'],
 const K='zs_testes';
 S.testes=S.testes||load(K,{});
 if(!S.testes||typeof S.testes!=='object'||Array.isArray(S.testes))S.testes={};
-let aoMudar=()=>{};
+let aoMudar=()=>{},abrirNota=null;
 
 const hoje=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const dias=d=>{const t=Date.parse(d+'T12:00:00');return Number.isFinite(t)?Math.max(0,Math.round((Date.parse(hoje()+'T12:00:00')-t)/864e5)):null};
@@ -41,16 +41,20 @@ export function renderTeste(n){
   const d=t.ini&&(t.st==='testando'||t.st==='escalando')?dias(t.ini):null;
   const quando=d==null?(t.em?` desde ${fmtData(t.em)}`:''):d===0?' desde hoje':` há ${d} ${d===1?'dia':'dias'} (desde ${fmtData(t.ini)})`;
   const linha=t.st?`${info(t.st)[1]} ${info(t.st)[2]}${quando}`:'Marca em que pé está esse produto na tua operação.';
-  box.innerHTML=`<div class="teste"><div class="th"><b>Meu teste</b><small>fica salvo só neste navegador</small></div>
-    <div class="tst" role="group" aria-label="Status do teste">${ST.map(([k,e,r])=>`<button type="button" data-st="${k}" class="${k}" aria-pressed="${t.st===k}">${e} ${r}</button>`).join('')}</div>
-    <p class="tdias">${esc(linha)}</p>
-    <label class="tnota"><span>Anotações</span><textarea id="tNota" maxlength="600" rows="2" placeholder="Lance, página, país, o que funcionou...">${esc(t.nota||'')}</textarea></label></div>`;
+  // sem status nem anotacao: so a linha de botoes (a anotacao abre no "+ anotar")
+  const cheio=!!(t.st||t.nota||abrirNota===n);
+  box.innerHTML=`<div class="teste${cheio?'':' tcurto'}"><div class="th"><b>Meu teste</b><small>fica salvo só neste navegador</small></div>
+    <div class="tst" role="group" aria-label="Status do teste">${ST.map(([k,e,r])=>`<button type="button" data-st="${k}" class="${k}" aria-pressed="${t.st===k}">${e} ${r}</button>`).join('')}${cheio?'':'<button type="button" class="tadd" data-tnota>+ anotar</button>'}</div>
+    ${cheio?`<p class="tdias">${esc(linha)}</p>
+    <label class="tnota"><span>Anotações</span><textarea id="tNota" maxlength="600" rows="2" placeholder="Lance, página, país, o que funcionou...">${esc(t.nota||'')}</textarea></label>`:''}</div>`;
 }
 
 export function ligarTestes(mudou){
   aoMudar=mudou||aoMudar;
   const box=$('dTeste');if(!box)return;
-  box.addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(b&&S.aberto)marcar(S.aberto,b.dataset.st)});
+  box.addEventListener('click',e=>{
+    if(e.target.closest('[data-tnota]')&&S.aberto){abrirNota=S.aberto;renderTeste(S.aberto);const t=$('tNota');if(t)t.focus();return}
+    const b=e.target.closest('[data-st]');if(b&&S.aberto)marcar(S.aberto,b.dataset.st)});
   let h=null;
   box.addEventListener('input',e=>{
     if(e.target.id!=='tNota'||!S.aberto)return;
