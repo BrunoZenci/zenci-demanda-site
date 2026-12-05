@@ -5,7 +5,7 @@ import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas,cpcRef
 import {nichoDe,rotuloNicho} from '../nicho.js';
 import {dadosExtra} from '../api.js?v=2';
 import {renderKit} from '../kit.js';
-import {fraseMudou} from '../mudou.js';
+import {fraseMudou} from '../mudou.js?v=2';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
 import {cmpBtn} from '../comparar.js?v=2';
 import {renderTeste} from '../testes.js';

@@ -147,7 +147,7 @@ export function renderMudou(){
   box.innerHTML=`<div class="wrap"><div class="mbox"><span class="mic" aria-hidden="true">📡</span>
     <div class="mt"><b>Mudou desde a tua última visita</b><small>${esc(desde)}</small></div>
     <button type="button" class="mx" data-mx="x" aria-label="Esconder até a próxima coleta">×</button>
-    <div class="mchips">${chips.join('')}<button type="button" class="mc todos" data-mf="mud">Ver os ${fmt(tot)} →</button></div>
+    <div class="mchips">${chips.join('')}<button type="button" class="mc todos" data-mf="mud">${tot===1?'Ver na lista →':`Ver os ${fmt(tot)} →`}</button></div>
     <div class="mtop">${top.map(linha).join('')}</div></div></div>`;
 }
 // fechar: até a próxima coleta (ou o aviso, pra sempre)
