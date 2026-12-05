@@ -194,7 +194,7 @@ function bigDoCard(s,m){
   if(s.best)return`<div class="big"><b>${fmt(s.best.per)}</b><span>buscas pra cada anunciante<br>${esc(emPais(s.best.cc))}</span></div>`;
   if(s.clean)return`<div class="big"><b>${short(s.clean)}</b><span>buscas/mês de comprador<br>(pouca procura por país)</span></div>`;
   if(isGrav(m))return`<div class="big"><b>${esc(nf(m.sinal_venda,1))}</b><span>gravity na ClickBank<br>(quanto maior, mais afiliado vendendo)</span></div>`;
-  if(m.sinal_venda!=null)return`<div class="big"><b>${esc(Number(m.sinal_venda).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}))}</b><span>dólares por clique pro afiliado<br>(EPC na ${esc(m.plataforma||'plataforma')}, não é o preço)</span></div>`;
+  if(m.sinal_venda!=null)return`<div class="big"><b>${esc(usd(m.sinal_venda))}</b><span>dólares por clique pro afiliado<br>(EPC na ${esc(m.plataforma||'plataforma')}, não é o preço)</span></div>`;
   return`<div class="big"><span>O robô ainda não mediu esse produto.</span></div>`;
 }
 function card(x){

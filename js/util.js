@@ -18,7 +18,8 @@ const NF=new Map(),nfDe=d=>{let f=NF.get(d);if(!f){f=new Intl.NumberFormat('pt-B
 export const fmt=n=>nfDe(0).format(Math.round(+n||0));
 export const nf=(v,d=2)=>nfDe(d).format(Number(v));
 // dinheiro sempre com 2 casas: 0,90 e nao 0,9
-export const usd=v=>Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const USD=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+export const usd=v=>USD.format(Number(v));
 export const short=n=>n>=1000?nf(n/1000,1)+' mil':fmt(n);
 export const pl=(n,um,varios=um+'s')=>n===1?um:varios;
 export const listPt=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
