@@ -4,6 +4,7 @@ import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,load,save,toast,copiar} from './util.js';
 import {stats,veredito,ads,delta,isGrav,ofertas,cpcRef,tend3m,pctTxt,restr,saiaTxt} from './stats.js?v=12';
 import {notaDe,rotNivel} from './nota.js';
+import {sparkSvg} from './spark.js';
 
 const MAX=3;
 S.cmp=(S.cmp||load('zs_cmp',[])).filter(n=>typeof n==='string').slice(0,MAX);
@@ -48,6 +49,7 @@ function linhasDe(n){
     vol:[s.tot?s.clean:null,s.tot?`<b>${short(s.clean)}</b><small>buscas/mês Tier 1</small>`:'—'],
     af:[s.tot?s.pct:null,s.tot?`<b>${fmt(s.pct)}%</b><small>da busca é de afiliado</small>`:'—'],
     ads:[a,a==null?'—':`<b>${fmt(a)}</b><small>${d>0?`▲ +${fmt(d)} na semana`:d<0?`▼ ${fmt(d)} na semana`:'anunciantes Tier 1'}</small>`],
+    spark:(()=>{const g=sparkSvg(m,120,34);return[g?1:null,g||'<small>sem procura mês a mês</small>']})(),
     tend:[t&&t.k!=='pouca'&&t.pct!=null?t.pct:null,!t||t.k==='pouca'?'<small>pouca busca pra medir</small>':`<b>${{up:'▲',down:'▼',flat:'▬'}[t.k]} ${esc(t.rot)}</b><small>${t.pct==null?'começou a ser buscado':esc(pctTxt(t.pct))+' em 3 meses'}</small>`],
     cpc:[c?c.cpc:null,c?`<b>US$ ${usd(c.cpc)}</b><small>${esc(cname(c.cc))}</small>`:'—'],
     com:[m.payout||null,m.payout?`<b>US$ ${nf(m.payout,0)}</b><small>por venda</small>`:'—'],
@@ -66,6 +68,7 @@ const LINHAS=[
   ['vol','Procura de comprador','max'],
   ['af','Busca de afiliado','min','Busca de afiliado não compra: quanto menos, melhor'],
   ['ads','Anunciantes',null,'Mais anunciante = mais briga, mas também sinal de que vende'],
+  ['spark','Procura em 6 meses',null,'GEOs Tier 1, mês a mês'],
   ['tend','Procura em 3 meses','max'],
   ['cpc','CPC mais barato','min','Lance estimado pra aparecer no topo da busca'],
   ['com','Comissão','max'],

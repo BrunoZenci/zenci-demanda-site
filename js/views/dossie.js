@@ -7,7 +7,7 @@ import {dadosExtra} from '../api.js?v=2';
 import {renderKit} from '../kit.js';
 import {fraseMudou} from '../mudou.js?v=3';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
-import {cmpBtn} from '../comparar.js?v=3';
+import {cmpBtn} from '../comparar.js?v=4';
 import {renderTeste} from '../testes.js';
 import {renderNota} from '../nota.js';
 import {faltaTxt,renderAlternativas} from '../alternativas.js?v=2';

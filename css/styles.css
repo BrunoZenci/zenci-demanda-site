@@ -1196,3 +1196,17 @@ html[data-tema=claro] .avl{color:#8a5200}
 @media(max-width:600px){.avp{padding:12px}.avg{gap:8px 10px}.avg label{font-size:11.5px}.avbtn{width:100%;min-height:44px}.tools.fab .sel .avbtn{flex:1 1 100%}}
 .avg{align-items:end}
 @media(max-width:600px){.ava{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-12px;padding-right:12px}.ava::-webkit-scrollbar{display:none}.ava button{flex:none}.ava .avl{flex:none}}
+/* ---------- mini grafico de 6 meses (js/spark.js) ---------- */
+.spk{display:inline-block;vertical-align:middle;overflow:visible;flex:none}
+.spk polyline{fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.spk polygon{stroke:none;opacity:.16}
+.spk.up polyline,.spk.up circle{stroke:var(--teal);fill:var(--teal)}.spk.up polyline{fill:none}.spk.up polygon{fill:var(--teal)}
+.spk.dn polyline,.spk.dn circle{stroke:#ff5fa0;fill:#ff5fa0}.spk.dn polyline{fill:none}.spk.dn polygon{fill:#ff5fa0}
+.spk.eq polyline,.spk.eq circle,.spk.z polyline,.spk.z circle{stroke:var(--gold);fill:var(--gold)}.spk.eq polyline,.spk.z polyline{fill:none}.spk.eq polygon,.spk.z polygon{fill:var(--gold)}
+.spk circle{stroke:none}
+.scap{display:flex;align-items:center;justify-content:space-between;gap:12px}.scap>span{min-width:0}
+.lc b .spk{margin-left:4px;vertical-align:-2px}
+html[data-tema=claro] .spk.up polyline{stroke:#07766c}html[data-tema=claro] .spk.up circle,html[data-tema=claro] .spk.up polygon{fill:#07766c}
+html[data-tema=claro] .spk.dn polyline{stroke:#c4105f}html[data-tema=claro] .spk.dn circle,html[data-tema=claro] .spk.dn polygon{fill:#c4105f}
+html[data-tema=claro] .spk.eq polyline,html[data-tema=claro] .spk.z polyline{stroke:#a86500}html[data-tema=claro] .spk.eq circle,html[data-tema=claro] .spk.eq polygon,html[data-tema=claro] .spk.z circle,html[data-tema=claro] .spk.z polygon{fill:#a86500}
+.spk.z{opacity:.6}

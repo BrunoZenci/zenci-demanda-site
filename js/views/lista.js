@@ -4,7 +4,7 @@ import {$,esc,fmt,nf,usd,short,pl,cname,emPais,selo,chip} from '../util.js';
 import {stats,veredito,vereditoPais,cpcRef,delta,ads,restr,restricaoBruta,proibeGoogle,isEPC,isGrav,sinalTxt,ofertas,tend3m,pctTxt,saiaTxt} from '../stats.js?v=12';
 import {nichoDe,rotuloNicho} from '../nicho.js';
 import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js?v=3';
-import {naComparacao} from '../comparar.js?v=3';
+import {naComparacao} from '../comparar.js?v=4';
 import {notaNome,nichoDaBusca,norm} from '../busca.js?v=5';
 import {renderPraVc} from '../pravc.js';
 import {chipTeste,temTeste} from '../testes.js';
@@ -12,6 +12,7 @@ import {mapaH} from '../mapa.js';
 import {notaDe,anel} from '../nota.js';
 import {produtosDoDominio} from '../concorrentes.js';
 import {nAv,passaAv} from '../avancado.js';
+import {sparkSvg,fase} from '../spark.js';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
 // stats e selo de cada produto ficam guardados ate mudar a coleta, a regua ou os paises de afiliado
@@ -149,7 +150,7 @@ function listaH(R){
       <div class="lnm"><strong><button type="button" class="cnome" data-p="${esc(n)}">${nomeH(n)}</button></strong><small>${(te=>te?`<span class="lnew lteste ${te[1]}">${esc(te[0])}</span> `:'')(chipTeste(n))}${(mu=>mu?`<span class="lnew lmud ${mu[1]}" title="${esc(mu[2])}">${esc(mu[0])}</span> `:'')(chipMudou(n))}${S.saia.has(n)?'<span class="lnew lsaia">🚀 lançamento</span> ':''}${S.novos.has(n)?'<span class="lnew">novo</span> ':''}${m.tipo==='ecommerce'?'🛒 ':''}${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}${restr(m)?' <span class="lwarn">'+restr(m)+'</span>':''}${paisTxt(n)?' <span class="lbest">'+esc(paisTxt(n))+'</span>':''}</small></div>
       <div class="lst">${selo(v)}${anel(notaDe(x),1)}</div>
       <div class="lc" data-l="Busca/anunc."><b class="lbig">${s.best?(s.best.ads===0?'livre':fmt(s.best.per)):'—'}</b><small>${s.best?esc(cname(s.best.cc)):'por anunciante'}</small></div>
-      <div class="lc" data-l="Comprador"><b>${s.tot?short(s.clean):'—'}</b><small>${pc!=null?(100-pc)+'% comprador':'por mês'}</small></div>
+      <div class="lc" data-l="Comprador"><b>${s.tot?short(s.clean):'—'} ${sparkSvg(m,44,14)}</b><small>${pc!=null?(100-pc)+'% comprador':'por mês'}</small></div>
       <div class="lc" data-l="Anunciantes"><b>${a!=null?fmt(a):'—'}${d>0?' <i class="up">▲'+fmt(d)+'</i>':d<0?' <i>▼'+fmt(-d)+'</i>':''}</b><small>anunciantes</small></div>
       <div class="lc" data-l="EPC/Gravity">${sinal}</div>
       <div class="lc" data-l="Comissão"><b>${m.payout?'US$ '+nf(m.payout,0):'—'}</b><small>por venda</small></div>
@@ -172,7 +173,8 @@ function card(x){
   const mu=chipMudou(n);if(mu)chips.push(`<span class="chip mud ${mu[1]}" title="${esc(mu[2])}">${esc(mu[0])}</span>`);
   if(S.saia.has(n))chips.push(chip(saiaTxt(S.saia.get(n)),'saia'));
   if(S.novos.has(n))chips.push(chip('novo no radar','novo'));
-  const tt=tend3m(m);if(tt&&(tt.k==='up'||tt.k==='down'))chips.push(chip(`${tt.k==='up'?'▲ escalando':'▼ em queda'}${tt.pct!=null?' '+pctTxt(tt.pct):''}`,tt.k==='up'?'up':'queda'));
+  // fase da procura como nos buscadores de tendencia: explodindo (+100%), subindo, caindo, passou do pico
+  const tt=fase(m);if(tt&&(tt.k==='up'||tt.k==='down'))chips.push(chip(`${tt.rot==='explodindo'?'🚀 explodindo':tt.k==='up'?'▲ escalando':tt.rot==='passou do pico'?'▼ passou do pico':'▼ em queda'}${tt.pct!=null?' '+pctTxt(tt.pct):''}`,tt.k==='up'?'up':'queda'));
   const pt=paisTxt(n);if(pt)chips.push(chip(pt,'best'));
   const cr=cpcRef(S.products[n],$('paisf').value);if(cr)chips.push(chip(`CPC ~US$ ${usd(cr.cpc)} · ${cname(cr.cc)}`,'cpc'));
   if(m.sinal_venda!=null&&s.best)chips.push(chip(sinalTxt(m)));
@@ -181,7 +183,7 @@ function card(x){
   if(restr(m))chips.push(`<span class="chip alerta" title="${esc(restricaoBruta(m))}">${restr(m)}</span>`);
   if(m.trending)chips.push(chip('Trending '+nf(m.trending,1)));
   const a=ads(n);if(a!=null)chips.push(chip(`${fmt(a)} ${pl(a,'anunciante')}${d>0?' ▲ +'+fmt(d):d<0?' ▼ '+fmt(d):''}`,d>0?'up':''));
-  const strip=s.tot?`<div><div class="strip" role="img" aria-label="${cw}% comprador, ${100-cw}% afiliado"><i class="c" style="width:${cw}%"></i><i class="n" style="width:${100-cw}%"></i></div><div class="scap">${cw}% comprador · ${100-cw}% afiliado · ${short(s.clean)} buscas/mês</div></div>`:'';
+  const strip=s.tot?`<div><div class="strip" role="img" aria-label="${cw}% comprador, ${100-cw}% afiliado"><i class="c" style="width:${cw}%"></i><i class="n" style="width:${100-cw}%"></i></div><div class="scap"><span>${cw}% comprador · ${100-cw}% afiliado · ${short(s.clean)} buscas/mês</span>${sparkSvg(m)}</div></div>`:'';
   const multi=O.length>1;
   // o card inteiro abre o produto no clique; pro teclado, o botao e o nome (botao dentro de botao confunde leitor de tela)
   return `<article class="card" data-p="${esc(n)}">
