@@ -89,6 +89,7 @@ function abrirDoEndereco(){
 }
 
 /* ---------- eventos ---------- */
+const NOVID='2026-12';   // muda quando tiver novidade grande pra avisar quem ja usa
 const reset=fn=>()=>{S.limite=24;fn()};
 const guia=()=>$('guia');
 const abreGuia=()=>{const d=guia();d.showModal?d.showModal():d.setAttribute('open','')};
@@ -197,7 +198,10 @@ function ligarEventos(){
   $('dFav').addEventListener('click',()=>S.aberto&&togFav(S.aberto));
   $('dLink').addEventListener('click',()=>{if(!S.aberto)return;const u=new URL(location.href);u.search='';u.searchParams.set('p',S.aberto);if(S.demo)u.hash='demo';copiar(u.toString());if(!S.demo)setTimeout(()=>toast('Link do produto copiado. Quem abrir precisa estar logado.'),900)});
   document.querySelector('.vtog').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.vista=b.dataset.v;save('zs_vista',S.vista);renderLista()});
-  $('guiaBtn').addEventListener('click',abreGuia);$('guiaX').addEventListener('click',fechaGuia);$('guiaOk').addEventListener('click',fechaGuia);
+  $('guiaBtn').addEventListener('click',abreGuia);
+  const fechaNovid=()=>{$('novid').hidden=true;save('zs_novid',NOVID)};
+  $('novidX').addEventListener('click',fechaNovid);
+  $('novidVer').addEventListener('click',()=>{fechaNovid();abreGuia();setTimeout(()=>{const f=document.querySelector('#guia .gsub');if(f)f.scrollIntoView({block:'start'})},60)});$('guiaX').addEventListener('click',fechaGuia);$('guiaOk').addEventListener('click',fechaGuia);
   guia().addEventListener('close',()=>save('zs_guia',1));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.aberto)fecharNav()});
   // logo = voltar ao inicio: na demonstracao segue o link (pagina inicial do site); na venda e no painel sobe pro topo e fecha o produto aberto
@@ -231,7 +235,8 @@ async function carregar(pre){
     registrarRadar();renderTudo();
     const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');   // link compartilhado com filtros
     abrirDoEndereco();convidarApp();
-    if(!load('zs_guia',0))setTimeout(abreGuia,700);
+    if(!load('zs_guia',0)){save('zs_novid',NOVID);setTimeout(abreGuia,700)}   // quem chega agora ja ve tudo no guia
+    else if(load('zs_novid','')!==NOVID)$('novid').hidden=false;   // quem ja usava: aviso das novidades
   }catch(e){console.error(e);if(await sessaoInvalida(e))return;$('greetT').textContent='Deu ruim ao carregar.';$('greetS').textContent='Atualiza a página daqui a pouco.'}
   finally{document.documentElement.classList.remove('carregando','entrando')}
 }
