@@ -20,6 +20,19 @@ export function titulos(n){
 }
 // Negativas pra campanha de pesquisa de produto: quem quer loja, quem ja comprou e quem nao compra.
 export const NEGATIVAS=['amazon','walmart','ebay','costco','target','cvs','walgreens','gnc','aliexpress','free sample','pdf','reddit','youtube','tiktok','lawsuit','cancel','customer service','phone number','login','track order','affiliate','clickbank','jobs','recipe','homemade'];
+// Intenção de cada palavra (como os rótulos de intenção das ferramentas de palavra-chave gringas):
+// quem já comprou vira negativa; compra e pesquisa são o fundo do funil do afiliado.
+const INT=[
+  ['j','⛔ já comprou','Cliente atual (login, reembolso, cancelar, rastrear): não compra de novo pelo teu anúncio. Vira negativa.',/\b(login|log in|my account|cancel|cancellation|customer service|phone number|contact|track order|tracking|unsubscribe|refund request|get (?:a |my )?refund|return label)\b/],
+  ['c','🛒 compra','Pronto pra comprar: preço, onde comprar, desconto, site.',/\b(buy|order|price|prices|pricing|cost|discount|coupon|promo|deal|deals|sale|cheap|where to buy|official|website|shop|purchase|bottles?|free shipping)\b/],
+  ['p','🔍 pesquisa','Comparando antes de comprar: review, funciona, é confiável. Fundo do funil pro afiliado.',/\b(reviews?|legit|scam|works?|working|results?|vs|versus|complaints?|worth|honest|real|testimonials?|before and after|side effects?|safe|fda|consumer reports?|ratings?|refund policy|money back|guarantee)\b/],
+  ['i','ℹ️ informação','Curiosidade: ingredientes, o que é, como usar. Converte menos.',/\b(ingredients?|what is|how to|how does|dosage|label|benefits|contains|formula)\b/],
+];
+export function intencao(k,puro){
+  for(const[c,r,d,rx]of INT)if(rx.test(k))return[c,r,d];
+  const resto=k.replace(puro,'').replace(/\b(supplement|supplements|pills?|capsules?|gummies|drops|powder|tablets?|formula)\b/g,'').trim();
+  return resto?null:['n','🏷️ nome','Buscou só o nome: pode ser comprador ou curioso. Com nome confuso, evite.'];
+}
 export const kwFmt=k=>S.fmtKw==='exata'?`[${k}]`:S.fmtKw==='frase'?`"${k}"`:k;
 
 // [classe, rotulo, texto] ou null quando ainda nao ha palavras medidas.
@@ -40,8 +53,12 @@ export function renderKit(n,s,X){
   const lista=Object.entries(kws).filter(([k])=>!(m.nome_confuso&&k===puro)).sort((a,b)=>b[1].vol-a[1].vol);
   if(!lista.some(([k])=>k.includes('review')))lista.push([`${puro} review`,{vol:null}]);
   const sug=[`${puro} price`,`${puro} where to buy`,`${puro} ingredients`,`does ${puro} work`].filter(k=>!kws[k]);
-  const kwRows=lista.map(([k,v])=>`<tr><td>${esc(kwFmt(k))}</td><td>${v.vol==null?'—':fmt(v.vol)+'/mês'}</td><td>${v.cpcUS?'US$ '+usd(v.cpcUS[0]||0)+'–'+usd(v.cpcUS[1]):'—'}</td></tr>`).join('')
-    +sug.map(k=>`<tr class="sug"><td>${esc(kwFmt(k))}<span class="tag">sugestão</span></td><td>—</td><td>—</td></tr>`).join('');
+  const itg=k=>{const it=intencao(k,puro);return it?`<span class="kint ${it[0]}" title="${esc(it[2])}">${esc(it[1])}</span>`:''};
+  const kwRows=lista.map(([k,v])=>`<tr><td>${esc(kwFmt(k))}${itg(k)}</td><td>${v.vol==null?'—':fmt(v.vol)+'/mês'}</td><td>${v.cpcUS?'US$ '+usd(v.cpcUS[0]||0)+'–'+usd(v.cpcUS[1]):'—'}</td></tr>`).join('')
+    +sug.map(k=>`<tr class="sug"><td>${esc(kwFmt(k))}${itg(k)}<span class="tag">sugestão</span></td><td>—</td><td>—</td></tr>`).join('');
+  // quanto da busca medida e de quem esta comprando ou comparando (fundo do funil)
+  const volT=lista.reduce((a,[,v])=>a+(v.vol||0),0),volF=lista.reduce((a,[k,v])=>{const it=intencao(k,puro);return a+(it&&(it[0]==='c'||it[0]==='p')?(v.vol||0):0)},0);
+  const fundo=volT>=100?`<p class="kfun">🎯 <b>${Math.round(volF/volT*100)}%</b> da busca medida é de quem está comprando ou comparando (🛒 compra + 🔍 pesquisa). O resto é só o nome ou curiosidade.</p>`:'';
   const todas=[...lista.map(([k])=>k),...sug].map(kwFmt).join('\n');
   // so paises com selo bom (Vale testar / Livre / Com cautela), do mais folgado pro menos
   const t=s.rows.filter(r=>!r.isN&&ALVOS.includes(r.cc)&&['Vale testar','Livre','Com cautela'].includes(sinalPais(r)[1])).sort((p,q)=>q.per-p.per);
@@ -64,7 +81,7 @@ export function renderKit(n,s,X){
    +(risco?caixa('Risco do nome confundir',`<p><span class="risk ${risco[0]}">${risco[1]}</span>${esc(risco[2])}</p>`):'')
    +(paises.length?caixa('Países pra começar',`<p>${esc(listPt(paises))}.</p>`):'')
    +(X.pal.length?caixa(`Palavras-chave <span><button type="button" class="kbtn" data-kf="exata" aria-pressed="${S.fmtKw==='exata'}">[exata]</button> <button type="button" class="kbtn" data-kf="frase" aria-pressed="${S.fmtKw==='frase'}">"frase"</button> ${btnCp(todas,'copiar todas')}</span>`,
-      `<table class="kw"><tr><td></td><td>buscas (Tier 1)</td><td>CPC topo EUA</td></tr>${kwRows}</table>`):'')
+      `${fundo}<table class="kw"><tr><td></td><td>buscas (Tier 1)</td><td>CPC topo EUA</td></tr>${kwRows}</table>`):'')
    +caixa(`Palavras negativas ${btnCp(NEGATIVAS.join('\n'),'copiar todas')}`,`<p>Corta quem procura loja (Amazon, Walmart…), quem já comprou (cancelar, rastrear pedido) e quem não compra (vídeo, receita caseira, vaga de afiliado). Revisa antes de subir: se o produto vende na Amazon, tira "amazon".</p><ul class="negs">${NEGATIVAS.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`)
    +caixa(`Kit completo ${btnCp(kitTxt,'copiar tudo')}`,`<p>Países, palavras, negativas, títulos, descrições e configuração num texto só, pra colar no Google Ads Editor, no bloco de notas ou mandar pra alguém.</p>`)
    +caixa(`Títulos (até 30) ${btnCp(T.join('\n'),'copiar todos')}`,`<ul class="cp">${T.map(x=>li(x,30)).join('')}</ul>`)

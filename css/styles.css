@@ -1274,3 +1274,14 @@ html[data-tema=claro] .hs.g i{background:#0fa596}html[data-tema=claro] .hs.y i{b
 html[data-tema=claro] .hs.u i{box-shadow:0 0 0 2px rgba(34,16,58,.45)}
 @media(max-width:600px){.hsel{gap:3px}}
 .alt.tamb{margin-top:14px}
+/* intencao das palavras-chave (kit) */
+.kint{display:inline-block;font-size:11px;font-weight:700;line-height:1.5;padding:0 7px;border-radius:999px;margin-left:8px;vertical-align:1px;white-space:nowrap;cursor:help;background:rgba(255,255,255,.08);color:var(--mute)}
+.kint.c{background:rgba(25,227,207,.14);color:var(--teal)}
+.kint.p{background:rgba(124,243,255,.1);color:#9fe8ff}
+.kint.j{background:rgba(255,95,160,.14);color:#ff8fbd}
+.kfun{margin:0 0 8px;font-size:13.5px;color:var(--mute)}.kfun b{color:var(--ink)}
+html[data-tema=claro] .kint{background:rgba(34,16,58,.06);color:#5a4a6e}
+html[data-tema=claro] .kint.c{background:#e3f5f1;color:#0a6157}
+html[data-tema=claro] .kint.p{background:#eef3fe;color:#1a47a6}
+html[data-tema=claro] .kint.j{background:#fdeef4;color:#a3164f}
+html[data-tema=claro] .risk.b{color:#07685f}html[data-tema=claro] .risk.m{color:#8a5a00}html[data-tema=claro] .risk.a{color:#b0124f}
