@@ -3,7 +3,7 @@ import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
 import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=14';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=10';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=11';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao} from './comparar.js?v=2';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=4';
@@ -22,6 +22,12 @@ import {registrarApp,convidarApp} from './app.js';
 import {procuraFirme} from './firme.js';
 
 /* ---------- renderizacao ---------- */
+// a coleta roda toda segunda de manha (horario de Brasilia): "segunda, 7/12" ou "hoje"
+function proxColeta(){
+  const d=new Date();if(d.getDay()===1&&d.getHours()<10)return'hoje';
+  do d.setDate(d.getDate()+1);while(d.getDay()!==1);
+  return`segunda, ${d.getDate()}/${d.getMonth()+1}`;
+}
 // opcoes do filtro de nicho com a contagem do tipo escolhido (o nicho atual some se ficar vazio)
 function opcoesNicho(){
   const tp=$('tipof').value,cnt={};
@@ -40,7 +46,7 @@ function renderTudo(){
   const cur=$('plat').value;
   $('plat').innerHTML=`<option value="">Todas as plataformas</option>`+plats.map(p=>`<option${p===cur?' selected':''}>${esc(p)}</option>`).join('');
   const medidos=L.filter(x=>x.s.tot).length;
-  $('greetS').textContent=L.length?`${fmt(L.length)} produtos no radar${medidos?` · ${fmt(medidos)} já medidos`:''}${S.ultima?` · última coleta ${fmtData(S.ultima)}`:''}`:'';
+  $('greetS').textContent=L.length?`${fmt(L.length)} produtos no radar${medidos?` · ${fmt(medidos)} já medidos`:''}${S.ultima?` · última coleta ${fmtData(S.ultima)}`:''}${S.demo?'':` · próxima ${proxColeta()}`}`:'';
   calcMudou(L);renderMudou();renderBarra();
   renderPodio(L);renderHighs(L);renderPanorama(L,S.nicho?linhas(true):L);renderLista();
   // sugestoes embaixo da busca: procura firme e estavel, fora do Top 3 (firme.js).
@@ -170,6 +176,8 @@ function ligarEventos(){
   $('highs').addEventListener('click',abreDe);$('podio').addEventListener('click',abreDe);$('dAlt').addEventListener('click',abreDe);$('praVc').addEventListener('click',abreDe);
   // anterior / proximo no dossie: setas, teclado (<- ->) e deslizar o dedo no topo
   const passo=d=>{if(!S.aberto)return;const v=vizinhos(S.aberto);const n=v&&(d<0?v.ant:v.prox);if(n){abrirNav(n);$('dossie').scrollTop=0}};
+  $('dToc').addEventListener('click',e=>{const a=e.target.closest('[data-toc]');if(!a)return;e.preventDefault();const el=$(a.dataset.toc);if(!el)return;
+    const d=$('dossie');d.scrollTo({top:el.getBoundingClientRect().top-d.getBoundingClientRect().top+d.scrollTop-$('dToc').offsetHeight-10,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
   $('dPrev').addEventListener('click',()=>passo(-1));$('dNext').addEventListener('click',()=>passo(1));
   document.addEventListener('keydown',e=>{
     if(!S.aberto||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;

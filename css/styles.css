@@ -1131,3 +1131,10 @@ html[data-tema=claro] .lnew.lmud:not(.up):not(.queda):not(.novo){background:#ffe
 html[data-tema=claro] .szh .szm small{opacity:1}
 .pselo{color:#14081f}
 .prevs:focus-visible{outline:3px solid var(--teal);outline-offset:6px;border-radius:12px}
+/* ---------- atalhos das secoes do dossie ---------- */
+.dtoc{position:sticky;top:0;z-index:3;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -24px 14px;padding:8px 24px;background:var(--night2);border-bottom:1px solid var(--line)}
+.dtoc::-webkit-scrollbar{display:none}
+.dtoc a{flex:none;font-size:13px;font-weight:700;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 11px;white-space:nowrap}
+.dtoc a:hover,.dtoc a:focus-visible{color:var(--ink);border-color:var(--teal)}
+.dtoc:empty{display:none}
+@media(max-width:600px){.dtoc{margin:0 -18px 14px;padding:8px 18px}}

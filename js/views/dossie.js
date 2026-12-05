@@ -96,6 +96,7 @@ export function abrir(n){
   renderAlternativas(n);renderHistorico(n);
   renderOfertas(n,m);
   renderConta(n,s,m);
+  renderToc();
   extras(n,s);
   document.body.classList.add('open');$('dossie').setAttribute('aria-hidden','false');
 }
@@ -109,6 +110,12 @@ function navDossie(n){
   if(!v||v.tot<2){nav.hidden=true;return}
   nav.hidden=false;$('dPos').textContent=`${fmt(v.i+1)} de ${fmt(v.tot)}`;
   $('dPrev').disabled=!v.ant;$('dNext').disabled=!v.prox;
+}
+// atalhos pras secoes do dossie (ele e comprido, principalmente no celular)
+const TOC=[['dNota','Nota'],['dSaz','12 meses'],['dTodo','Onde anunciar'],['dAlt','Alternativas'],['dOfertas','Ofertas'],['sConta','Conta'],['sKit','Kit'],['sAds','Anúncios'],['sPaises','Países']];
+function renderToc(){
+  const nav=$('dToc');if(!nav)return;
+  nav.innerHTML=TOC.filter(([id])=>{const el=$(id);return el&&(el.tagName==='H3'||el.innerHTML.trim())}).map(([id,r])=>`<a href="#${id}" data-toc="${id}">${esc(r)}</a>`).join('');
 }
 export function fechar(){document.body.classList.remove('open');$('dossie').setAttribute('aria-hidden','true');S.aberto=null}
 
