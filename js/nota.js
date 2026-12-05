@@ -9,9 +9,17 @@ import {stats,veredito,tend3m,cpcRef,restricaoBruta,pctTxt} from './stats.js?v=1
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 const lg=Math.log10;
 
+// guardada por produto ate mudar a coleta, a regua ou os paises de afiliado
+const memo=new Map();let memoSig='';
 // x: {n,s,m} (linha da lista) ou so o nome
 export function notaDe(x){
   const n=typeof x==='string'?x:x.n;const p=S.products[n];if(!p)return null;
+  const sig=JSON.stringify([S.ultima,S.th,[...S.noise].sort(),Object.keys(S.products).length,S.saia.size]);
+  if(sig!==memoSig){memo.clear();memoSig=sig}
+  const c=memo.get(n);if(c&&c.p===p)return c.N;
+  const N=calc(n,p,x);memo.set(n,{p,N});return N;
+}
+function calc(n,p,x){
   const s=typeof x==='string'||!x.s?stats(p):x.s,m=(typeof x==='string'?S.meta[n]:x.m)||{};
   if(!s.best&&!s.clean)return null;   // sem medicao: sem nota
   const partes=[],pen=[];

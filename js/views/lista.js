@@ -11,10 +11,15 @@ import {mapaH} from '../mapa.js';
 import {notaDe,anel} from '../nota.js';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
+// stats e selo de cada produto ficam guardados ate mudar a coleta, a regua ou os paises de afiliado
+// (a tela chama linhas() varias vezes por desenho: podio, destaques, panorama, lista)
+const memo=new Map();let memoSig='';
 export function linhas(semNicho){
+  const sig=JSON.stringify([S.ultima,S.th,[...S.noise].sort(),Object.keys(S.products).length]);
+  if(sig!==memoSig){memo.clear();memoSig=sig}
   const tp=$('tipof').value,ni=semNicho?'':S.nicho;
   return Object.keys(S.products).filter(n=>{const m=S.meta[n]||{};return(!tp||(m.tipo||'nutra')===tp)&&(!ni||nichoDe(n,m)===ni)})
-    .map(n=>{const s=stats(S.products[n]);return{n,s,v:veredito(s),m:S.meta[n]||{},d:delta(n)}});
+    .map(n=>{let c=memo.get(n);if(!c||c.p!==S.products[n]){const s=stats(S.products[n]);c={p:S.products[n],s,v:veredito(s)};memo.set(n,c)}return{n,s:c.s,v:c.v,m:S.meta[n]||{},d:delta(n)}});
 }
 
 /* ---------- destaques ---------- */
