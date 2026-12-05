@@ -168,6 +168,26 @@ export function contaCalc(){
     <p><span class="risk ${c}">${r}</span>${t}</p>`;
 }
 
+// Raio-X dos anuncios: que angulo os concorrentes usam (review, oficial, desconto...) e as palavras que mais
+// se repetem. Angulo que ninguem usa vira dica pra se diferenciar.
+const ANG=[['Review',/\breviews?\b/i],['Site oficial',/\bofficial\b/i],['Desconto e preço',/(\d+\s*%\s*off|discount|\bsale\b|\bsave\b|\$\s?\d|\bprice|\bdeal|coupon|cheap)/i],
+  ['Frete grátis',/free\s+shipping/i],['Garantia',/(guarantee|money.?back|refund|risk.?free)/i],['Alerta de golpe',/(\bscam|warning|beware|exposed|\btruth|before you buy|don.?t buy)/i],
+  ['Ingredientes',/(ingredient|formula|natural)/i],['Ano no título',/\b20\d\d\b/]];
+const PARAR=new Set('the and for with your from this that what are you our all get now buy best more how its it\'s here today only new top just why does real does read before official review reviews site com www'.split(' '));
+function raioX(n,rel){
+  const txt=x=>`${x.titulo||''} ${x.descricao||''}`;
+  const usa=ANG.map(([r,re])=>[r,rel.filter(x=>re.test(txt(x))).length]);
+  const nome=new Set(String(n).toLowerCase().split(/[^a-z0-9]+/));
+  const cnt=new Map();
+  for(const x of rel)for(const w of new Set(String(x.titulo||'').toLowerCase().split(/[^a-z0-9']+/))){if(w.length<4||PARAR.has(w)||nome.has(w)||/^\d+$/.test(w))continue;cnt.set(w,(cnt.get(w)||0)+1)}
+  const pal=[...cnt].filter(([,c])=>c>=2).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  // 'site oficial' fica fora da dica: afiliado se passando por site oficial fere a regra do Google
+  const nin=usa.filter(([r,c])=>!c&&!['Ano no título','Alerta de golpe','Site oficial'].includes(r)).map(([r])=>r);
+  return`<div class="raiox"><b>Raio-X dos anúncios</b><div class="rxa">${usa.filter(([,c])=>c).map(([r,c])=>`<span>${esc(r)} <i>${c}/${rel.length}</i></span>`).join('')||'<span>nenhum ângulo comum</span>'}</div>
+    ${pal.length?`<p>Palavras que mais se repetem nos títulos: ${pal.map(([w,c])=>`<b>${esc(w)}</b> (${c})`).join(', ')}.</p>`:''}
+    ${nin.length&&rel.length>=3?`<p class="rxd">💡 Ninguém usa ${esc(nin.slice(0,3).join(', ').replace(/, ([^,]*)$/,' nem $1').toLowerCase())}: dá pra se diferenciar por aí (dentro das regras do Google e da oferta).</p>`:''}</div>`;
+}
+
 function renderAds(n,X){
   const a=ads(n);
   if(!X.ads.length){$('dAds').innerHTML=`<div class="kbox"><p>${a==null?'Os anúncios desse produto entram quando o robô contar os anunciantes dele.':`Ninguém anunciando em "${esc(n)} review" e "${esc(n)} buy" nos GEOs Tier 1 na última coleta. Espaço livre.`}</p></div>`;return}
@@ -176,9 +196,10 @@ function renderAds(n,X){
   const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');const alvo=norm(n);
   const fala=x=>alvo.length>2&&[x.titulo,x.descricao,x.url,x.dominio].some(t=>norm(t).includes(alvo));
   const rel=L.filter(fala),out=L.filter(x=>!fala(x));
+  const rx=rel.length>=2?raioX(n,rel):'';
   const adH=x=>{const href=urlSegura(x.url);return `<div class="ad"><div class="du"><span>Patrocinado · <b>${esc(x.dominio)}</b></span><span>${[...x.ps].map(cname).join(', ')}</span></div>
     <h5>${esc(x.titulo||'(sem título)')}</h5><p>${esc(x.descricao||'')}</p>${href?`<a href="${esc(href)}" target="_blank" rel="noopener nofollow noreferrer">ver a página ↗</a>`:''}</div>`};
-  $('dAds').innerHTML=(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy").</p>`+rel.map(adH).join('')
+  $('dAds').innerHTML=(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy").</p>`+rx+rel.map(adH).join('')
      :`<div class="kbox"><p>Nenhum anúncio cita ${esc(n)} pelo nome. Quem aparece nessa busca são lojas genéricas: espaço pra um anúncio focado no produto.</p></div>`)
    +(out.length?`<details class="adx"${rel.length?'':' open'}><summary>${out.length} ${pl(out.length,'outro')} ${pl(out.length,'anúncio')} na mesma busca (lojas genéricas)</summary>${out.map(adH).join('')}</details>`:'');
 }

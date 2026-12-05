@@ -1058,3 +1058,16 @@ html[data-tema=claro] .alt li button{background:rgba(34,16,58,.04)}
 .dif p{margin:0;font-size:14.5px;line-height:1.5;color:#e4d3f0}
 @media(max-width:900px){.difg{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.difg{grid-template-columns:1fr}}
+/* ---------- raio-x dos anuncios, atalhos ---------- */
+.raiox{border-radius:12px;padding:12px 14px;background:rgba(25,227,207,.06);border:1px solid rgba(25,227,207,.35);margin:10px 0}
+.raiox>b{display:block;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);margin-bottom:8px}
+.rxa{display:flex;flex-wrap:wrap;gap:6px}
+.rxa span{font-size:13px;font-weight:700;background:rgba(255,255,255,.06);border-radius:999px;padding:4px 10px}
+.rxa i{font-style:normal;color:var(--teal);margin-left:2px}
+.raiox p{margin:8px 0 0;font-size:13.5px;line-height:1.45;color:var(--mute)}
+.raiox p b{color:var(--ink)}
+.raiox .rxd{color:var(--ink)}
+.sopc kbd{font:inherit;font-size:12px;font-weight:800;background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+@media(hover:none){.sopc{display:none}}
+html[data-tema=claro] .raiox{background:rgba(10,156,142,.06)}
+html[data-tema=claro] .rxa span{background:rgba(34,16,58,.06)}

@@ -3,7 +3,7 @@ import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
 import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=11';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=8';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=9';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao} from './comparar.js?v=2';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=3';
@@ -149,7 +149,9 @@ function ligarEventos(){
     if(document.body.classList.contains('locked'))return;
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==='k'||e.key==='K')){e.preventDefault();abrePaleta('');return}
     const a=document.activeElement;
-    if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))&&!document.querySelector('dialog[open]')&&!S.aberto){e.preventDefault();$('q').focus()}
+    const livre=!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))&&!document.querySelector('dialog[open]');
+    if(e.key==='/'&&livre&&!S.aberto){e.preventDefault();$('q').focus()}
+    else if(e.key==='?'&&livre){e.preventDefault();abreGuia()}
   });
   $('hint').addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(b){$('q').value=b.dataset.try;renderLista();abrirComFoco(b.dataset.try)}});
   $('pills').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){S.filtro=b.dataset.f;S.limite=24;renderLista()}});
@@ -184,6 +186,7 @@ function ligarEventos(){
   });
   $('fechar').addEventListener('click',fecharNav);$('scrim').addEventListener('click',fecharNav);
   $('dFav').addEventListener('click',()=>S.aberto&&togFav(S.aberto));
+  $('dLink').addEventListener('click',()=>{if(!S.aberto)return;const u=new URL(location.href);u.search='';u.searchParams.set('p',S.aberto);if(S.demo)u.hash='demo';copiar(u.toString());if(!S.demo)setTimeout(()=>toast('Link do produto copiado. Quem abrir precisa estar logado.'),900)});
   document.querySelector('.vtog').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.vista=b.dataset.v;save('zs_vista',S.vista);renderLista()});
   $('guiaBtn').addEventListener('click',abreGuia);$('guiaX').addEventListener('click',fechaGuia);$('guiaOk').addEventListener('click',fechaGuia);
   guia().addEventListener('close',()=>save('zs_guia',1));
