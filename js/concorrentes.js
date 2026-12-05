@@ -26,6 +26,19 @@ export function carregarConc(){
   return pedido;
 }
 export const produtosDoDominio=d=>(S.dom&&S.dom.get(d)&&S.dom.get(d).prods)||null;
+// "Quem anuncia esse também anuncia" (como o "quem compra isso também compra", e o cruzamento de concorrentes
+// dos espiões gringos): outros produtos dos mesmos sites na última coleta. Site que anuncia muita coisa
+// (loja genérica) pesa menos que um site focado.
+export function tambemAnuncia(n,max=5){
+  if(!S.dom)return[];
+  const sc=new Map(),comum=new Map();
+  for(const x of S.dom.values()){
+    if(!x.prods.has(n)||x.prods.size<2)continue;
+    const w=1/Math.log(1+x.prods.size);
+    for(const y of x.prods){if(y===n||!S.products[y])continue;sc.set(y,(sc.get(y)||0)+w);if(!comum.has(y))comum.set(y,[]);comum.get(y).push(x.d)}
+  }
+  return[...sc].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,max).map(([y])=>({n:y,doms:comum.get(y)}));
+}
 export const qtdDominio=d=>{const p=produtosDoDominio(d);return p?p.size:0};
 
 // quadro do panorama (vai pro lugar do "carregando" quando os anuncios chegam)

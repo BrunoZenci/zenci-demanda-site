@@ -1273,3 +1273,4 @@ html[data-tema=claro] .nbar i{background:linear-gradient(90deg,#0fb5a5,#35d6c8)}
 html[data-tema=claro] .hs.g i{background:#0fa596}html[data-tema=claro] .hs.y i{background:#e0a63a}html[data-tema=claro] .hs.r i{background:#e0397f}html[data-tema=claro] .hs.z i{background:rgba(34,16,58,.15)}
 html[data-tema=claro] .hs.u i{box-shadow:0 0 0 2px rgba(34,16,58,.45)}
 @media(max-width:600px){.hsel{gap:3px}}
+.alt.tamb{margin-top:14px}

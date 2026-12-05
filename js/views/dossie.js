@@ -9,11 +9,11 @@ import {fraseMudou} from '../mudou.js?v=3';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
 import {cmpBtn} from '../comparar.js?v=4';
 import {renderTeste} from '../testes.js';
-import {renderNota} from '../nota.js';
+import {renderNota,notaDe,anel} from '../nota.js';
 import {faltaTxt,renderAlternativas} from '../alternativas.js?v=2';
 import {renderHistorico,coletasDe} from '../historico.js';
 import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js';
-import {carregarConc,qtdDominio} from '../concorrentes.js';
+import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js';
 ligarSazonal();
 
 export function favBtn(n){const on=S.fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ Favoritado · tá na Minha lista':'☆ Favoritar'}
@@ -224,7 +224,15 @@ function renderAds(n,X,C){
   const vres=vale&&rel.length?resumoVida(rel.map(vd)):'';
   $('dAds').innerHTML=(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy").</p>`+vres+rx+rel.map(adH).join('')
      :`<div class="kbox"><p>Nenhum anúncio cita ${esc(n)} pelo nome. Quem aparece nessa busca são lojas genéricas: espaço pra um anúncio focado no produto.</p></div>`)
-   +(out.length?`<details class="adx"${rel.length?'':' open'}><summary>${out.length} ${pl(out.length,'outro')} ${pl(out.length,'anúncio')} na mesma busca (lojas genéricas)</summary>${out.map(adH).join('')}</details>`:'');
+   +(out.length?`<details class="adx"${rel.length?'':' open'}><summary>${out.length} ${pl(out.length,'outro')} ${pl(out.length,'anúncio')} na mesma busca (lojas genéricas)</summary>${out.map(adH).join('')}</details>`:'')+tambemH(n);
+}
+
+// outros produtos dos mesmos anunciantes (descoberta: o que os sites que rodam esse produto também rodam)
+function tambemH(n){
+  const T=tambemAnuncia(n,5);if(!T.length)return'';
+  const li=({n:y,doms})=>{const s=stats(S.products[y]),v=veredito(s);
+    return`<li><button type="button" data-p="${esc(y)}">${anel(notaDe(y),1)}<span class="an"><b>${esc(y)}</b><small>${doms.length} ${pl(doms.length,'anunciante')} em comum: ${esc(doms.slice(0,2).join(', '))}${doms.length>2?'…':''}</small></span><span class="stk ${v[0]}">${esc(v[1])}</span></button></li>`};
+  return`<div class="alt tamb"><div class="ah"><b>Quem anuncia esse também anuncia</b><small>outros produtos dos mesmos sites, na última coleta</small></div><ol>${T.map(li).join('')}</ol></div>`;
 }
 
 // resumo do tempo no ar dos anunciantes que falam do produto: firmes (2+ semanas), novos e os que voltaram
