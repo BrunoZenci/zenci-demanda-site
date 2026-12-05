@@ -2,7 +2,7 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
-import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=11';
+import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=12';
 import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=10';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao} from './comparar.js?v=2';
@@ -163,6 +163,7 @@ function ligarEventos(){
   $('dOfertas').addEventListener('input',e=>{if(e.target.matches('.cbnick'))trocarApelido(e.target.value)});
   $('dOfertas').addEventListener('click',e=>{const b=e.target.closest('[data-hopcp]');if(b)copiar(hoplink(b.dataset.hopcp))});
   $('ord').addEventListener('change',renderLista);
+  $('fTog').addEventListener('click',()=>{const t=$('fTog'),ab=t.getAttribute('aria-expanded')!=='true';t.setAttribute('aria-expanded',ab);document.querySelector('.tools').classList.toggle('fab',ab);t.textContent=t.textContent.replace(/[▾▴]$/,ab?'▴':'▾')});
   $('mais').addEventListener('click',()=>{S.limite+=24;renderLista()});
   $('grid').addEventListener('click',e=>{if(e.target.closest('#pedir'))return pedir();const c=e.target.closest('[data-cmp]');if(c){e.stopPropagation();togCmp(c.dataset.cmp);return}const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();togFav(f.dataset.fav);return}abreDe(e)});
   $('grid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card,.lrow')){e.preventDefault();abrirComFoco(e.target.dataset.p)}});

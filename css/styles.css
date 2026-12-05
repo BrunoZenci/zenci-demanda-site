@@ -1085,3 +1085,13 @@ html[data-tema=claro] .rxa span{background:rgba(34,16,58,.06)}
 .hist p{margin:10px 0 0;font-size:13.5px;line-height:1.45;color:var(--mute)}
 html[data-tema=claro] .hb i{background:rgba(34,16,58,.15)}
 @media(max-width:600px){.hbars{gap:3px}.hb small{font-size:9px}}
+/* ---------- filtros recolhidos no celular ---------- */
+.ftog{display:none;font:inherit;font-size:14px;font-weight:800;color:var(--ink);background:rgba(255,255,255,.06);border:2px solid var(--line);border-radius:999px;min-height:42px;padding:0 16px;cursor:pointer}
+@media(max-width:600px){
+  .ftog{display:inline-flex;align-items:center}
+  .tools .sel{display:none}
+  .tools.fab .sel{display:flex;width:100%}
+  .tools.fab .sel select{flex:1 1 calc(50% - 4px);min-width:0}
+  .tools.fab .ftog{border-color:var(--teal)}
+}
+html[data-tema=claro] .ftog{background:#fff}
