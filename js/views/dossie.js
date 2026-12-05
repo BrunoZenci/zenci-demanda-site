@@ -3,7 +3,7 @@ import {S} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save,fmtData} from '../util.js';
 import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas,cpcRef,tend3m,pctTxt,saiaLongo} from '../stats.js?v=12';
 import {nichoDe,rotuloNicho} from '../nicho.js';
-import {dadosExtra} from '../api.js?v=3';
+import {dadosExtra} from '../api.js?v=4';
 import {renderKit} from '../kit.js';
 import {fraseMudou} from '../mudou.js?v=3';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
@@ -12,7 +12,7 @@ import {renderTeste} from '../testes.js';
 import {renderNota} from '../nota.js';
 import {faltaTxt,renderAlternativas} from '../alternativas.js?v=2';
 import {renderHistorico,coletasDe} from '../historico.js';
-import {vidaDosAnuncios,vidaTxt,firme,pesoVida} from '../vida.js';
+import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js';
 import {carregarConc,qtdDominio} from '../concorrentes.js';
 ligarSazonal();
 
@@ -186,7 +186,7 @@ const ANG=[['Review',/\breviews?\b/i],['Site oficial',/\bofficial\b/i],['Descont
   ['Frete grátis',/free\s+shipping/i],['Garantia',/(guarantee|money.?back|refund|risk.?free)/i],['Alerta de golpe',/(\bscam|warning|beware|exposed|\btruth|before you buy|don.?t buy)/i],
   ['Ingredientes',/(ingredient|formula|natural)/i],['Ano no título',/\b20\d\d\b/]];
 const PARAR=new Set('the and for with your from this that what are you our all get now buy best more how its it\'s here today only new top just why does real does read before official review reviews site com www'.split(' '));
-function raioX(n,rel){
+function raioX(n,rel,camp){
   const txt=x=>`${x.titulo||''} ${x.descricao||''}`;
   const usa=ANG.map(([r,re])=>[r,rel.filter(x=>re.test(txt(x))).length]);
   const nome=new Set(String(n).toLowerCase().split(/[^a-z0-9]+/));
@@ -197,6 +197,7 @@ function raioX(n,rel){
   const nin=usa.filter(([r,c])=>!c&&!['Ano no título','Alerta de golpe','Site oficial'].includes(r)).map(([r])=>r);
   return`<div class="raiox"><b>Raio-X dos anúncios</b><div class="rxa">${usa.filter(([,c])=>c).map(([r,c])=>`<span>${esc(r)} <i>${c}/${rel.length}</i></span>`).join('')||'<span>nenhum ângulo comum</span>'}</div>
     ${pal.length?`<p>Palavras que mais se repetem nos títulos: ${pal.map(([w,c])=>`<b>${esc(w)}</b> (${c})`).join(', ')}.</p>`:''}
+    ${camp?`<p>🏆 Texto que roda há mais tempo sem mudar: <b>“${esc(camp.x.titulo)}”</b> (${esc(camp.x.dominio)}, ${Math.max(1,Math.round(camp.t.dias/7))} semanas). Chamada que segura tanto tempo costuma ser a que converte: serve de referência pro teu ângulo, sem copiar.</p>`:''}
     ${nin.length&&rel.length>=3?`<p class="rxd">💡 Ninguém usa ${esc(nin.slice(0,3).join(', ').replace(/, ([^,]*)$/,' nem $1').toLowerCase())}: dá pra se diferenciar por aí (dentro das regras do Google e da oferta).</p>`:''}</div>`;
 }
 
@@ -211,8 +212,12 @@ function renderAds(n,X,C){
   const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');const alvo=norm(n);
   const fala=x=>alvo.length>2&&[x.titulo,x.descricao,x.url,x.dominio].some(t=>norm(t).includes(alvo));
   const rel=L.filter(fala),out=L.filter(x=>!fala(x));
-  const rx=rel.length>=2?raioX(n,rel):'';
-  const adH=x=>{const href=urlSegura(x.url),q=qtdDominio(String(x.dominio||'').toLowerCase()),t=vidaTxt(vd(x));return `<div class="ad"><div class="du"><span>Patrocinado · <b>${esc(x.dominio)}</b>${q>1?` <button type="button" class="kbtn" data-dom="${esc(String(x.dominio).toLowerCase())}">ver os ${q} produtos dele</button>`:''}</span><span>${t?`<span class="vida ${t.cls}" title="${esc(t.dica)}">${esc(t.txt)}</span>`:''}${[...x.ps].map(cname).join(', ')}</span></div>
+  // texto que roda ha mais tempo sem mudar (entre os que falam do produto): o "anuncio campeao"
+  const txv=x=>vale?V.texto(x.dominio,x.titulo):null;
+  const camp=vale?rel.map(x=>({x,t:txv(x),v:vd(x)})).filter(o=>o.t&&o.t.seg>=2&&o.t.dias>=14&&firme(o.v)).sort((a,b)=>b.t.dias-a.t.dias)[0]:null;
+  const rx=rel.length>=2?raioX(n,rel,camp):'';
+  const adH=x=>{const href=urlSegura(x.url),q=qtdDominio(String(x.dominio||'').toLowerCase()),v=vd(x),t=vidaTxt(v),tt=textoTxt(v,txv(x)),cp=camp&&camp.x===x;
+    return `<div class="ad${cp?' camp':''}">${cp?'<div class="adc">🏆 Texto que roda há mais tempo sem mudar</div>':''}<div class="du"><span>Patrocinado · <b>${esc(x.dominio)}</b>${q>1?` <button type="button" class="kbtn" data-dom="${esc(String(x.dominio).toLowerCase())}">ver os ${q} produtos dele</button>`:''}</span><span>${t?`<span class="vida ${t.cls}" title="${esc(t.dica)}">${esc(t.txt)}</span>`:''}${tt?`<span class="vida ${tt.cls}" title="${esc(tt.dica)}">${esc(tt.txt)}</span>`:''}<em class="adp">${[...x.ps].map(cname).join(', ')}</em></span></div>
     <h5>${esc(x.titulo||'(sem título)')}</h5><p>${esc(x.descricao||'')}</p>${href?`<a href="${esc(href)}" target="_blank" rel="noopener nofollow noreferrer">ver a página ↗</a>`:''}</div>`};
   if(V&&V.antigo){   // zero anunciante na ultima contagem: os guardados sao de antes, sem etiqueta de tempo no ar
     $('dAds').innerHTML=`<div class="kbox"><p>${livre}</p></div><details class="adx"><summary>Quem anunciava na coleta de ${esc(fmtData(V.ult))} (${L.length} ${pl(L.length,'anúncio')})</summary>${L.map(adH).join('')}</details>`;return}

@@ -46,7 +46,9 @@ export function demoExtra(n){
   // historico das 6 coletas semanais (mesmas datas do demoHistorico): coleta 0 = mais antiga, 5 = a ultima
   const fim=Date.parse(S.ultima+'T12:00:00Z'),dt=i=>new Date(fim-(5-i)*7*864e5).toISOString().slice(0,10);
   const vez={'healthline-reviews.com':[0,1,2,3,4,5],'supplementfacts.net':[3,4,5],'bestbuyreviews.co.uk':[5],'vitaminshop.com':[0,1,5]};
-  const hist=ads.flatMap(a=>(vez[a.dominio]||[5]).map(i=>({pais:a.pais,dominio:a.dominio,data:dt(i)})));
+  // supplementfacts trocou o texto nesta coleta; os outros mantem o mesmo
+  const titDe=(a,i)=>a.dominio==='supplementfacts.net'&&i<5?`${n} Review - Is It Legit?`:a.titulo;
+  const hist=ads.flatMap(a=>(vez[a.dominio]||[5]).map(i=>({pais:a.pais,dominio:a.dominio,data:dt(i),titulo:titDe(a,i)})));
   return {pal,ads,hist};
 }
 

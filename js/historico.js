@@ -7,7 +7,7 @@ const cache=new Map();
 async function linhas(n){
   if(cache.has(n))return cache.get(n);
   let r=[];
-  if(S.demo){const d=await import('./demo.js?v=5');r=d.demoHistorico?d.demoHistorico(n):[]}
+  if(S.demo){const d=await import('./demo.js?v=6');r=d.demoHistorico?d.demoHistorico(n):[]}
   else if(S.sb&&S.meta[n]&&S.meta[n].id!=null){
     // as mais novas primeiro (com limite, em ordem crescente viriam as mais antigas), depois em ordem de data
     const{data,error}=await S.sb.from('medicoes').select('pais,data,anunciantes,cpc').eq('produto_id',S.meta[n].id).in('pais',ALVOS).not('anunciantes','is',null).order('data',{ascending:false}).limit(400);

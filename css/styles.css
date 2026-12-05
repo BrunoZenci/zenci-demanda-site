@@ -1228,3 +1228,15 @@ html[data-tema=claro] .spk.eq polyline,html[data-tema=claro] .spk.z polyline{str
 html[data-tema=claro] .bch.tem{background:#e3f7f3;border-color:#0fa596}
 html[data-tema=claro] .bnv{background:#07766c;color:#fff}
 html[data-tema=claro] .bavi{background:#effaf8;border-color:#7fd3c8}
+.vida.tm{background:#eef3fe;color:#1a47a6;border:1px solid #c9d8f7}
+.vida.tn{background:#fdeef4;color:#a3164f;border:1px solid #f4c4d7}
+.ad .du>span:last-child{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;column-gap:6px}
+.adp{flex-basis:100%;text-align:right;font-style:normal}
+.ad.camp{box-shadow:0 0 0 2px var(--gold),0 6px 22px rgba(255,209,102,.18)}
+.adc{font:800 11.5px/1 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a4f00;background:#fff3d1;border-radius:8px;padding:6px 8px;margin:-2px 0 8px;display:inline-block}
+html[data-tema=claro] .ad.camp{box-shadow:0 0 0 2px #e0a63a,0 6px 22px rgba(224,166,58,.2)}
+@media (max-width:520px){
+  .ad .du{flex-direction:column;gap:6px}
+  .ad .du>span:last-child{max-width:none;justify-content:flex-start;align-items:center;gap:6px}
+  .adp{flex-basis:auto;text-align:left}
+}

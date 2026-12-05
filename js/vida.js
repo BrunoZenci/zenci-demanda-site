@@ -1,25 +1,30 @@
 // Há quanto tempo cada anunciante está no ar, como o "days running" dos espiões de anúncio gringos (AdPlexity):
 // quem segue pagando clique no mesmo produto coleta após coleta é sinal de que a conta fecha pra ele.
+// E há quanto tempo o TEXTO do anúncio é o mesmo (como o histórico de anúncios do SpyFu): texto que roda semanas
+// sem mudar é o que está convertendo; texto trocado nesta coleta é anunciante testando outra chamada.
 // Usa o histórico da tabela anuncios (guardado a cada coleta) e as coletas de anunciantes do produto (medicoes).
 // Aparece sozinho quando o produto tem 2 coletas de anúncios ou mais.
 import {fmtData,pl} from './util.js';
 import {semana} from './mudou.js?v=3';
 
 const DIA=864e5;
+const nt=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();   // texto comparável
 const dias=(a,b)=>Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/DIA);
 
 // hist: [{pais,dominio,data}] do produto. coletas: datas em que os anunciantes do produto foram contados.
-// Devolve null sem histórico; senão {ult, ultColeta, antigo, por: Map(dominio -> {seg, desde, dias, prim, voltou})}.
+// Devolve null sem histórico; senão {ult, ultColeta, antigo, por: Map(dominio -> {seg, desde, dias, prim, voltou}),
+// texto(dominio, titulo) -> {seg, desde, dias} do mesmo título (só quando o histórico traz o título)}.
 // "seg" conta coletas seguidas do PRÓPRIO produto (nem todo produto tem anúncio contado toda semana: o robô
 // faz rodízio), e "dias" vai da primeira coleta dessa sequência até a última.
 export function vidaDosAnuncios(hist,coletas){
-  const sem=new Map(),prim=new Map(),dia=new Map();let ult='';
+  const sem=new Map(),prim=new Map(),dia=new Map(),tit=new Map();let ult='',comTit=false;
   for(const r of hist||[]){
     const d=String(r.dominio||'').toLowerCase(),dt=String(r.data||'');if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(dt))continue;
     const w=semana(dt);
     if(!sem.has(w))sem.set(w,new Set());sem.get(w).add(d);
     if(!prim.has(d)||dt<prim.get(d))prim.set(d,dt);
     const k=w+'|'+d;if(!dia.has(k)||dt<dia.get(k))dia.set(k,dt);
+    if(r.titulo!=null){comTit=true;const t=nt(r.titulo);if(t){if(!tit.has(k))tit.set(k,new Set());tit.get(k).add(t)}}
     if(dt>ult)ult=dt;
   }
   if(!ult)return null;
@@ -33,8 +38,17 @@ export function vidaDosAnuncios(hist,coletas){
     por.set(d,{seg,desde,dias:Math.max(0,dias(desde,ult)),prim:p,voltou:seg===1&&semana(p)<wa});
   }
   const ultColeta=[...(coletas||[])].filter(Boolean).sort().pop()||ult;
+  // mesmo título em coletas seguidas (qualquer país), contando da última pra trás
+  const texto=(dom,titulo)=>{
+    const d=String(dom||'').toLowerCase(),t=nt(titulo);if(!comTit||!t)return null;
+    const tem=w=>tit.has(w+'|'+d)&&tit.get(w+'|'+d).has(t);
+    if(!tem(wa))return null;
+    let k=i0;while(k>=0&&tem(W[k]))k--;
+    const desde=dia.get(W[k+1]+'|'+d)||ult;
+    return{seg:i0-k,desde,dias:Math.max(0,dias(desde,ult))};
+  };
   // a última contagem achou zero anúncio: os guardados são de uma coleta anterior
-  return{ult,ultColeta,antigo:semana(ultColeta)>wa,por};
+  return{ult,ultColeta,antigo:semana(ultColeta)>wa,por,texto};
 }
 
 // etiqueta de cada anúncio: no ar há N semanas / voltou / novo
@@ -44,6 +58,14 @@ export function vidaTxt(v){
     return{cls:'vf',txt:`🕐 no ar há ${s} ${pl(s,'semana')}`,dica:`Visto anunciando esse produto em ${v.seg} coletas seguidas, desde ${fmtData(v.desde)}`}}
   if(v.voltou)return{cls:'vv',txt:'↩ voltou',dica:`Já anunciou esse produto antes (visto pela primeira vez em ${fmtData(v.prim)}), sumiu e voltou nesta coleta`};
   return{cls:'vn',txt:'🆕 novo',dica:'Primeira coleta em que esse site aparece anunciando esse produto'};
+}
+
+// etiqueta do texto: mesmo texto desde que entrou, mesmo texto há M semanas, ou texto trocado nesta coleta
+export function textoTxt(v,t){
+  if(!v||v.seg<2||!t)return null;
+  if(t.seg>=v.seg)return{cls:'tm',txt:'mesmo texto',dica:'O texto do anúncio é o mesmo desde que ele apareceu: chamada que segura semanas costuma ser a que converte'};
+  if(t.seg>=2){const s=Math.max(1,Math.round(t.dias/7));return{cls:'tm',txt:`mesmo texto há ${s} ${pl(s,'semana')}`,dica:`Trocou o texto antes, mas esse está no ar desde ${fmtData(t.desde)}`}}
+  return{cls:'tn',txt:'✏️ texto novo',dica:'Trocou o texto do anúncio nesta coleta: está testando outra chamada'};
 }
 
 // firme = no ar há 2 semanas ou mais (3 coletas semanais seguidas, ou 2 coletas com 14+ dias entre elas)
