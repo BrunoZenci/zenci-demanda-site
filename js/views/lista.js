@@ -5,7 +5,7 @@ import {stats,veredito,vereditoPais,cpcRef,delta,ads,restr,restricaoBruta,proibe
 import {nichoDe,rotuloNicho} from '../nicho.js';
 import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js?v=3';
 import {naComparacao} from '../comparar.js?v=4';
-import {notaNome,nichoDaBusca,norm} from '../busca.js?v=5';
+import {notaNome,nichoDaBusca,norm} from '../busca.js?v=6';
 import {renderPraVc} from '../pravc.js';
 import {chipTeste,temTeste} from '../testes.js';
 import {mapaH} from '../mapa.js';

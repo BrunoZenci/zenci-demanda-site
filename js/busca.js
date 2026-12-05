@@ -100,6 +100,8 @@ export function lerFrase(q,plats=[],ehNome=()=>false){
   if((m=tirar(/\b(?:ate|no maximo|<=?|menos de)\s*(\d+)\s*anunciantes?\b/))||(m=tirar(/\banunciantes?\s*(?:ate|<=?|no maximo)\s*(\d+)/)))av.ads=num(m[1]);
   if((m=tirar(/\b(?:busca de )?afiliados?\s*(?:abaixo de|ate|<=?|menos de|no maximo)\s*(\d+(?:[.,]\d+)?)\s*%?/)))av.af=num(m[1]);
   if((m=tirar(/\b(?:conversao|empata(?:r)?(?: com)?)\s*(?:ate|abaixo de|<=?|de)?\s*(\d+(?:[.,]\d+)?)\s*%?/)))av.conv=num(m[1]);
+  // "explodindo" / "bombando": procura que dobrou em 3 meses (mesma regra do chip 🚀 explodindo)
+  if(tirar(/\b(explodindo|bombando|disparando)\b/)){av.tend=100;r.ordem=r.ordem||'tend'}
   if(Object.keys(av).length)r.av=av;
   for(const[k,rx]of SELOS)if(r.selo==null&&tirar(rx))r.selo=k;
   for(const[k,rx]of ORDENS)if(r.ordem==null&&tirar(rx))r.ordem=k;

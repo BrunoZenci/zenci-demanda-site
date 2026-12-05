@@ -4,7 +4,7 @@
 // dos produtos que batiam nela; depois da coleta seguinte, o que entrou aparece como "+N" no botão da busca.
 import {S} from './state.js';
 import {$,esc,load,save,toast,copiar,fmtData,pl} from './util.js';
-import {partesFiltro} from './busca.js?v=5';
+import {partesFiltro} from './busca.js?v=6';
 import {nAv,avTexto,avDeTexto} from './avancado.js';
 import {semana} from './mudou.js?v=3';
 
