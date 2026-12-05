@@ -1046,3 +1046,15 @@ html[data-tema=claro] .bsave input{background:#fff}
 .cvisto{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--mute);letter-spacing:.04em;text-transform:uppercase;opacity:.8}
 html[data-tema=claro] .alt li button{background:rgba(34,16,58,.04)}
 @media(max-width:600px){.dnav{right:66px;top:14px}.dnav button{width:36px;height:38px}.dnav span{min-width:44px;font-size:11.5px}.dhead:has(.dnav:not([hidden])) #dChips{padding-right:0;padding-top:50px}}
+/* ---------- venda: ferramentas (diferenciais) ---------- */
+.difs{margin:30px 0 8px}
+.difg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.dif{background:rgba(34,16,58,.85);border-radius:12px;padding:18px 18px 16px;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.dif i{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;font-style:normal;font-size:20px;background:rgba(25,227,207,.14);color:#7cf3ff;box-shadow:0 0 0 1px rgba(25,227,207,.4)}
+.dif i.nzi{border-radius:50%;font-size:14px;font-weight:800;color:#fff4ec;background:conic-gradient(#19e3cf 76%,rgba(255,255,255,.14) 0);box-shadow:none;position:relative}
+.dif i.nzi::before{content:"";position:absolute;inset:4px;border-radius:50%;background:#22103a}
+.dif i.nzi{z-index:0}.dif i.nzi::before{z-index:-1}
+.dif h4{font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;font-size:22px;line-height:1;margin:12px 0 6px;color:#fff4ec}
+.dif p{margin:0;font-size:14.5px;line-height:1.5;color:#e4d3f0}
+@media(max-width:900px){.difg{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.difg{grid-template-columns:1fr}}
