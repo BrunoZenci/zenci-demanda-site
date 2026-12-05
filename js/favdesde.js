@@ -15,13 +15,14 @@ function fotoDe(n){
 }
 // favoritou: foto nova (base do "desde"); tirou: apaga
 export function favFoto(n,on){
+  if(S.demo)return;   // demonstracao nao grava nada neste navegador
   const o=ler();
   if(on){const f=fotoDe(n);if(f)o[n]=f}else delete o[n];
   save(K,o);
 }
 // favorito sem foto (de antes deste recurso ou de outro aparelho): tira agora, sem aviso
 export function conferirFavs(){
-  if(!S.ultima||!S.fav||!S.fav.size)return;
+  if(S.demo||!S.ultima||!S.fav||!S.fav.size)return;
   const o=ler();let mudou=false;
   for(const n of S.fav)if(!o[n]){const f=fotoDe(n);if(f){o[n]=f;mudou=true}}
   if(mudou)save(K,o);
