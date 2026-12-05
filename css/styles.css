@@ -1113,3 +1113,19 @@ html[data-tema=claro] .ftog{background:#fff}
 html[data-tema=claro] .pravc{background:linear-gradient(90deg,#fff1f6,#fff8f0)}
 html[data-tema=claro] .pvl{color:#c4105f}
 html[data-tema=claro] .pravc button{background:#fff}
+/* ---------- acessibilidade: nome do produto e o botao do card; contraste do texto miudo no tema claro ---------- */
+.cnome{all:unset;cursor:pointer;overflow-wrap:anywhere}
+.cnome:focus-visible{outline:3px solid var(--teal);outline-offset:4px;border-radius:4px}
+.card:focus-within{box-shadow:0 0 0 2px var(--teal),0 0 30px rgba(25,227,207,.3)}
+.lrow:focus-within{border-color:var(--pink);box-shadow:0 0 18px rgba(255,46,136,.28)}
+.lnm strong .cnome{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-tema=claro] :is(.teste .th b,.nh>div b,.ah b,.hh b,.saz .sh b,.serie .sh b,.kbox h4,.ck,.blab,.np .npr){color:#8a5200}
+html[data-tema=claro] :is(.cpl,.pcard em b,.pcard em.up,.mtopo p b,.pch i,.szv em.up,.chip.teste.testando,.lnew.lmud,.lnew.lteste,.mc.g b,.mc.s b,.mc.n b,.pli.apl .pit b,.raiox>b,.rxa i,.quis button){color:#07685f}
+html[data-tema=claro] :is(.chip.teste.quero,.lnew.lteste.quero,.mc.f b){color:#8a5200}
+/* contraste: selo Saturado com texto escuro (branco no rosa dava 3,5:1); verde-agua e ouro mais escuros no texto miudo do tema claro */
+.stk.r{color:#14081f}
+html[data-tema=claro] .up{color:#07685f!important}
+html[data-tema=claro] :is(.szh .szm.ult,.szh .szv,.szr.tot .szn,.szm.ano){color:#8a5200}
+html[data-tema=claro] .lnew:not(.lsaia):not(.lmud):not(.lteste){background:#07685f}
+html[data-tema=claro] .lnew.lmud:not(.up):not(.queda):not(.novo){background:#ffe8d8;color:#a33f00}
+html[data-tema=claro] .szh .szm small{opacity:1}

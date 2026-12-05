@@ -134,9 +134,9 @@ function paisTxt(n){
 function listaH(R){
   const lin=x=>{const{n,s,v,m,d}=x;const a=ads(n);const pc=s.tot?Math.round(s.pct):null;const nO=ofertas(m).length;
     const sinal=m.sinal_venda!=null?(isGrav(m)?`<b>${nf(m.sinal_venda,1)}</b><small>gravity</small>`:`<b>US$ ${usd(m.sinal_venda)}</b><small>EPC</small>`):'—';
-    return `<div class="lrow" role="button" tabindex="0" data-p="${esc(n)}">
+    return `<div class="lrow" data-p="${esc(n)}">
       <button type="button" class="lfav" data-fav="${esc(n)}" aria-pressed="${favAria(n)}" aria-label="${favAria(n)?'Tirar dos favoritos':'Favoritar'}">${favAria(n)?'★':'☆'}</button>
-      <div class="lnm"><strong>${esc(n)}</strong><small>${(te=>te?`<span class="lnew lteste ${te[1]}">${esc(te[0])}</span> `:'')(chipTeste(n))}${(mu=>mu?`<span class="lnew lmud ${mu[1]}" title="${esc(mu[2])}">${esc(mu[0])}</span> `:'')(chipMudou(n))}${S.saia.has(n)?'<span class="lnew lsaia">🚀 lançamento</span> ':''}${S.novos.has(n)?'<span class="lnew">novo</span> ':''}${m.tipo==='ecommerce'?'🛒 ':''}${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}${restr(m)?' <span class="lwarn">'+restr(m)+'</span>':''}${paisTxt(n)?' <span class="lbest">'+esc(paisTxt(n))+'</span>':''}</small></div>
+      <div class="lnm"><strong><button type="button" class="cnome" data-p="${esc(n)}">${esc(n)}</button></strong><small>${(te=>te?`<span class="lnew lteste ${te[1]}">${esc(te[0])}</span> `:'')(chipTeste(n))}${(mu=>mu?`<span class="lnew lmud ${mu[1]}" title="${esc(mu[2])}">${esc(mu[0])}</span> `:'')(chipMudou(n))}${S.saia.has(n)?'<span class="lnew lsaia">🚀 lançamento</span> ':''}${S.novos.has(n)?'<span class="lnew">novo</span> ':''}${m.tipo==='ecommerce'?'🛒 ':''}${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}${restr(m)?' <span class="lwarn">'+restr(m)+'</span>':''}${paisTxt(n)?' <span class="lbest">'+esc(paisTxt(n))+'</span>':''}</small></div>
       <div class="lst">${selo(v)}${anel(notaDe(x),1)}</div>
       <div class="lc" data-l="Busca/anunc."><b class="lbig">${s.best?(s.best.ads===0?'livre':fmt(s.best.per)):'—'}</b><small>${s.best?esc(cname(s.best.cc)):'por anunciante'}</small></div>
       <div class="lc" data-l="Comprador"><b>${s.tot?short(s.clean):'—'}</b><small>${pc!=null?(100-pc)+'% comprador':'por mês'}</small></div>
@@ -171,10 +171,11 @@ function card(x){
   if(restr(m))chips.push(`<span class="chip alerta" title="${esc(restricaoBruta(m))}">${restr(m)}</span>`);
   if(m.trending)chips.push(chip('Trending '+nf(m.trending,1)));
   const a=ads(n);if(a!=null)chips.push(chip(`${fmt(a)} ${pl(a,'anunciante')}${d>0?' ▲ +'+fmt(d):d<0?' ▼ '+fmt(d):''}`,d>0?'up':''));
-  const strip=s.tot?`<div><div class="strip" aria-label="${cw}% comprador, ${100-cw}% afiliado"><i class="c" style="width:${cw}%"></i><i class="n" style="width:${100-cw}%"></i></div><div class="scap">${cw}% comprador · ${100-cw}% afiliado · ${short(s.clean)} buscas/mês</div></div>`:'';
+  const strip=s.tot?`<div><div class="strip" role="img" aria-label="${cw}% comprador, ${100-cw}% afiliado"><i class="c" style="width:${cw}%"></i><i class="n" style="width:${100-cw}%"></i></div><div class="scap">${cw}% comprador · ${100-cw}% afiliado · ${short(s.clean)} buscas/mês</div></div>`:'';
   const multi=O.length>1;
-  return `<article class="card" tabindex="0" role="button" data-p="${esc(n)}">
+  // o card inteiro abre o produto no clique; pro teclado, o botao e o nome (botao dentro de botao confunde leitor de tela)
+  return `<article class="card" data-p="${esc(n)}">
     <div class="chead">${anel(notaDe(x))}<span class="chip${multi?' best':''}" title="${multi?'Melhor oferta na '+esc(m.plataforma)+'. Também em: '+esc(O.slice(1).map(o=>o.plataforma).join(', ')):''}">${multi?'★ '+esc(m.plataforma)+' +'+(O.length-1):esc(m.plataforma||'—')}</span>${selo(v)}</div>
-    <h3>${esc(n)}</h3>${strip}${bigDoCard(s,m)}<div class="cfoot">${chips.join('')}</div>
+    <h3><button type="button" class="cnome" data-p="${esc(n)}">${esc(n)}</button></h3>${strip}${bigDoCard(s,m)}<div class="cfoot">${chips.join('')}</div>
     <div class="cact"><button type="button" class="fav" data-fav="${esc(n)}" aria-pressed="${favAria(n)}">${favAria(n)?'★ Favoritado':'☆ Favoritar'}</button><button type="button" class="cmpb" data-cmp="${esc(n)}" aria-pressed="${naComparacao(n)}" title="Comparar lado a lado (até 3)">${naComparacao(n)?'⇄ Na comparação':'⇄ Comparar'}</button>${S.vistos&&S.vistos.has(n)?'<span class="cvisto" title="Você já abriu esse produto">visto</span>':''}</div></article>`;
 }
