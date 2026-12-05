@@ -2,9 +2,10 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
-import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=2';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink} from './views/dossie.js?v=4';
+import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=3';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink} from './views/dossie.js?v=5';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js';
+import {togCmp,cmpBtn,renderBarra,ligarComparar} from './comparar.js';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=2';
 import {iniciarAuth} from './auth.js?v=2';
@@ -35,7 +36,7 @@ function renderTudo(){
   $('plat').innerHTML=`<option value="">Todas as plataformas</option>`+plats.map(p=>`<option${p===cur?' selected':''}>${esc(p)}</option>`).join('');
   const medidos=L.filter(x=>x.s.tot).length;
   $('greetS').textContent=L.length?`${fmt(L.length)} produtos no radar${medidos?` · ${fmt(medidos)} já medidos`:''}${S.ultima?` · última coleta ${fmtData(S.ultima)}`:''}`:'';
-  calcMudou(L);renderMudou();
+  calcMudou(L);renderMudou();renderBarra();
   renderPodio(L);renderHighs(L);renderLista();
   // sugestoes embaixo da busca: procura firme e estavel, fora do Top 3 (firme.js).
   // Enquanto confere os nomes no banco (1a vez da coleta), a linha fica guardada: o Top 3 nao pula quando ela chega.
@@ -95,7 +96,7 @@ function ligarEventos(){
   $('dOfertas').addEventListener('click',e=>{const b=e.target.closest('[data-hopcp]');if(b)copiar(hoplink(b.dataset.hopcp))});
   $('ord').addEventListener('change',renderLista);
   $('mais').addEventListener('click',()=>{S.limite+=24;renderLista()});
-  $('grid').addEventListener('click',e=>{if(e.target.closest('#pedir'))return pedir();const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();togFav(f.dataset.fav);return}abreDe(e)});
+  $('grid').addEventListener('click',e=>{if(e.target.closest('#pedir'))return pedir();const c=e.target.closest('[data-cmp]');if(c){e.stopPropagation();togCmp(c.dataset.cmp);return}const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();togFav(f.dataset.fav);return}abreDe(e)});
   $('grid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card,.lrow')){e.preventDefault();abrirComFoco(e.target.dataset.p)}});
   $('highs').addEventListener('click',abreDe);$('podio').addEventListener('click',abreDe);
   // faixa "mudou desde a tua ultima visita": chips filtram a lista, nomes abrem o produto
@@ -124,6 +125,7 @@ function ligarEventos(){
   $('dCtry').addEventListener('click',e=>{const b=e.target.closest('[data-cc]');if(!b)return;const cc=b.dataset.cc;S.noise.has(cc)?S.noise.delete(cc):S.noise.add(cc);renderTudo()});
   const ids={tGreen:S.th.g,tYellow:S.th.y,tNoise:S.th.n,tMin:S.th.m};
   Object.keys(ids).forEach(id=>{$(id).value=ids[id];$(id).addEventListener('input',()=>{S.th={g:+$('tGreen').value||1000,y:+$('tYellow').value||300,n:+$('tNoise').value||30,m:+$('tMin').value||300};renderTudo()})});
+  ligarComparar({abrir:abrirComFoco,mudou:()=>{renderLista();if(S.aberto)cmpBtn(S.aberto)}});
   ligarTema();
 }
 function ligarTema(){
