@@ -172,5 +172,5 @@ function card(x){
   return `<article class="card" tabindex="0" role="button" data-p="${esc(n)}">
     <div class="chead">${anel(notaDe(x))}<span class="chip${multi?' best':''}" title="${multi?'Melhor oferta na '+esc(m.plataforma)+'. Também em: '+esc(O.slice(1).map(o=>o.plataforma).join(', ')):''}">${multi?'★ '+esc(m.plataforma)+' +'+(O.length-1):esc(m.plataforma||'—')}</span>${selo(v)}</div>
     <h3>${esc(n)}</h3>${strip}${bigDoCard(s,m)}<div class="cfoot">${chips.join('')}</div>
-    <div class="cact"><button type="button" class="fav" data-fav="${esc(n)}" aria-pressed="${favAria(n)}">${favAria(n)?'★ Favoritado':'☆ Favoritar'}</button><button type="button" class="cmpb" data-cmp="${esc(n)}" aria-pressed="${naComparacao(n)}" title="Comparar lado a lado (até 3)">${naComparacao(n)?'⇄ Na comparação':'⇄ Comparar'}</button></div></article>`;
+    <div class="cact"><button type="button" class="fav" data-fav="${esc(n)}" aria-pressed="${favAria(n)}">${favAria(n)?'★ Favoritado':'☆ Favoritar'}</button><button type="button" class="cmpb" data-cmp="${esc(n)}" aria-pressed="${naComparacao(n)}" title="Comparar lado a lado (até 3)">${naComparacao(n)?'⇄ Na comparação':'⇄ Comparar'}</button>${S.vistos&&S.vistos.has(n)?'<span class="cvisto" title="Você já abriu esse produto">visto</span>':''}</div></article>`;
 }

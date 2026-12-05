@@ -2,8 +2,8 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
-import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=10';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink} from './views/dossie.js?v=7';
+import {linhas,renderPodio,renderHighs,renderLista} from './views/lista.js?v=11';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=8';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao} from './comparar.js?v=2';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=3';
@@ -61,9 +61,12 @@ async function togFav(n){
 /* ---------- produto aberto no historico ----------
    O "voltar" do celular fecha o produto em vez de sair do site, e o endereco (?p=Nome) reabre o mesmo produto. */
 const urlCom=n=>{const u=new URL(location.href);if(n)u.searchParams.set('p',n);else u.searchParams.delete('p');return u.pathname+u.search+u.hash};
+S.vistos=new Set(load('zs_vistos',[]));   // produtos ja abertos (etiqueta "visto" no card)
 function abrirNav(n){
   if(!S.products[n])return;
   save('zs_recentes',[n,...load('zs_recentes',[]).filter(x=>x!==n)].slice(0,8));   // "vistos por ultimo" da paleta
+  if(!S.vistos.has(n)){S.vistos.add(n);save('zs_vistos',[...S.vistos].slice(-3000));
+    try{document.querySelectorAll(`.card[data-p="${CSS.escape(n)}"] .cact`).forEach(c=>{if(!c.querySelector('.cvisto'))c.insertAdjacentHTML('beforeend','<span class="cvisto" title="Você já abriu esse produto">visto</span>')})}catch(e){}}
   try{const st={zsP:n};history.state&&history.state.zsP?history.replaceState(st,'',urlCom(n)):history.pushState(st,'',urlCom(n))}catch(e){}
   abrir(n);
 }
@@ -161,7 +164,18 @@ function ligarEventos(){
   $('mais').addEventListener('click',()=>{S.limite+=24;renderLista()});
   $('grid').addEventListener('click',e=>{if(e.target.closest('#pedir'))return pedir();const c=e.target.closest('[data-cmp]');if(c){e.stopPropagation();togCmp(c.dataset.cmp);return}const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();togFav(f.dataset.fav);return}abreDe(e)});
   $('grid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card,.lrow')){e.preventDefault();abrirComFoco(e.target.dataset.p)}});
-  $('highs').addEventListener('click',abreDe);$('podio').addEventListener('click',abreDe);
+  $('highs').addEventListener('click',abreDe);$('podio').addEventListener('click',abreDe);$('dAlt').addEventListener('click',abreDe);
+  // anterior / proximo no dossie: setas, teclado (<- ->) e deslizar o dedo no topo
+  const passo=d=>{if(!S.aberto)return;const v=vizinhos(S.aberto);const n=v&&(d<0?v.ant:v.prox);if(n){abrirNav(n);$('dossie').scrollTop=0}};
+  $('dPrev').addEventListener('click',()=>passo(-1));$('dNext').addEventListener('click',()=>passo(1));
+  document.addEventListener('keydown',e=>{
+    if(!S.aberto||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
+    const a=document.activeElement;if(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))return;
+    if(e.key==='ArrowLeft'){e.preventDefault();passo(-1)}else if(e.key==='ArrowRight'){e.preventDefault();passo(1)}
+  });
+  let tx=null,ty=0;
+  document.querySelector('.dhead').addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY},{passive:true});
+  document.querySelector('.dhead').addEventListener('touchend',e=>{if(tx==null)return;const t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;tx=null;if(Math.abs(dx)>70&&Math.abs(dy)<45)passo(dx<0?1:-1)},{passive:true});
   // faixa "mudou desde a tua ultima visita": chips filtram a lista, nomes abrem o produto
   $('mudou').addEventListener('click',e=>{
     const x=e.target.closest('[data-mx]');if(x){fecharMudou(x.dataset.mx);return}

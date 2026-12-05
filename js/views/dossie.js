@@ -10,6 +10,7 @@ import {renderSazonal,ligarSazonal} from '../sazonal.js';
 import {cmpBtn} from '../comparar.js?v=2';
 import {renderTeste} from '../testes.js';
 import {renderNota} from '../nota.js';
+import {faltaTxt,renderAlternativas} from '../alternativas.js';
 ligarSazonal();
 
 export function favBtn(n){const on=S.fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ Favoritado · tá na Minha lista':'☆ Favoritar'}
@@ -67,6 +68,8 @@ export function abrir(n){
   renderTendencia(n,m);renderSazonal(n);
   $('dSay').textContent=resumo(n,s,v,m);
   const fm=fraseMudou(n);$('dMud').hidden=!fm;$('dMud').textContent=fm;
+  const ft=faltaTxt(n);$('dFalta').hidden=!ft;$('dFalta').textContent=ft;
+  navDossie(n);
   const cw=s.tot?Math.round(s.clean/s.tot*50):0;
   $('dMeter').innerHTML=s.tot?Array.from({length:50},(_,i)=>i<cw?'<i style="height:100%"></i>':`<i class="n" style="height:${30+((i*37)%55)}%"></i>`).join(''):'';
   $('dMeter').setAttribute('aria-label',s.tot?`${Math.round(s.clean/s.tot*100)}% das buscas são de comprador`:'sem dados');
@@ -89,10 +92,22 @@ export function abrir(n){
   $('dEu').innerHTML=s.eu.some(r=>r.vol)?s.eu.filter(r=>r.vol).map(r=>`<div class="cty"><div class="l1"><span><span class="cc">${esc(cname(r.cc))}</span></span><span class="stk z" style="font-size:12px">Só volume</span></div>
     <div class="vb"><i style="width:${Math.max((r.vol||0)/emax*100,1)}%"></i></div>
     <div class="l2"><span><b>${fmt(r.vol)}</b> buscas/mês</span>${r.cpc?`<span>CPC US$ <b>${esc(usd(r.cpc))}</b></span>`:''}</div></div>`).join(''):'<p class="count">A Europa entra na próxima coleta desse produto.</p>';
+  renderAlternativas(n);
   renderOfertas(n,m);
   renderConta(n,s,m);
   extras(n,s);
   document.body.classList.add('open');$('dossie').setAttribute('aria-hidden','false');
+}
+// anterior / proximo na ordem da lista que esta na tela (some se o produto nao esta nela)
+export function vizinhos(n){
+  const L=S.listaAtual||[],i=L.findIndex(x=>x.n===n);
+  return i<0?null:{i,tot:L.length,ant:i>0?L[i-1].n:null,prox:i<L.length-1?L[i+1].n:null};
+}
+function navDossie(n){
+  const v=vizinhos(n),nav=$('dNav');if(!nav)return;
+  if(!v||v.tot<2){nav.hidden=true;return}
+  nav.hidden=false;$('dPos').textContent=`${fmt(v.i+1)} de ${fmt(v.tot)}`;
+  $('dPrev').disabled=!v.ant;$('dNext').disabled=!v.prox;
 }
 export function fechar(){document.body.classList.remove('open');$('dossie').setAttribute('aria-hidden','true');S.aberto=null}
 
