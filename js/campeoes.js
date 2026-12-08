@@ -21,24 +21,26 @@ function lerNum(txt,inteiro){
 }
 
 /* ---------- calculadoras ----------
-   Campo com a mesma chave e o mesmo valor em todas (comissao, dolar, conversao): mudou numa, muda nas outras. */
-const PADRAO={meta:1000000,comissao:150,dolar:5.7,porCamp:0.75,conv:1.5,reemb:8,margem:30,extra:5,orcDia:50,
-  gAntes:200,vAntes:2.5,gDepois:260,vDepois:3,cpaAlvo:92,buscas:12000,parcela:85,ctr:15,gDia:500,diasPag:30,folga:7};
+   Campo com a mesma chave e o mesmo valor em todas (comissao, dolar, conversao, CPA em %): mudou numa, muda nas outras.
+   O CPA e pensado em % da comissao: CPA alvo = comissao x %; CPC teto = CPA alvo x conversao. */
+const PADRAO={meta:1000000,comissao:150,dolar:5.7,porCamp:0.75,conv:1.5,cpaPct:60,reemb:8,extra:5,orcDia:50,
+  gAntes:200,vAntes:2.5,gDepois:260,vDepois:3,cpaAlvo:90,cpaReal:110,buscas:12000,parcela:85,ctr:15,gDia:500,diasPag:30,folga:7};
 const CAMPOS={
   meta:{r:'Meta de faturamento no ano',u:'R$',int:true,min:1},
   comissao:{r:'Comissão média por venda',u:'US$',d:2,min:.01},
   dolar:{r:'Dólar',u:'R$',d:2,min:.01},
   porCamp:{r:'Vendas por dia de cada campanha vencedora',d:2,min:.01},
-  conv:{r:'Conversão do clique em venda',s:'%',d:2,min:.01,max:100},
+  conv:{r:'De cada 100 cliques, quantos compram',s:'%',d:2,min:.01,max:100},
+  cpaPct:{r:'CPA alvo: quanto da comissão vai pro anúncio',s:'%',d:0,min:1,max:300},
   reemb:{r:'Reembolso',s:'%',d:1,min:0,max:99},
-  margem:{r:'Margem que você quer guardar',s:'%',d:0,min:0,max:95},
-  extra:{r:'Custo extra do gasto (IOF + spread)',s:'%',d:1,min:0,max:50},
+  extra:{r:'IOF + spread do cartão',s:'%',d:1,min:0,max:50},
   orcDia:{r:'Orçamento do teste por dia',u:'US$',d:0,min:1},
   gAntes:{r:'Gasto por dia antes',u:'US$',d:0,min:.01},
   vAntes:{r:'Vendas por dia antes',d:2,min:.01},
   gDepois:{r:'Gasto por dia depois',u:'US$',d:0,min:.01},
   vDepois:{r:'Vendas por dia depois',d:2,min:.01},
   cpaAlvo:{r:'CPA alvo',u:'US$',d:2,min:.01},
+  cpaReal:{r:'CPA real das últimas 2 a 4 semanas',u:'US$',d:2,min:.01},
   buscas:{r:'Buscas por mês no país',int:true,min:1},
   parcela:{r:'Parcela de impressões',s:'%',d:0,min:1,max:100},
   ctr:{r:'CTR do anúncio',s:'%',d:1,min:.1,max:100},
@@ -46,44 +48,118 @@ const CAMPOS={
   diasPag:{r:'Dias até a rede pagar',int:true,min:0},
   folga:{r:'Folga',s:'dias',int:true,min:0}
 };
-// cada saida: [rotulo, valor, dica, destaque?]
+const sinal=v=>(v<0?'− ':'');
+// cada saida: [rotulo, valor, dica, destaque] (destaque: 1, 'ok' ou 'ruim')
 const CALC={
-  milhao:{campos:['meta','comissao','dolar','porCamp'],conta(v){
+  milhao:{campos:['meta','comissao','dolar','cpaPct','porCamp'],usa:['reemb','extra'],conta(v){
     const venda=v.comissao*v.dolar,ano=v.meta/venda,dia=ano/365,camp=Math.ceil(dia/v.porCamp-1e-9);
-    return[['Cada venda vale',rs(venda,0),'comissão × dólar'],['Vendas no ano',nf(Math.round(ano))],
-      ['Vendas por dia',nf(dia,1),'todo dia, o ano inteiro',1],
+    const gasto=v.meta*v.cpaPct/100*(1+v.extra/100),sobra=v.meta*(1-v.reemb/100)-gasto;
+    return[['Vendas por dia',nf(dia,1),'todo dia, o ano inteiro',1],
       ['Campanhas vencedoras ao mesmo tempo',nf(camp),`no ritmo de ${nf(v.porCamp,2)} venda por dia cada uma`,1],
+      ['Sobra no ano',sinal(sobra)+rs(Math.abs(sobra)),`antes de imposto e ferramentas, com reembolso de ${pc(v.reemb,1)} e IOF + spread de ${pc(v.extra,1)} (da calculadora de lance)`,sobra<0?'ruim':1],
+      ['Cada venda vale',rs(venda),'comissão × dólar'],['Vendas no ano',nf(Math.round(ano))],
+      ['Gasto em anúncio no ano',rs(gasto),`${pc(v.cpaPct)} do faturamento, mais IOF e spread`],
       ['Comissão por mês',us(v.meta/v.dolar/12,0),'o que a meta pede em dólar']];
   }},
-  lance:{campos:['comissao','conv','reemb','margem','extra','orcDia'],conta(v){
-    const liq=v.comissao*(1-v.reemb/100),epc=liq*v.conv/100,eq=epc/(1+v.extra/100),teto=eq*(1-v.margem/100),
-      cpa=liq*(1-v.margem/100)/(1+v.extra/100),roas=v.comissao/cpa*100,pausa=3*cpa;
-    return[['Comissão líquida',us(liq),'sem o reembolso'],['EPC',us(epc),'quanto vale cada clique'],
-      ['CPC de equilíbrio',us(eq),'acima disso, cada clique dá prejuízo'],
-      ['CPC teto',us(teto),'limite máximo de lance na fase de teste',1],
-      ['CPA alvo',us(cpa),'o número do CPA desejado na fase 3',1],
-      ['ROAS alvo',pc(roas),'se o valor enviado ao Google for a comissão'],
-      ['Revisar se gastar sem venda',us(2*cpa,0),'2× o CPA alvo: chance de ser só azar, 14%'],
-      ['Pausar se gastar sem venda',us(pausa,0),'3× o CPA alvo: chance de ser só azar, 5%',1],
+  lance:{campos:['comissao','conv','cpaPct','reemb','extra','orcDia'],viz:['venda','regua'],conta(v){
+    const cpa=v.comissao*v.cpaPct/100,teto=cpa*v.conv/100,liq=v.comissao*(1-v.reemb/100);
+    const empPct=(1-v.reemb/100)/(1+v.extra/100)*100,sobra=liq-cpa*(1+v.extra/100),pausa=3*cpa;
+    return[['CPC teto',us(teto),'o máximo por clique: CPA alvo × conversão',1],
+      ['CPA alvo',us(cpa),`${pc(v.cpaPct)} da comissão`,1],
+      ['Pausar se gastar sem venda',us(pausa,0),'3× o CPA alvo: só 5% de chance de ser azar',1],
+      ['Sobra por venda',sinal(sobra)+us(Math.abs(sobra)),sobra<0?'prejuízo: o CPA passou do empate':`${pc(sobra/v.comissao*100)} da comissão, já sem reembolso e IOF`,sobra<0?'ruim':0],
+      ['CPA de empate',pc(empPct,1),`${us(v.comissao*empPct/100)}: acima disso, cada venda dá prejuízo`],
+      ['Ganho por clique (EPC)',us(liq*v.conv/100),'quanto vale cada clique, já sem o reembolso'],
+      ['ROAS alvo',pc(10000/v.cpaPct),'100 ÷ CPA em %'],
+      ['Revisar se gastar sem venda',us(2*cpa,0),'2× o CPA alvo: 14% de chance de ser azar'],
       ['Duração máxima do teste',nf(Math.max(1,Math.ceil(pausa/v.orcDia)))+' dias','com o orçamento por dia acima']];
   }},
-  marginal:{campos:['gAntes','vAntes','gDepois','vDepois','cpaAlvo'],conta(v){
+  marginal:{campos:['gAntes','vAntes','gDepois','vDepois','cpaAlvo'],viz:['degraus'],conta(v){
     const a=v.gAntes/v.vAntes,d=v.gDepois/v.vDepois,dv=v.vDepois-v.vAntes,dg=v.gDepois-v.gAntes;
     if(dg<=0)return[['CPA médio antes',us(a)],['CPA médio depois',us(d)],['CPA marginal','—','o gasto depois tem que ser maior que o de antes']];
     const m=dv>0?dg/dv:Infinity,ok=m<=v.cpaAlvo;
-    return[['CPA médio antes',us(a)],['CPA médio depois',us(d)],
-      ['CPA marginal',Number.isFinite(m)?us(m):'sem venda nova','o custo das vendas que o degrau trouxe',1],
-      ['Veredito',ok?'Degrau pago':'Degrau caro',ok?'pode subir mais um degrau':'volta pro degrau anterior',ok?'ok':'ruim']];
+    return[['CPA marginal',Number.isFinite(m)?us(m):'sem venda nova','quanto custou cada venda que o degrau trouxe',1],
+      ['Veredito',ok?'Degrau pago':'Degrau caro',ok?'pode subir mais um degrau':'volta pro degrau anterior',ok?'ok':'ruim'],
+      ['CPA médio antes',us(a)],['CPA médio depois',us(d)]];
+  }},
+  meta:{campos:['cpaReal','cpaAlvo','comissao'],emOrdem:true,conta(v){
+    const pct=x=>pc(x/v.comissao*100);
+    if(v.cpaReal<=v.cpaAlvo)return[['Semana 1',`${us(v.cpaReal,0)} · ${pct(v.cpaReal)}`,'o CPA real já está no alvo: a meta começa nele',1]];
+    const out=[];let c=v.cpaReal;
+    for(let i=1;i<=15;i++){
+      const chegou=c<=v.cpaAlvo+1e-9;
+      out.push([`Semana ${i}`,`${us(c,0)} · ${pct(c)}`,i===1?'começa no CPA real':chegou?'chegou no alvo':'10% abaixo da semana anterior',i===1||chegou?1:0]);
+      if(chegou)break;c=Math.max(v.cpaAlvo,c*.9);
+    }
+    return out;
   }},
   teto:{campos:['buscas','parcela','ctr','conv','comissao'],conta(v){
     const cliques=v.buscas*v.parcela/100*v.ctr/100,vendas=cliques*v.conv/100;
-    return[['Cliques por mês',nf(Math.round(cliques))],['Vendas por mês',nf(vendas,1),'o teto desse nome nesse país',1],
+    return[['Vendas por mês',nf(vendas,1),'o teto desse nome nesse país',1],['Cliques por mês',nf(Math.round(cliques))],
       ['Vendas por dia',nf(vendas/30,2)],['Comissão por mês',us(vendas*v.comissao,0)]];
   }},
   caixa:{campos:['gDia','diasPag','folga','dolar'],conta(v){
     const c=v.gDia*(v.diasPag+v.folga);
-    return[['Caixa rodando',us(c,0),'antes do primeiro pagamento cobrir o gasto',1],['Em reais',rs(c*v.dolar,0),'no dólar acima',1]];
+    return[['Caixa rodando',us(c,0),'antes do primeiro pagamento cobrir o gasto',1],['Em reais',rs(c*v.dolar),'no dólar acima',1]];
   }}
+};
+
+/* ---------- graficos (HTML desenhado, com a cor da marca; texto sempre em tinta de texto) ----------
+   Sem data-v: acompanham as calculadoras ao vivo. Com data-v='{"...":...}': numeros fixos do exemplo do capitulo. */
+const VIZ={
+  // 100 cliques: quantos viram venda e quanto vale cada clique
+  cem(v){
+    const conv=Math.min(100,v.conv),cheios=Math.floor(conv),parte=conv-cheios,epc=v.comissao*v.conv/100;
+    let g='';for(let i=0;i<100;i++)g+=i<cheios?'<i class="s"></i>':(i===cheios&&parte>0?`<i class="s p" style="--p:${Math.round(parte*100)}%"></i>`:'<i></i>');
+    return`<p class="vt">De cada 100 cliques, quantos viram venda</p><div class="cem"><div class="cemG" role="img" aria-label="${esc(`De 100 cliques, ${nf(v.conv,1)} viram venda`)}">${g}</div>
+      <ol class="cemT"><li><b>100</b> cliques</li><li><b>${nf(v.conv,1)}</b> viram venda (${pc(v.conv,1)})</li>
+      <li>${nf(v.conv,1)} × ${us(v.comissao,0)} = <b>${us(v.conv*v.comissao,0)}</b></li><li>${us(v.conv*v.comissao,0)} ÷ 100 = <b>${us(epc)}</b> por clique</li></ol></div>
+      <p class="vcap"><span class="vk s"></span> venda &nbsp; <span class="vk"></span> clique que não comprou</p>`;
+  },
+  // pra onde vai cada venda: anuncio, IOF/spread, reembolso e o que sobra
+  venda(v){
+    const C=v.comissao,ad=C*v.cpaPct/100,io=ad*v.extra/100,re=C*v.reemb/100,sobra=C-ad-io-re,tot=Math.max(C,ad+io+re);
+    const partes=[['Anúncio',ad,'v1'],['IOF + spread',io,'v2'],['Reembolso',re,'v3']];if(sobra>0)partes.push(['Sobra',sobra,'v4']);
+    const seg=([n,x,c])=>{const pr=x/C*100,tip=`${n}: ${us(x)} · ${pc(pr)} da comissão`;
+      return x>0?`<span class="vseg ${c}" style="flex:${x/tot}" tabindex="0" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}"><span>${esc(pc(pr))}</span></span>`:''};
+    const marca=sobra<0?`<span class="vfim" style="left:${C/tot*100}%"><span>a comissão acaba aqui</span></span>`:'';
+    return`<p class="vt">Pra onde vai cada venda de ${us(C,0)}</p><div class="vbarw"><div class="vbar">${partes.map(seg).join('')}</div>${marca}</div>
+      <ul class="vleg">${partes.map(([n,x,c])=>`<li><i class="${c}"></i>${esc(n)} <b>${us(x)}</b></li>`).join('')}${sobra<0?`<li class="vneg"><span class="sem bad">✕ Prejuízo</span> <b>${us(-sobra)}</b> por venda</li>`:''}</ul>`;
+  },
+  // regua do CPA em %: folga, aperto e prejuizo
+  regua(v){
+    const emp=(1-v.reemb/100)/(1+v.extra/100)*100,folga=emp*.7,cpa=v.cpaPct;
+    const fim=Math.max(110,Math.ceil(Math.max(emp*1.2,cpa*1.12)/10)*10),x=p=>Math.min(100,p/fim*100);
+    const zona=cpa<=folga?['ok','✓ folga']:cpa<=emp?['warn','! aperto']:['bad','✕ prejuízo'];
+    const rot=`Teu CPA: ${pc(cpa)}`;
+    return`<p class="vt">A régua do CPA, em % da comissão</p>
+      <div class="rg" role="img" aria-label="${esc(`${rot}, na faixa de ${zona[1].slice(2)}. Folga até ${pc(folga)}, aperto até ${pc(emp)}, prejuízo acima.`)}">
+        <div class="rgT"><span class="rgz ok" style="flex:${folga}"></span><span class="rgz warn" style="flex:${emp-folga}"></span><span class="rgz bad" style="flex:${fim-emp}"></span></div>
+        <span class="rgM" style="left:${x(cpa)}%"></span><span class="rgL${x(cpa)<24?' esq':x(cpa)>76?' dir':''}" style="left:${x(cpa)}%"><b>${esc(rot)}</b> <span class="sem ${zona[0]}">${esc(zona[1])}</span></span>
+        <span class="rgK ini" style="left:0">0%</span><span class="rgK" style="left:${x(folga)}%">${pc(folga)}</span><span class="rgK" style="left:${x(emp)}%">${pc(emp)}</span><span class="rgK fim" style="left:100%">${pc(fim)}</span>
+      </div>
+      <ul class="rgLeg"><li><span class="sem ok">✓ Folga</span> até ${pc(folga)}: sobra 30% ou mais do que fica com você</li>
+        <li><span class="sem warn">! Aperto</span> de ${pc(folga)} a ${pc(emp)}: ainda dá lucro, mas fino</li>
+        <li><span class="sem bad">✕ Prejuízo</span> acima de ${pc(emp)}: o empate, com reembolso de ${pc(v.reemb,1)} e IOF + spread de ${pc(v.extra,1)}</li></ul>`;
+  },
+  // chance de zero venda so por azar, gastando 1 a 4 vezes o CPA alvo
+  azar(v){
+    const cpa=v.cpa||v.comissao*v.cpaPct/100,alt=130;
+    const cols=[1,2,3,4].map(k=>{const p=Math.exp(-k)*100,cl=k===2?'warn':k===3?'bad':'',tag=k===2?'<span class="sem warn">! revisa</span>':k===3?'<span class="sem bad">✕ pausa</span>':'';
+      const tip=`${k}× o CPA alvo (${us(cpa*k,0)}) sem venda: ${pc(p)} de chance de ser azar`;
+      return`<div class="azc ${cl}" tabindex="0" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}"><div class="azp"><b>${pc(p)}</b><span class="azb" style="height:${Math.max(3,p/40*alt)}px"></span></div><em>${k}×</em><small>${us(cpa*k,0)}</small><span class="aztag">${tag}</span></div>`});
+    return`<p class="vt">Chance de não vender nada só por azar</p><div class="az">${cols.join('')}</div><p class="vcap">Gasto sem nenhuma venda, em CPAs alvo (e em dólar, no exemplo)</p>`;
+  },
+  // degrau de orcamento: quanto custou cada venda nova
+  degraus(v){
+    const dg=v.gDepois-v.gAntes,dv=v.vDepois-v.vAntes;
+    if(!(dg>0))return'<p class="vcap">Põe um gasto depois maior que o de antes pra ver o degrau.</p>';
+    const m=dv>0?dg/dv:Infinity,ok=m<=v.cpaAlvo,w=x=>x/v.gDepois*100;
+    return`<p class="vt">O degrau de orçamento</p><div class="dg">
+      <div class="dgL"><span class="dgR">Antes</span><div class="dgB"><span class="p1" style="width:${w(v.gAntes)}%"></span></div><span class="dgV"><b>${us(v.gAntes,0)}</b>/dia · ${nf(v.vAntes,1)} vendas · ${us(v.gAntes/v.vAntes)} cada</span></div>
+      <div class="dgL"><span class="dgR">Depois</span><div class="dgB"><span class="p1" style="width:${w(v.gAntes)}%"></span><span class="p2 ${ok?'ok':'bad'}" style="width:${w(dg)}%"></span></div><span class="dgV"><b>${us(v.gDepois,0)}</b>/dia · ${nf(v.vDepois,1)} vendas · ${us(v.gDepois/v.vDepois)} cada (média)</span></div>
+      <p class="dgN"><span class="sem ${ok?'ok':'bad'}">${ok?'✓ Degrau pago':'✕ Degrau caro'}</span> Os <b>${us(dg,0)}</b> a mais trouxeram <b>${dv>0?nf(dv,1)+' venda'+(dv>1?'s':''):'nenhuma venda'}</b>${Number.isFinite(m)?`: <b>${us(m)}</b> por venda nova, ${ok?'dentro':'acima'} do alvo de ${us(v.cpaAlvo,0)}`:''}.</p></div>`;
+  }
 };
 
 const CHAVE='zs_campeoes';
@@ -92,6 +168,32 @@ const V=(()=>{let s={};try{s=JSON.parse(localStorage.getItem(CHAVE)||'{}')||{}}c
 const guardar=()=>{try{localStorage.setItem(CHAVE,JSON.stringify(V))}catch(e){}};
 const mostrar=k=>{const c=CAMPOS[k];return c.int?nf(V[k]):nf(V[k],c.d??2).replace(/,?0+$/,m=>m.startsWith(',')?'':m)};
 const montadas=[];
+let esconderDica=()=>{};
+const redesenhar=()=>{esconderDica();montadas.forEach(f=>f())};
+
+// tabela que nao cabe na tela rola de lado: precisa receber foco pra rolar pelo teclado
+function rolaveis(){document.querySelectorAll('.tabw').forEach(w=>{
+  const rola=w.scrollWidth>w.clientWidth+1,cap=w.querySelector('caption');
+  if(rola){w.tabIndex=0;w.setAttribute('role','region');w.setAttribute('aria-label',(cap?cap.textContent:'Tabela')+' (role pro lado)')}
+  else{w.removeAttribute('tabindex');w.removeAttribute('role');w.removeAttribute('aria-label')}})}
+// quantas colunas pra n cartoes: 1 a 4 numa linha; mais que isso, 3 ou 4 por linha, o que deixar menos sobra
+const colunas=n=>n<=4?n:(n%3===0?3:n%4===0?4:(n%4>=n%3?4:3));
+// rotulo de % dentro do pedaco da barra: so aparece se couber com folga (o valor continua na legenda e na dica)
+function caberRotulos(el){el.querySelectorAll('.vseg').forEach(s=>{const t=s.firstElementChild;if(!t)return;t.hidden=false;
+  t.hidden=t.getBoundingClientRect().width+16>s.getBoundingClientRect().width})}
+
+function montarViz(el){
+  const nome=el.dataset.viz;if(!VIZ[nome]||el.dataset.pronta)return;
+  el.dataset.pronta='1';
+  let fixo=null;try{fixo=el.dataset.v?JSON.parse(el.dataset.v):null}catch(e){}
+  const render=()=>{
+    const v=fixo?{...PADRAO,...fixo}:V;
+    if(Object.values(v).some(x=>typeof x==='number'&&!Number.isFinite(x))){el.innerHTML='<p class="vcap">Confere os números da calculadora.</p>';return}
+    el.innerHTML=VIZ[nome](v);caberRotulos(el);
+  };
+  if(!fixo)montadas.push(render);
+  render();
+}
 
 function montarCalc(el){
   const nome=el.dataset.calc,def=CALC[nome];if(!def||el.dataset.pronta)return;
@@ -99,17 +201,21 @@ function montarCalc(el){
   const id='c'+nome;
   el.innerHTML=`<div class="cin">${def.campos.map(k=>{const c=CAMPOS[k];return`<label class="cf"><span class="cr">${esc(c.r)}</span>
     <span class="ciw">${c.u?`<i>${esc(c.u)}</i>`:''}<input type="text" inputmode="decimal" autocomplete="off" data-k="${k}" id="${id}_${k}" value="${esc(mostrar(k))}">${c.s?`<i>${esc(c.s)}</i>`:''}</span></label>`}).join('')}</div>
-    <div class="cout" aria-live="polite"></div><button type="button" class="creset">Voltar aos números do exemplo</button>`;
+    <div class="cout" aria-live="polite"></div>${(def.viz||[]).map(n=>`<div class="viz dentro" data-viz="${n}"></div>`).join('')}<button type="button" class="creset">Voltar aos números do exemplo</button>`;
   const out=el.querySelector('.cout');
   const render=()=>{
-    const ok=def.campos.every(k=>Number.isFinite(V[k]));
+    const ok=[...def.campos,...(def.usa||[])].every(k=>Number.isFinite(V[k]));
     if(!ok){out.innerHTML='<p class="cerro">Confere os números destacados.</p>';return}
-    // resultados principais primeiro, em destaque; o resto embaixo
     const tile=([r,val,dica,dest])=>`<div class="co${dest?' dest':''}${dest==='ok'||dest==='ruim'?' '+dest:''}"><span class="cr">${esc(r)}</span><b>${esc(val)}</b>${dica?`<small>${esc(dica)}</small>`:''}</div>`;
-    const itens=def.conta(V),dest=itens.filter(x=>x[3]),resto=itens.filter(x=>!x[3]);
-    out.innerHTML=(dest.length?`<div class="cg cg1">${dest.map(tile).join('')}</div>`:'')+(resto.length?`<div class="cg cg2">${resto.map(tile).join('')}</div>`:'');
+    const itens=def.conta(V);
+    // em ordem (a escada da meta) ou os principais primeiro, em destaque, e o resto embaixo
+    const grade=(cl,xs)=>`<div class="cg ${cl}" style="--c:${colunas(xs.length)}">${xs.map(tile).join('')}</div>`;
+    if(def.emOrdem){out.innerHTML=grade('cg1',itens);return}
+    const dest=itens.filter(x=>x[3]),resto=itens.filter(x=>!x[3]);
+    out.innerHTML=(dest.length?grade('cg1',dest):'')+(resto.length?grade('cg2',resto):'');
   };
   montadas.push(render);
+  el.querySelectorAll('.viz[data-viz]').forEach(montarViz);
   el.addEventListener('input',e=>{
     const inp=e.target.closest('input[data-k]');if(!inp)return;
     const k=inp.dataset.k,c=CAMPOS[k],v=lerNum(inp.value,c.int);
@@ -118,16 +224,37 @@ function montarCalc(el){
     V[k]=ruim?NaN:v;
     // mesma chave nas outras calculadoras acompanha
     if(!ruim)document.querySelectorAll(`input[data-k="${k}"]`).forEach(o=>{if(o!==inp){o.value=mostrar(k);o.removeAttribute('aria-invalid')}});
-    montadas.forEach(f=>f());
+    redesenhar();
     if(!ruim)guardar();
   });
   el.addEventListener('focusout',e=>{const inp=e.target.closest('input[data-k]');if(inp&&Number.isFinite(V[inp.dataset.k]))inp.value=mostrar(inp.dataset.k)});
   el.querySelector('.creset').addEventListener('click',()=>{
     for(const k of def.campos)V[k]=PADRAO[k];
     document.querySelectorAll('input[data-k]').forEach(o=>{if(def.campos.includes(o.dataset.k)){o.value=mostrar(o.dataset.k);o.removeAttribute('aria-invalid')}});
-    montadas.forEach(f=>f());guardar();
+    redesenhar();guardar();
   });
   render();
+}
+
+// dica dos graficos: no mouse e no teclado (o mesmo texto tambem esta na legenda ou no nome acessivel)
+function ligarDicas(){
+  const d=document.createElement('div');d.className='vtip';d.setAttribute('role','tooltip');d.hidden=true;document.body.append(d);
+  let ancora=null;
+  const posicionar=()=>{if(!ancora)return;const r=ancora.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight;
+    d.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';d.style.top=(r.top+scrollY-h-10)+'px'};
+  const mostrarDica=a=>{ancora=a;d.textContent=a.dataset.tip;d.hidden=false;posicionar()};
+  const esconder=()=>{ancora=null;d.hidden=true};
+  esconderDica=esconder;
+  document.addEventListener('pointerover',e=>{const a=e.target.closest('[data-tip]');if(a)mostrarDica(a)});
+  document.addEventListener('pointerout',e=>{const a=e.target.closest('[data-tip]');if(a&&a!==document.activeElement)esconder()});
+  document.addEventListener('focusin',e=>{const a=e.target.closest('[data-tip]');if(a)mostrarDica(a);else esconder()});
+  document.addEventListener('focusout',e=>{if(e.target.closest('[data-tip]'))esconder()});
+  // o foco pelo teclado rola a pagina ate o grafico: a dica acompanha em vez de sumir
+  addEventListener('scroll',posicionar,{passive:true});
+  const medir=()=>{document.querySelectorAll('.viz').forEach(caberRotulos);rolaveis()};
+  addEventListener('resize',medir);
+  // a fonte da marca chega depois: mede de novo os rotulos das barras
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(medir);
 }
 
 /* ---------- sumario, progresso, tema ---------- */
@@ -193,6 +320,8 @@ function abrirManual(linha){
   c.innerHTML=linha.html;
   c.querySelectorAll('a[href^="http"]').forEach(a=>{a.target='_blank';a.rel='noopener'});
   c.querySelectorAll('.calc[data-calc]').forEach(montarCalc);
+  c.querySelectorAll('.viz[data-viz]').forEach(montarViz);
+  rolaveis();
   if(linha.atualizado_em){const d=new Date(linha.atualizado_em);if(!isNaN(d)){const t=$('atualizado');t.textContent='Manual atualizado em '+d.toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});t.hidden=false}}
   estado('aberto');
   $('heroCta').innerHTML='<a class="btn sig" href="#virada">Começar a ler</a><a class="btn ghost" href="#lances">Ir pros lances</a>';
@@ -225,6 +354,7 @@ async function carregarManual(){
 }
 
 document.querySelectorAll('.calc[data-calc]').forEach(montarCalc);
-ligarSumario();ligarProgresso();ligarTema();vigiarSecoes();
+document.querySelectorAll('.viz[data-viz]').forEach(montarViz);
+ligarDicas();ligarSumario();ligarProgresso();ligarTema();vigiarSecoes();
 estado('carregando');
 carregarManual().catch(e=>{console.error(e);estado('trava')});
