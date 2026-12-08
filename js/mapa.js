@@ -3,7 +3,7 @@
 // de comprador, cor = selo. O canto de cima à esquerda é o "ponto doce".
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,short,usd,cname} from './util.js';
-import {cpcRef} from './stats.js?v=12';
+import {cpcRef} from './stats.js?v=13';
 
 // no celular o desenho e mais estreito e alto (letra e bolinha nao ficam minusculas)
 let W=1000,H=560,ML=64,MR=24,MT=22,MB=50,RB=3.2,RK=11;
@@ -76,7 +76,7 @@ export function ligarMapa(){
     const c=e.target.closest('circle[data-m]');const tip=$('mTip');if(!tip)return;
     if(!c){tip.hidden=true;return}
     const[n,sel,per,conv,vol,cpc,pais,pay]=c.dataset.m.split('|');
-    tip.innerHTML=`<b>${esc(n)}</b><span>${esc(sel)}</span><small>${per==='livre'?'ninguém anunciando':esc(per)+' buscas por anunciante'} · ${esc(vol)} buscas/mês<br>CPC US$ ${esc(cpc)} (${esc(pais)}) · comissão US$ ${esc(pay)} · empata com ${esc(conv)}%</small>`;
+    tip.innerHTML=`<b>${esc(n)}</b><span>${esc(sel)}</span><small>${per==='livre'?'nenhum anúncio encontrado':esc(per)+' buscas por anunciante'} · ${esc(vol)} buscas/mês<br>CPC US$ ${esc(cpc)} (${esc(pais)}) · comissão US$ ${esc(pay)} · empata com ${esc(conv)}%</small>`;
     const box=c.closest('.mbox2').getBoundingClientRect(),r=c.getBoundingClientRect();
     tip.hidden=false;
     const x=r.left-box.left+r.width/2,y=r.top-box.top;

@@ -1,7 +1,7 @@
 // Dossiê: o que falta pra virar "Vale testar" e as alternativas do mesmo nicho com nota maior.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,short,cname,emPais,pl} from './util.js';
-import {stats,veredito} from './stats.js?v=12';
+import {stats,veredito} from './stats.js?v=13';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
 
@@ -43,7 +43,7 @@ export function renderAlternativas(n){
   const rot=rotuloNicho(k);
   if(!C.length){box.innerHTML=N0?`<div class="alt"><div class="ah"><b>Alternativas em ${esc(rot)}</b></div><p class="count" style="margin:0">🏆 É a maior nota ZenSpy entre os ${fmt(doNicho.length+1)} produtos desse nicho nesta coleta.</p></div>`:'';return}
   const linha=({x,N})=>{const s=stats(S.products[x]),v=veredito(s);
-    const num=s.best?(s.best.ads===0?`${short(s.best.vol)} buscas e ninguém anunciando`:`${fmt(s.best.per)} buscas por anunciante ${emPais(s.best.cc)}`):`${short(s.clean)} buscas/mês`;
+    const num=s.best?(s.best.ads===0?`${short(s.best.vol)} buscas e nenhum anúncio encontrado`:`${fmt(s.best.per)} buscas por anunciante ${emPais(s.best.cc)}`):`${short(s.clean)} buscas/mês`;
     return`<li><button type="button" data-p="${esc(x)}">${anel(N,1)}<span class="an"><b>${esc(x)}</b><small>${esc([S.meta[x]?.plataforma,num].filter(Boolean).join(' · '))}</small></span><span class="stk ${v[0]}">${esc(v[1])}</span></button></li>`};
   box.innerHTML=`<div class="alt"><div class="ah"><b>Alternativas em ${esc(rot)}</b><small>nota ZenSpy maior que ${N0?N0.tot:'a deste'}</small></div><ol>${C.map(linha).join('')}</ol></div>`;
 }

@@ -4,14 +4,14 @@
 // Vale testar é firme ou acabou de virar. Mesma regra do selo de hoje, com a régua de quem está vendo.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,fmtData,pl} from './util.js';
-import {stats,veredito} from './stats.js?v=12';
-import {chaveColeta} from './mudou.js?v=4';
+import {stats,veredito,CELULAR_DESDE} from './stats.js?v=13';
+import {chaveColeta} from './mudou.js?v=5';
 
 const cache=new Map();
 async function linhas(n){
   if(cache.has(n))return cache.get(n);
   let r=[];
-  if(S.demo){const d=await import('./demo.js?v=8');r=d.demoHistorico?d.demoHistorico(n):[]}
+  if(S.demo){const d=await import('./demo.js?v=9');r=d.demoHistorico?d.demoHistorico(n):[]}
   else if(S.sb&&S.meta[n]&&S.meta[n].id!=null){
     // as mais novas primeiro (com limite, em ordem crescente viriam as mais antigas), depois em ordem de data
     const{data,error}=await S.sb.from('medicoes').select('pais,data,anunciantes,cpc,volume').eq('produto_id',S.meta[n].id).in('pais',ALVOS).not('anunciantes','is',null).order('data',{ascending:false}).limit(400);
@@ -25,10 +25,19 @@ const mediana=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),k=b.l
 
 // "Vale testar nas 3 últimas coletas (antes, Com cautela)"
 const COR={g:'g',y:'y',r:'r',z:'z'};
-function leituraSelo(C){
+// k1: primeira coleta contada no computador e no celular (> 0 quando tem coleta so do computador antes dela na janela)
+function leituraSelo(C,k1=-1){
+  let suf='';
+  if(k1>0){
+    const D=C.slice(k1),ant=C[k1-1].selo[1];
+    if(D.length===1){const u=D[0].selo,r=`<span class="stk ${COR[u[0]]||'z'}">${esc(u[1])}</span>`;
+      return u[1]===ant?`Selo: ${r}, também contando o celular (só no computador já era ${esc(ant)}).`
+        :`Selo: ${r} contando o celular (só no computador, era ${esc(ant)}).`}
+    C=D;suf=' com o celular';
+  }
   const ult=C[C.length-1].selo;let k=1;while(k<C.length&&C[C.length-1-k].selo[1]===ult[1])k++;
   const rot=`<span class="stk ${COR[ult[0]]||'z'}">${esc(ult[1])}</span>`;
-  if(k===C.length)return`Selo: ${rot} em todas as ${C.length} coletas.`;
+  if(k===C.length)return`Selo: ${rot} em todas as ${C.length} coletas${suf}.`;
   const antes=C[C.length-1-k].selo[1];
   return k===1?`Selo: virou ${rot} nesta coleta (antes, ${esc(antes)}).`:`Selo: ${rot} nas ${k} últimas coletas (antes, ${esc(antes)}).`;
 }
@@ -58,14 +67,19 @@ export async function renderHistorico(n){
   // so os paises contados em todas as coletas da janela: coleta parcial nao parece queda de concorrencia
   const comuns=ALVOS.filter(cc=>C.every(d=>cc in d.por)),usa=comuns.length?comuns:ALVOS;
   C=C.map(d=>({...d,ads:usa.reduce((a,cc)=>a+(d.por[cc]||0),0),cpc:mediana(Object.values(d.cpc))}));
-  const mx=Math.max(...C.map(c=>c.ads),1),pri=C[0],ult=C[C.length-1],dif=ult.ads-pri.ads;
+  // desde 08/12/2026 a contagem olha o computador e o celular: a coleta com celular nao se compara com as de antes
+  // (o numero subiria so por isso). A leitura compara so as do mesmo jeito; a barra marca a virada (tracejado).
+  const k1=C.findIndex(c=>c.data>=CELULAR_DESDE),vira=k1>0,Cc=vira?C.slice(k1):C;
+  const mx=Math.max(...C.map(c=>c.ads),1),pri=Cc[0],ult=C[C.length-1],dif=ult.ads-pri.ads;
   const cpcs=C.filter(c=>c.cpc!=null),dc=cpcs.length>=2?cpcs[cpcs.length-1].cpc-cpcs[0].cpc:null;
-  const leitura=dif>0?`Entraram ${fmt(dif)} ${pl(dif,'anunciante')} desde ${fmtData(pri.data)} (de ${fmt(pri.ads)} pra ${fmt(ult.ads)}): concorrência aquecendo, sinal de que tá vendendo.`
+  const leitura=vira&&Cc.length<2?`A partir de ${fmtData(CELULAR_DESDE)} a contagem soma quem anuncia só no celular (depois do tracejado), então a última coleta não se compara com as anteriores, que eram só do computador.`
+    :dif>0?`Entraram ${fmt(dif)} ${pl(dif,'anunciante')} desde ${fmtData(pri.data)} (de ${fmt(pri.ads)} pra ${fmt(ult.ads)}): concorrência aquecendo, sinal de que tá vendendo.`
     :dif<0?`Saíram ${fmt(-dif)} ${pl(-dif,'anunciante')} desde ${fmtData(pri.data)} (de ${fmt(pri.ads)} pra ${fmt(ult.ads)}): menos briga agora, mas confere se a oferta ainda converte.`
     :`O número de anunciantes ficou igual desde ${fmtData(pri.data)} (${fmt(ult.ads)}).`;
+  const qual=i=>vira?(i>=k1?' · computador e celular':' · só computador'):'';
   box.innerHTML=`<div class="hist"><div class="hh"><b>Concorrência coleta a coleta</b><small>${C.length} coletas · ${comuns.length&&comuns.length<ALVOS.length?esc(comuns.join(', ')):'GEOs Tier 1'}</small></div>
-    <div class="hbars" role="img" aria-label="${esc(C.map(c=>`${fmtData(c.data)}: ${c.ads} anunciantes`).join(', '))}">${C.map((c,i)=>`<div class="hb${i===C.length-1?' u':''}" title="${esc(fmtData(c.data))}: ${fmt(c.ads)} ${pl(c.ads,'anunciante')}${c.cpc!=null?` · CPC mediano US$ ${usd(c.cpc)}`:''}"><em>${fmt(c.ads)}</em><i style="height:${Math.max(4,c.ads/mx*100)}%"></i><small>${esc(fmtData(c.data).replace(' de ','/').replace('.',''))}</small></div>`).join('')}</div>
+    <div class="hbars" role="img" aria-label="${esc(C.map((c,i)=>`${fmtData(c.data)}: ${c.ads} anunciantes${qual(i)}`).join(', '))}">${C.map((c,i)=>`<div class="hb${i===C.length-1?' u':''}${vira&&i===k1?' c1':''}" title="${esc(fmtData(c.data))}: ${fmt(c.ads)} ${pl(c.ads,'anunciante')}${esc(qual(i))}${c.cpc!=null?` · CPC mediano US$ ${usd(c.cpc)}`:''}"><em>${fmt(c.ads)}</em><i style="height:${Math.max(4,c.ads/mx*100)}%"></i><small>${esc(fmtData(c.data).replace(' de ','/').replace('.',''))}</small></div>`).join('')}</div>
     <div class="hsel" role="img" aria-label="${esc('Selo por coleta: '+C.map(c=>`${fmtData(c.data)}, ${c.selo[1]}`).join('; '))}">${C.map((c,i)=>`<span class="hs ${c.selo[0]}${i===C.length-1?' u':''}" title="${esc(`${fmtData(c.data)}: ${c.selo[1]}${c.per!=null?` · ${fmt(c.per)} buscas por anunciante`:''}`)}"><i></i></span>`).join('')}</div>
     <p>${esc(leitura)}${dc!=null&&Math.abs(dc)>=.05?` O CPC mediano ${dc>0?'subiu':'caiu'} de US$ ${usd(cpcs[0].cpc)} pra US$ ${usd(cpcs[cpcs.length-1].cpc)}.`:''}</p>
-    <p class="hsl">${leituraSelo(C)}</p></div>`;
+    <p class="hsl">${leituraSelo(C,k1)}</p></div>`;
 }

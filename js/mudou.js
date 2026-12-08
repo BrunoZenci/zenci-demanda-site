@@ -4,7 +4,7 @@
 // O banco só guarda a coleta atual: essa comparação existe só aqui, por pessoa.
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,load,save} from './util.js';
-import {stats,veredito,ads} from './stats.js?v=12';
+import {stats,veredito,ads,CELULAR_DESDE} from './stats.js?v=13';
 
 const K='zs_radar';
 S.mudou=S.mudou||new Map();S.radar=S.radar||null;
@@ -32,7 +32,7 @@ const mapa=f=>{const M=new Map();if(f&&Array.isArray(f.i))f.i.forEach((id,k)=>M.
 
 // Chamado uma vez por carga, depois dos dados. A foto da coleta atual vira "base" quando chega coleta nova.
 export function registrarRadar(){
-  S.radar=null;S.mudou=new Map();
+  S.radar=null;S.mudou=new Map();S.radarCel=false;
   if(!S.ultima||!Object.keys(S.products).length)return;
   const atual=foto();
   if(S.demo){   // demonstração: base inventada no demo.js, nada vai pro navegador
@@ -48,6 +48,9 @@ export function registrarRadar(){
   if(!R||!R.cur||!Array.isArray(R.cur.i)){save(K,{cur:atual});return}
   if(R.cur.c!==atual.c)R={base:R.cur,cur:atual};   // coleta nova desde a última visita
   else R.cur=atual;                                 // mesma coleta: atualiza a foto e mantém a base
+  // foto de antes da contagem no celular (08/12/2026): os anunciantes e o selo mudariam só porque o robô passou a
+  // olhar o celular ("concorrência entrando" que já estava lá). Sem comparação até a próxima coleta.
+  if(R.base&&String(R.base.d||R.base.c||'')<CELULAR_DESDE&&String(atual.d||'')>=CELULAR_DESDE){delete R.base;S.radarCel=true}
   save(K,R);
   if(R.base&&Array.isArray(R.base.i))S.radar={base:mapa(R.base),c:R.base.d||R.base.c,t:R.base.t};
 }
@@ -126,6 +129,12 @@ export function renderMudou(){
   const box=$('mudou');if(!box)return;
   const R=S.radar;
   if(!R){
+    // a foto que você viu era de antes da contagem no celular: explica por que o radar pulou esta coleta (× até a próxima)
+    if(S.radarCel&&load('zs_radar_x','')!==chaveColeta(S.ultima)){
+      box.hidden=false;
+      box.innerHTML=`<div class="wrap"><div class="mbox mdica"><span class="mic" aria-hidden="true">📱</span><p><b>Agora o ZenSpy conta os anúncios também no celular.</b> Muito afiliado desliga o computador pro produtor não ver o anúncio, então o número de anunciantes pode ter subido em alguns produtos sem ninguém novo ter entrado. O radar volta a comparar na próxima coleta, com as duas contagens do mesmo jeito.</p><button type="button" class="mx" data-mx="x" aria-label="Esconder até a próxima coleta">×</button></div></div>`;
+      return;
+    }
     // sem base ainda: avisa uma vez que o radar está ligado (some pra sempre no ×)
     if(S.demo||!S.ultima||load('zs_radar_dica',0)){box.hidden=true;return}
     box.hidden=false;

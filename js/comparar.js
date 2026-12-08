@@ -2,7 +2,7 @@
 // com o melhor de cada linha marcado. Escolha guardada neste navegador.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,load,save,toast,copiar} from './util.js';
-import {stats,veredito,ads,delta,isGrav,ofertas,cpcRef,tend3m,pctTxt,restr,saiaTxt} from './stats.js?v=12';
+import {stats,veredito,ads,delta,isGrav,ofertas,cpcRef,tend3m,pctTxt,restr,saiaTxt} from './stats.js?v=13';
 import {notaDe,rotNivel} from './nota.js';
 import {sparkSvg} from './spark.js';
 
@@ -45,7 +45,7 @@ function linhasDe(n){
   return{
     nota:[N?N.tot:null,N?`<b>${N.tot}/100</b><small>${esc(rotNivel(N.nivel))}</small>`:'—'],
     selo:[PESO[v[0]],`<span class="stk ${v[0]}">${esc(v[1])}</span>`],
-    per:[per,per==null?'—':per===Infinity?`<b>livre</b><small>${short(s.best.vol)} buscas e ninguém anunciando</small>`:`<b>${fmt(per)}</b><small>${esc(emPais(s.best.cc))}</small>`],
+    per:[per,per==null?'—':per===Infinity?`<b>livre</b><small>${short(s.best.vol)} buscas e nenhum anúncio encontrado</small>`:`<b>${fmt(per)}</b><small>${esc(emPais(s.best.cc))}</small>`],
     vol:[s.tot?s.clean:null,s.tot?`<b>${short(s.clean)}</b><small>buscas/mês Tier 1</small>`:'—'],
     af:[s.tot?s.pct:null,s.tot?`<b>${fmt(s.pct)}%</b><small>da busca é de afiliado</small>`:'—'],
     ads:[a,a==null?'—':`<b>${fmt(a)}</b><small>${d>0?`▲ +${fmt(d)} desde a contagem anterior`:d<0?`▼ ${fmt(d)} desde a contagem anterior`:'anunciantes Tier 1'}</small>`],

@@ -3,7 +3,7 @@
 // Sem resposta, fica o texto fixo do HTML: nada aqui pode travar a entrada.
 import {S} from './state.js';
 import {$,esc,fmt,short,emPais} from './util.js';
-import {pctTxt} from './stats.js?v=12';
+import {pctTxt} from './stats.js?v=13';
 import {contar,revelar} from './efeitos.js';
 
 const ddmm=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?`${m[3]}/${m[2]}`:''};
@@ -29,7 +29,7 @@ function achados(v){
   const ex=(Array.isArray(v.exemplos)?v.exemplos:[]).filter(e=>e&&nOk(e.vol)&&+e.vol>0&&e.cc).slice(0,3);
   if(!ex.length)return;
   $('achGrid').innerHTML=ex.map((e,i)=>{
-    const ads=e.ads==null?'—':+e.ads===0?'ninguém':fmt(e.ads);
+    const ads=e.ads==null?'—':+e.ads===0?'nenhum encontrado':fmt(e.ads);
     return `<article class="ach">
       <div class="achtop"><span class="stk g">Vale testar</span><span class="tend up">${esc(subida(e.pct))}</span></div>
       <span class="tarja" style="width:${[68,80,58][i%3]}%" aria-hidden="true"></span>

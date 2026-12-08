@@ -4,7 +4,7 @@
 // Descontos: nome confuso, oferta sem brand bidding; oferta que proíbe Google não passa de 25.
 import {S} from './state.js';
 import {$,esc,fmt,nf,short,cname} from './util.js';
-import {stats,veredito,tend3m,cpcRef,restricaoBruta,pctTxt} from './stats.js?v=12';
+import {stats,veredito,tend3m,cpcRef,restricaoBruta,pctTxt} from './stats.js?v=13';
 
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 const lg=Math.log10;
@@ -30,9 +30,9 @@ function calc(n,p,x){
   const s=typeof x==='string'||!x.s?stats(p):x.s,m=(typeof x==='string'?S.meta[n]:x.m)||{};
   if(!s.best&&!s.clean)return null;   // sem medicao: sem nota
   const partes=[],pen=[];
-  // espaco: 100 buscas por anunciante = 0, 5.000+ = cheio; ninguem anunciando com procura = cheio
+  // espaco: 100 buscas por anunciante = 0, 5.000+ = cheio; nenhum anuncio encontrado com procura = cheio
   let esp=0,te='';
-  if(s.best){if(s.best.ads===0){esp=35;te=`${short(s.best.vol)} buscas e ninguém anunciando ${s.best.cc==='US'?'nos':'no'} ${cname(s.best.cc)}`}
+  if(s.best){if(s.best.ads===0){esp=35;te=`${short(s.best.vol)} buscas e nenhum anúncio encontrado ${s.best.cc==='US'?'nos':'no'} ${cname(s.best.cc)}`}
     else{esp=35*cl((lg(Math.max(s.best.per,1))-2)/(lg(5000)-2));te=`${fmt(s.best.per)} buscas por anunciante (${cname(s.best.cc)})`}}
   else te='anunciantes ainda não contados';
   partes.push(['Espaço',esp,35,te]);

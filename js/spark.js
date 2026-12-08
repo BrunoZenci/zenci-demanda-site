@@ -1,7 +1,7 @@
 // Mini gráfico da procura dos últimos 6 meses (GEOs Tier 1), como os cards dos buscadores de tendência
 // gringos (Exploding Topics): o formato da curva e a fase dela num relance.
 import {esc,short} from './util.js';
-import {tend3m,pctTxt} from './stats.js?v=12';
+import {tend3m,pctTxt} from './stats.js?v=13';
 
 // fase da tendência: explodindo, subindo, estável, caindo, passou do pico (mesma regra do selo do produto)
 export function fase(m){

@@ -3,7 +3,7 @@
 import {S,ALVOS} from './state.js';
 import {$,toast,load,save} from './util.js';
 import {limparNichos} from './nicho.js';
-import {marcarNovos,marcarSaia} from './stats.js?v=12';
+import {marcarNovos,marcarSaia} from './stats.js?v=13';
 
 const CFG=window.ZENCI_CONFIG||{};
 export const config=CFG;
@@ -53,8 +53,9 @@ async function lerTudo(tabela,cols,ordem,filtro){
 const COLS='id,nome,plataforma,categoria,sinal_venda,sinal_nome,trending,conversao,payout,ativo,nome_confuso,nome_alerta,ofertas,tipo,paises,coleta';
 // colunas mais novas: se o banco ainda nao tiver alguma, carrega sem ela em vez de quebrar a tela
 // (criado_em = "novos na semana"; mensal = procura mes a mes, base do "escalando / em queda";
-// campeao = copy e paginas de referencia, gravadas pelo robo/campeao.py)
-const OPCIONAIS=['criado_em','mensal','campeao','prints'];
+// campeao = copy e paginas de referencia, gravadas pelo robo/campeao.py; ads_em = data da ultima contagem de
+// anunciantes, que diz se ela ja olhou o celular)
+const OPCIONAIS=['criado_em','mensal','campeao','prints','ads_em'];
 // produto desativado nem vem do banco (o painel nao mostra)
 const soAtivos=q=>q.not('ativo','is',false);
 async function lerProdutos(){
@@ -71,8 +72,10 @@ async function lerProdutos(){
 // Tudo que o painel precisa, ao mesmo tempo. Comeca assim que a sessao salva aparece (auth.js), junto com a
 // conferencia da assinatura e do aparelho: o banco so entrega dado pra cliente ativo com aparelho valido (RLS),
 // e a tela so mostra depois que as duas conferencias passam. Antes ia um pedido depois do outro e o reload engasgava.
+// tendencia: "*" traz as datas comparadas quando a view ja e a do SQL v18 (atual_em, ant_em) sem dar erro antes
+// dele; sem as datas, o stats.js esconde o que nao da pra comparar
 export function buscarDados(){
-  return Promise.all([lerProdutos(),lerTudo('tendencia','produto_id,atual,anterior',['produto_id']),lerFav()]);
+  return Promise.all([lerProdutos(),lerTudo('tendencia','*',['produto_id']),lerFav()]);
 }
 export async function carregarDados(pre){
   const[prods,tend,favs]=await(pre||buscarDados());
@@ -91,7 +94,7 @@ export async function carregarDados(pre){
 export async function dadosExtra(n){
   const m=S.meta[n]||{};
   if(cache[n])return cache[n];
-  if(S.demo){const{demoExtra}=await import('./demo.js?v=8');return cache[n]=demoExtra(n)}
+  if(S.demo){const{demoExtra}=await import('./demo.js?v=9');return cache[n]=demoExtra(n)}
   if(!S.sb||!m.id)return {pal:[],ads:[],hist:[]};
   // hist: dominio, data e titulo das coletas anteriores, pra saber ha quanto tempo cada anunciante (e cada texto) esta no ar
   const [a,b,h]=await Promise.all([

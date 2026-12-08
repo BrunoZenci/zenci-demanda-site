@@ -1,11 +1,11 @@
 // Podio, destaques, filtros e a lista (cards ou linhas).
 import {S,ALVOS} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,selo,chip} from '../util.js';
-import {stats,veredito,vereditoPais,cpcRef,delta,ads,restr,restricaoBruta,proibeGoogle,isEPC,isGrav,sinalTxt,ofertas,tend3m,pctTxt,saiaTxt} from '../stats.js?v=12';
+import {stats,veredito,vereditoPais,cpcRef,delta,ads,restr,restricaoBruta,proibeGoogle,isEPC,isGrav,sinalTxt,ofertas,tend3m,pctTxt,saiaTxt} from '../stats.js?v=13';
 import {nichoDe,rotuloNicho} from '../nicho.js';
-import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js?v=4';
-import {naComparacao} from '../comparar.js?v=5';
-import {notaNome,nichoDaBusca,norm} from '../busca.js?v=6';
+import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js?v=5';
+import {naComparacao} from '../comparar.js?v=6';
+import {notaNome,nichoDaBusca,norm} from '../busca.js?v=7';
 import {renderPraVc} from '../pravc.js';
 import {chipTeste,temTeste,provaTxt,PROVA_TIT,ondeSalva} from '../testes.js?v=2';
 import {mapaH} from '../mapa.js';
@@ -14,7 +14,7 @@ import {produtosDoDominio} from '../concorrentes.js';
 import {passaAvCom,partesAv} from '../avancado.js';
 import {sparkSvg,fase} from '../spark.js';
 import {nichosH} from '../nichos.js';
-import {refCardH} from '../referencia.js?v=2';
+import {refCardH} from '../referencia.js?v=3';
 import {conferirPrimeiro} from '../primeiro.js';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
@@ -106,7 +106,7 @@ export function renderHighs(L){
       destaque('c','Mais procura de comprador',PROCURA_SUB,[],'Aparece assim que o robô medir o volume de busca.');
     return;
   }
-  const a=topo(L,x=>x.v[0]==='g'&&x.s.best,(p,q)=>q.s.best.per-p.s.best.per,x=>x.s.best.ads===0?'ninguém anunciando':fmt(x.s.best.per)+' por anunciante');
+  const a=topo(L,x=>x.v[0]==='g'&&x.s.best,(p,q)=>q.s.best.per-p.s.best.per,x=>x.s.best.ads===0?'nenhum anúncio encontrado':fmt(x.s.best.per)+' por anunciante');
   const b=topo(L,x=>x.d>0,(p,q)=>q.d-p.d,x=>'▲ +'+fmt(x.d)+' anunciantes');
   $('highs').innerHTML=destaque('a','Vale testar agora','Procura de comprador com pouca briga.',a,'Nenhum produto com folga nesta coleta.')+
     destaque('b','Anunciantes subindo','Mais gente anunciando que na contagem anterior: sinal de que tá vendendo.',b,'Aparece a partir da segunda coleta.')+
@@ -222,7 +222,7 @@ function listaH(R){
   return `<div class="lhead" aria-hidden="true"><span></span><span>Produto</span><span>Selo</span><span>Buscas por anunciante</span><span>Comprador</span><span>Anunciantes</span><span>EPC / gravity</span><span>Comissão</span><span>CPC</span></div>${R.map(lin).join('')}`;
 }
 function bigDoCard(s,m){
-  if(s.best&&s.best.ads===0)return`<div class="big"><b>${short(s.best.vol)}</b><span>buscas/mês ${esc(emPais(s.best.cc))}<br>e ninguém anunciando</span></div>`;
+  if(s.best&&s.best.ads===0)return`<div class="big"><b>${short(s.best.vol)}</b><span>buscas/mês ${esc(emPais(s.best.cc))}<br>e nenhum anúncio encontrado</span></div>`;
   if(s.best)return`<div class="big"><b>${fmt(s.best.per)}</b><span>buscas pra cada anunciante<br>${esc(emPais(s.best.cc))}</span></div>`;
   if(s.clean)return`<div class="big"><b>${short(s.clean)}</b><span>buscas/mês de comprador<br>(pouca procura por país)</span></div>`;
   if(isGrav(m))return`<div class="big"><b>${esc(nf(m.sinal_venda,1))}</b><span>gravity na ClickBank<br>(quanto maior, mais afiliado vendendo)</span></div>`;

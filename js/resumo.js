@@ -2,11 +2,11 @@
 // e, pra cada cliente, roda a mesma conta da tela com a régua dele: o que bate em cada busca salva, o selo dos
 // favoritos e o Top 3. Assim o e-mail diz exatamente o que o cliente vai ver no painel. Sem dado nenhum aqui.
 import {S,NOISE_DEFAULT,ALVOS} from './state.js';
-import {carregarDados} from './api.js?v=7';
-import {produtosDaBusca,podio,itensDe} from './views/lista.js?v=29';
-import {stats,veredito,ads,delta} from './stats.js?v=12';
+import {carregarDados} from './api.js?v=8';
+import {produtosDaBusca,podio,itensDe} from './views/lista.js?v=30';
+import {stats,veredito,ads,delta} from './stats.js?v=13';
 import {avTexto} from './avancado.js';
-import {partesFiltro} from './busca.js?v=6';
+import {partesFiltro} from './busca.js?v=7';
 
 const TH={g:1000,y:300,n:30,m:300};
 const PARAMS={q:'q',selo:'f',pais:'pais',tipo:'tipo',nicho:'nicho',plat:'plat',cpc:'cpc',vol:'vol',ordem:'ord'};

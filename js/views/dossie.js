@@ -1,19 +1,19 @@
 // Painel lateral do produto: resumo, paises, ofertas, kit e anuncios dos concorrentes.
 import {S} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save,fmtData} from '../util.js';
-import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas,cpcRef,tend3m,pctTxt,saiaLongo} from '../stats.js?v=12';
+import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas,cpcRef,tend3m,pctTxt,saiaLongo,soCelular,comCelular,CELULAR_DESDE} from '../stats.js?v=13';
 import {nichoDe,rotuloNicho} from '../nicho.js';
-import {dadosExtra} from '../api.js?v=7';
+import {dadosExtra} from '../api.js?v=8';
 import {renderKit} from '../kit.js';
-import {fraseMudou} from '../mudou.js?v=4';
+import {fraseMudou,chaveColeta} from '../mudou.js?v=5';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
-import {cmpBtn} from '../comparar.js?v=5';
+import {cmpBtn} from '../comparar.js?v=6';
 import {renderTeste} from '../testes.js?v=2';
 import {renderNota,notaDe,anel} from '../nota.js';
-import {faltaTxt,renderAlternativas} from '../alternativas.js?v=2';
+import {faltaTxt,renderAlternativas} from '../alternativas.js?v=3';
 import {renderHistorico,coletasDe} from '../historico.js';
-import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js?v=2';
-import {refDossieH} from '../referencia.js?v=2';
+import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js?v=3';
+import {refDossieH} from '../referencia.js?v=3';
 import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js';
 import {desdeFav} from '../favdesde.js';
 ligarSazonal();
@@ -48,7 +48,7 @@ function renderTendencia(n,m){
     <p>${esc(exp)} Buscas de comprador nas GEOs Tier 1, mês a mês, do Google Ads.</p></div>`;
 }
 
-function porPais(s){
+function porPais(s,n){
   const t=s.rows.filter(r=>!r.isN&&r.vol).map(r=>({...r,sel:sinalPais(r)[1]}));
   const ord=arr=>arr.sort((p,q)=>q.per-p.per);
   const nomes=arr=>ord(arr).map(r=>cname(r.cc));
@@ -56,7 +56,8 @@ function porPais(s){
         may=nomes(t.filter(r=>r.sel==='Com cautela')),av=nomes(t.filter(r=>r.sel==='Saturado')),pouca=nomes(t.filter(r=>r.sel==='Pouca procura'));
   return s.tot?[
     go.length?['g','Onde anunciar',`Começa por ${listPt(go)}.`]:null,
-    livre.length?['g','Ninguém anunciando',`${listPt(livre)}: tem procura e nenhum anúncio nessa busca. Bom pra um teste pequeno.`]:null,
+    livre.length?['g','Nenhum anúncio encontrado',comCelular(n)?`${listPt(livre)}: tem procura e nenhum anúncio nessa busca, nem no computador nem no celular. Bom pra um teste pequeno.`
+      :`${listPt(livre)}: tem procura e nenhum anúncio nessa busca no computador. O celular entra na próxima contagem desse produto.`]:null,
     may.length?['','Com cautela',`${listPt(may)}: tem procura, mas já tem concorrência.`]:null,
     av.length?['','Evitar',`${listPt(av)}: muito anunciante pra pouca procura.`]:null,
     pouca.length?['','Pouca procura',`${listPt(pouca)}: menos de ${fmt(S.th.m)} buscas por mês.`]:null
@@ -83,16 +84,16 @@ export function abrir(n){
   $('dNums').innerHTML=[
     [short(s.clean),'buscas/mês de comprador'],
     [s.tot?pc+'%':'—','das buscas são de afiliado'],
-    [a!=null?fmt(a)+(d>0?' ▲':d<0?' ▼':''):'—',a!=null?`anunciantes nas GEOs Tier 1${d!=null?' ('+(d>0?'+':'')+fmt(d)+' desde a contagem anterior)':''}`:'anunciantes (ainda não contados)']
+    [a!=null?fmt(a)+(d>0?' ▲':d<0?' ▼':''):'—',a!=null?`anunciantes nas GEOs Tier 1 (${comCelular(n)?'computador e celular':'só computador'}${d!=null?'; '+(d>0?'+':'')+fmt(d)+' desde a contagem anterior':''})`:'anunciantes (ainda não contados)']
   ].map(([b,t])=>`<div class="num"><b>${b}</b><span>${t}</span></div>`).join('');
   const tcc=s.best?s.best.cc:'US';
   $('dLinks').innerHTML=`<a href="https://trends.google.com/trends/explore?date=today%2012-m&geo=${tcc}&q=${encodeURIComponent(n)}" target="_blank" rel="noopener nofollow noreferrer">Ver a procura dos últimos 12 meses no Google Trends (${esc(cname(tcc))}) ↗</a><small>Subindo ou caindo? O Trends mostra a curva; aqui você vê o tamanho.</small>`;
-  $('dTodo').innerHTML=porPais(s);
+  $('dTodo').innerHTML=porPais(s,n);
   const max=Math.max(...s.rows.map(r=>r.vol||0),1);
   const ord=[...s.rows].sort((p,q)=>p.isN-q.isN||(p.isN?q.vol-p.vol:q.per-p.per));
   $('dCtry').innerHTML=ord.length?ord.map(r=>{const[c,l]=sinalPais(r);return `<div class="cty"><div class="l1"><span><span class="cc">${esc(cname(r.cc))}</span><button type="button" class="grp" data-cc="${esc(r.cc)}">${r.isN?'conta como afiliado':'conta como comprador'}</button></span><span class="stk ${c}" style="font-size:12px">${l}</span></div>
     <div class="vb"><i class="${r.isN?'n':''}" style="width:${Math.max((r.vol||0)/max*100,1)}%"></i></div>
-    <div class="l2"><span><b>${fmt(r.vol)}</b> buscas/mês</span>${r.isN?'':`${r.ads==null?'<span>anunciantes ainda não contados</span>':r.ads===0?'<span><b>ninguém</b> anunciando</span>':`<span><b>${fmt(r.ads)}</b> ${pl(r.ads,'anunciante')}</span><span><b>${fmt(r.per)}</b> por anunciante</span>`}`}${r.cpc?`<span>CPC US$ <b>${esc(usd(r.cpc))}</b></span>`:''}</div></div>`}).join(''):'<p class="count">Sem dados por país ainda.</p>';
+    <div class="l2"><span><b>${fmt(r.vol)}</b> buscas/mês</span>${r.isN?'':`${r.ads==null?'<span>anunciantes ainda não contados</span>':r.ads===0?'<span><b>nenhum</b> anúncio encontrado</span>':`<span><b>${fmt(r.ads)}</b> ${pl(r.ads,'anunciante')}</span><span><b>${fmt(r.per)}</b> por anunciante</span>`}`}${r.cpc?`<span>CPC US$ <b>${esc(usd(r.cpc))}</b></span>`:''}</div></div>`}).join(''):'<p class="count">Sem dados por país ainda.</p>';
   const emax=Math.max(...s.eu.map(r=>r.vol||0),1);
   $('dEuT').textContent=s.euTot?`Europa · ${fmt(s.euTot)} buscas/mês`:'Europa';
   $('dEu').innerHTML=s.eu.some(r=>r.vol)?s.eu.filter(r=>r.vol).map(r=>`<div class="cty"><div class="l1"><span><span class="cc">${esc(cname(r.cc))}</span></span><span class="stk z" style="font-size:12px">Só volume</span></div>
@@ -205,12 +206,18 @@ function raioX(n,rel,camp){
 }
 
 function renderAds(n,X,C){
-  const a=ads(n),livre=`Ninguém anunciando em "${esc(n)} review" e "${esc(n)} buy" nos GEOs Tier 1 na última coleta. Espaço livre.`;
+  const a=ads(n),livre=comCelular(n)?`Nenhum anúncio encontrado em "${esc(n)} review" e "${esc(n)} buy" nos GEOs Tier 1 na última coleta, nem no computador nem no celular. Espaço livre.`
+    :`Nenhum anúncio encontrado em "${esc(n)} review" e "${esc(n)} buy" nos GEOs Tier 1 na última contagem, que olhou só o computador (até 08/12 o ZenSpy não olhava o celular, onde muito afiliado anuncia escondido do produtor). A próxima contagem confere o celular.`;
   if(!X.ads.length){$('dAds').innerHTML=`<div class="kbox"><p>${a==null?'Os anúncios desse produto entram quando o robô contar os anunciantes dele.':livre}</p></div>`;return}
   // ha quanto tempo cada um esta no ar (com 2 coletas ou mais). antigo = a ultima contagem nao achou ninguem
   const V=vidaDosAnuncios(X.hist,C),vale=V&&!V.antigo;
   const vd=x=>vale?V.por.get(String(x.dominio||'').toLowerCase()):null;
-  const by={};for(const x of X.ads){const k=x.dominio;(by[k]||(by[k]={...x,ps:new Set()})).ps.add(x.pais)}
+  // cel: o site so apareceu na busca pelo celular (em todo pais onde apareceu)
+  const by={};for(const x of X.ads){const k=x.dominio,o=by[k]||(by[k]={...x,ps:new Set(),cel:true});o.ps.add(x.pais);if(!soCelular(x))o.cel=false}
+  // so no celular e visto pela primeira vez na primeira contagem do produto com celular: pode rodar ha meses
+  // (antes o robo nao olhava o celular), entao nao ganha "novo"
+  const c1=(C||[]).filter(d=>d>=CELULAR_DESDE).sort()[0];
+  const semIdade=x=>{const v=vd(x);return x.cel&&!!c1&&!!v&&v.seg===1&&!v.voltou&&chaveColeta(v.prim)===chaveColeta(c1)};
   const L=Object.values(by).sort((p,q)=>(vale?pesoVida(vd(q))-pesoVida(vd(p)):0)||q.ps.size-p.ps.size||(p.posicao||9)-(q.posicao||9));
   const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');const alvo=norm(n);
   const fala=x=>alvo.length>2&&[x.titulo,x.descricao,x.url,x.dominio].some(t=>norm(t).includes(alvo));
@@ -223,13 +230,15 @@ function renderAds(n,X,C){
   const ref=(S.meta[n]||{}).campeao,refDom=ref&&ref.dom?String(ref.dom).toLowerCase():'';
   const eRef=x=>!!refDom&&String(x.dominio||'').toLowerCase()===refDom;
   if(refDom)rel.sort((a,b)=>eRef(b)-eRef(a));
-  const adH=x=>{const href=urlSegura(x.url),q=qtdDominio(String(x.dominio||'').toLowerCase()),v=vd(x),t=vidaTxt(v),tt=textoTxt(v,txv(x)),cp=camp&&camp.x===x,rf=eRef(x)&&!cp;
-    return `<div class="ad${cp?' camp':''}">${cp?'<div class="adc">🏆 Texto que roda há mais tempo sem mudar</div>':''}<div class="du"><span>Patrocinado · <b>${esc(x.dominio)}</b>${q>1?` <button type="button" class="kbtn" data-dom="${esc(String(x.dominio).toLowerCase())}">ver os ${q} produtos dele</button>`:''}</span><span>${rf?'<span class="refb" title="A mesma copy de referência do card (no topo dos anúncios)">🏆 referência</span>':''}${t?`<span class="vida ${t.cls}" title="${esc(t.dica)}">${esc(t.txt)}</span>`:''}${tt?`<span class="vida ${tt.cls}" title="${esc(tt.dica)}">${esc(tt.txt)}</span>`:''}<em class="adp">${[...x.ps].map(cname).join(', ')}</em></span></div>
+  const celH=x=>x.cel?`<span class="vida vc" title="${esc(semIdade(x)?'Só aparece na busca pelo celular. O ZenSpy começou a olhar o celular em 08/12, então não dá pra saber há quanto tempo ele roda.':'Só aparece na busca pelo celular: muito afiliado desliga o computador na campanha pro produtor não achar o anúncio.')}">📱 só no celular</span>`:'';
+  const adH=x=>{const href=urlSegura(x.url),q=qtdDominio(String(x.dominio||'').toLowerCase()),v=vd(x),t=semIdade(x)?null:vidaTxt(v),tt=textoTxt(v,txv(x)),cp=camp&&camp.x===x,rf=eRef(x)&&!cp;
+    return `<div class="ad${cp?' camp':''}">${cp?'<div class="adc">🏆 Texto que roda há mais tempo sem mudar</div>':''}<div class="du"><span>Patrocinado · <b>${esc(x.dominio)}</b>${q>1?` <button type="button" class="kbtn" data-dom="${esc(String(x.dominio).toLowerCase())}">ver os ${q} produtos dele</button>`:''}</span><span>${rf?'<span class="refb" title="A mesma copy de referência do card (no topo dos anúncios)">🏆 referência</span>':''}${celH(x)}${t?`<span class="vida ${t.cls}" title="${esc(t.dica)}">${esc(t.txt)}</span>`:''}${tt?`<span class="vida ${tt.cls}" title="${esc(tt.dica)}">${esc(tt.txt)}</span>`:''}<em class="adp">${[...x.ps].map(cname).join(', ')}</em></span></div>
     <h5>${esc(x.titulo||'(sem título)')}</h5><p>${esc(x.descricao||'')}</p>${href?`<a href="${esc(href)}" target="_blank" rel="noopener nofollow noreferrer">ver a página ↗</a>`:''}</div>`};
   if(V&&V.antigo){   // zero anunciante na ultima contagem: os guardados sao de antes, sem etiqueta de tempo no ar
     $('dAds').innerHTML=`<div class="kbox"><p>${livre}</p></div><details class="adx"><summary>Quem anunciava na coleta de ${esc(fmtData(V.ult))} (${L.length} ${pl(L.length,'anúncio')})</summary>${L.map(adH).join('')}</details>`;return}
-  const vres=vale&&rel.length?resumoVida(rel.map(vd)):'';
-  $('dAds').innerHTML=(rel.length&&ref?refDossieH(n,ref,(S.meta[n]||{}).prints):'')+(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy").</p>`+vres+rx+rel.map(adH).join('')
+  const vres=vale&&rel.length?resumoVida(rel.map(x=>semIdade(x)?null:vd(x)),rel.filter(semIdade).length):'';
+  const ncel=rel.filter(x=>x.cel).length;
+  $('dAds').innerHTML=(rel.length&&ref?refDossieH(n,ref,(S.meta[n]||{}).prints):'')+(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy", ${comCelular(n)?'no computador e no celular':'só no computador'})${ncel?`. 📱 <b>${ncel}</b> ${pl(ncel,'só aparece','só aparecem')} no celular: ${pl(ncel,'desligou','desligaram')} o computador pro produtor não ver`:''}.</p>`+vres+rx+rel.map(adH).join('')
      :`<div class="kbox"><p>Nenhum anúncio cita ${esc(n)} pelo nome. Quem aparece nessa busca são lojas genéricas: espaço pra um anúncio focado no produto.</p></div>`)
    +(out.length?`<details class="adx"${rel.length?'':' open'}><summary>${out.length} ${pl(out.length,'outro')} ${pl(out.length,'anúncio')} na mesma busca (lojas genéricas)</summary>${out.map(adH).join('')}</details>`:'')+tambemH(n);
 }
@@ -242,13 +251,15 @@ function tambemH(n){
   return`<div class="alt tamb"><div class="ah"><b>Quem anuncia esse também anuncia</b><small>outros produtos dos mesmos sites, na última coleta</small></div><ol>${T.map(li).join('')}</ol></div>`;
 }
 
-// resumo do tempo no ar dos anunciantes que falam do produto: firmes (2+ semanas), novos e os que voltaram
-function resumoVida(vs){
+// resumo do tempo no ar dos anunciantes que falam do produto: firmes (2+ semanas), novos e os que voltaram.
+// sem: so no celular vistos pela primeira vez na primeira contagem com celular (tempo no ar desconhecido)
+function resumoVida(vs,sem=0){
   const f=vs.filter(firme).length,nv=vs.filter(v=>v&&v.seg===1&&!v.voltou).length,vt=vs.filter(v=>v&&v.voltou).length,tot=vs.length;
   const p=[];
   if(f)p.push(`🕐 <b>${f} de ${tot}</b> no ar há 2 semanas ou mais: quem paga clique tanto tempo no mesmo produto costuma ter a conta fechando`);
   if(nv)p.push(`🆕 <b>${nv}</b> ${pl(nv,'entrou','entraram')} nesta coleta`);
   if(vt)p.push(`↩ <b>${vt}</b> ${pl(vt,'voltou','voltaram')} depois de sumir`);
+  if(sem)p.push(`📱 <b>${sem}</b> só no celular, ${pl(sem,'visto','vistos')} agora que o ZenSpy olha o celular (sem data de entrada)`);
   if(!p.length)p.push(`🕐 Todos já estavam na coleta anterior`);
   return`<p class="vres">${p.join('. ')}. <small>Ordem: há mais tempo no ar primeiro.</small></p>`;
 }

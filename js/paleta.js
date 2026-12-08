@@ -3,10 +3,10 @@
 // Carregada só na primeira vez que abre.
 import {S} from './state.js';
 import {$,esc,fmt,short,emPais,load} from './util.js';
-import {stats,veredito,ofertas} from './stats.js?v=12';
-import {notaNome,lerFrase,temFiltro,norm,plataformas,ehNome,partesFiltro} from './busca.js?v=6';
+import {stats,veredito,ofertas} from './stats.js?v=13';
+import {notaNome,lerFrase,temFiltro,norm,plataformas,ehNome,partesFiltro} from './busca.js?v=7';
 import {nTestes} from './testes.js?v=2';
-import {lerBuscas} from './visoes.js?v=8';
+import {lerBuscas} from './visoes.js?v=9';
 import {ATALHOS} from './avancado.js';
 
 let ctx=null,itens=[],sel=0;
@@ -17,7 +17,7 @@ function produtos(q,lim=7){
 }
 function infoProduto(n){
   const s=stats(S.products[n]),v=veredito(s),m=S.meta[n]||{};
-  const num=s.best?(s.best.ads===0?`${short(s.best.vol)} buscas e ninguém anunciando ${emPais(s.best.cc)}`:`${fmt(s.best.per)} buscas por anunciante ${emPais(s.best.cc)}`):s.clean?`${short(s.clean)} buscas/mês`:'ainda sem medição';
+  const num=s.best?(s.best.ads===0?`${short(s.best.vol)} buscas e nenhum anúncio encontrado ${emPais(s.best.cc)}`:`${fmt(s.best.per)} buscas por anunciante ${emPais(s.best.cc)}`):s.clean?`${short(s.clean)} buscas/mês`:'ainda sem medição';
   return`<span class="stk ${v[0]}">${esc(v[1])}</span><span class="pit"><b>${esc(n)}</b><small>${esc([m.plataforma,num].filter(Boolean).join(' · '))}</small></span>`;
 }
 

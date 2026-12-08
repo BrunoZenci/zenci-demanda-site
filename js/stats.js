@@ -97,8 +97,18 @@ export function stats(p){
   return{rows,clean,nz,tot,pct,best,eu,euTot};
 }
 export const sinal=per=>per>=S.th.g?['g','Vale testar']:per>=S.th.y?['y','Com cautela']:['r','Saturado'];
+// Zero anunciante quer dizer "nenhum anuncio encontrado" nas buscas que o robo faz ("produto review" e "produto buy"
+// nos GEOs Tier 1), nunca "ninguem anunciando". Desde a coleta de 08/12/2026 a busca e no computador e no celular:
+// muito afiliado desliga o computador na campanha pro produtor nao achar o anuncio. Antes, so computador.
+export const CELULAR_DESDE='2026-12-08';
+const MARCA_CEL=' · celular';   // o robo marca assim a busca do anuncio que so aparece no celular
+export const soCelular=x=>String((x&&x.busca)||'').endsWith(MARCA_CEL);
+// a ultima contagem de anunciantes do produto ja olhou o celular? (a demonstracao mostra como e hoje)
+export const comCelular=n=>!!S.demo||String((S.meta[n]||{}).ads_em||'')>=CELULAR_DESDE;
+export const ondeBusca=n=>comCelular(n)?'no computador e no celular':'só no computador (até 08/12 o ZenSpy não olhava o celular)';
+export const NENHUM='nenhum anúncio encontrado';
 // Selo de UM pais. "Saturado" so quando tem anunciante demais pra procura que existe:
-// pais com pouca busca e "Pouca procura"; pais sem ninguem anunciando e "Livre".
+// pais com pouca busca e "Pouca procura"; pais sem anuncio encontrado e "Livre".
 export function sinalPais(r){
   if(r.isN)return['z','Afiliado'];
   if(r.ads==null)return['z','Sem contagem'];
@@ -106,8 +116,8 @@ export function sinalPais(r){
   if(r.ads===0)return['g','Livre'];
   return sinal(r.per);
 }
-// Texto do numero principal: "1.820 buscas por anunciante" ou "ninguem anunciando".
-export const perTxt=r=>r.ads===0?`${fmt(r.vol)} buscas/mês e ninguém anunciando`:`${fmt(r.per)} buscas por anunciante`;
+// Texto do numero principal: "1.820 buscas por anunciante" ou "nenhum anuncio encontrado".
+export const perTxt=r=>r.ads===0?`${fmt(r.vol)} buscas/mês e ${NENHUM}`:`${fmt(r.per)} buscas por anunciante`;
 export function veredito(s){
   if(!s.best){
     // contado e sem procura suficiente = nao e falta de coleta, e falta de procura
@@ -126,7 +136,11 @@ export function vereditoPais(p,cc){
   return v[1]==='Livre'?['g','Vale testar']:v[1]==='Sem contagem'?['z','Aguardando coleta']:v;
 }
 export const trendDe=n=>S.trend[S.meta[n]?.id];
-export const delta=n=>{const t=trendDe(n);return t&&t.atual!=null&&t.anterior!=null?t.atual-t.anterior:null};
+// Tendencia sem as datas comparadas (antes do SQL v18): a contagem com celular contra uma so do computador
+// pareceria "anunciante subindo". Sem saber as datas, some a tendencia de quem ja foi contado com o celular.
+// Com o v18 a propria view nao compara contagens de antes e depois do celular.
+export const delta=n=>{const t=trendDe(n);if(!t||t.atual==null||t.anterior==null)return null;
+  if(!S.demo&&!('atual_em' in t)&&comCelular(n))return null;return t.atual-t.anterior};
 export const ads=n=>{const t=trendDe(n);return t&&t.atual!=null?t.atual:null};
 
 // CPC estimado (lance do topo da pagina no Google Ads) usado pra comparar "clique mais barato".
