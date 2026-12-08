@@ -3,16 +3,17 @@ import {S} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save,fmtData} from '../util.js';
 import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas,cpcRef,tend3m,pctTxt,saiaLongo} from '../stats.js?v=12';
 import {nichoDe,rotuloNicho} from '../nicho.js';
-import {dadosExtra} from '../api.js?v=5';
+import {dadosExtra} from '../api.js?v=6';
 import {renderKit} from '../kit.js';
-import {fraseMudou} from '../mudou.js?v=3';
+import {fraseMudou} from '../mudou.js?v=4';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
-import {cmpBtn} from '../comparar.js?v=4';
+import {cmpBtn} from '../comparar.js?v=5';
 import {renderTeste} from '../testes.js';
 import {renderNota,notaDe,anel} from '../nota.js';
 import {faltaTxt,renderAlternativas} from '../alternativas.js?v=2';
 import {renderHistorico,coletasDe} from '../historico.js';
-import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js';
+import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js?v=2';
+import {refDossieH} from '../referencia.js?v=1';
 import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js';
 import {desdeFav} from '../favdesde.js';
 ligarSazonal();
@@ -82,7 +83,7 @@ export function abrir(n){
   $('dNums').innerHTML=[
     [short(s.clean),'buscas/mês de comprador'],
     [s.tot?pc+'%':'—','das buscas são de afiliado'],
-    [a!=null?fmt(a)+(d>0?' ▲':d<0?' ▼':''):'—',a!=null?`anunciantes nas GEOs Tier 1${d!=null?' ('+(d>0?'+':'')+fmt(d)+' na semana)':''}`:'anunciantes (ainda não contados)']
+    [a!=null?fmt(a)+(d>0?' ▲':d<0?' ▼':''):'—',a!=null?`anunciantes nas GEOs Tier 1${d!=null?' ('+(d>0?'+':'')+fmt(d)+' desde a contagem anterior)':''}`:'anunciantes (ainda não contados)']
   ].map(([b,t])=>`<div class="num"><b>${b}</b><span>${t}</span></div>`).join('');
   const tcc=s.best?s.best.cc:'US';
   $('dLinks').innerHTML=`<a href="https://trends.google.com/trends/explore?date=today%2012-m&geo=${tcc}&q=${encodeURIComponent(n)}" target="_blank" rel="noopener nofollow noreferrer">Ver a procura dos últimos 12 meses no Google Trends (${esc(cname(tcc))}) ↗</a><small>Subindo ou caindo? O Trends mostra a curva; aqui você vê o tamanho.</small>`;
@@ -218,13 +219,17 @@ function renderAds(n,X,C){
   const txv=x=>vale?V.texto(x.dominio,x.titulo):null;
   const camp=vale?rel.map(x=>({x,t:txv(x),v:vd(x)})).filter(o=>o.t&&o.t.seg>=2&&o.t.dias>=14&&firme(o.v)).sort((a,b)=>b.t.dias-a.t.dias)[0]:null;
   const rx=rel.length>=2?raioX(n,rel,camp):'';
-  const adH=x=>{const href=urlSegura(x.url),q=qtdDominio(String(x.dominio||'').toLowerCase()),v=vd(x),t=vidaTxt(v),tt=textoTxt(v,txv(x)),cp=camp&&camp.x===x;
-    return `<div class="ad${cp?' camp':''}">${cp?'<div class="adc">🏆 Texto que roda há mais tempo sem mudar</div>':''}<div class="du"><span>Patrocinado · <b>${esc(x.dominio)}</b>${q>1?` <button type="button" class="kbtn" data-dom="${esc(String(x.dominio).toLowerCase())}">ver os ${q} produtos dele</button>`:''}</span><span>${t?`<span class="vida ${t.cls}" title="${esc(t.dica)}">${esc(t.txt)}</span>`:''}${tt?`<span class="vida ${tt.cls}" title="${esc(tt.dica)}">${esc(tt.txt)}</span>`:''}<em class="adp">${[...x.ps].map(cname).join(', ')}</em></span></div>
+  // copy de referencia do robo (a mesma do card): vem primeiro na lista e ganha a etiqueta (se ja nao for o texto firme)
+  const ref=(S.meta[n]||{}).campeao,refDom=ref&&ref.dom?String(ref.dom).toLowerCase():'';
+  const eRef=x=>!!refDom&&String(x.dominio||'').toLowerCase()===refDom;
+  if(refDom)rel.sort((a,b)=>eRef(b)-eRef(a));
+  const adH=x=>{const href=urlSegura(x.url),q=qtdDominio(String(x.dominio||'').toLowerCase()),v=vd(x),t=vidaTxt(v),tt=textoTxt(v,txv(x)),cp=camp&&camp.x===x,rf=eRef(x)&&!cp;
+    return `<div class="ad${cp?' camp':''}">${cp?'<div class="adc">🏆 Texto que roda há mais tempo sem mudar</div>':''}<div class="du"><span>Patrocinado · <b>${esc(x.dominio)}</b>${q>1?` <button type="button" class="kbtn" data-dom="${esc(String(x.dominio).toLowerCase())}">ver os ${q} produtos dele</button>`:''}</span><span>${rf?'<span class="refb" title="A mesma copy de referência do card (no topo dos anúncios)">🏆 referência</span>':''}${t?`<span class="vida ${t.cls}" title="${esc(t.dica)}">${esc(t.txt)}</span>`:''}${tt?`<span class="vida ${tt.cls}" title="${esc(tt.dica)}">${esc(tt.txt)}</span>`:''}<em class="adp">${[...x.ps].map(cname).join(', ')}</em></span></div>
     <h5>${esc(x.titulo||'(sem título)')}</h5><p>${esc(x.descricao||'')}</p>${href?`<a href="${esc(href)}" target="_blank" rel="noopener nofollow noreferrer">ver a página ↗</a>`:''}</div>`};
   if(V&&V.antigo){   // zero anunciante na ultima contagem: os guardados sao de antes, sem etiqueta de tempo no ar
     $('dAds').innerHTML=`<div class="kbox"><p>${livre}</p></div><details class="adx"><summary>Quem anunciava na coleta de ${esc(fmtData(V.ult))} (${L.length} ${pl(L.length,'anúncio')})</summary>${L.map(adH).join('')}</details>`;return}
   const vres=vale&&rel.length?resumoVida(rel.map(vd)):'';
-  $('dAds').innerHTML=(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy").</p>`+vres+rx+rel.map(adH).join('')
+  $('dAds').innerHTML=(rel.length&&ref?refDossieH(n,ref):'')+(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy").</p>`+vres+rx+rel.map(adH).join('')
      :`<div class="kbox"><p>Nenhum anúncio cita ${esc(n)} pelo nome. Quem aparece nessa busca são lojas genéricas: espaço pra um anúncio focado no produto.</p></div>`)
    +(out.length?`<details class="adx"${rel.length?'':' open'}><summary>${out.length} ${pl(out.length,'outro')} ${pl(out.length,'anúncio')} na mesma busca (lojas genéricas)</summary>${out.map(adH).join('')}</details>`:'')+tambemH(n);
 }

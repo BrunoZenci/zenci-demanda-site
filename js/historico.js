@@ -1,17 +1,17 @@
 // Concorrência coleta a coleta: anunciantes somados nas GEOs Tier 1 e o CPC mediano em cada coleta
-// semanal do produto aberto (tabela medicoes). Aparece sozinho quando o produto tem 2 coletas ou mais.
+// (segunda e quinta) do produto aberto (tabela medicoes). Aparece sozinho quando o produto tem 2 coletas ou mais.
 // Embaixo, o selo de cada coleta (como o histórico de gravity/rank dos espiões gringos): mostra se o
 // Vale testar é firme ou acabou de virar. Mesma regra do selo de hoje, com a régua de quem está vendo.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,fmtData,pl} from './util.js';
 import {stats,veredito} from './stats.js?v=12';
-import {semana} from './mudou.js?v=3';
+import {chaveColeta} from './mudou.js?v=4';
 
 const cache=new Map();
 async function linhas(n){
   if(cache.has(n))return cache.get(n);
   let r=[];
-  if(S.demo){const d=await import('./demo.js?v=7');r=d.demoHistorico?d.demoHistorico(n):[]}
+  if(S.demo){const d=await import('./demo.js?v=8');r=d.demoHistorico?d.demoHistorico(n):[]}
   else if(S.sb&&S.meta[n]&&S.meta[n].id!=null){
     // as mais novas primeiro (com limite, em ordem crescente viriam as mais antigas), depois em ordem de data
     const{data,error}=await S.sb.from('medicoes').select('pais,data,anunciantes,cpc,volume').eq('produto_id',S.meta[n].id).in('pais',ALVOS).not('anunciantes','is',null).order('data',{ascending:false}).limit(400);
@@ -19,7 +19,7 @@ async function linhas(n){
   }
   cache.set(n,r);return r;
 }
-// datas em que os anunciantes do produto foram contados (base do "no ar há N semanas" dos anúncios)
+// datas em que os anunciantes do produto foram contados (base do "no ar há N dias/semanas" dos anúncios)
 export async function coletasDe(n){try{return[...new Set((await linhas(n)).map(r=>r.data))].sort()}catch(e){console.error(e);return[]}}
 const mediana=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),k=b.length>>1;return b.length%2?b[k]:(b[k-1]+b[k])/2};
 
@@ -38,13 +38,13 @@ export async function renderHistorico(n){
   box.innerHTML='';
   let L;try{L=await linhas(n)}catch(e){console.error(e);return}
   if(S.aberto!==n)return;
-  // por coleta (semana: medicao extra no meio da semana atualiza a mesma coleta): anunciantes, CPC e volume por pais
+  // por coleta (medicao extra entre uma coleta e outra atualiza a mesma coleta): anunciantes, CPC e volume por pais
   const por=new Map();
-  for(const r of L){const w=semana(r.data),d=por.get(w)||{data:r.data,por:{},cpc:{},vol:{}};if(r.data>d.data)d.data=r.data;
+  for(const r of L){const w=chaveColeta(r.data),d=por.get(w)||{data:r.data,por:{},cpc:{},vol:{}};if(r.data>d.data)d.data=r.data;
     d.por[r.pais]=+r.anunciantes||0;if(+r.cpc>0)d.cpc[r.pais]=+r.cpc;if(r.volume!=null)d.vol[r.pais]=Math.max(0,+r.volume||0);por.set(w,d)}
   const T=[...por.values()].sort((a,b)=>a.data<b.data?-1:1);
   if(T.length<2)return;
-  // selo de cada coleta: volume que nao foi medido naquela semana repete o ultimo medido (como o resumo do robo);
+  // selo de cada coleta: volume que nao foi medido naquela coleta repete o ultimo medido (como o resumo do robo);
   // a busca de afiliado (Brasil, India...) usa a de hoje
   const p=S.products[n]||{c:{}},ult0={},afil=Object.fromEntries(Object.entries(p.c).filter(([cc])=>!ALVOS.includes(cc)));
   for(const d of T){
@@ -53,7 +53,7 @@ export async function renderHistorico(n){
     const s=stats({c});d.selo=veredito(s);d.per=s.best?s.best.per:null;
   }
   // a coleta de hoje mostra o mesmo selo do card
-  const fimT=T[T.length-1];if(semana(fimT.data)===semana(S.meta[n]?.coleta||S.ultima)){const s=stats(p);fimT.selo=veredito(s);fimT.per=s.best?s.best.per:null}
+  const fimT=T[T.length-1];if(chaveColeta(fimT.data)===chaveColeta(S.meta[n]?.coleta||S.ultima)){const s=stats(p);fimT.selo=veredito(s);fimT.per=s.best?s.best.per:null}
   let C=T.slice(-12);
   // so os paises contados em todas as coletas da janela: coleta parcial nao parece queda de concorrencia
   const comuns=ALVOS.filter(cc=>C.every(d=>cc in d.por)),usa=comuns.length?comuns:ALVOS;

@@ -63,12 +63,11 @@ export const avDeTexto=t=>limpo(Object.fromEntries(String(t||'').split(',').map(
 
 /* ---------- painel ---------- */
 export function renderAvTopo(){
-  const btn=$('avBtn'),ativos=$('avAtivos');if(!btn)return;
+  const btn=$('avBtn');if(!btn)return;
   const n=nAv(),aberto=btn.getAttribute('aria-expanded')==='true';
   btn.textContent=`⚡ Atalhos e filtros avançados${n?` · ${n}`:''} ${aberto?'▴':'▾'}`;
   btn.classList.toggle('on',n>0);
-  // filtros ligados ficam a vista mesmo com o painel fechado (cada um com ×)
-  if(ativos){ativos.hidden=!n;ativos.innerHTML=n?`<span class="avl">Filtros avançados:</span>${Object.keys(S.av).map(k=>`<button type="button" data-avx="${k}" aria-label="Tirar o filtro ${esc(partesAv({[k]:S.av[k]})[0])}">${esc(partesAv({[k]:S.av[k]})[0])} ×</button>`).join('')}<button type="button" class="avlimpa" data-avlimpa>limpar</button>`:''}
+  // os filtros ligados (estes e os outros) ficam a vista na barra de filtros da lista (lista.js), cada um com ×
 }
 export function renderAv(){
   renderAvTopo();
@@ -94,8 +93,7 @@ export function ligarAv(aoMudar){
     const o=limpo(ATALHOS[+a.dataset.ava][1]);definirAv(igual(o,S.av)?{}:o);renderAv();aoMudar(true);   // tocar de novo desliga
   });
   ativos&&ativos.addEventListener('click',e=>{
-    const x=e.target.closest('[data-avx]');if(x){const o={...S.av};delete o[x.dataset.avx];definirAv(o);renderAv();aoMudar(false);return}
-    if(e.target.closest('[data-avlimpa]')){definirAv({});renderAv();aoMudar(false)}
+    const x=e.target.closest('[data-avx]');if(x){const o={...S.av};delete o[x.dataset.avx];definirAv(o);renderAv();aoMudar(false)}
   });
   renderAv();
 }

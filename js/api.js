@@ -52,8 +52,9 @@ async function lerTudo(tabela,cols,ordem,filtro){
 // paises = resumo pronto que o robo grava a cada coleta: {"US":[volume,anunciantes,cpc],...}
 const COLS='id,nome,plataforma,categoria,sinal_venda,sinal_nome,trending,conversao,payout,ativo,nome_confuso,nome_alerta,ofertas,tipo,paises,coleta';
 // colunas mais novas: se o banco ainda nao tiver alguma, carrega sem ela em vez de quebrar a tela
-// (criado_em = "novos na semana"; mensal = procura mes a mes, base do "escalando / em queda")
-const OPCIONAIS=['criado_em','mensal'];
+// (criado_em = "novos na semana"; mensal = procura mes a mes, base do "escalando / em queda";
+// campeao = copy e paginas de referencia, gravadas pelo robo/campeao.py)
+const OPCIONAIS=['criado_em','mensal','campeao'];
 // produto desativado nem vem do banco (o painel nao mostra)
 const soAtivos=q=>q.not('ativo','is',false);
 async function lerProdutos(){
@@ -90,7 +91,7 @@ export async function carregarDados(pre){
 export async function dadosExtra(n){
   const m=S.meta[n]||{};
   if(cache[n])return cache[n];
-  if(S.demo){const{demoExtra}=await import('./demo.js?v=7');return cache[n]=demoExtra(n)}
+  if(S.demo){const{demoExtra}=await import('./demo.js?v=8');return cache[n]=demoExtra(n)}
   if(!S.sb||!m.id)return {pal:[],ads:[],hist:[]};
   // hist: dominio, data e titulo das coletas anteriores, pra saber ha quanto tempo cada anunciante (e cada texto) esta no ar
   const [a,b,h]=await Promise.all([

@@ -10,11 +10,13 @@ const K='zs_radar';
 S.mudou=S.mudou||new Map();S.radar=S.radar||null;
 // a régua e os países de afiliado mudam o selo: com régua diferente da foto, só compara anunciantes e novos
 const assinatura=()=>JSON.stringify([S.th.g,S.th.y,S.th.n,S.th.m,[...S.noise].sort()]);
-// A coleta roda toda segunda, mas a data muda no meio da semana quando o robô mede produto novo ou repete
-// um país que falhou. A chave da coleta é a segunda-feira da semana: medição extra não vira "coleta nova".
-export function semana(d){
+// A coleta roda segunda e quinta, mas a data pode mudar no meio do caminho: o robô mede produto novo, repete um
+// país que falhou ou atrasa e vira o dia. A chave da coleta é o dia em que ela começa: de segunda a quarta é a
+// coleta de segunda, de quinta a domingo é a de quinta. Medição extra atualiza a mesma coleta, não vira "coleta nova".
+export function chaveColeta(d){
   const t=Date.parse(String(d||'')+'T12:00:00Z');if(!Number.isFinite(t))return String(d||'');
-  const dt=new Date(t);dt.setUTCDate(dt.getUTCDate()-((dt.getUTCDay()+6)%7));
+  const dt=new Date(t),w=(dt.getUTCDay()+6)%7;   // 0 = segunda ... 6 = domingo
+  dt.setUTCDate(dt.getUTCDate()-(w<3?w:w-3));
   return dt.toISOString().slice(0,10);
 }
 
@@ -24,7 +26,7 @@ function foto(){
     const m=S.meta[n];if(!m||m.id==null)continue;
     i.push(m.id);v+=veredito(stats(S.products[n]))[0];const x=ads(n);a.push(x==null?-1:x);
   }
-  return{c:semana(S.ultima),d:S.ultima,t:assinatura(),i,v,a};
+  return{c:chaveColeta(S.ultima),d:S.ultima,t:assinatura(),i,v,a};
 }
 const mapa=f=>{const M=new Map();if(f&&Array.isArray(f.i))f.i.forEach((id,k)=>M.set(id,{v:f.v[k],a:f.a[k]}));return M};
 
@@ -35,7 +37,7 @@ export function registrarRadar(){
   const atual=foto();
   if(S.demo){   // demonstração: base inventada no demo.js, nada vai pro navegador
     const d=S.demoBase;if(!d)return;
-    const base={...atual,c:semana(d.c),d:d.c,i:[],v:'',a:[]};
+    const base={...atual,c:chaveColeta(d.c),d:d.c,i:[],v:'',a:[]};
     for(const n of Object.keys(S.products)){
       const m=S.meta[n];if(d.fora.includes(n))continue;
       base.i.push(m.id);base.v+=(d.v[n]||veredito(stats(S.products[n]))[0]);base.a.push(d.a[n]??(ads(n)??-1));
@@ -127,13 +129,13 @@ export function renderMudou(){
     // sem base ainda: avisa uma vez que o radar está ligado (some pra sempre no ×)
     if(S.demo||!S.ultima||load('zs_radar_dica',0)){box.hidden=true;return}
     box.hidden=false;
-    box.innerHTML=`<div class="wrap"><div class="mbox mdica"><span class="mic" aria-hidden="true">📡</span><p><b>Radar de mudanças ligado.</b> Volta depois da coleta de segunda: aqui vai aparecer o que virou Vale testar, o que saturou e o que entrou no radar desde a tua visita.</p><button type="button" class="mx" data-mx="dica" aria-label="Esconder aviso">×</button></div></div>`;
+    box.innerHTML=`<div class="wrap"><div class="mbox mdica"><span class="mic" aria-hidden="true">📡</span><p><b>Radar de mudanças ligado.</b> Volta depois da próxima coleta (segunda ou quinta): aqui vai aparecer o que virou Vale testar, o que saturou e o que entrou no radar desde a tua visita.</p><button type="button" class="mx" data-mx="dica" aria-label="Esconder aviso">×</button></div></div>`;
     return;
   }
   const cnt={g:0,m:0,r:0,p:0,n:0,a:0,s:0},fav=[];
   for(const[n,x]of S.mudou){for(const t of x.tags)cnt[t]++;if(S.fav.has(n))fav.push(n)}
   const tot=S.mudou.size;
-  if(!S.demo&&load('zs_radar_x','')===semana(S.ultima)){box.hidden=true;return}
+  if(!S.demo&&load('zs_radar_x','')===chaveColeta(S.ultima)){box.hidden=true;return}
   box.hidden=false;
   const desde=`Coleta de ${fmtData(S.ultima)} comparada com a de ${fmtData(R.c)}, a última que você viu${R.t===assinatura()?'':' (você mudou a régua do selo: comparo só anunciantes e novos)'}.`;
   if(!tot){
@@ -155,6 +157,6 @@ export function renderMudou(){
 }
 // fechar: até a próxima coleta (ou o aviso, pra sempre)
 export function fecharMudou(qual){
-  if(qual==='dica')save('zs_radar_dica',1);else save('zs_radar_x',semana(S.ultima));
+  if(qual==='dica')save('zs_radar_dica',1);else save('zs_radar_x',chaveColeta(S.ultima));
   const box=$('mudou');if(box)box.hidden=true;
 }

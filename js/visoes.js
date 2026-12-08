@@ -6,7 +6,7 @@ import {S} from './state.js';
 import {$,esc,load,save,toast,copiar,fmtData,pl} from './util.js';
 import {partesFiltro} from './busca.js?v=6';
 import {nAv,avTexto,avDeTexto} from './avancado.js';
-import {semana} from './mudou.js?v=3';
+import {chaveColeta} from './mudou.js?v=4';
 
 const K='zs_buscas',MAX=12;
 const PARAMS={q:'q',selo:'f',pais:'pais',tipo:'tipo',nicho:'nicho',plat:'plat',cpc:'cpc',vol:'vol',ordem:'ord'};
@@ -28,12 +28,12 @@ function produtos(r){
 }
 // a demonstracao (produtos ficticios) guarda a foto dela em outro lugar: nao mistura com a do painel de verdade
 const KF=()=>S.demo?'fd':'f';
-const foto=b=>({c:semana(S.ultima),g:regua(),n:produtos(b.r)});
+const foto=b=>({c:chaveColeta(S.ultima),g:regua(),n:produtos(b.r)});
 const fotoServe=f=>!!f&&f.g===regua();
 // quem entrou na busca desde a foto (so quando a foto e de uma coleta anterior)
 function novosDe(b){
   const f=b[KF()];
-  if(!pronto()||!avisavel(b)||!fotoServe(f)||f.c===semana(S.ultima))return[];
+  if(!pronto()||!avisavel(b)||!fotoServe(f)||f.c===chaveColeta(S.ultima))return[];
   const antes=new Set(f.n||[]);return produtos(b.r).filter(n=>!antes.has(n));
 }
 // busca sem foto (salva antes do alerta existir) ou com regua diferente: tira a foto agora, sem aviso
@@ -46,7 +46,7 @@ function conferirFotos(){
 // uma vez por coleta: avisa no canto se alguma busca salva ganhou produto
 function avisarUmaVez(){
   if(!pronto()||S.demo)return;
-  const c=semana(S.ultima);if(load('zs_buscas_av','')===c)return;
+  const c=chaveColeta(S.ultima);if(load('zs_buscas_av','')===c)return;
   const N=lerBuscas().map(b=>[b.nome,novosDe(b).length]).filter(x=>x[1]);
   save('zs_buscas_av',c);
   if(N.length)setTimeout(()=>toast(`🔔 ${N.length===1?`Tua busca “${N[0][0]}” ganhou ${N[0][1]} ${pl(N[0][1],'produto')}`:`${N.length} buscas tuas ganharam produto`} nesta coleta. Toca no +${N.length===1?N[0][1]:'N'} em Minhas buscas.`),1800);

@@ -2,20 +2,20 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,pl,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
-import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=27';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=24';
-import {registrarRadar,calcMudou,renderMudou,fecharMudou} from './mudou.js?v=3';
-import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=4';
+import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=28';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=25';
+import {registrarRadar,calcMudou,renderMudou,fecharMudou,chaveColeta} from './mudou.js?v=4';
+import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=5';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=6';
 import {ligarTestes} from './testes.js';
 import {ligarMapa} from './mapa.js';
-import {ligarVisoes,lerDoLink,renderBuscas} from './visoes.js?v=6';
+import {ligarVisoes,lerDoLink,renderBuscas} from './visoes.js?v=7';
 import {favFoto,conferirFavs} from './favdesde.js';
 import {ligarAv,renderAv,definirAv} from './avancado.js';
 import {renderPanorama} from './panorama.js?v=2';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
-import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=5';
-import {iniciarAuth} from './auth.js?v=5';
+import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=6';
+import {iniciarAuth} from './auth.js?v=6';
 import {iniciarPlanos} from './planos.js';
 import {iniciarVitrine} from './vitrine.js';
 import {iniciarRadio} from './radio.js';
@@ -25,10 +25,13 @@ import {procuraFirme} from './firme.js';
 
 /* ---------- renderizacao ---------- */
 // a coleta roda toda segunda de manha (horario de Brasilia): "segunda, 7/12" ou "hoje"
+// coleta na segunda e na quinta: "hoje" enquanto a de hoje não chegou, senão o próximo dia de coleta
+const diaDeColeta=d=>d.getDay()===1||d.getDay()===4;
 function proxColeta(){
-  const d=new Date();if(d.getDay()===1&&d.getHours()<10)return'hoje';
-  do d.setDate(d.getDate()+1);while(d.getDay()!==1);
-  return`segunda, ${d.getDate()}/${d.getMonth()+1}`;
+  const d=new Date(),hoje=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  if(diaDeColeta(d)&&(!S.ultima||chaveColeta(S.ultima)<hoje))return'hoje';
+  do d.setDate(d.getDate()+1);while(!diaDeColeta(d));
+  return`${d.getDay()===1?'segunda':'quinta'}, ${d.getDate()}/${d.getMonth()+1}`;
 }
 // opcoes do filtro de nicho com a contagem do tipo escolhido (o nicho atual some se ficar vazio)
 function opcoesNicho(){
@@ -133,7 +136,7 @@ function entendi(){
 let paleta=null;
 async function abrePaleta(inicial){
   if(!Object.keys(S.products).length)return;
-  try{paleta=paleta||await import('./paleta.js?v=12')}catch(e){console.error(e);return}
+  try{paleta=paleta||await import('./paleta.js?v=13')}catch(e){console.error(e);return}
   paleta.abrirPaleta({abrir:abrirComFoco,aplicar:aplicarFiltros,comparar:abrirComparacao,tema:()=>$('temaBtn').click(),guia:abreGuia,
     vista:v=>{S.vista=v;save('zs_vista',v);renderLista();irPraLista()},pedir:t=>{$('q').value=t;pedir()},dominio:verDominio},inicial);
 }
@@ -182,7 +185,19 @@ function ligarEventos(){
   $('ord').addEventListener('change',renderLista);
   $('fTog').addEventListener('click',()=>{const t=$('fTog'),ab=t.getAttribute('aria-expanded')!=='true';t.setAttribute('aria-expanded',ab);document.querySelector('.tools').classList.toggle('fab',ab);t.textContent=t.textContent.replace(/[▾▴]$/,ab?'▴':'▾')});
   $('mais').addEventListener('click',()=>{S.limite+=24;renderLista()});
-  $('grid').addEventListener('click',e=>{if(e.target.closest('#pedir'))return pedir();
+  // barra de filtros ligados: × tira um, "Limpar filtros" volta pra lista inteira (o foco fica na barra ou no título)
+  const focoNaBarra=()=>requestAnimationFrame(()=>{const bx=$('avAtivos'),b=!bx.hidden&&bx.querySelector('button');if(b)b.focus();else{const h=$('listT');h.tabIndex=-1;h.focus({preventScroll:true})}});
+  const tirar={q:()=>{$('q').value='';entendi()},selo:()=>{S.filtro='all'},tipo:()=>{$('tipof').value='';save('zs_tipo','')},nicho:()=>{S.nicho='';save('zs_nicho','')},
+    plat:()=>{$('plat').value=''},pais:()=>{$('paisf').value='';save('zs_pais','')},vol:()=>{$('volf').value='0'},cpc:()=>{$('cpcf').value='0'}};
+  const limparTudo=()=>{aplicarFiltros({});focoNaBarra()};
+  $('avAtivos').addEventListener('click',e=>{
+    if(e.target.closest('[data-flimpa]'))return limparTudo();
+    const x=e.target.closest('[data-fx]');
+    if(x&&tirar[x.dataset.fx]){tirar[x.dataset.fx]();S.limite=24;renderTudo();focoNaBarra();return}
+    if(e.target.closest('[data-avx]'))focoNaBarra();   // o filtro avançado sai no avancado.js
+  });
+  $('grid').addEventListener('click',e=>{if(e.target.closest('a[href]'))return;   // link de dentro do card (página de referência) abre sozinho
+    if(e.target.closest('#pedir'))return pedir();if(e.target.closest('[data-flimpa]'))return limparTudo();
     const nk=e.target.closest('[data-nicho]');   // vista de nichos: abre os produtos do nicho em cards, com os mesmos filtros
     if(nk){S.nicho=nk.dataset.nicho;save('zs_nicho',S.nicho);S.vista='cards';save('zs_vista','cards');S.limite=24;renderTudo();irPraLista();toast(`${rotuloNicho(S.nicho)}: ${fmt(S.listaAtual.length)} ${pl(S.listaAtual.length,'produto')} com os filtros de agora.`);return}const c=e.target.closest('[data-cmp]');if(c){e.stopPropagation();togCmp(c.dataset.cmp);return}const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();togFav(f.dataset.fav);return}abreDe(e)});
   $('grid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card,.lrow')){e.preventDefault();abrirComFoco(e.target.dataset.p)}});
@@ -266,5 +281,5 @@ if(location.hash==='#demo'){
   document.documentElement.classList.remove('carregando','entrando');
   document.body.classList.remove('locked');$('demoBar').hidden=false;$('who').textContent='demonstração';
   $('sair').addEventListener('click',()=>{location.hash='';location.reload()});
-  import('./demo.js?v=7').then(m=>{m.carregarDemo();registrarRadar();renderTudo();const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');if(!cmpDoLink())abrirDoEndereco()});
+  import('./demo.js?v=8').then(m=>{m.carregarDemo();registrarRadar();renderTudo();const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');if(!cmpDoLink())abrirDoEndereco()});
 }else{iniciarAuth(carregar,buscarDados);iniciarVitrine()}

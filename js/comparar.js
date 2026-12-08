@@ -48,7 +48,7 @@ function linhasDe(n){
     per:[per,per==null?'—':per===Infinity?`<b>livre</b><small>${short(s.best.vol)} buscas e ninguém anunciando</small>`:`<b>${fmt(per)}</b><small>${esc(emPais(s.best.cc))}</small>`],
     vol:[s.tot?s.clean:null,s.tot?`<b>${short(s.clean)}</b><small>buscas/mês Tier 1</small>`:'—'],
     af:[s.tot?s.pct:null,s.tot?`<b>${fmt(s.pct)}%</b><small>da busca é de afiliado</small>`:'—'],
-    ads:[a,a==null?'—':`<b>${fmt(a)}</b><small>${d>0?`▲ +${fmt(d)} na semana`:d<0?`▼ ${fmt(d)} na semana`:'anunciantes Tier 1'}</small>`],
+    ads:[a,a==null?'—':`<b>${fmt(a)}</b><small>${d>0?`▲ +${fmt(d)} desde a contagem anterior`:d<0?`▼ ${fmt(d)} desde a contagem anterior`:'anunciantes Tier 1'}</small>`],
     spark:(()=>{const g=sparkSvg(m,120,34);return[g?1:null,g||'<small>sem procura mês a mês</small>']})(),
     tend:[t&&t.k!=='pouca'&&t.pct!=null?t.pct:null,!t||t.k==='pouca'?'<small>pouca busca pra medir</small>':`<b>${{up:'▲',down:'▼',flat:'▬'}[t.k]} ${esc(t.rot)}</b><small>${t.pct==null?'começou a ser buscado':esc(pctTxt(t.pct))+' em 3 meses'}</small>`],
     cpc:[c?c.cpc:null,c?`<b>US$ ${usd(c.cpc)}</b><small>${esc(cname(c.cc))}</small>`:'—'],

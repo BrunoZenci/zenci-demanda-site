@@ -3,17 +3,18 @@ import {S,ALVOS} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,selo,chip} from '../util.js';
 import {stats,veredito,vereditoPais,cpcRef,delta,ads,restr,restricaoBruta,proibeGoogle,isEPC,isGrav,sinalTxt,ofertas,tend3m,pctTxt,saiaTxt} from '../stats.js?v=12';
 import {nichoDe,rotuloNicho} from '../nicho.js';
-import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js?v=3';
-import {naComparacao} from '../comparar.js?v=4';
+import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js?v=4';
+import {naComparacao} from '../comparar.js?v=5';
 import {notaNome,nichoDaBusca,norm} from '../busca.js?v=6';
 import {renderPraVc} from '../pravc.js';
 import {chipTeste,temTeste} from '../testes.js';
 import {mapaH} from '../mapa.js';
 import {notaDe,anel} from '../nota.js';
 import {produtosDoDominio} from '../concorrentes.js';
-import {passaAvCom} from '../avancado.js';
+import {passaAvCom,partesAv} from '../avancado.js';
 import {sparkSvg,fase} from '../spark.js';
 import {nichosH} from '../nichos.js';
+import {refCardH} from '../referencia.js?v=1';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
 // stats e selo de cada produto ficam guardados ate mudar a coleta, a regua ou os paises de afiliado
@@ -78,7 +79,7 @@ export function renderPodio(L){
   S.podio=C.map(x=>x.n);   // a busca nao sugere quem ja esta no Top 3
   const em=S.nicho?`<small>em ${esc(rotuloNicho(S.nicho))}</small>`:'<small>essa semana</small>';
   if(!C.length){$('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span>${S.nicho?em:''}</h2><p class="pvaz">${S.nicho?'Nenhum produto desse nicho com folga e procura nesta coleta. Tenta outro nicho ou olha a lista abaixo.':'Aparece depois da primeira coleta com volume e anunciantes.'}</p>`;return}
-  const why=x=>[`${short(x.s.clean)} buscas/mês`,`${fmt(ads(x.n))} ${pl(ads(x.n),'anunciante')}`,x.m.payout?`US$ ${nf(x.m.payout,0)}/venda`:null,x.d>0?`▲ ${fmt(x.d)} na semana`:null].filter(Boolean).map(t=>`<span class="nw">${esc(t)}</span>`).join(' · ');
+  const why=x=>[`${short(x.s.clean)} buscas/mês`,`${fmt(ads(x.n))} ${pl(ads(x.n),'anunciante')}`,x.m.payout?`US$ ${nf(x.m.payout,0)}/venda`:null,x.d>0?`▲ ${fmt(x.d)} desde a contagem anterior`:null].filter(Boolean).map(t=>`<span class="nw">${esc(t)}</span>`).join(' · ');
   $('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span>${em}</h2>`+C.map((x,i)=>`<button type="button" class="pod" data-p="${esc(x.n)}"><b class="pn">${i+1}</b><span class="pt"><strong>${esc(x.n)}${anel(notaDe(x),1)}</strong><small>${why(x)}</small><em>${esc(x.m.plataforma||'')}${restr(x.m)?' · '+restr(x.m):''} · melhor ${esc(emPais(x.s.best.cc))}</em></span></button>`).join('')
     +`<p class="pfoot">Espaço pra anunciar + procura de comprador + comissão. Só produto liberado pro Google e sem nome confuso.</p>`;
 }
@@ -100,11 +101,32 @@ export function renderHighs(L){
   const a=topo(L,x=>x.v[0]==='g'&&x.s.best,(p,q)=>q.s.best.per-p.s.best.per,x=>x.s.best.ads===0?'ninguém anunciando':fmt(x.s.best.per)+' por anunciante');
   const b=topo(L,x=>x.d>0,(p,q)=>q.d-p.d,x=>'▲ +'+fmt(x.d)+' anunciantes');
   $('highs').innerHTML=destaque('a','Vale testar agora','Procura de comprador com pouca briga.',a,'Nenhum produto com folga nesta coleta.')+
-    destaque('b','Anunciantes subindo','Mais gente anunciando que na semana passada: sinal de que tá vendendo.',b,'Aparece a partir da segunda coleta.')+
+    destaque('b','Anunciantes subindo','Mais gente anunciando que na contagem anterior: sinal de que tá vendendo.',b,'Aparece a partir da segunda coleta.')+
     destaque('c','Mais procura de comprador',PROCURA_SUB,procura,'Aparece depois da primeira coleta.');
 }
 
 /* ---------- lista ---------- */
+// Filtros ligados, todos à vista: cada um com × e um "Limpar filtros" que volta pra lista inteira (tela inicial).
+// País, tipo, nicho e filtros avançados ficam guardados entre visitas: sem essa barra, sair e entrar não limpava.
+const LIMPA='<button type="button" class="flimpa" data-flimpa>✕ Limpar filtros</button>';
+function barraAtivos(P,{cc,plat,volMin,cpcMax}){
+  const box=$('avAtivos');if(!box)return 0;
+  const rot=id=>{const o=$(id).selectedOptions[0];return o?o.textContent.trim():''};
+  const q=$('q').value.trim(),it=[];
+  if(q)it.push(['q',`Busca: “${q}”`]);
+  if(S.filtro&&S.filtro!=='all'){const p=P.find(([f])=>f===S.filtro);it.push(['selo',p?p[1]:S.filtro])}
+  if($('tipof').value)it.push(['tipo',rot('tipof')]);
+  if(S.nicho)it.push(['nicho',rotuloNicho(S.nicho)]);
+  if(plat)it.push(['plat',plat]);
+  if(cc)it.push(['pais',rot('paisf')]);
+  if(+volMin)it.push(['vol',rot('volf')]);
+  if(+cpcMax)it.push(['cpc',rot('cpcf')]);
+  const av=Object.keys(S.av||{}).map(k=>[k,partesAv({[k]:S.av[k]})[0]]),n=it.length+av.length;
+  box.hidden=!n;
+  box.innerHTML=n?`<span class="avl">Filtros ligados:</span>${it.map(([k,t])=>`<button type="button" data-fx="${k}" aria-label="Tirar o filtro ${esc(t)}">${esc(t)} ×</button>`).join('')}${av.map(([k,t])=>`<button type="button" data-avx="${k}" aria-label="Tirar o filtro ${esc(t)}">${esc(t)} ×</button>`).join('')}<button type="button" class="avlimpa" data-flimpa>✕ Limpar filtros</button>`:'';
+  return n;
+}
+
 export function renderLista(){
   const L=linhas();renderPraVc(L);
   const F=recorte(L,{q:$('q').value,pais:$('paisf').value,plat:$('plat').value,vol:$('volf').value,cpc:$('cpcf').value,av:S.av});
@@ -124,6 +146,7 @@ export function renderLista(){
   R.sort((a,b)=>{const A=KS.get(a),B=KS.get(b);for(let i=0;i<A.length;i++){if(A[i]<B[i])return-1;if(A[i]>B[i])return 1}return 0});
   const P=[['all','Todos'],['fav','★ Minha lista'],['testes','🧪 Meus testes'],['mud','📡 Mudou pra você'],['nv','◌ Ainda não vi'],...(fm?[[fm,rotuloFiltroMudou(fm)]]:[]),...(fd?[[fd,`🕵️ ${fd.slice(4)}`]]:[]),['saia','🚀 Saia na frente'],['novo','Novos na semana'],['g','Vale testar'],['y','Com cautela'],['r','Saturado'],['z','Sem veredito']].filter(([f])=>f==='all'||f==='fav'||f===S.filtro||cont[f]);
   $('pills').innerHTML=P.map(([f,t])=>`<button type="button" class="pill" data-f="${f}" aria-pressed="${S.filtro===f}">${t} · ${cont[f]}</button>`).join('');
+  const ligados=barraAtivos(P,{cc,plat,volMin,cpcMax});
   // celular: os filtros ficam recolhidos num botao que conta quantos estao ligados
   const nAt=[$('tipof').value,S.nicho,plat,cc,volMin,cpcMax].filter(Boolean).length,ft=$('fTog');
   if(ft)ft.textContent=`⚙ Filtros${nAt?` · ${nAt} ${nAt===1?'ativo':'ativos'}`:''} ${ft.getAttribute('aria-expanded')==='true'?'▴':'▾'}`;
@@ -142,16 +165,17 @@ export function renderLista(){
   if(!R.length){
     const t=$('q').value.trim();
     if(S.filtro==='fav'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Sua lista tá vazia</h3><p>Toca na estrela ☆ de um produto pra guardar aqui os que você quer testar. Fica salvo na sua conta.</p></div>`;$('mais').hidden=true;return}
-    if(fd&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nada desse anunciante com esses filtros</h3><p>${esc(fd.slice(4))} aparece anunciando em produtos que estão fora dos filtros de agora. Tira algum filtro pra ver todos.</p></div>`;$('mais').hidden=true;return}
+    if(fd&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nada desse anunciante com esses filtros</h3><p>${esc(fd.slice(4))} aparece anunciando em produtos que estão fora dos filtros de agora. Tira algum filtro pra ver todos.</p>${LIMPA}</div>`;$('mais').hidden=true;return}
     if(S.filtro==='testes'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Tua mesa de testes tá vazia</h3><p>Abre um produto e marca em que pé ele está: Quero testar, Testando, Escalando, Pausei ou Descartei. Dá pra anotar lance, página e o que funcionou. Fica salvo neste navegador.</p></div>`;$('mais').hidden=true;return}
     if((S.filtro==='mud'||fm)&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nada mudou com esses filtros</h3><p>Aqui aparece o que mudou desde a coleta que você viu por último: selo novo, produto que entrou no radar e concorrência entrando ou saindo. Tira algum filtro pra ver tudo.</p></div>`;$('mais').hidden=true;return}
     if(S.filtro==='saia'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nenhum lançamento com esses filtros</h3><p>Aqui aparecem os produtos lançados nos últimos meses: quem foi ativado na plataforma há pouco ou começou a ser procurado no Google agora. Tira algum filtro pra ver todos.</p></div>`;$('mais').hidden=true;return}
-    if(S.filtro==='novo'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nenhum produto novo com esses filtros</h3><p>Os produtos que entram no radar aparecem aqui por uma semana, depois da coleta de segunda.</p></div>`;$('mais').hidden=true;return}
+    if(S.filtro==='novo'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nenhum produto novo com esses filtros</h3><p>Os produtos que entram no radar aparecem aqui por uma semana depois da coleta em que entraram.</p></div>`;$('mais').hidden=true;return}
     // parecidos no radar inteiro (ignora os filtros): erro de digitacao ou produto escondido por filtro
     const par=t?Object.keys(S.products).map(n=>[n,notaNome(n,t)]).filter(x=>x[1]>=40).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]):[];
     const sug=par.length?`<p class="quis">Você quis dizer: ${par.map(n=>`<button type="button" data-p="${esc(n)}">${esc(n)}</button>`).join('')}</p>`:'';
-    $('grid').innerHTML=t?`<div class="empty">${par.length?`<h3>Nada com “${esc(t)}” nesses filtros</h3>${sug}<p>Ou pede pra gente espiar esse nome: o robô passa a medir na próxima coleta (toda segunda).</p>`:`<h3>“${esc(t)}” ainda não tá no radar</h3><p>Pede pra gente espiar: o robô passa a medir essa palavra na próxima coleta (toda segunda) e ela aparece aqui.</p>`}<button class="btn cob" type="button" id="pedir">Espiar “${esc(t)}”</button></div>`:
-      `<div class="empty"><h3>Nada por aqui ainda</h3><p>Assim que o robô fizer a coleta, os produtos aparecem aqui.</p></div>`;
+    $('grid').innerHTML=t?`<div class="empty">${par.length?`<h3>Nada com “${esc(t)}” nesses filtros</h3>${sug}<p>Ou pede pra gente espiar esse nome: o robô passa a medir na próxima coleta (segunda ou quinta).</p>`:`<h3>“${esc(t)}” ainda não tá no radar</h3><p>Pede pra gente espiar: o robô passa a medir essa palavra na próxima coleta (segunda ou quinta) e ela aparece aqui.</p>`}<button class="btn cob" type="button" id="pedir">Espiar “${esc(t)}”</button>${ligados>1?LIMPA:''}</div>`:
+      ligados?`<div class="empty"><h3>Nenhum produto com esses filtros</h3><p>Os filtros ligados juntos não deixam nenhum produto passar. Tira um deles ou volta pra lista inteira.</p>${LIMPA}</div>`
+      :`<div class="empty"><h3>Nada por aqui ainda</h3><p>Assim que o robô fizer a coleta, os produtos aparecem aqui.</p></div>`;
     $('mais').hidden=true;return;
   }
   $('grid').classList.toggle('modo-lista',S.vista==='lista');$('grid').classList.toggle('modo-mapa',S.vista==='mapa');
@@ -219,6 +243,6 @@ function card(x){
   // o card inteiro abre o produto no clique; pro teclado, o botao e o nome (botao dentro de botao confunde leitor de tela)
   return `<article class="card" data-p="${esc(n)}">
     <div class="chead">${anel(notaDe(x))}<span class="chip${multi?' best':''}" title="${multi?'Melhor oferta na '+esc(m.plataforma)+'. Também em: '+esc(O.slice(1).map(o=>o.plataforma).join(', ')):''}">${multi?'★ '+esc(m.plataforma)+' +'+(O.length-1):esc(m.plataforma||'—')}</span>${selo(v)}</div>
-    <h3><button type="button" class="cnome" data-p="${esc(n)}">${nomeH(n)}</button></h3>${strip}${bigDoCard(s,m)}<div class="cfoot">${chips.join('')}</div>
+    <h3><button type="button" class="cnome" data-p="${esc(n)}">${nomeH(n)}</button></h3>${strip}${bigDoCard(s,m)}${refCardH(n,m.campeao)}<div class="cfoot">${chips.join('')}</div>
     <div class="cact"><button type="button" class="fav" data-fav="${esc(n)}" aria-pressed="${favAria(n)}">${favAria(n)?'★ Favoritado':'☆ Favoritar'}</button><button type="button" class="cmpb" data-cmp="${esc(n)}" aria-pressed="${naComparacao(n)}" title="Comparar lado a lado (até 3)">${naComparacao(n)?'⇄ Na comparação':'⇄ Comparar'}</button>${S.vistos&&S.vistos.has(n)?'<span class="cvisto" title="Você já abriu esse produto">visto</span>':''}</div></article>`;
 }
