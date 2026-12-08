@@ -97,7 +97,7 @@ function abrirDoEndereco(){
 }
 
 /* ---------- eventos ---------- */
-const NOVID='2026-12b';   // muda quando tiver novidade grande pra avisar quem ja usa
+const NOVID='2026-12c';   // muda quando tiver novidade grande pra avisar quem ja usa
 const reset=fn=>()=>{S.limite=24;fn()};
 const guia=()=>$('guia');
 const abreGuia=()=>{const d=guia();d.showModal?d.showModal():d.setAttribute('open','')};
@@ -147,7 +147,7 @@ function entendi(){
 let paleta=null;
 async function abrePaleta(inicial){
   if(!Object.keys(S.products).length)return;
-  try{paleta=paleta||await import('./paleta.js?v=14')}catch(e){console.error(e);return}
+  try{paleta=paleta||await import('./paleta.js?v=15')}catch(e){console.error(e);return}
   paleta.abrirPaleta({abrir:abrirComFoco,aplicar:aplicarFiltros,comparar:abrirComparacao,tema:()=>$('temaBtn').click(),guia:abreGuia,primeiro:reabrirPrimeiro,
     vista:v=>{S.vista=v;save('zs_vista',v);renderLista();irPraLista()},pedir:t=>{$('q').value=t;pedir()},dominio:verDominio},inicial);
 }
@@ -242,7 +242,7 @@ function ligarEventos(){
   $('guiaBtn').addEventListener('click',abreGuia);
   const fechaNovid=()=>{$('novid').hidden=true;save('zs_novid',NOVID)};
   $('novidX').addEventListener('click',fechaNovid);
-  $('novidVer').addEventListener('click',()=>{fechaNovid();abreGuia();setTimeout(()=>{const f=document.querySelector('#guia .gsub');if(f)f.scrollIntoView({block:'start'})},60)});$('guiaX').addEventListener('click',fechaGuia);$('guiaOk').addEventListener('click',fechaGuia);
+  $('novidVer').addEventListener('click',()=>{fechaNovid();location.href='campeoes.html'});$('guiaX').addEventListener('click',fechaGuia);$('guiaOk').addEventListener('click',fechaGuia);
   guia().addEventListener('close',()=>save('zs_guia',1));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.aberto&&!document.querySelector('dialog[open]'))fecharNav()});   // Esc com janela aberta (print, guia) fecha so a janela
   // logo = voltar ao inicio: na demonstracao segue o link (pagina inicial do site); na venda e no painel sobe pro topo e fecha o produto aberto

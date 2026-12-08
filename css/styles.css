@@ -37,6 +37,11 @@ a.logo:hover b span{filter:drop-shadow(0 0 6px rgba(255,46,136,.9))}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .who{display:flex;align-items:center;gap:10px;font-size:14px}
 .who span{color:#ffe;opacity:.85;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who .campbtn{font-size:17px;padding:0 14px;border-color:rgba(255,209,102,.75);white-space:nowrap}
+.who .campbtn>.ct{font:inherit;transform:none}.who .campbtn .ct i{font-style:inherit}
+@media(max-width:600px){.who{gap:6px}.who .btn{padding:0 12px;white-space:nowrap}.who .campbtn{font-size:16px}.who .campbtn .ct i{display:none}}
+@media(max-width:350px){.who{flex-wrap:wrap}}
+.who .campbtn:hover{background:rgba(255,209,102,.14)}
 .greet{margin-top:34px;max-width:720px}
 .greet h1{font-size:clamp(52px,8vw,110px);text-shadow:0 6px 0 rgba(20,8,31,.35)}
 .greet h1 .grad{display:block}

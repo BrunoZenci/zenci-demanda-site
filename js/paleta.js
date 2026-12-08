@@ -31,6 +31,7 @@ const CMD=[
   ...ATALHOS.map(([r,o,d])=>({t:r,k:'atalho pronto filtro avancado '+d,run:()=>ctx.aplicar({av:o},`Atalho “${r.replace(/^\S+\s/,'')}”`)})),
   {t:'Limpar todos os filtros',k:'limpar filtros resetar tudo todos zerar',run:()=>ctx.aplicar({})},
   {t:'Trocar modo claro / escuro',k:'tema modo claro escuro dark light noite dia',run:()=>ctx.tema()},
+  {t:'🏆 Operação dos Campeões: como trabalham as operações de 7 dígitos',k:'operacao operação campeoes campeões milhao milhão lance lances estrategia estratégia escala manual metodo método guia sete digitos cpa cpc',run:()=>{location.href='campeoes.html'}},
   {t:'Como ler o ZenSpy em 1 minuto',k:'como ler guia ajuda tutorial explicar',run:()=>ctx.guia()},
   {t:'🚀 Primeiros passos: teu primeiro produto em 10 minutos',k:'primeiros passos comecar começar primeiro produto passo a passo onboarding',se:()=>!S.demo,run:()=>ctx.primeiro()},
   {t:'Ver a lista em linhas',k:'ver lista tabela linhas',run:()=>ctx.vista('lista')},

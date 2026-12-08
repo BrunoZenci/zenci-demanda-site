@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operação dos Campeões · ZenSpy</title>
+<meta name="description" content="Como trabalham as operações de afiliado que passam de R$ 1 milhão no Google Ads: a matemática do lance, a estratégia de lances em 4 fases, rastreamento da venda, regras de corte e escala, caixa e blindagem da conta.">
+<link rel="canonical" href="https://zenspy.tech/campeoes.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Operação dos Campeões · ZenSpy">
+<meta property="og:description" content="Da matemática do lance à escala: o manual de como trabalham as operações de 7 dígitos no Google Ads de afiliado.">
+<meta property="og:url" content="https://zenspy.tech/campeoes.html">
+<meta property="og:image" content="https://zenspy.tech/og.png?v=2">
+<link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png?v=2" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#14081f">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+<script src="js/tema-init.js?v=2"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800;1,900&family=Familjen+Grotesk:wght@400;500;600;700&family=Mr+Dafoe&display=swap">
+<link rel="stylesheet" href="css/campeoes.css?v=1">
+<noscript><style>#esqueleto{display:none!important}#trava{display:block!important}</style></noscript>
+</head>
+<body data-estado="carregando">
+<a class="pular" href="#comeco">Pular pro conteúdo</a>
+<div class="mini" id="mini">
+  <button type="button" class="tocbtn" id="tocBtn" aria-controls="toc" aria-expanded="false">☰ Capítulos</button>
+  <span class="miniT" id="miniT">Operação dos Campeões</span>
+  <div class="prog" aria-hidden="true"><span id="prog"></span></div>
+</div>
+
+<header class="ctop">
+  <div class="cwrap">
+    <div class="cbar">
+      <a class="logo" href="./" aria-label="ZenSpy: voltar ao painel"><b>Zen<span>spy</span></b><small>by ZLM</small></a>
+      <div class="cacoes"><a class="lk" href="./">← Voltar ao painel</a><button class="tema" type="button" id="temaBtn" aria-label="Mudar para o modo claro" title="Modo claro / escuro">☀</button></div>
+    </div>
+    <div class="chero">
+      <div class="heroTxt">
+        <p class="kicker">Manual ZenSpy · dezembro de 2026</p>
+        <h1>Operação dos <span class="grad">Campeões</span></h1>
+        <p class="sub">Como trabalham as operações que passam de R$ 1 milhão no Google Ads de afiliado: da matemática do lance à escala, sem atalho que derruba conta.</p>
+        <ul class="nums" aria-label="O que tem no manual">
+          <li><b>12</b><span>capítulos</span></li>
+          <li><b>5</b><span>calculadoras</span></li>
+          <li><b>43</b><span>fontes oficiais e de mercado</span></li>
+        </ul>
+        <div class="heroCta" id="heroCta"><a class="btn sig" href="#comeco">Começar</a><a class="btn ghost" href="#calculadora">Calcular meu lance</a></div>
+      </div>
+      <svg class="podioArt" viewBox="0 0 320 260" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset=".55" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ff2e88"/></linearGradient>
+          <linearGradient id="pl" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#19e3cf"/><stop offset="1" stop-color="#ffd166"/></linearGradient>
+        </defs>
+        <polyline class="linha" points="18,196 70,170 112,182 160,122 206,134 250,74 300,40" fill="none" stroke="url(#pl)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="300" cy="40" r="8" fill="#ffd166"/>
+        <rect x="40" y="200" width="70" height="60" rx="4" fill="url(#pg)" opacity=".7"/>
+        <rect x="125" y="160" width="70" height="100" rx="4" fill="url(#pg)"/>
+        <rect x="210" y="185" width="70" height="75" rx="4" fill="url(#pg)" opacity=".85"/>
+        <text x="160" y="218" text-anchor="middle" class="pn">1</text>
+        <text x="75" y="242" text-anchor="middle" class="pn">2</text>
+        <text x="245" y="232" text-anchor="middle" class="pn">3</text>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<div class="cwrap layout">
+  <nav class="toc" id="toc" aria-label="Capítulos">
+    <p class="tocT">Neste manual</p>
+    <ol>
+      <li><a href="#comeco">Comece aqui</a></li>
+      <li><a href="#milhao">A conta do milhão</a></li>
+      <li><a href="#calculadora">Calculadora de lance</a></li>
+      <li><a href="#virada" data-cap="1"><i>1</i>A virada</a></li>
+      <li><a href="#matematica" data-cap="2"><i>2</i>A matemática</a></li>
+      <li><a href="#fila" data-cap="3"><i>3</i>A fila de testes</a></li>
+      <li><a href="#estrutura" data-cap="4"><i>4</i>Estrutura</a></li>
+      <li><a href="#lances" data-cap="5"><i>5</i>Lances em 4 fases</a></li>
+      <li><a href="#rastreamento" data-cap="6"><i>6</i>Rastreamento</a></li>
+      <li><a href="#regras" data-cap="7"><i>7</i>Corte e escala</a></li>
+      <li><a href="#rotina" data-cap="8"><i>8</i>Rotina</a></li>
+      <li><a href="#caixa" data-cap="9"><i>9</i>Caixa e câmbio</a></li>
+      <li><a href="#blindagem" data-cap="10"><i>10</i>Blindagem</a></li>
+      <li><a href="#microsoft" data-cap="11"><i>11</i>Microsoft Ads</a></li>
+      <li><a href="#plano" data-cap="12"><i>12</i>Plano de 90 dias</a></li>
+      <li><a href="#fontes">Fontes</a></li>
+    </ol>
+  </nav>
+
+  <main class="ler" id="conteudo">
+    <section class="cap abre" id="comeco" tabindex="-1">
+      <p class="capn">Comece aqui</p>
+      <h2>Parece segredo de sete chaves. É sistema.</h2>
+      <p class="lead">Quem passa de R$ 1 milhão no Google Ads de afiliado raramente conta como trabalha. Não porque exista um truque escondido, mas porque o que funciona é chato de explicar: conta feita antes de gastar, a venda de verdade ensinando o algoritmo, regra escrita pra cortar e pra escalar, caixa planejado e nenhum atalho que coloque a conta em risco.</p>
+      <p>Pra montar este manual, a gente cruzou a documentação oficial do Google Ads e da Microsoft, as regras da FTC americana, o que as redes de afiliado publicam sobre os seus maiores parceiros e a forma como o mercado opera campanha de nome de produto. Cada afirmação importante tem o link da fonte do lado.</p>
+      <div class="box chave"><p><b>O que você não vai achar aqui:</b> cloaking, conta “de reserva”, review inventado ou promessa de resultado. Tudo isso derruba conta, e o capítulo 10 mostra o porquê com a regra na mão.</p></div>
+      <p>As duas calculadoras abaixo são abertas. O manual completo, com os 12 capítulos, é de quem assina o ZenSpy.</p>
+    </section>
+
+    <section class="cap" id="milhao">
+      <p class="capn">Calculadora</p>
+      <h2>A conta do milhão</h2>
+      <p class="lead">Quantas vendas por dia são R$ 1 milhão no ano? A resposta costuma assustar menos do que parece e mudar o jeito de planejar.</p>
+      <div class="calc" data-calc="milhao"></div>
+    </section>
+
+    <section class="cap" id="calculadora">
+      <p class="capn">Calculadora</p>
+      <h2>Calculadora de lance</h2>
+      <p class="lead">Os três números que a operação grande sabe antes do primeiro clique: até quanto pagar por clique, até quanto pagar por venda e quanto gastar antes de desistir.</p>
+      <div class="calc" data-calc="lance"></div>
+      <p class="nota">O CPC teto é o limite máximo de lance da fase de teste; o CPA alvo é o que vai no CPA desejado quando o algoritmo assumir. O capítulo 5 explica cada fase.</p>
+    </section>
+
+    <div class="manual" id="manual">
+      <div class="esqueleto" id="esqueleto" aria-busy="true"><p>Abrindo o manual…</p><span></span><span></span><span></span></div>
+      <div class="publicando box" id="publicando" role="status"><p><b>O manual está sendo publicado.</b> Volta em alguns minutos ou recarrega a página.</p></div>
+      <section class="trava" id="trava" aria-labelledby="travaT">
+        <p class="capn">O manual completo</p>
+        <h2 id="travaT" tabindex="-1">12 capítulos, exclusivos de quem assina o ZenSpy</h2>
+        <p class="travaMsg" id="travaMsg" role="status"></p>
+        <ol class="travaCaps">
+          <li><b>A virada</b><span>De quem testa produto pra quem opera um sistema, e quantas vendas por dia são R$ 1 milhão.</span></li>
+          <li><b>A matemática</b><span>As fórmulas do CPC teto e do CPA alvo, quanto gastar antes de desistir e o CPA marginal.</span></li>
+          <li><b>A fila de testes</b><span>Os 6 filtros pra escolher o que testar e a cadência da semana.</span></li>
+          <li><b>Estrutura</b><span>Campanha por produto e país, grupos por intenção e as configurações do dia 1.</span></li>
+          <li><b>Lances em 4 fases</b><span>Controle, validação, algoritmo e valor, com a regra nova de 17/08/2026 e a tabela sinal, leitura e ação.</span></li>
+          <li><b>Rastreamento</b><span>A venda com valor chegando no Google, os prazos e a conferência da semana.</span></li>
+          <li><b>Corte e escala</b><span>Quando cortar, como subir orçamento e o teto de cada nome.</span></li>
+          <li><b>Rotina</b><span>O que olhar todo dia, toda semana e todo mês.</span></li>
+          <li><b>Caixa e câmbio</b><span>Quanto dinheiro a escala prende, IOF e reserva.</span></li>
+          <li><b>Blindagem</b><span>Os atalhos que derrubam conta e a pasta da verificação.</span></li>
+          <li><b>Microsoft Ads</b><span>A mesma busca em outro leilão.</span></li>
+          <li><b>Plano de 90 dias</b><span>O sistema inteiro em quatro blocos.</span></li>
+        </ol>
+        <div class="travaCta" id="travaCta"><a class="btn sig" href="./#planos">Ver os planos</a><a class="btn ghost" href="./#loginForm">Já assino: entrar</a></div>
+      </section>
+      <p class="atualizado" id="atualizado" hidden></p>
+      <div class="manualC" id="manualC"></div>
+    </div>
+
+    <section class="cap fontes" id="fontes">
+      <p class="capn">Fontes</p>
+      <h2>De onde vem cada afirmação</h2>
+      <p>Links conferidos em dezembro de 2026. Regra muda: na dúvida, vale o texto oficial.</p>
+      <h3>Lances e algoritmo</h3>
+      <ol>
+        <li><a href="https://support.google.com/google-ads/answer/13020501" target="_blank" rel="noopener">Google Ads: sobre o aprendizado do Smart Bidding</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/17061251" target="_blank" rel="noopener">Google Ads: mudanças nas estratégias de lance por meta (17/08/2026)</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/17125145" target="_blank" rel="noopener">Google Ads: perguntas frequentes sobre essa mudança</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/2732132" target="_blank" rel="noopener">Google Ads: sobre ajustes de lance</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/9121108" target="_blank" rel="noopener">Google Ads: parcela de impressões desejada</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/7103314" target="_blank" rel="noopener">Google Ads: dados de parcela de impressões</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/6261395" target="_blank" rel="noopener">Google Ads: configurar um experimento personalizado</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/6167141" target="_blank" rel="noopener">Google Ads: como ter sucesso com o Smart Bidding</a></li>
+        <li><a href="https://support.google.com/sa360/answer/16871384" target="_blank" rel="noopener">Search Ads 360: aprendizado das estratégias de lance</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/10369906" target="_blank" rel="noopener">Google Ads: sobre ajustes de sazonalidade</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/9352512" target="_blank" rel="noopener">Google Ads: criar um ajuste de sazonalidade</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/10370710" target="_blank" rel="noopener">Google Ads: sobre exclusões de dados</a></li>
+      </ol>
+      <h3>Rastreamento</h3>
+      <ol start="13">
+        <li><a href="https://support.google.com/google-ads/answer/7012522" target="_blank" rel="noopener">Google Ads: conversões off-line com o GCLID</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/13321563?hl=pt-br" target="_blank" rel="noopener">Google Ads: erros nas importações de conversões off-line (90 dias e Data Manager API)</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/7686447" target="_blank" rel="noopener">Google Ads: sobre ajustes de conversão</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/7686280" target="_blank" rel="noopener">Google Ads: como ajustar conversões</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/13695607" target="_blank" rel="noopener">Google Ads: modo de consentimento pra tráfego do EEE</a></li>
+        <li><a href="https://www.google.com/about/company/user-consent-policy-help.html" target="_blank" rel="noopener">Google: ajuda da política de consentimento da UE</a></li>
+      </ol>
+      <h3>Estrutura e qualidade</h3>
+      <ol start="19">
+        <li><a href="https://support.google.com/google-ads/answer/1722038" target="_blank" rel="noopener">Google Ads: opções avançadas de local</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/9376662" target="_blank" rel="noopener">Google Ads: evitar cliques de fora dos locais segmentados</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/1722047" target="_blank" rel="noopener">Google Ads: Rede de Pesquisa e parceiros de pesquisa</a></li>
+        <li><a href="https://opteo.com/blog/excluding-search-partners-in-opteo" target="_blank" rel="noopener">Opteo: parceiros de pesquisa em cerca de 10 mil contas</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/15909989" target="_blank" rel="noopener">Google Ads: AI Max para campanhas de pesquisa</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/15913066" target="_blank" rel="noopener">Google Ads: perguntas frequentes sobre o AI Max</a></li>
+        <li><a href="https://support.google.com/google-ads/answer/156066" target="_blank" rel="noopener">Google Ads: sobre a qualidade do anúncio</a></li>
+      </ol>
+      <h3>Políticas e verificação</h3>
+      <ol start="26">
+        <li><a href="https://support.google.com/adspolicy/answer/16083544" target="_blank" rel="noopener">Google Ads: atualização da política de vantagem injusta (abril de 2025)</a></li>
+        <li><a href="https://support.google.com/adspolicy/answer/15938075" target="_blank" rel="noopener">Google Ads: burlar os sistemas</a></li>
+        <li><a href="https://support.google.com/adspolicy/answer/10922738" target="_blank" rel="noopener">Google Ads: sistema de avisos pra violações repetidas</a></li>
+        <li><a href="https://support.google.com/adspolicy/answer/16427718" target="_blank" rel="noopener">Google Ads: conteúdo original insuficiente</a></li>
+        <li><a href="https://support.google.com/adspolicy/answer/6368661" target="_blank" rel="noopener">Google Ads: exigências de destino</a></li>
+        <li><a href="https://support.google.com/adspolicy/answer/6118" target="_blank" rel="noopener">Google Ads: marcas</a></li>
+        <li><a href="https://support.google.com/adspolicy/answer/11938893" target="_blank" rel="noopener">Google Ads: verificação das operações do negócio</a></li>
+        <li><a href="https://support.google.com/adspolicy/answer/11490266" target="_blank" rel="noopener">Google Ads: programa unificado de verificação e prazo de 30 dias</a></li>
+      </ol>
+      <h3>Fora do Google</h3>
+      <ol start="34">
+        <li><a href="https://www.ftc.gov/news-events/news/press-releases/2024/08/federal-trade-commission-announces-final-rule-banning-fake-reviews-testimonials" target="_blank" rel="noopener">FTC: regra contra reviews e depoimentos falsos</a></li>
+        <li><a href="https://www.morganlewis.com/pubs/2024/08/ftc-issues-final-rule-on-consumer-reviews-and-testimonials" target="_blank" rel="noopener">Morgan Lewis: a regra vale desde 21/10/2024</a></li>
+        <li><a href="https://www.crowell.com/en/insights/client-alerts/final-rule-announced-the-ftc-strengthens-its-enforcement-capacity-against-deceptive-reviews-and-testimonials" target="_blank" rel="noopener">Crowell: multa de até US$ 51.744 por violação</a></li>
+        <li><a href="https://advertise.bingads.microsoft.com/en-us/policies/restricted-categories/promotion-of-third-party-products-and-services" target="_blank" rel="noopener">Microsoft Advertising: promoção de produtos de terceiros</a></li>
+        <li><a href="https://advertise.bingads.microsoft.com/en-ca/policies/general-ad-requirements" target="_blank" rel="noopener">Microsoft Advertising: requisitos gerais de anúncio</a></li>
+        <li><a href="https://help.ads.microsoft.com/apex/index/3/en/51050" target="_blank" rel="noopener">Microsoft Advertising: importar campanhas do Google Ads</a></li>
+        <li><a href="https://clickbank.com/platinum-program" target="_blank" rel="noopener">ClickBank: programa Platinum</a></li>
+        <li><a href="https://clickbank.com/blog/how-much-do-affiliate-marketers-make" target="_blank" rel="noopener">ClickBank: afiliados Diamond, acima de US$ 5 milhões por ano</a></li>
+        <li><a href="https://clickbank.com/blog/clickbank-platinum-summit-2023" target="_blank" rel="noopener">ClickBank: benefícios do Platinum, com pagamento duas vezes por semana</a></li>
+        <li><a href="https://borainvestir.b3.com.br/objetivos-financeiros/organizar-as-contas/como-funciona-a-cobranca-de-iof-nas-compras-de-cartao-de-credito/" target="_blank" rel="noopener">B3 Bora Investir: IOF de 3,5% nas compras internacionais com cartão</a></li>
+      </ol>
+    </section>
+
+    <p class="aviso">Conteúdo educativo, feito a partir de documentação pública e conferido em dezembro de 2026. Nenhum número aqui é promessa de resultado: depende da oferta, do mercado, da conta e da execução. Não é orientação financeira, jurídica ou contábil.</p>
+  </main>
+</div>
+
+<footer class="crod">
+  <div class="cwrap"><nav aria-label="Links"><a href="./">Painel</a><a href="termos.html">Termos de uso</a><a href="privacidade.html">Privacidade</a><a href="https://wa.me/5547988356496?text=Oi!%20Vim%20pela%20Opera%C3%A7%C3%A3o%20dos%20Campe%C3%B5es%20do%20ZenSpy." target="_blank" rel="noopener">Suporte</a></nav><p>ZenSpy · ZLM · CNPJ 69.565.656/0001-58</p></div>
+</footer>
+
+<script src="js/vendor/supabase.js"></script>
+<script src="config.js?v=7"></script>
+<script type="module" src="js/campeoes.js?v=1"></script>
+</body>
+</html>

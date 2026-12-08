@@ -30,10 +30,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://ixyjsyuyheyjpumkllrf.supabase.co; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800;1,900&family=Familjen+Grotesk:wght@400;500;600;700&family=Mr+Dafoe&display=swap">
-<link rel="stylesheet" href="css/styles.css?v=53">
+<link rel="stylesheet" href="css/styles.css?v=54">
 <script src="js/tema-init.js?v=2"></script>
 <!-- modulos do app pedidos todos de uma vez (sem isso vinham em 3 levas: main.js, depois os imports, depois o kit) -->
-<link rel="modulepreload" href="js/main.js?v=60">
+<link rel="modulepreload" href="js/main.js?v=61">
 <link rel="modulepreload" href="js/state.js">
 <link rel="modulepreload" href="js/util.js">
 <link rel="modulepreload" href="js/stats.js?v=12">
@@ -200,6 +200,7 @@
     <li>Quantos anunciantes disputam cada produto</li>
     <li>Anúncios dos concorrentes no Google</li>
     <li>Kit Google Ads: palavras-chave, negativas, títulos, descrições e configuração sugerida</li>
+    <li>Operação dos Campeões: o manual de como trabalham as operações que passam de R$ 1 milhão, com estratégia de lances em 4 fases e 5 calculadoras</li>
     <li>Procura mês a mês: se o produto está escalando ou em queda nos últimos 3 meses</li>
     <li>Saia na frente: filtro dos lançamentos recentes, pra chegar antes da concorrência</li>
     <li>Conta do teste: CPC × comissão, quantos cliques por venda pra empatar</li>
@@ -242,7 +243,7 @@
 </div></section>
 <footer class="gfooter"><div class="pwrap">
   <a class="logo" href="./" data-inicio aria-label="ZenSpy, by ZLM: voltar ao início" title="Voltar ao início"><span><b>Zen<span>spy</span></b><small>by ZLM</small></span></a>
-  <nav aria-label="Links"><a href="termos.html">Termos de uso</a><a href="privacidade.html">Privacidade</a><a href="https://wa.me/5547988356496?text=Oi!%20Vim%20pelo%20ZenSpy%20e%20preciso%20de%20ajuda." target="_blank" rel="noopener">Suporte</a><a class="ig" href="https://www.instagram.com/zenspy.tech/" target="_blank" rel="noopener">Instagram <span>@zenspy.tech</span></a></nav>
+  <nav aria-label="Links"><a href="campeoes.html">Operação dos Campeões</a><a href="termos.html">Termos de uso</a><a href="privacidade.html">Privacidade</a><a href="https://wa.me/5547988356496?text=Oi!%20Vim%20pelo%20ZenSpy%20e%20preciso%20de%20ajuda." target="_blank" rel="noopener">Suporte</a><a class="ig" href="https://www.instagram.com/zenspy.tech/" target="_blank" rel="noopener">Instagram <span>@zenspy.tech</span></a></nav>
   <p>ZenSpy é uma ferramenta independente, sem vínculo com Google, ClickBank, BuyGoods, MaxWeb ou Everflow. As marcas citadas pertencem aos seus donos.</p>
   <p>ZLM · CNPJ 69.565.656/0001-58</p>
 </div></footer>
@@ -252,7 +253,7 @@
 <header class="top"><div class="scene" aria-hidden="true"><svg class="cs-sol" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-sol"/></svg><svg class="cs-est e1" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-est1"/></svg><svg class="cs-est e2" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-est2"/></svg><svg class="cs-est e3" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-est3"/></svg><svg class="cs-est e4" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-est4"/></svg><svg class="cs-cadente" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-cadente"/></svg><svg class="cs-base" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena"/></svg><svg class="cs-reflexo" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-reflexo"/></svg><svg class="cs-palmas" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-palmas"/></svg></div><div class="wrap">
   <div class="bar">
     <a class="logo" href="./" data-inicio aria-label="ZenSpy, by ZLM: voltar ao início" title="Voltar ao início"><span><b>Zen<span>spy</span></b><small>by ZLM</small></span></a>
-    <div class="who"><button class="tema" type="button" id="temaBtn" aria-label="Mudar para o modo claro" title="Modo claro / escuro">☀</button><button class="btn ghost" type="button" id="guiaBtn" style="min-height:40px">Como ler</button><span id="who"></span><button class="btn ghost" type="button" id="sair" style="min-height:40px">Sair</button></div>
+    <div class="who"><button class="tema" type="button" id="temaBtn" aria-label="Mudar para o modo claro" title="Modo claro / escuro">☀</button><a class="btn ghost campbtn" href="campeoes.html" id="campBtn" style="min-height:40px" title="Operação dos Campeões: como trabalham as operações de 7 dígitos no Google Ads"><b class="ct">🏆 <i>Operação dos </i>Campeões</b></a><button class="btn ghost" type="button" id="guiaBtn" style="min-height:40px">Como ler</button><span id="who"></span><button class="btn ghost" type="button" id="sair" style="min-height:40px">Sair</button></div>
   </div>
   <div class="hero"><div class="heroL">
   <div class="greet">
@@ -267,7 +268,7 @@
   </form>
   <div class="entendi" id="entendi" hidden aria-live="polite"></div>
   <div class="hint" id="hint"></div>
-  <div class="novid" id="novid" hidden><span>✨ <b>Novidades:</b> print das páginas de referência no dossiê, mesa de testes na tua conta com a prova de venda entre clientes (💰 quantos venderam) e buscas salvas em qualquer aparelho.</span><button type="button" id="novidVer">Ver o que tem de novo</button><button type="button" class="novx" id="novidX" aria-label="Fechar aviso de novidades">×</button></div>
+  <div class="novid" id="novid" hidden><span>✨ <b>Novidade:</b> 🏆 Operação dos Campeões, o manual de como trabalham as operações que passam de R$ 1 milhão no Google Ads, com estratégia de lances em 4 fases e calculadora de lance.</span><button type="button" id="novidVer">Abrir o manual</button><button type="button" class="novx" id="novidX" aria-label="Fechar aviso de novidades">×</button></div>
   <section class="primeiro" id="primeiro" hidden aria-label="Primeiros passos: teu primeiro produto em 10 minutos"></section>
   </div><aside class="podio" id="podio" aria-label="Top 3 pra apostar na semana"></aside></div>
 </div></header>
@@ -314,7 +315,7 @@
 <footer><div class="wrap">
   <a class="logo" href="./" data-inicio aria-label="ZenSpy, by ZLM: voltar ao início" title="Voltar ao início"><span><b>Zen<span>spy</span></b><small>by ZLM</small></span></a>
   <p id="foot">Espionagem de oferta com procura limpa por país. Atualiza toda segunda e quinta.</p>
-  <nav class="flinks" aria-label="Links"><a href="termos.html">Termos de uso</a><a href="privacidade.html">Privacidade</a><a href="https://wa.me/5547988356496?text=Oi!%20Quero%20falar%20sobre%20a%20minha%20assinatura%20do%20ZenSpy." target="_blank" rel="noopener">Minha assinatura</a><a href="https://www.instagram.com/zenspy.tech/" target="_blank" rel="noopener">Instagram @zenspy.tech</a><span>ZLM · CNPJ 69.565.656/0001-58</span></nav>
+  <nav class="flinks" aria-label="Links"><a href="campeoes.html">🏆 Operação dos Campeões</a><a href="termos.html">Termos de uso</a><a href="privacidade.html">Privacidade</a><a href="https://wa.me/5547988356496?text=Oi!%20Quero%20falar%20sobre%20a%20minha%20assinatura%20do%20ZenSpy." target="_blank" rel="noopener">Minha assinatura</a><a href="https://www.instagram.com/zenspy.tech/" target="_blank" rel="noopener">Instagram @zenspy.tech</a><span>ZLM · CNPJ 69.565.656/0001-58</span></nav>
 </div></footer>
 
 <div class="scrim" id="scrim"></div>
@@ -411,7 +412,7 @@
 </div>
 <script src="js/vendor/supabase.js"></script>
 <script src="config.js?v=7"></script>
-<script type="module" src="js/main.js?v=60"></script>
+<script type="module" src="js/main.js?v=61"></script>
 <a class="zap" href="https://wa.me/5547988356496?text=Oi!%20Vim%20pelo%20ZenSpy%20e%20preciso%20de%20ajuda." target="_blank" rel="noopener" aria-label="Suporte no WhatsApp: (47) 98835-6496"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.2 20.8l4.5-1.2A8.8 8.8 0 1 0 12 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.9 8.2c.2-.4.5-.4.7-.4h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.6c-.1.1-.1.3 0 .5.4.8 1.4 1.9 2.4 2.4.2.1.4.1.5 0l.6-.6c.2-.2.4-.2.6-.1l1.6.7c.2.1.4.3.3.5 0 .9-.6 1.8-1.6 1.9-2.6.4-6.3-3.3-6-5.9 0-.5.4-1.1.8-1.3z" fill="currentColor"/></svg><span>Suporte</span></a>
 <div class="radio" id="radio" hidden>
   <button type="button" class="rbtn" id="radioBtn" aria-pressed="false" aria-label="Ligar o rádio ZenSpy: synthwave dos anos 80"><span class="req" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="rtxt"><b id="radioNome">Rádio ZenSpy</b><small id="radioSub">liga o som</small></span></button>
