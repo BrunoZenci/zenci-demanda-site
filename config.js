@@ -21,7 +21,7 @@ window.ZENCI_CONFIG = {
   },
   // Resumo por e-mail depois de cada coleta: true depois que o envio estiver configurado (RESEND_API_KEY no robo).
   // false = o botao de ligar/desligar fica escondido.
-  resumoEmail: false,
+  resumoEmail: true,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,
   // true = toca sozinho no primeiro toque na pagina, ate pra quem nunca ligou. false = so quando a pessoa liga.
