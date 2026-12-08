@@ -12,7 +12,7 @@ import {ligarMapa} from './mapa.js';
 import {ligarVisoes,lerDoLink,renderBuscas} from './visoes.js?v=7';
 import {favFoto,conferirFavs} from './favdesde.js';
 import {ligarAv,renderAv,definirAv} from './avancado.js';
-import {renderPanorama} from './panorama.js?v=2';
+import {renderPanorama} from './panorama.js?v=3';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=6';
 import {iniciarAuth} from './auth.js?v=6';
@@ -152,14 +152,17 @@ function ligarEventos(){
   $('busca').addEventListener('submit',e=>{e.preventDefault();
     const r=entendi();if(r&&!ehNome($('q').value.trim())){aplicarFiltros(r);return}   // "vale testar eua" + Enter = filtros
     S.limite=24;renderLista();irPraLista()});
-  // panorama: nicho, pais ou plataforma vira filtro (mantem o tipo; pais e plataforma mantem o nicho)
+  // panorama: nicho, pais ou plataforma vira filtro (mantem o tipo; pais e plataforma mantem o nicho);
+  // copy de referencia abre o produto direto no bloco da copy e das paginas (chega junto com os anuncios)
+  const irPraRef=(t=0)=>setTimeout(()=>{const r=document.querySelector('#dossie.on #dAds .refbox, body.open #dAds .refbox');
+    if(r)r.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});else if(t<40)irPraRef(t+1)},120);
   $('pano').addEventListener('click',e=>{
     const b=e.target.closest('[data-pn]');if(!b)return;
     const i=b.dataset.pn.indexOf(':'),k=b.dataset.pn.slice(0,i),v=b.dataset.pn.slice(i+1),tipo=$('tipof').value||undefined;
     if(k==='nicho')aplicarFiltros({nicho:v,tipo,ordem:S.temMensal?'tend':undefined});
     else if(k==='pais')aplicarFiltros({pais:v,selo:'g',tipo,nicho:S.nicho||undefined});
     else if(k==='plat')aplicarFiltros({plat:v,selo:'g',tipo,nicho:S.nicho||undefined});
-    else if(k==='dom')verDominio(v);
+    else if(k==='ref'&&S.products[v]){abrirComFoco(v);irPraRef()}
   });
   $('entendi').addEventListener('click',e=>{if(e.target.closest('#entendiOk')&&$('entendi')._r)aplicarFiltros($('entendi')._r)});
   $('palBtn').addEventListener('click',()=>abrePaleta($('q').value.trim()));

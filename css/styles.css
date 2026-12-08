@@ -1161,6 +1161,14 @@ html[data-tema=claro] .cnome mark{background:rgba(10,156,142,.14);box-shadow:ins
 .novx:hover{background:rgba(255,255,255,.1);color:#fff}
 /* ---------- quem mais anuncia (js/concorrentes.js) ---------- */
 @media(min-width:901px){.pngrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* duas colunas que empilham os quadros (sem buraco entre um quadro curto e um alto); no celular viram o carrossel */
+.pcol{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media(max-width:900px){.pcol{display:contents}}
+.pcard.r::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:10px 10px 0 0;background:linear-gradient(90deg,var(--gold),#ffe9a8)}
+.pcard .pnm small.pq{color:var(--ink);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard.r em{font-size:12px;font-weight:800;white-space:nowrap}
+.pcard.r em.sg{color:var(--teal)}.pcard.r em.sy{color:var(--gold)}.pcard.r em.sr{color:var(--pink)}
+html[data-tema=claro] .pcard.r em.sg{color:#066b61}html[data-tema=claro] .pcard.r em.sy{color:#8a5200}html[data-tema=claro] .pcard.r em.sr{color:#b0124f}
 .pcard.d::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:10px 10px 0 0;background:linear-gradient(90deg,#b388ff,var(--pink))}
 .pill[data-f^="dom:"]{border-color:rgba(179,136,255,.6)}
 .ad .du .kbtn{margin-left:6px;font-size:11.5px;padding:2px 8px;vertical-align:1px;background:#f1f3f4;color:#1a0dab;border:1px solid #dadce0;box-shadow:none}
