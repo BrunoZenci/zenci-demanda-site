@@ -1,7 +1,7 @@
 // Kit pra Google Ads: risco do nome, palavras-chave, titulos e descricoes.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,cname,listPt} from './util.js';
-import {sinalPais,perTxt} from './stats.js?v=12';
+import {sinalPais,perTxt,ofertas} from './stats.js?v=12';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
@@ -77,7 +77,14 @@ export function renderKit(n,s,X){
   const btnCp=(txt,rot)=>`<button type="button" class="kbtn" data-cp="${esc(txt)}">${rot}</button>`;
   const li=(x,max)=>`<li><span>${esc(x)}</span><small>${x.length}/${max} ${btnCp(x,'copiar')}</small></li>`;
   const caixa=(h,corpo)=>`<div class="kbox"><h4>${h}</h4>${corpo}</div>`;
-  $('dKit').innerHTML=(X.pal.length||s.tot?'':`<div class="kbox"><p>As palavras e o CPC aparecem depois que o robô medir esse produto.</p></div>`)
+  // oferta sem brand bidding (a rede proibe anunciar no nome): o nome fica so pra medir a procura; o anuncio vai
+  // pelas palavras do nicho que a rede indicar na nota da oferta ("palavras do nicho: a, b, c")
+  const semBrand=/brand/i.test((ofertas(m)[0]||{}).restricoes||'');
+  const notaNicho=semBrand?(ofertas(m).map(o=>(o&&o.obs)||'').find(t=>/palavras do nicho:/i.test(t))||''):'';
+  const kwNicho=(notaNicho.match(/palavras do nicho:\s*(.+)$/i)||['',''])[1].split(',').map(x=>x.trim().replace(/\.$/,'')).filter(Boolean);
+  if(kwNicho.length&&!kwNicho.some(k=>/review/i.test(k)))kwNicho.push(`${kwNicho[1]||kwNicho[0]} review`);
+  const avisoBrand=semBrand?caixa('⚠ Sem brand bidding',`<p>A rede não deixa anunciar no nome desse produto. As palavras e os títulos com o nome, aqui embaixo, servem pra medir a procura, não pra anunciar: vai de palavras do nicho e confirma com o gerente antes de subir a campanha.</p>${kwNicho.length?`<p class="kniche">Palavras do nicho que a rede indica ${btnCp(kwNicho.join('\n'),'copiar todas')}</p><ul class="negs">${kwNicho.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`:''}`):'';
+  $('dKit').innerHTML=avisoBrand+(X.pal.length||s.tot?'':`<div class="kbox"><p>As palavras e o CPC aparecem depois que o robô medir esse produto.</p></div>`)
    +(risco?caixa('Risco do nome confundir',`<p><span class="risk ${risco[0]}">${risco[1]}</span>${esc(risco[2])}</p>`):'')
    +(paises.length?caixa('Países pra começar',`<p>${esc(listPt(paises))}.</p>`):'')
    +(X.pal.length?caixa(`Palavras-chave <span><button type="button" class="kbtn" data-kf="exata" aria-pressed="${S.fmtKw==='exata'}">[exata]</button> <button type="button" class="kbtn" data-kf="frase" aria-pressed="${S.fmtKw==='frase'}">"frase"</button> ${btnCp(todas,'copiar todas')}</span>`,
