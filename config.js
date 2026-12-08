@@ -19,6 +19,9 @@ window.ZENCI_CONFIG = {
     cupom: "",
     texto: "use o cupom {cupom} no plano mensal e paga R$ 37 por mês. Só para os 50 primeiros."
   },
+  // Resumo por e-mail depois de cada coleta: true depois que o envio estiver configurado (RESEND_API_KEY no robo).
+  // false = o botao de ligar/desligar fica escondido.
+  resumoEmail: false,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,
   // true = toca sozinho no primeiro toque na pagina, ate pra quem nunca ligou. false = so quando a pessoa liga.

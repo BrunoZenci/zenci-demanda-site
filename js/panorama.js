@@ -6,7 +6,7 @@ import {S,ALVOS} from './state.js';
 import {$,esc,fmt,short,usd,cname,pl} from './util.js';
 import {pctTxt,tend3m} from './stats.js?v=12';
 import {nichoDe,rotuloNicho} from './nicho.js';
-import {porqueRef} from './referencia.js?v=1';
+import {porqueRef} from './referencia.js?v=2';
 
 const idx=a=>{const m=/^(\d{4})-(\d{2})$/.exec(a||'');return m?(+m[1])*12+(+m[2])-1:null};
 const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];

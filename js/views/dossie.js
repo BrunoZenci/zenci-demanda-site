@@ -3,17 +3,17 @@ import {S} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save,fmtData} from '../util.js';
 import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas,cpcRef,tend3m,pctTxt,saiaLongo} from '../stats.js?v=12';
 import {nichoDe,rotuloNicho} from '../nicho.js';
-import {dadosExtra} from '../api.js?v=6';
+import {dadosExtra} from '../api.js?v=7';
 import {renderKit} from '../kit.js';
 import {fraseMudou} from '../mudou.js?v=4';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
 import {cmpBtn} from '../comparar.js?v=5';
-import {renderTeste} from '../testes.js';
+import {renderTeste} from '../testes.js?v=2';
 import {renderNota,notaDe,anel} from '../nota.js';
 import {faltaTxt,renderAlternativas} from '../alternativas.js?v=2';
 import {renderHistorico,coletasDe} from '../historico.js';
 import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js?v=2';
-import {refDossieH} from '../referencia.js?v=1';
+import {refDossieH} from '../referencia.js?v=2';
 import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js';
 import {desdeFav} from '../favdesde.js';
 ligarSazonal();
@@ -229,7 +229,7 @@ function renderAds(n,X,C){
   if(V&&V.antigo){   // zero anunciante na ultima contagem: os guardados sao de antes, sem etiqueta de tempo no ar
     $('dAds').innerHTML=`<div class="kbox"><p>${livre}</p></div><details class="adx"><summary>Quem anunciava na coleta de ${esc(fmtData(V.ult))} (${L.length} ${pl(L.length,'anúncio')})</summary>${L.map(adH).join('')}</details>`;return}
   const vres=vale&&rel.length?resumoVida(rel.map(vd)):'';
-  $('dAds').innerHTML=(rel.length&&ref?refDossieH(n,ref):'')+(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy").</p>`+vres+rx+rel.map(adH).join('')
+  $('dAds').innerHTML=(rel.length&&ref?refDossieH(n,ref,(S.meta[n]||{}).prints):'')+(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy").</p>`+vres+rx+rel.map(adH).join('')
      :`<div class="kbox"><p>Nenhum anúncio cita ${esc(n)} pelo nome. Quem aparece nessa busca são lojas genéricas: espaço pra um anúncio focado no produto.</p></div>`)
    +(out.length?`<details class="adx"${rel.length?'':' open'}><summary>${out.length} ${pl(out.length,'outro')} ${pl(out.length,'anúncio')} na mesma busca (lojas genéricas)</summary>${out.map(adH).join('')}</details>`:'')+tambemH(n);
 }

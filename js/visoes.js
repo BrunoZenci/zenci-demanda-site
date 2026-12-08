@@ -1,4 +1,5 @@
-// Minhas buscas: guarda combinações de filtro com nome (neste navegador) e gera link da lista filtrada
+// Minhas buscas: guarda combinações de filtro com nome (na conta, tabela buscas_salvas; sem ela, neste navegador)
+// e gera link da lista filtrada
 // pra mandar pro sócio ou guardar nos favoritos do navegador (quem abre precisa estar logado).
 // Alerta de busca salva (como os "saved searches" com aviso dos espiões gringos): cada busca guarda uma foto
 // dos produtos que batiam nela; depois da coleta seguinte, o que entrou aparece como "+N" no botão da busca.
@@ -12,6 +13,47 @@ const K='zs_buscas',MAX=12;
 const PARAMS={q:'q',selo:'f',pais:'pais',tipo:'tipo',nicho:'nicho',plat:'plat',cpc:'cpc',vol:'vol',ordem:'ord'};
 let ctx=null,salvando=false,aviso=null;
 export const lerBuscas=()=>{const b=load(K,[]);return Array.isArray(b)?b.filter(x=>x&&x.nome&&x.r):[]};
+
+/* ---------- conta: as buscas vão junto pra outro aparelho e pro resumo por e-mail (v16) ---------- */
+// KS = nomes que estavam na conta na última vez: o que sumiu de lá foi apagado em outro aparelho
+const KS='zs_buscas_conta';
+let naConta=false;
+const linhaConta=b=>({nome:b.nome,filtros:b.r,em:new Date(b.em||Date.now()).toISOString()});
+export async function sincronizarBuscas(){
+  if(!S.sb||S.demo)return;
+  let data,error;
+  try{({data,error}=await S.sb.from('buscas_salvas').select('nome,filtros,em'))}catch(e){return}
+  if(error)return;   // sem a tabela: ficam só neste navegador
+  naConta=true;
+  // conta vazia de repente (e tinha busca aqui que já estava lá) é mais provável falha do que "apagou tudo
+  // no outro aparelho": nesse caso nada sai daqui, tudo sobe de novo
+  const remoto=new Map((data||[]).map(r=>[r.nome,r])),antes=new Set(remoto.size?load(KS,[]):[]),out=[],subir=[];
+  for(const b of lerBuscas()){
+    const r=remoto.get(b.nome);
+    if(r){
+      const tr=Date.parse(r.em)||0;
+      // filtro mudado em outro aparelho: vale o de lá (a foto do aviso é refeita sem aviso)
+      if((b.em||0)<tr&&JSON.stringify(r.filtros||{})!==JSON.stringify(b.r)){b.r=r.filtros||{};delete b.f;delete b.fd}
+      b.em=Math.max(b.em||0,tr);out.push(b);remoto.delete(b.nome);
+    }else if(!antes.has(b.nome)){out.push(b);subir.push(b)}   // só este navegador tinha: vai pra conta
+  }
+  for(const r of remoto.values())if(r.filtros)out.push({nome:r.nome,r:r.filtros,em:Date.parse(r.em)||0});   // veio de outro aparelho
+  save(K,out.slice(-MAX));
+  let subiu=!subir.length;
+  if(subir.length)try{const{error}=await S.sb.from('buscas_salvas').upsert(subir.map(linhaConta),{onConflict:'email,nome'});subiu=!error}catch(e){}
+  // só conta como "está na conta" o que o banco confirmou (senão uma falha de envio viraria "apagada lá")
+  const la=new Set([...remoto.keys(),...(data||[]).map(r=>r.nome),...(subiu?subir.map(b=>b.nome):[])]);
+  save(KS,lerBuscas().map(b=>b.nome).filter(n=>la.has(n)));
+  renderBuscas();
+}
+async function subirBusca(b){
+  if(!naConta)return;
+  try{const{error}=await S.sb.from('buscas_salvas').upsert(linhaConta(b),{onConflict:'email,nome'});if(!error)save(KS,[...new Set([...load(KS,[]),b.nome])])}catch(e){}
+}
+async function apagarBusca(nome){
+  if(!naConta)return;
+  try{const{error}=await S.sb.from('buscas_salvas').delete().eq('nome',nome);if(!error)save(KS,load(KS,[]).filter(n=>n!==nome))}catch(e){}
+}
 
 /* ---------- alerta: o que entrou na busca desde a coleta vista ---------- */
 // pilulas pessoais (minha lista, testes, mudou, ainda nao vi, anunciante) mudam sem coleta nova: sem aviso
@@ -116,16 +158,16 @@ export function ligarVisoes(c){
   const box=$('buscas');
   box.addEventListener('submit',e=>{
     e.preventDefault();const nome=$('bNome').value.trim().slice(0,60)||nomeSugerido(estadoAtual());
-    const r=estadoAtual(),B=lerBuscas().filter(b=>b.nome!==nome),nova={nome,r};
+    const r=estadoAtual(),B=lerBuscas().filter(b=>b.nome!==nome),nova={nome,r,em:Date.now()};
     if(pronto()&&avisavel(nova))nova[KF()]=foto(nova);   // foto de agora: o aviso conta o que entrar daqui pra frente
-    B.push(nova);save(K,B.slice(-MAX));
+    B.push(nova);save(K,B.slice(-MAX));subirBusca(nova);
     salvando=false;renderBuscas();toast(`Busca “${nome}” guardada.`);
   });
   box.addEventListener('click',e=>{
     if(e.target.closest('[data-bx]')){salvando=false;renderBuscas();return}
     if(e.target.closest('[data-bavx]')){aviso=null;renderBuscas();return}
     const p=e.target.closest('[data-p]');if(p){if(ctx.abrir)ctx.abrir(p.dataset.p);return}
-    const d=e.target.closest('[data-bd]');if(d){const B=lerBuscas();const[x]=B.splice(+d.dataset.bd,1);save(K,B);if(x&&aviso&&aviso.nome===x.nome)aviso=null;renderBuscas();if(x)toast(`Busca “${x.nome}” apagada.`);return}
+    const d=e.target.closest('[data-bd]');if(d){const B=lerBuscas();const[x]=B.splice(+d.dataset.bd,1);save(K,B);if(x)apagarBusca(x.nome);if(x&&aviso&&aviso.nome===x.nome)aviso=null;renderBuscas();if(x)toast(`Busca “${x.nome}” apagada.`);return}
     const a=e.target.closest('[data-bi]');
     if(a){
       const B=lerBuscas(),b=B[+a.dataset.bi];if(!b)return;

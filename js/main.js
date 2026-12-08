@@ -2,26 +2,29 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,pl,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=12';
-import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=28';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=26';
+import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=29';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=27';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou,chaveColeta} from './mudou.js?v=4';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=5';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=6';
-import {ligarTestes} from './testes.js';
+import {ligarTestes,sincronizarTestes,carregarProvas} from './testes.js?v=2';
 import {ligarMapa} from './mapa.js';
-import {ligarVisoes,lerDoLink,renderBuscas} from './visoes.js?v=7';
+import {ligarVisoes,lerDoLink,renderBuscas,sincronizarBuscas} from './visoes.js?v=8';
+import {sincronizarConta,reguaMudou,ligarResumo} from './conta.js';
 import {favFoto,conferirFavs} from './favdesde.js';
 import {ligarAv,renderAv,definirAv} from './avancado.js';
-import {renderPanorama} from './panorama.js?v=3';
+import {renderPanorama} from './panorama.js?v=4';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
-import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=6';
-import {iniciarAuth} from './auth.js?v=6';
+import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=7';
+import {iniciarAuth} from './auth.js?v=7';
 import {iniciarPlanos} from './planos.js';
 import {iniciarVitrine} from './vitrine.js';
 import {iniciarRadio} from './radio.js';
 import {iniciarEfeitos} from './efeitos.js';
 import {registrarApp,convidarApp} from './app.js';
 import {procuraFirme} from './firme.js';
+import {iniciarPrimeiro,passoPrimeiro,reabrirPrimeiro} from './primeiro.js';
+import {ligarPrints} from './referencia.js?v=2';
 
 /* ---------- renderizacao ---------- */
 // a coleta roda toda segunda de manha (horario de Brasilia): "segunda, 7/12" ou "hoje"
@@ -59,7 +62,7 @@ function renderTudo(){
   const dica=$('hint');if(!dica.innerHTML)dica.classList.add('reserva');
   procuraFirme(L).then(top=>{if(top==null)return;dica.classList.remove('reserva');dica.innerHTML=top.length?`<span title="Procura de comprador alta e estável nos últimos 6 meses, com espaço pra anunciar">Procura firme:</span> ${top.map(x=>`<button type="button" data-try="${esc(x.n)}" title="~${fmt(Math.round(x.media))} buscas/mês nos últimos 6 meses">${esc(x.n)}</button>`).join('')}`:''}).catch(()=>{dica.classList.remove('reserva');dica.innerHTML=''});
   if(S.aberto)abrir(S.aberto);
-  save('zs_noise',[...S.noise]);save('zs_th',S.th);
+  save('zs_noise',[...S.noise]);save('zs_th',S.th);reguaMudou();
 }
 
 async function togFav(n){
@@ -79,7 +82,7 @@ function abrirNav(n){
   if(!S.vistos.has(n)){S.vistos.add(n);save('zs_vistos',[...S.vistos].slice(-3000));
     try{document.querySelectorAll(`.card[data-p="${CSS.escape(n)}"] .cact`).forEach(c=>{if(!c.querySelector('.cvisto'))c.insertAdjacentHTML('beforeend','<span class="cvisto" title="Você já abriu esse produto">visto</span>')})}catch(e){}}
   try{const st={zsP:n};history.state&&history.state.zsP?history.replaceState(st,'',urlCom(n)):history.pushState(st,'',urlCom(n))}catch(e){}
-  abrir(n);
+  abrir(n);passoPrimeiro('abrir');
 }
 function fecharNav(){
   if(history.state&&history.state.zsP){history.back();return}   // o popstate fecha
@@ -90,11 +93,11 @@ function abrirDoEndereco(){
   const n=new URLSearchParams(location.search).get('p');
   if(!n||!S.products[n]){if(n)try{history.replaceState(null,'',urlCom(null))}catch(e){}return}
   try{history.replaceState(null,'',urlCom(null));history.pushState({zsP:n},'',urlCom(n))}catch(e){}
-  abrir(n);
+  abrir(n);passoPrimeiro('abrir');
 }
 
 /* ---------- eventos ---------- */
-const NOVID='2026-12';   // muda quando tiver novidade grande pra avisar quem ja usa
+const NOVID='2026-12b';   // muda quando tiver novidade grande pra avisar quem ja usa
 const reset=fn=>()=>{S.limite=24;fn()};
 const guia=()=>$('guia');
 const abreGuia=()=>{const d=guia();d.showModal?d.showModal():d.setAttribute('open','')};
@@ -102,6 +105,14 @@ const fechaGuia=()=>{const d=guia();d.close?d.close():d.removeAttribute('open');
 const abrirComFoco=n=>{abrirNav(n);$('fechar').focus()};
 const abreDe=e=>{const c=e.target.closest('[data-p]');if(c)abrirComFoco(c.dataset.p)};
 const irPraLista=()=>document.querySelector('.list').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+const suave=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
+// rola o dossie aberto ate uma secao (espera ela ter conteudo: o kit chega depois das palavras-chave)
+const irNoDossie=(id,t=0)=>setTimeout(()=>{const el=$(id),d=$('dossie');
+  if(S.aberto&&el&&el.offsetHeight)d.scrollTo({top:el.getBoundingClientRect().top-d.getBoundingClientRect().top+d.scrollTop-$('dToc').offsetHeight-10,behavior:suave()});
+  else if(t<40)irNoDossie(id,t+1)},120);
+// primeiros passos: mostra onde guardar o produto aberto (estrela no topo do dossie)
+const mostrarGuardar=()=>setTimeout(()=>{const b=$('dFav');if(!b)return;$('dossie').scrollTo({top:0,behavior:suave()});b.focus({preventScroll:true});
+  b.classList.add('pulsa');setTimeout(()=>b.classList.remove('pulsa'),2600);toast('★ Favoritar guarda na Minha lista. Ou marca 🎯 Quero testar mais abaixo, na mesa de testes.')},350);
 
 /* ---------- filtros escritos ("vale testar eua cpc ate 1") ---------- */
 // valor que nao existe no select (CPC 1,50; 2 mil buscas): cria a opcao na hora
@@ -136,8 +147,8 @@ function entendi(){
 let paleta=null;
 async function abrePaleta(inicial){
   if(!Object.keys(S.products).length)return;
-  try{paleta=paleta||await import('./paleta.js?v=13')}catch(e){console.error(e);return}
-  paleta.abrirPaleta({abrir:abrirComFoco,aplicar:aplicarFiltros,comparar:abrirComparacao,tema:()=>$('temaBtn').click(),guia:abreGuia,
+  try{paleta=paleta||await import('./paleta.js?v=14')}catch(e){console.error(e);return}
+  paleta.abrirPaleta({abrir:abrirComFoco,aplicar:aplicarFiltros,comparar:abrirComparacao,tema:()=>$('temaBtn').click(),guia:abreGuia,primeiro:reabrirPrimeiro,
     vista:v=>{S.vista=v;save('zs_vista',v);renderLista();irPraLista()},pedir:t=>{$('q').value=t;pedir()},dominio:verDominio},inicial);
 }
 
@@ -199,7 +210,7 @@ function ligarEventos(){
     if(x&&tirar[x.dataset.fx]){tirar[x.dataset.fx]();S.limite=24;renderTudo();focoNaBarra();return}
     if(e.target.closest('[data-avx]'))focoNaBarra();   // o filtro avançado sai no avancado.js
   });
-  $('grid').addEventListener('click',e=>{if(e.target.closest('a[href]'))return;   // link de dentro do card (página de referência) abre sozinho
+  $('grid').addEventListener('click',e=>{if(e.target.closest('a[href],[data-print]'))return;   // link e print de dentro do card (página de referência) abrem sozinhos
     if(e.target.closest('#pedir'))return pedir();if(e.target.closest('[data-flimpa]'))return limparTudo();
     const nk=e.target.closest('[data-nicho]');   // vista de nichos: abre os produtos do nicho em cards, com os mesmos filtros
     if(nk){S.nicho=nk.dataset.nicho;save('zs_nicho',S.nicho);S.vista='cards';save('zs_vista','cards');S.limite=24;renderTudo();irPraLista();toast(`${rotuloNicho(S.nicho)}: ${fmt(S.listaAtual.length)} ${pl(S.listaAtual.length,'produto')} com os filtros de agora.`);return}const c=e.target.closest('[data-cmp]');if(c){e.stopPropagation();togCmp(c.dataset.cmp);return}const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();togFav(f.dataset.fav);return}abreDe(e)});
@@ -233,7 +244,7 @@ function ligarEventos(){
   $('novidX').addEventListener('click',fechaNovid);
   $('novidVer').addEventListener('click',()=>{fechaNovid();abreGuia();setTimeout(()=>{const f=document.querySelector('#guia .gsub');if(f)f.scrollIntoView({block:'start'})},60)});$('guiaX').addEventListener('click',fechaGuia);$('guiaOk').addEventListener('click',fechaGuia);
   guia().addEventListener('close',()=>save('zs_guia',1));
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.aberto)fecharNav()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.aberto&&!document.querySelector('dialog[open]'))fecharNav()});   // Esc com janela aberta (print, guia) fecha so a janela
   // logo = voltar ao inicio: na demonstracao segue o link (pagina inicial do site); na venda e no painel sobe pro topo e fecha o produto aberto
   document.addEventListener('click',e=>{
     if(S.demo||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!e.target.closest('[data-inicio]'))return;
@@ -243,16 +254,21 @@ function ligarEventos(){
   // copiar e trocar formato das palavras-chave (botoes gerados dentro do dossie)
   document.addEventListener('click',e=>{
     const dm=e.target.closest('[data-dom]');if(dm){verDominio(dm.dataset.dom);return}
-    const c=e.target.closest('[data-cp]');if(c){copiar(c.dataset.cp);return}
+    const c=e.target.closest('[data-cp]');if(c){copiar(c.dataset.cp);if(c.closest('#dossie'))passoPrimeiro('kit');return}
     const f=e.target.closest('[data-kf]');if(f&&S.aberto){S.fmtKw=f.dataset.kf;extras(S.aberto,stats(S.products[S.aberto]))}
   });
   $('dCtry').addEventListener('click',e=>{const b=e.target.closest('[data-cc]');if(!b)return;const cc=b.dataset.cc;S.noise.has(cc)?S.noise.delete(cc):S.noise.add(cc);renderTudo()});
   const ids={tGreen:S.th.g,tYellow:S.th.y,tNoise:S.th.n,tMin:S.th.m};
   Object.keys(ids).forEach(id=>{$(id).value=ids[id];$(id).addEventListener('input',()=>{S.th={g:+$('tGreen').value||1000,y:+$('tYellow').value||300,n:+$('tNoise').value||30,m:+$('tMin').value||300};renderTudo()})});
-  ligarTestes(()=>renderLista());ligarMapa();ligarVisoes({aplicar:aplicarFiltros,produtos:produtosDaBusca,abrir:n=>abrirComFoco(n)});
+  ligarTestes(()=>renderLista());ligarMapa();ligarPrints();ligarResumo();ligarVisoes({aplicar:aplicarFiltros,produtos:produtosDaBusca,abrir:n=>abrirComFoco(n)});
   ligarAv(rolar=>{S.limite=24;renderLista();if(rolar)irPraLista()});
   ligarComparar({abrir:abrirComFoco,mudou:()=>{renderLista();if(S.aberto)cmpBtn(S.aberto)}});
   ligarTema();
+}
+// régua que veio da conta (mudada em outro aparelho): campos da régua e tela de novo
+function aplicarRegua(){
+  const ids={tGreen:S.th.g,tYellow:S.th.y,tNoise:S.th.n,tMin:S.th.m};
+  Object.keys(ids).forEach(id=>{const el=$(id);if(el)el.value=ids[id]});renderTudo();
 }
 function ligarTema(){
   const ui=()=>{const c=document.documentElement.dataset.tema==='claro';$('temaBtn').textContent=c?'☾':'☀';$('temaBtn').setAttribute('aria-label',c?'Mudar para o modo escuro':'Mudar para o modo claro')};ui();
@@ -268,6 +284,9 @@ async function carregar(pre){
     const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');   // link compartilhado com filtros
     if(!cmpDoLink())abrirDoEndereco();   // link de comparacao abre a janela; senao, produto do endereco
     convidarApp();
+    sincronizarTestes();carregarProvas();   // mesa de testes da conta e a contagem entre clientes (sem esperar)
+    sincronizarBuscas();sincronizarConta(aplicarRegua);   // buscas salvas e régua na conta (vão pro resumo por e-mail)
+    iniciarPrimeiro({aplicar:aplicarFiltros,abrir:abrirComFoco,noDossie:irNoDossie,guardar:mostrarGuardar});   // antes do guia marcar "ja viu"
     if(!load('zs_guia',0)){save('zs_novid',NOVID);setTimeout(abreGuia,700)}   // quem chega agora ja ve tudo no guia
     else if(load('zs_novid','')!==NOVID)$('novid').hidden=false;   // quem ja usava: aviso das novidades
   }catch(e){console.error(e);if(await sessaoInvalida(e))return;$('greetT').textContent='Deu ruim ao carregar.';$('greetS').textContent='Atualiza a página daqui a pouco.'}

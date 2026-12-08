@@ -54,7 +54,7 @@ const COLS='id,nome,plataforma,categoria,sinal_venda,sinal_nome,trending,convers
 // colunas mais novas: se o banco ainda nao tiver alguma, carrega sem ela em vez de quebrar a tela
 // (criado_em = "novos na semana"; mensal = procura mes a mes, base do "escalando / em queda";
 // campeao = copy e paginas de referencia, gravadas pelo robo/campeao.py)
-const OPCIONAIS=['criado_em','mensal','campeao'];
+const OPCIONAIS=['criado_em','mensal','campeao','prints'];
 // produto desativado nem vem do banco (o painel nao mostra)
 const soAtivos=q=>q.not('ativo','is',false);
 async function lerProdutos(){

@@ -1323,3 +1323,58 @@ html[data-tema=claro] .kint.p{background:#eef3fe;color:#1a47a6}
 html[data-tema=claro] .kint.j{background:#fdeef4;color:#a3164f}
 html[data-tema=claro] .risk.b{color:#07685f}html[data-tema=claro] .risk.m{color:#8a5a00}html[data-tema=claro] .risk.a{color:#b0124f}
 .dfav{border-left-color:var(--gold);color:#fff1c9}
+
+/* primeiros passos: teu primeiro produto em 10 minutos (primeiro.js) */
+.primeiro{position:relative;z-index:2;margin-top:14px;max-width:720px;background:rgba(20,8,31,.78);backdrop-filter:blur(6px);border:1px solid rgba(255,209,102,.55);border-radius:12px;padding:12px 44px 12px 14px;color:#fff}
+.primeiro .prh{display:flex;align-items:baseline;gap:10px;font-size:15px}
+.primeiro .prh b{color:#ffd166}
+.primeiro .prn{font-size:13px;font-weight:800;color:#7cf3ff}
+.primeiro .prp{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0}
+.primeiro .prp li{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#d9c4e6;border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:3px 11px 3px 4px}
+.primeiro .prp li i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:999px;background:rgba(255,255,255,.12);font-size:11.5px}
+.primeiro .prp li.ok{color:#7cf3ff;border-color:rgba(25,227,207,.45)}
+.primeiro .prp li.ok i{background:#19e3cf;color:#071a18}
+.primeiro .prp li.ag{color:#fff;border-color:#ffd166}
+.primeiro .prp li.ag i{background:#ffd166;color:#2a1400}
+.primeiro .prnx{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;font-size:14px;line-height:1.4}
+.primeiro .prnx>span:not(.prpa){flex:1 1 260px}
+.primeiro .prnx.fim b{color:#ffd166}
+.primeiro .pra,.primeiro .prpa button{font:inherit;font-weight:800;font-size:13.5px;background:#ffd166;color:#2a1400;border:0;border-radius:999px;padding:7px 14px;min-height:36px;cursor:pointer}
+.primeiro .prpa{display:flex;flex-wrap:wrap;gap:6px;flex:0 0 auto}
+.primeiro .prpa button{background:transparent;color:#fff;border:1px solid rgba(255,209,102,.7)}
+.primeiro .prpa button:hover,.primeiro .pra:hover{filter:brightness(1.08)}
+.primeiro .prpa button:hover{background:rgba(255,209,102,.16)}
+.favd.pulsa{animation:pulsaFav .65s ease-in-out 4}
+@keyframes pulsaFav{50%{box-shadow:0 0 0 6px rgba(255,209,102,.45)}}
+@media(prefers-reduced-motion:reduce){.favd.pulsa{animation:none;box-shadow:0 0 0 4px rgba(255,209,102,.6)}}
+@media(max-width:600px){.primeiro{padding:11px 40px 11px 12px}.primeiro .prp li{font-size:12.5px}.primeiro .prh{font-size:14.5px}
+  /* celular: so o passo da vez tem o nome; os outros viram bolinhas (o nome fica pro leitor de tela) */
+  .primeiro .prp li:not(.ag){padding:3px}.primeiro .prp li:not(.ag) .prt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.primeiro .prpa{flex:1 1 100%}}
+
+/* prova de venda: quantos clientes testaram e venderam (testes.js) */
+.chip.prova{background:rgba(255,209,102,.14);color:var(--gold)}
+.lnew.lprova{background:rgba(255,209,102,.14);color:var(--gold)}
+.tbox .tprova{margin:8px 0 2px;font-size:14px;color:var(--mute)}.tbox .tprova b{color:var(--ink)}.tbox .tprova b.v{color:var(--gold)}
+.tst .vend{margin-left:4px}.tst .vend[aria-pressed=true]{background:#a6f36b}
+.tbox .tpriv{margin:8px 0 0;font-size:12.5px;color:var(--mute)}
+html[data-tema=claro] .chip.prova,html[data-tema=claro] .lnew.lprova{background:#fff1cc;color:#7a4a00}
+html[data-tema=claro] .tbox .tprova b.v{color:#8a5200}
+
+/* print das paginas de referencia (robo/prints.py) */
+.refprints{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.rpr{font:inherit;display:flex;flex-direction:column;gap:5px;width:132px;padding:5px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);cursor:zoom-in;text-align:left}
+.rpr:hover{border-color:var(--gold)}
+.rpr img{display:block;width:120px;height:200px;object-fit:cover;object-position:top;border-radius:6px;background:#fff}
+.rpr span{font-size:11.5px;font-weight:700;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cref .crp{font:inherit;font-size:12.5px;font-weight:800;margin-left:10px;padding:0;border:0;background:none;color:var(--gold);cursor:zoom-in}
+.printdlg{max-width:min(460px,96vw);padding:16px 16px 12px}
+.printdlg h2{font-size:20px;margin:0 36px 10px 0}
+.printimg{max-height:min(70vh,900px);overflow:auto;border-radius:10px;border:1px solid var(--line);background:#fff}
+.printimg img{display:block;width:100%;height:auto}
+.printp{margin:10px 0 0;font-size:13.5px;color:var(--mute)}.printp a{color:var(--teal);font-weight:800}
+html[data-tema=claro] .cref .crp{color:#8a5200}
+html[data-tema=claro] .printp a{color:#066b61}
+
+/* resumo por e-mail: liga/desliga (conta.js) */
+#resumoBtn[aria-pressed=true]{border-color:var(--teal);color:var(--teal)}
+html[data-tema=claro] #resumoBtn[aria-pressed=true]{border-color:#066b61;color:#066b61}

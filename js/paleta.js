@@ -5,8 +5,8 @@ import {S} from './state.js';
 import {$,esc,fmt,short,emPais,load} from './util.js';
 import {stats,veredito,ofertas} from './stats.js?v=12';
 import {notaNome,lerFrase,temFiltro,norm,plataformas,ehNome,partesFiltro} from './busca.js?v=6';
-import {nTestes} from './testes.js';
-import {lerBuscas} from './visoes.js?v=7';
+import {nTestes} from './testes.js?v=2';
+import {lerBuscas} from './visoes.js?v=8';
 import {ATALHOS} from './avancado.js';
 
 let ctx=null,itens=[],sel=0;
@@ -32,6 +32,7 @@ const CMD=[
   {t:'Limpar todos os filtros',k:'limpar filtros resetar tudo todos zerar',run:()=>ctx.aplicar({})},
   {t:'Trocar modo claro / escuro',k:'tema modo claro escuro dark light noite dia',run:()=>ctx.tema()},
   {t:'Como ler o ZenSpy em 1 minuto',k:'como ler guia ajuda tutorial explicar',run:()=>ctx.guia()},
+  {t:'🚀 Primeiros passos: teu primeiro produto em 10 minutos',k:'primeiros passos comecar começar primeiro produto passo a passo onboarding',se:()=>!S.demo,run:()=>ctx.primeiro()},
   {t:'Ver a lista em linhas',k:'ver lista tabela linhas',run:()=>ctx.vista('lista')},
   {t:'Ver a lista em cards',k:'ver cards cartoes grade',run:()=>ctx.vista('cards')},
   {t:'Ver o mapa de oportunidades',k:'ver mapa grafico oportunidades dispersao',run:()=>ctx.vista('mapa')},

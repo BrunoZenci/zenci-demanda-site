@@ -5,7 +5,7 @@
 // {t, d, dom, url, dias, seg, ddias, p:[países], pos, em, pg:[{dom, url, ddias, p, pos}], fora}
 // Fica de fora o site do produtor e anúncio que se diz site oficial, usa urgência falsa ou promete resultado
 // (fora = quantos sites saíram por isso): o norte não pode apontar pro que derruba conta no Google Ads.
-import {esc,pl,cname,urlSegura} from './util.js';
+import {esc,pl,cname,urlSegura,fmtData} from './util.js';
 import {tempoNoAr} from './vida.js?v=2';
 
 const DICA='Escolhido pelo que dá pra ver de fora: o mesmo texto no ar há mais tempo, em mais países e mais no topo da busca. Quem paga clique tanto tempo costuma ter a conta fechando. Fica de fora anúncio que se diz site oficial, usa urgência falsa ou promete resultado.';
@@ -22,24 +22,55 @@ export function porqueRef(c,pagina){
   return r.join(' · ');
 }
 
+// print das paginas (robo/prints.py, a cada coleta): {url: {k, em, h}} em produtos.prints; arquivo no Storage publico
+const BASE=()=>String((window.ZENCI_CONFIG||{}).url||'').replace(/\/$/,'')+'/storage/v1/object/public/prints/';
+export function printDe(prints,url){
+  const p=prints&&url?prints[url]:null;
+  if(!p||!/^[0-9a-f]{8,40}$/.test(String(p.k||'')))return null;
+  const v=encodeURIComponent(p.em||'');return{...p,g:`${BASE()}${p.k}.jpg?v=${v}`,m:`${BASE()}${p.k}_m.jpg?v=${v}`};
+}
+const botaoPrint=(p,dom,url,dentro)=>`<button type="button" class="${dentro?'rpr':'crp'}" data-print="${esc(p.g)}" data-pdom="${esc(dom)}" data-pem="${esc(p.em||'')}" data-purl="${esc(urlSegura(url)||'')}" aria-label="${esc(`Ver o print da página de ${dom}`)}">${dentro?`<img src="${esc(p.m)}" width="120" height="200" loading="lazy" alt=""><span>${esc(dom)}</span>`:'📸 print'}</button>`;
+
 const link=(href,rotulo,aria)=>href?`<a class="crl" href="${esc(href)}" target="_blank" rel="noopener nofollow noreferrer" aria-label="${esc(aria)}">${rotulo}</a>`:'';
 
 // bloco do card: o título do anúncio, o site, por que ele é a referência e o link da página
-export function refCardH(n,c){
+export function refCardH(n,c,prints){
   if(!c||!c.t||!c.dom)return'';
-  const por=porqueRef(c);
-  return`<div class="cref" title="${esc(DICA)}"><span class="crk"><span aria-hidden="true">🏆</span> Copy de referência</span><p class="crt">“${esc(c.t)}”</p><small>${esc(c.dom)}${por?' · '+esc(por):''}</small>${link(urlSegura(c.url),'ver a página ↗',`Ver a página de ${c.dom}, a referência de ${n} (abre em nova aba)`)}</div>`;
+  const por=porqueRef(c),p=printDe(prints,c.url);
+  return`<div class="cref" title="${esc(DICA)}"><span class="crk"><span aria-hidden="true">🏆</span> Copy de referência</span><p class="crt">“${esc(c.t)}”</p><small>${esc(c.dom)}${por?' · '+esc(por):''}</small>${link(urlSegura(c.url),'ver a página ↗',`Ver a página de ${c.dom}, a referência de ${n} (abre em nova aba)`)}${p?botaoPrint(p,c.dom,c.url,false):''}</div>`;
 }
 
 // bloco do dossiê: a copy inteira (título e descrição) e até 3 páginas de referência
-export function refDossieH(n,c){
+export function refDossieH(n,c,prints){
   if(!c||!c.t||!c.dom)return'';
   const por=porqueRef(c);
   const pgs=[{dom:c.dom,url:c.url,ddias:c.ddias,p:c.p,pos:c.pos},...(Array.isArray(c.pg)?c.pg:[])].filter(x=>x&&x.dom);
+  const fotos=pgs.map(x=>({x,p:printDe(prints,x.url)})).filter(f=>f.p);
+  const em=fotos.length?fotos.map(f=>f.p.em).sort().pop():'';
   const li=x=>{const h=urlSegura(x.url),pq=porqueRef(x,true);return`<li>${h?link(h,`${esc(x.dom)} ↗`,`Ver a página de ${x.dom} (abre em nova aba)`):`<b>${esc(x.dom)}</b>`}${pq?`<small>${esc(pq)}</small>`:''}</li>`};
   return`<div class="refbox"><div class="ah"><b><span aria-hidden="true">🏆</span> Copy e páginas de referência</b><small>${esc(DICA)}</small></div>
     <div class="ad refad"><div class="du"><span>Patrocinado · <b>${esc(c.dom)}</b></span>${por?`<span><span class="refpq">${esc(por)}</span></span>`:''}</div><h5>${esc(c.t)}</h5>${c.d?`<p>${esc(c.d)}</p>`:''}</div>
     ${pgs.length?`<p class="refpt">${pgs.length>1?'Páginas de referência':'Página de referência'} (veja o ângulo, a oferta e a prova que elas usam):</p><ol class="refpg">${pgs.map(li).join('')}</ol>`:''}
+    ${fotos.length?`<div class="refprints">${fotos.map(f=>botaoPrint(f.p,f.x.dom,f.x.url,true)).join('')}</div><p class="rxd">📸 ${fotos.length>1?'Prints tirados':'Print tirado'} pelo robô em ${esc(fmtData(em))}, do jeito que um celular nos EUA abre a página. Algumas páginas mostram outra versão pra quem não veio do anúncio; o link abre a de agora.</p>`:''}
     ${c.fora>0?`<p class="rxd">🚫 ${c.fora} ${pl(c.fora,'site ficou','sites ficaram')} de fora da referência por se dizer site oficial, usar urgência falsa ou prometer resultado: isso esbarra nas regras do Google Ads.</p>`:''}
     <p class="rxd">💡 Use de norte pro teu ângulo e pra tua página, sem copiar: texto e página iguais aos de outro anunciante não te diferenciam e podem esbarrar nas regras do Google e da oferta.</p></div>`;
+}
+
+// toque no print: abre grande, com a data e o link da pagina de agora
+let ligado=false;
+export function ligarPrints(){
+  if(ligado)return;ligado=true;
+  const d=document.getElementById('printD');if(!d)return;
+  const fechar=()=>{d.close?d.close():d.removeAttribute('open')};
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-print]');if(!b)return;
+    e.preventDefault();e.stopPropagation();
+    const dom=b.dataset.pdom||'',u=b.dataset.purl;
+    d.querySelector('#printT').textContent=`Página de ${dom}`;
+    const img=d.querySelector('img');img.removeAttribute('src');img.alt=`Print da página de ${dom}, tirado pelo robô em ${fmtData(b.dataset.pem)}`;img.src=b.dataset.print;
+    d.querySelector('.printp').innerHTML=`Print de ${esc(fmtData(b.dataset.pem))}, como um celular nos EUA abre a página.${u?` <a href="${esc(u)}" target="_blank" rel="noopener nofollow noreferrer">Abrir a página de agora ↗</a>`:''}`;
+    d.querySelector('.printimg').scrollTop=0;
+    d.showModal?d.showModal():d.setAttribute('open','');
+  },true);
+  d.addEventListener('click',e=>{if(e.target.closest('[data-printx]')||e.target===d)fechar()});
 }

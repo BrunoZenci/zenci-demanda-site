@@ -2,7 +2,7 @@
 // quem barra os dados de verdade e o RLS do banco.
 import {S} from './state.js';
 import {$,emailValido} from './util.js';
-import {config,clienteAtivo} from './api.js?v=6';
+import {config,clienteAtivo} from './api.js?v=7';
 
 // volta pra pagina de venda (e tira o "abrindo o radar" que o tema-init.js pos pra quem tinha sessao salva)
 const bloquear=()=>{document.body.classList.add('locked');document.documentElement.classList.remove('entrando','carregando')};

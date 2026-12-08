@@ -7,14 +7,15 @@ import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js?v=4';
 import {naComparacao} from '../comparar.js?v=5';
 import {notaNome,nichoDaBusca,norm} from '../busca.js?v=6';
 import {renderPraVc} from '../pravc.js';
-import {chipTeste,temTeste} from '../testes.js';
+import {chipTeste,temTeste,provaTxt,PROVA_TIT,ondeSalva} from '../testes.js?v=2';
 import {mapaH} from '../mapa.js';
 import {notaDe,anel} from '../nota.js';
 import {produtosDoDominio} from '../concorrentes.js';
 import {passaAvCom,partesAv} from '../avancado.js';
 import {sparkSvg,fase} from '../spark.js';
 import {nichosH} from '../nichos.js';
-import {refCardH} from '../referencia.js?v=1';
+import {refCardH} from '../referencia.js?v=2';
+import {conferirPrimeiro} from '../primeiro.js';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
 // stats e selo de cada produto ficam guardados ate mudar a coleta, a regua ou os paises de afiliado
@@ -27,6 +28,7 @@ function itens(tp,ni){
     .map(n=>{let c=memo.get(n);if(!c||c.p!==S.products[n]){const s=stats(S.products[n]);c={p:S.products[n],s,v:veredito(s)};memo.set(n,c)}return{n,s:c.s,v:c.v,m:S.meta[n]||{},d:delta(n)}});
 }
 export const linhas=semNicho=>itens($('tipof').value,semNicho?'':S.nicho);
+export const itensDe=(tp,ni)=>itens(tp||'',ni||'');   // sem tela (resumo por e-mail)
 
 // busca, plataforma, pais, volume, CPC e faixas: o recorte da lista antes da pilula (selo, minha lista...).
 // f = filtros da tela ou de uma busca salva: {q, pais, plat, vol, cpc, av}
@@ -65,17 +67,23 @@ function porPilula(R,filtro){
   return R;
 }
 // produtos de uma busca salva com os dados de agora (base do aviso "+N novos" na busca)
-export function produtosDaBusca(r){
+// comSelo: {n, selo, c} com o selo do jeito que a busca mostra (com pais escolhido, o selo daquele pais)
+export function produtosDaBusca(r,comSelo){
   const L=itens(r.tipo||'',r.nicho||'');
-  return porPilula(recorte(L,r).R,r.selo||'all').map(x=>x.n);
+  const R=porPilula(recorte(L,r).R,r.selo||'all');
+  return comSelo?R.map(x=>({n:x.n,selo:x.v[1],c:x.v[0]})):R.map(x=>x.n);
 }
 
 /* ---------- destaques ---------- */
-export function renderPodio(L){
-  const C=L.filter(x=>x.s.best&&ads(x.n)!=null&&!x.m.nome_confuso&&!proibeGoogle(x.m)&&(x.v[0]==='g'||x.v[0]==='y')&&x.s.clean>=300)
+// Top 3: espaço pra anunciar + procura de comprador + comissão (também vai no resumo por e-mail)
+export function podio(L){
+  return L.filter(x=>x.s.best&&ads(x.n)!=null&&!x.m.nome_confuso&&!proibeGoogle(x.m)&&(x.v[0]==='g'||x.v[0]==='y')&&x.s.clean>=300)
     .map(x=>{const per=Math.max(x.s.best.per,1),cl=Math.max(x.s.clean,1),pay=Math.min((x.m.payout||100)/200,1),d=x.d>0?Math.min(x.d,5)/5:0;
       let sc=.45*Math.min(Math.log10(per)/4,1)+.3*Math.min(Math.log10(cl)/5,1)+.15*pay+.1*d;
       if(restr(x.m))sc*=.85;return{...x,sc}}).sort((a,b)=>b.sc-a.sc).slice(0,3);
+}
+export function renderPodio(L){
+  const C=podio(L);
   S.podio=C.map(x=>x.n);   // a busca nao sugere quem ja esta no Top 3
   const em=S.nicho?`<small>em ${esc(rotuloNicho(S.nicho))}</small>`:'<small>essa semana</small>';
   if(!C.length){$('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span>${S.nicho?em:''}</h2><p class="pvaz">${S.nicho?'Nenhum produto desse nicho com folga e procura nesta coleta. Tenta outro nicho ou olha a lista abaixo.':'Aparece depois da primeira coleta com volume e anunciantes.'}</p>`;return}
@@ -152,7 +160,7 @@ export function renderLista(){
   if(ft)ft.textContent=`⚙ Filtros${nAt?` · ${nAt} ${nAt===1?'ativo':'ativos'}`:''} ${ft.getAttribute('aria-expanded')==='true'?'▴':'▾'}`;
   const nT=S.nicho?rotuloNicho(S.nicho):'';
   $('listT').textContent=q?`Resultado pra “${q}”${qNicho&&!norm(rotuloNicho(qNicho)).includes(nq)?` · ${rotuloNicho(qNicho)}`:''}`:cc?`${nT||'Produtos'} com busca ${emPais(cc)}`:nT||'Todos os produtos';
-  S.listaAtual=R;
+  S.listaAtual=R;conferirPrimeiro();   // primeiros passos: pais e Vale testar se marcam sozinhos
   $('count').textContent=R.length?`${fmt(R.length)} ${pl(R.length,'produto')}`:'';
   if(S.vista==='nichos'){   // nichos lado a lado: o nicho escolhido nao recorta, o resto dos filtros vale
     const Rn=porPilula(recorte(linhas(true),{q,pais:cc,plat,vol:volMin,cpc:cpcMax,av:S.av}).R,S.filtro);
@@ -166,7 +174,7 @@ export function renderLista(){
     const t=$('q').value.trim();
     if(S.filtro==='fav'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Sua lista tá vazia</h3><p>Toca na estrela ☆ de um produto pra guardar aqui os que você quer testar. Fica salvo na sua conta.</p></div>`;$('mais').hidden=true;return}
     if(fd&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nada desse anunciante com esses filtros</h3><p>${esc(fd.slice(4))} aparece anunciando em produtos que estão fora dos filtros de agora. Tira algum filtro pra ver todos.</p>${LIMPA}</div>`;$('mais').hidden=true;return}
-    if(S.filtro==='testes'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Tua mesa de testes tá vazia</h3><p>Abre um produto e marca em que pé ele está: Quero testar, Testando, Escalando, Pausei ou Descartei. Dá pra anotar lance, página e o que funcionou. Fica salvo neste navegador.</p></div>`;$('mais').hidden=true;return}
+    if(S.filtro==='testes'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Tua mesa de testes tá vazia</h3><p>Abre um produto e marca em que pé ele está: Quero testar, Testando, Escalando, Pausei ou Descartei. Dá pra anotar lance, página e o que funcionou. ${ondeSalva()[0].toUpperCase()+ondeSalva().slice(1)}.</p></div>`;$('mais').hidden=true;return}
     if((S.filtro==='mud'||fm)&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nada mudou com esses filtros</h3><p>Aqui aparece o que mudou desde a coleta que você viu por último: selo novo, produto que entrou no radar e concorrência entrando ou saindo. Tira algum filtro pra ver tudo.</p></div>`;$('mais').hidden=true;return}
     if(S.filtro==='saia'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nenhum lançamento com esses filtros</h3><p>Aqui aparecem os produtos lançados nos últimos meses: quem foi ativado na plataforma há pouco ou começou a ser procurado no Google agora. Tira algum filtro pra ver todos.</p></div>`;$('mais').hidden=true;return}
     if(S.filtro==='novo'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nenhum produto novo com esses filtros</h3><p>Os produtos que entram no radar aparecem aqui por uma semana depois da coleta em que entraram.</p></div>`;$('mais').hidden=true;return}
@@ -202,7 +210,7 @@ function listaH(R){
     const sinal=m.sinal_venda!=null?(isGrav(m)?`<b>${nf(m.sinal_venda,1)}</b><small>gravity</small>`:`<b>US$ ${usd(m.sinal_venda)}</b><small>EPC</small>`):'—';
     return `<div class="lrow" data-p="${esc(n)}">
       <button type="button" class="lfav" data-fav="${esc(n)}" aria-pressed="${favAria(n)}" aria-label="${favAria(n)?'Tirar dos favoritos':'Favoritar'}">${favAria(n)?'★':'☆'}</button>
-      <div class="lnm"><strong><button type="button" class="cnome" data-p="${esc(n)}">${nomeH(n)}</button></strong><small>${(te=>te?`<span class="lnew lteste ${te[1]}">${esc(te[0])}</span> `:'')(chipTeste(n))}${(mu=>mu?`<span class="lnew lmud ${mu[1]}" title="${esc(mu[2])}">${esc(mu[0])}</span> `:'')(chipMudou(n))}${S.saia.has(n)?'<span class="lnew lsaia">🚀 lançamento</span> ':''}${S.novos.has(n)?'<span class="lnew">novo</span> ':''}${m.tipo==='ecommerce'?'🛒 ':''}${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}${restr(m)?' <span class="lwarn">'+restr(m)+'</span>':''}${paisTxt(n)?' <span class="lbest">'+esc(paisTxt(n))+'</span>':''}</small></div>
+      <div class="lnm"><strong><button type="button" class="cnome" data-p="${esc(n)}">${nomeH(n)}</button></strong><small>${(te=>te?`<span class="lnew lteste ${te[1]}">${esc(te[0])}</span> `:'')(chipTeste(n))}${(pv=>pv?`<span class="lnew lprova" title="${esc(PROVA_TIT)}">${esc(pv)}</span> `:'')(provaTxt(n))}${(mu=>mu?`<span class="lnew lmud ${mu[1]}" title="${esc(mu[2])}">${esc(mu[0])}</span> `:'')(chipMudou(n))}${S.saia.has(n)?'<span class="lnew lsaia">🚀 lançamento</span> ':''}${S.novos.has(n)?'<span class="lnew">novo</span> ':''}${m.tipo==='ecommerce'?'🛒 ':''}${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}${restr(m)?' <span class="lwarn">'+restr(m)+'</span>':''}${paisTxt(n)?' <span class="lbest">'+esc(paisTxt(n))+'</span>':''}</small></div>
       <div class="lst">${selo(v)}${anel(notaDe(x),1)}</div>
       <div class="lc" data-l="Busca/anunc."><b class="lbig">${s.best?(s.best.ads===0?'livre':fmt(s.best.per)):'—'}</b><small>${s.best?esc(cname(s.best.cc)):'por anunciante'}</small></div>
       <div class="lc" data-l="Comprador"><b>${s.tot?short(s.clean):'—'} ${sparkSvg(m,44,14)}</b><small>${pc!=null?(100-pc)+'% comprador':'por mês'}</small></div>
@@ -225,6 +233,7 @@ function card(x){
   const{n,s,v,m,d}=x;const cw=s.tot?Math.round(s.clean/s.tot*100):0;const O=ofertas(m);
   const chips=[];
   const te=chipTeste(n);if(te)chips.push(`<span class="chip teste ${te[1]}">${esc(te[0])}</span>`);
+  const pv=provaTxt(n);if(pv)chips.push(`<span class="chip prova" title="${esc(PROVA_TIT)}">${esc(pv)}</span>`);   // prova de venda entre clientes
   const mu=chipMudou(n);if(mu)chips.push(`<span class="chip mud ${mu[1]}" title="${esc(mu[2])}">${esc(mu[0])}</span>`);
   if(S.saia.has(n))chips.push(chip(saiaTxt(S.saia.get(n)),'saia'));
   if(S.novos.has(n))chips.push(chip('novo no radar','novo'));
@@ -243,6 +252,6 @@ function card(x){
   // o card inteiro abre o produto no clique; pro teclado, o botao e o nome (botao dentro de botao confunde leitor de tela)
   return `<article class="card" data-p="${esc(n)}">
     <div class="chead">${anel(notaDe(x))}<span class="chip${multi?' best':''}" title="${multi?'Melhor oferta na '+esc(m.plataforma)+'. Também em: '+esc(O.slice(1).map(o=>o.plataforma).join(', ')):''}">${multi?'★ '+esc(m.plataforma)+' +'+(O.length-1):esc(m.plataforma||'—')}</span>${selo(v)}</div>
-    <h3><button type="button" class="cnome" data-p="${esc(n)}">${nomeH(n)}</button></h3>${strip}${bigDoCard(s,m)}${refCardH(n,m.campeao)}<div class="cfoot">${chips.join('')}</div>
+    <h3><button type="button" class="cnome" data-p="${esc(n)}">${nomeH(n)}</button></h3>${strip}${bigDoCard(s,m)}${refCardH(n,m.campeao,m.prints)}<div class="cfoot">${chips.join('')}</div>
     <div class="cact"><button type="button" class="fav" data-fav="${esc(n)}" aria-pressed="${favAria(n)}">${favAria(n)?'★ Favoritado':'☆ Favoritar'}</button><button type="button" class="cmpb" data-cmp="${esc(n)}" aria-pressed="${naComparacao(n)}" title="Comparar lado a lado (até 3)">${naComparacao(n)?'⇄ Na comparação':'⇄ Comparar'}</button>${S.vistos&&S.vistos.has(n)?'<span class="cvisto" title="Você já abriu esse produto">visto</span>':''}</div></article>`;
 }
