@@ -3,10 +3,10 @@
 // favoritos e o Top 3. Assim o e-mail diz exatamente o que o cliente vai ver no painel. Sem dado nenhum aqui.
 import {S,NOISE_DEFAULT,ALVOS} from './state.js';
 import {carregarDados} from './api.js?v=8';
-import {produtosDaBusca,podio,itensDe} from './views/lista.js?v=30';
+import {produtosDaBusca,podio,itensDe} from './views/lista.js?v=31';
 import {stats,veredito,ads,delta} from './stats.js?v=13';
 import {avTexto} from './avancado.js';
-import {partesFiltro} from './busca.js?v=7';
+import {partesFiltro} from './busca.js?v=8';
 
 const TH={g:1000,y:300,n:30,m:300};
 const PARAMS={q:'q',selo:'f',pais:'pais',tipo:'tipo',nicho:'nicho',plat:'plat',cpc:'cpc',vol:'vol',ordem:'ord'};

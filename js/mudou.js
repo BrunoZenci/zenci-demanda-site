@@ -100,7 +100,7 @@ export function rotuloFiltroMudou(f){
 }
 
 // selo antigo -> novo, em palavras (pro card e pro dossiê)
-const NOME_SELO={g:'Vale testar',y:'Com cautela',r:'Saturado',z:'Sem veredito'};
+const NOME_SELO={g:'Vale testar',y:'Com cautela',r:'Saturado',z:'Pouca procura'};
 export function chipMudou(n){
   const x=S.mudou.get(n);if(!x)return null;
   const T=x.tags;

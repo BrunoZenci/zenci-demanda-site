@@ -5,15 +5,15 @@ import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas,cpcRef
 import {nichoDe,rotuloNicho} from '../nicho.js';
 import {dadosExtra} from '../api.js?v=8';
 import {renderKit} from '../kit.js';
-import {fraseMudou,chaveColeta} from '../mudou.js?v=5';
+import {fraseMudou,chaveColeta} from '../mudou.js?v=6';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
 import {cmpBtn} from '../comparar.js?v=6';
 import {renderTeste} from '../testes.js?v=2';
 import {renderNota,notaDe,anel} from '../nota.js';
 import {faltaTxt,renderAlternativas} from '../alternativas.js?v=3';
 import {renderHistorico,coletasDe} from '../historico.js';
-import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js?v=3';
-import {refDossieH} from '../referencia.js?v=3';
+import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js?v=4';
+import {refDossieH} from '../referencia.js?v=4';
 import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js';
 import {desdeFav} from '../favdesde.js';
 ligarSazonal();

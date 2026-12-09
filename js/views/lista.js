@@ -3,9 +3,9 @@ import {S,ALVOS} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,selo,chip} from '../util.js';
 import {stats,veredito,vereditoPais,cpcRef,delta,ads,restr,restricaoBruta,proibeGoogle,isEPC,isGrav,sinalTxt,ofertas,tend3m,pctTxt,saiaTxt} from '../stats.js?v=13';
 import {nichoDe,rotuloNicho} from '../nicho.js';
-import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js?v=5';
+import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js?v=6';
 import {naComparacao} from '../comparar.js?v=6';
-import {notaNome,nichoDaBusca,norm} from '../busca.js?v=7';
+import {notaNome,nichoDaBusca,norm} from '../busca.js?v=8';
 import {renderPraVc} from '../pravc.js';
 import {chipTeste,temTeste,provaTxt,PROVA_TIT,ondeSalva} from '../testes.js?v=2';
 import {mapaH} from '../mapa.js';
@@ -14,7 +14,7 @@ import {produtosDoDominio} from '../concorrentes.js';
 import {passaAvCom,partesAv} from '../avancado.js';
 import {sparkSvg,fase} from '../spark.js';
 import {nichosH} from '../nichos.js';
-import {refCardH} from '../referencia.js?v=3';
+import {refCardH} from '../referencia.js?v=4';
 import {conferirPrimeiro} from '../primeiro.js';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
@@ -63,6 +63,9 @@ function porPilula(R,filtro){
   if(filtro==='mud'||fm)return R.filter(x=>passaMudou(x.n,fm||'mud'));
   if(filtro==='novo')return R.filter(x=>S.novos.has(x.n));
   if(filtro==='saia')return R.filter(x=>S.saia.has(x.n));
+  // "Pouca procura" (z) e o que o robo mediu e achou pouca busca; produto ainda nao medido fica a parte (w)
+  if(filtro==='w')return R.filter(x=>x.v[1]==='Aguardando coleta');
+  if(filtro==='z')return R.filter(x=>x.v[0]==='z'&&x.v[1]!=='Aguardando coleta');
   if(filtro!=='all')return R.filter(x=>x.v[0]===filtro);
   return R;
 }
@@ -139,9 +142,9 @@ export function renderLista(){
   const L=linhas();renderPraVc(L);
   const F=recorte(L,{q:$('q').value,pais:$('paisf').value,plat:$('plat').value,vol:$('volf').value,cpc:$('cpcf').value,av:S.av});
   const{q,nota,qNicho,nq,cc,plat,volMin,cpcMax,vp,cp}=F;let R=F.R;
-  const cont={all:R.length,g:0,y:0,r:0,z:0,fav:0,novo:0,saia:0,mud:0,testes:0,nv:0};const viu=S.vistos||new Set(),nvOk=viu.size>=5;const fm=S.filtro.startsWith('mud:')?S.filtro:null;if(fm)cont[fm]=0;
+  const cont={all:R.length,g:0,y:0,r:0,z:0,w:0,fav:0,novo:0,saia:0,mud:0,testes:0,nv:0};const viu=S.vistos||new Set(),nvOk=viu.size>=5;const fm=S.filtro.startsWith('mud:')?S.filtro:null;if(fm)cont[fm]=0;
   const fd=S.filtro.startsWith('dom:')?S.filtro:null,dp=fd?produtosDoDominio(fd.slice(4))||new Set():null;if(fd)cont[fd]=0;
-  R.forEach(x=>{cont[x.v[0]]++;if(S.fav.has(x.n))cont.fav++;if(S.novos.has(x.n))cont.novo++;if(S.saia.has(x.n))cont.saia++;if(temTeste(x.n))cont.testes++;if(nvOk&&!viu.has(x.n))cont.nv++;if(dp&&dp.has(x.n))cont[fd]++;if(S.mudou.has(x.n)){cont.mud++;if(fm&&passaMudou(x.n,fm))cont[fm]++}});
+  R.forEach(x=>{cont[x.v[1]==='Aguardando coleta'?'w':x.v[0]]++;if(S.fav.has(x.n))cont.fav++;if(S.novos.has(x.n))cont.novo++;if(S.saia.has(x.n))cont.saia++;if(temTeste(x.n))cont.testes++;if(nvOk&&!viu.has(x.n))cont.nv++;if(dp&&dp.has(x.n))cont[fd]++;if(S.mudou.has(x.n)){cont.mud++;if(fm&&passaMudou(x.n,fm))cont[fm]++}});
   R=porPilula(R,S.filtro);
   const peso={g:0,y:1,r:2,z:3};
   // com pais escolhido, "melhor oportunidade" e "volume" olham so esse pais
@@ -152,8 +155,10 @@ export function renderLista(){
   const kq=q?(x=>[-(nota.get(x.n)||0),...k(x)]):k;
   const KS=new Map(R.map(x=>[x,kq(x)]));   // chave calculada uma vez por produto (a nota e o pais custam)
   R.sort((a,b)=>{const A=KS.get(a),B=KS.get(b);for(let i=0;i<A.length;i++){if(A[i]<B[i])return-1;if(A[i]>B[i])return 1}return 0});
-  const P=[['all','Todos'],['fav','★ Minha lista'],['testes','🧪 Meus testes'],['mud','📡 Mudou pra você'],['nv','◌ Ainda não vi'],...(fm?[[fm,rotuloFiltroMudou(fm)]]:[]),...(fd?[[fd,`🕵️ ${fd.slice(4)}`]]:[]),['saia','🚀 Saia na frente'],['novo','Novos na semana'],['g','Vale testar'],['y','Com cautela'],['r','Saturado'],['z','Sem veredito']].filter(([f])=>f==='all'||f==='fav'||f===S.filtro||cont[f]);
-  $('pills').innerHTML=P.map(([f,t])=>`<button type="button" class="pill" data-f="${f}" aria-pressed="${S.filtro===f}">${t} · ${cont[f]}</button>`).join('');
+  const P=[['all','Todos'],['fav','★ Minha lista'],['testes','🧪 Meus testes'],['mud','📡 Mudou pra você'],['nv','◌ Ainda não vi'],...(fm?[[fm,rotuloFiltroMudou(fm)]]:[]),...(fd?[[fd,`🕵️ ${fd.slice(4)}`]]:[]),['saia','🚀 Saia na frente'],['novo','Novos na semana'],['g','Vale testar'],['y','Com cautela'],['r','Saturado'],['z','Pouca procura'],['w','Aguardando coleta']].filter(([f])=>f==='all'||f==='fav'||f===S.filtro||cont[f]);
+  // o que cada pilula cinza quer dizer: medido e pouca busca, ou ainda nao medido
+  const dica={z:`Medidos: menos de ${fmt(S.th.m)} buscas por mês pelo nome em todos os países Tier 1`,w:'Entraram depois da última coleta: o robô mede na próxima'};
+  $('pills').innerHTML=P.map(([f,t])=>`<button type="button" class="pill" data-f="${f}" aria-pressed="${S.filtro===f}"${dica[f]?` title="${esc(dica[f])}"`:''}>${t} · ${cont[f]}</button>`).join('');
   const ligados=barraAtivos(P,{cc,plat,volMin,cpcMax});
   // celular: os filtros ficam recolhidos num botao que conta quantos estao ligados
   const nAt=[$('tipof').value,S.nicho,plat,cc,volMin,cpcMax].filter(Boolean).length,ft=$('fTog');

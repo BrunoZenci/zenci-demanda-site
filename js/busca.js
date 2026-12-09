@@ -122,7 +122,7 @@ export function lerFrase(q,plats=[],ehNome=()=>false){
 export const temFiltro=r=>['pais','selo','ordem','tipo','nicho','plat','cpc','vol'].some(k=>r[k]!=null)||!!(r.av&&Object.keys(r.av).length);
 
 /* ---------- pecas usadas pela busca da lista e pela paleta ---------- */
-const NOME_SELO={g:'Vale testar',y:'Com cautela',r:'Saturado',fav:'★ Minha lista',testes:'🧪 Meus testes',nv:'◌ Ainda não vi',saia:'🚀 Saia na frente',novo:'Novos na semana',mud:'📡 Mudou pra você'};
+const NOME_SELO={g:'Vale testar',y:'Com cautela',r:'Saturado',z:'Pouca procura',w:'Aguardando coleta',fav:'★ Minha lista',testes:'🧪 Meus testes',nv:'◌ Ainda não vi',saia:'🚀 Saia na frente',novo:'Novos na semana',mud:'📡 Mudou pra você'};
 export const NOME_ORD={op:'mais espaço pra anunciar',nota:'maior nota ZenSpy',up:'anunciantes subindo',tend:'procura escalando',vol:'mais procura',cpc:'CPC mais barato',epc:'maior EPC',grav:'maior gravity',tr:'mais trending',az:'nome A–Z'};
 export const plataformas=()=>[...new Set(Object.values(S.meta).flatMap(m=>[m.plataforma,...ofertas(m).map(o=>o&&o.plataforma)]).filter(Boolean))];
 export const ehNome=t=>Object.keys(S.products).some(n=>notaNome(n,t)>=70);

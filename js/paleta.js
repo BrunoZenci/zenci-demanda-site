@@ -4,9 +4,9 @@
 import {S} from './state.js';
 import {$,esc,fmt,short,emPais,load} from './util.js';
 import {stats,veredito,ofertas} from './stats.js?v=13';
-import {notaNome,lerFrase,temFiltro,norm,plataformas,ehNome,partesFiltro} from './busca.js?v=7';
+import {notaNome,lerFrase,temFiltro,norm,plataformas,ehNome,partesFiltro} from './busca.js?v=8';
 import {nTestes} from './testes.js?v=2';
-import {lerBuscas} from './visoes.js?v=9';
+import {lerBuscas} from './visoes.js?v=10';
 import {ATALHOS} from './avancado.js';
 
 let ctx=null,itens=[],sel=0;

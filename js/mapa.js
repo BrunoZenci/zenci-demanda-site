@@ -39,7 +39,7 @@ export function mapaH(R){
   const mob=W<700,xt=mob?[.1,.5,1,2,5,10]:[.1,.25,.5,1,2,5,10],yt=[100,300,1000,3000,10000,30000,100000];
   const grade=xt.map(t=>`<line x1="${sx(t)}" x2="${sx(t)}" y1="${MT}" y2="${H-MB}" class="mg"/><text x="${sx(t)}" y="${H-MB+18}" class="mtk" text-anchor="middle">${nf(t,2)}%</text>`).join('')
     +yt.map(t=>`<line x1="${ML}" x2="${W-MR}" y1="${sy(t)}" y2="${sy(t)}" class="mg"/><text x="${ML-8}" y="${sy(t)+4}" class="mtk" text-anchor="end">${t>=1000?fmt(t/1000)+' mil':fmt(t)}</text>`).join('');
-  // maiores primeiro (os pequenos ficam por cima); sem veredito no fundo
+  // maiores primeiro (os pequenos ficam por cima); pouca procura no fundo
   const ord=[...P].sort((a,b)=>((b.v==='z')-(a.v==='z'))||(b.vol-a.vol));
   const bolas=ord.map(p=>{const y=p.per===Infinity?MT+6:sy(p.per);
     return`<circle cx="${sx(p.conv).toFixed(1)}" cy="${y.toFixed(1)}" r="${rr(p.vol).toFixed(1)}" fill="${COR[p.v]}" class="mb${p.v==='z'?' z':''}" data-p="${esc(p.n)}" data-m="${esc(`${p.n}|${p.sel}|${p.per===Infinity?'livre':fmt(p.per)}|${nf(p.conv,p.conv<1?2:1)}|${short(p.vol)}|${usd(p.cpc)}|${cname(p.cc)}|${fmt(p.pay)}`)}"><title>${esc(p.n)}</title></circle>`}).join('');
@@ -56,7 +56,7 @@ export function mapaH(R){
   const nDoce=doce.length;
   return`<div class="mapa">
     <div class="mtopo"><p><b>${fmt(nDoce)}</b> ${nDoce===1?'produto':'produtos'} no ponto doce${cc?` ${cc==='US'?'nos':'no'} ${esc(cname(cc))}`:''}: conta folgada (até ${nf(CONV_DOCE,1)}% de conversão pra empatar) e ${fmt(S.th.g)}+ buscas por anunciante.</p>
-      <p class="mpleg"><span><i style="background:var(--teal)"></i>Vale testar</span><span><i style="background:var(--gold)"></i>Com cautela</span><span><i style="background:#ff4f9a"></i>Saturado</span><span><i style="background:#8d7aa3"></i>Sem veredito</span><span>tamanho = procura de comprador</span></p></div>
+      <p class="mpleg"><span><i style="background:var(--teal)"></i>Vale testar</span><span><i style="background:var(--gold)"></i>Com cautela</span><span><i style="background:#ff4f9a"></i>Saturado</span><span><i style="background:#8d7aa3"></i>Pouca procura</span><span>tamanho = procura de comprador</span></p></div>
     <div class="mbox2"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa de oportunidades: ${fmt(P.length)} produtos. ${fmt(nDoce)} no ponto doce.">
       <rect x="${ML}" y="${MT}" width="${xDoce-ML}" height="${Math.max(0,yDoce-MT)}" class="mdoce"/>
       <text x="${ML+10}" y="${MT+18}" class="mdl">PONTO DOCE</text>

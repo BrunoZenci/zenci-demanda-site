@@ -3,7 +3,7 @@
 import {S} from './state.js';
 import {load,save,fmt,short,fmtData} from './util.js';
 import {stats,veredito,ads} from './stats.js?v=13';
-import {chaveColeta} from './mudou.js?v=5';
+import {chaveColeta} from './mudou.js?v=6';
 
 const K='zs_favfoto';
 const ler=()=>{const o=load(K,{});return o&&typeof o==='object'&&!Array.isArray(o)?o:{}};

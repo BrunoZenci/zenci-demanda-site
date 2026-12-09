@@ -5,7 +5,7 @@
 // Usa o histórico da tabela anuncios (guardado a cada coleta) e as coletas de anunciantes do produto (medicoes).
 // Aparece sozinho quando o produto tem 2 coletas de anúncios ou mais.
 import {fmtData,pl} from './util.js';
-import {chaveColeta} from './mudou.js?v=5';
+import {chaveColeta} from './mudou.js?v=6';
 
 const DIA=864e5;
 const nt=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();   // texto comparável
