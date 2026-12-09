@@ -5,9 +5,9 @@
 // dos produtos que batiam nela; depois da coleta seguinte, o que entrou aparece como "+N" no botão da busca.
 import {S} from './state.js';
 import {$,esc,load,save,toast,copiar,fmtData,pl} from './util.js';
-import {partesFiltro} from './busca.js?v=8';
+import {partesFiltro} from './busca.js?v=9';
 import {nAv,avTexto,avDeTexto} from './avancado.js';
-import {chaveColeta} from './mudou.js?v=6';
+import {chaveColeta} from './mudou.js?v=7';
 
 const K='zs_buscas',MAX=12;
 const PARAMS={q:'q',selo:'f',pais:'pais',tipo:'tipo',nicho:'nicho',plat:'plat',cpc:'cpc',vol:'vol',ordem:'ord'};

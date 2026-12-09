@@ -2,7 +2,7 @@
 // clique e comissão de cada nicho, com os filtros de agora (menos o nicho escolhido). Toca num nicho pra ver os produtos.
 import {S} from './state.js';
 import {esc,fmt,short,usd,nf,pl,cname} from './util.js';
-import {tend3m,pctTxt} from './stats.js?v=13';
+import {tend3m,pctTxt} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {sparkSvg} from './spark.js';
 

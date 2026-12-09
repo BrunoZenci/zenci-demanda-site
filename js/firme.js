@@ -5,7 +5,7 @@
 // Nome generico fica de fora com a mesma regra da vitrine: se "nome review", "buy nome" etc. somam menos de 5%
 // da busca do nome sozinho, o Google esta misturando o nome com outra coisa ("Advanced", "The Coach"...).
 import {S,ALVOS} from './state.js';
-import {proibeGoogle} from './stats.js?v=13';
+import {proibeGoogle} from './stats.js?v=14';
 import {nomeKw} from './kit.js';
 import {nichoDe} from './nicho.js';
 

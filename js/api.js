@@ -3,7 +3,7 @@
 import {S,ALVOS} from './state.js';
 import {$,toast,load,save} from './util.js';
 import {limparNichos} from './nicho.js';
-import {marcarNovos,marcarSaia} from './stats.js?v=13';
+import {marcarNovos,marcarSaia} from './stats.js?v=14';
 
 const CFG=window.ZENCI_CONFIG||{};
 export const config=CFG;
@@ -83,7 +83,7 @@ export async function carregarDados(pre){
   for(const p of prods){
     if(p.ativo===false)continue;const n=String(p.nome);const c={};
     for(const[cc,v]of Object.entries(p.paises||{})){if(!Array.isArray(v))continue;c[String(cc)]={vol:Math.max(0,+v[0]||0),ads:v[1]==null?null:+v[1],cpc:v[2]==null?0:+v[2]}}
-    S.products[n]={c};const{paises,...meta}=p;S.meta[n]=meta;
+    S.products[n]={c,n};const{paises,...meta}=p;S.meta[n]=meta;
     if(p.coleta&&p.coleta>S.ultima)S.ultima=p.coleta;
   }
   for(const t of tend)S.trend[t.produto_id]=t;
@@ -94,7 +94,7 @@ export async function carregarDados(pre){
 export async function dadosExtra(n){
   const m=S.meta[n]||{};
   if(cache[n])return cache[n];
-  if(S.demo){const{demoExtra}=await import('./demo.js?v=9');return cache[n]=demoExtra(n)}
+  if(S.demo){const{demoExtra}=await import('./demo.js?v=10');return cache[n]=demoExtra(n)}
   if(!S.sb||!m.id)return {pal:[],ads:[],hist:[]};
   // hist: dominio, data e titulo das coletas anteriores, pra saber ha quanto tempo cada anunciante (e cada texto) esta no ar
   const [a,b,h]=await Promise.all([

@@ -1,19 +1,19 @@
 // Painel lateral do produto: resumo, paises, ofertas, kit e anuncios dos concorrentes.
 import {S} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save,fmtData} from '../util.js';
-import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas,cpcRef,tend3m,pctTxt,saiaLongo,soCelular,comCelular,CELULAR_DESDE} from '../stats.js?v=13';
+import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas,cpcRef,tend3m,pctTxt,saiaLongo,soCelular,comCelular,CELULAR_DESDE,quedaDe} from '../stats.js?v=14';
 import {nichoDe,rotuloNicho} from '../nicho.js';
-import {dadosExtra} from '../api.js?v=8';
+import {dadosExtra} from '../api.js?v=9';
 import {renderKit} from '../kit.js';
-import {fraseMudou,chaveColeta} from '../mudou.js?v=6';
+import {fraseMudou,chaveColeta} from '../mudou.js?v=7';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
-import {cmpBtn} from '../comparar.js?v=6';
+import {cmpBtn} from '../comparar.js?v=7';
 import {renderTeste} from '../testes.js?v=2';
 import {renderNota,notaDe,anel} from '../nota.js';
-import {faltaTxt,renderAlternativas} from '../alternativas.js?v=3';
+import {faltaTxt,renderAlternativas} from '../alternativas.js?v=4';
 import {renderHistorico,coletasDe} from '../historico.js';
-import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js?v=4';
-import {refDossieH} from '../referencia.js?v=4';
+import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js?v=5';
+import {refDossieH} from '../referencia.js?v=5';
 import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js';
 import {desdeFav} from '../favdesde.js';
 ligarSazonal();
@@ -27,6 +27,9 @@ function resumo(n,s,v,m){
   const pouca=`Pouca procura de comprador: nenhum país Tier 1 chega a ${fmt(S.th.m)} buscas por mês. Dá pra testar com orçamento bem pequeno, mas não espere escala.`;
   const nada='Ninguém procura esse nome nos países Tier 1. Antes de anunciar, confira se o produto é conhecido por outro nome.';
   let say={g:`Tem comprador procurando e pouca briga: ${bp}.`,y:`Tem procura, mas já tem gente anunciando. ${bp?bp+'. ':''}Vai com teste pequeno.`,r:`Muito anunciante pra pouca procura. ${bp?bp+'. ':''}Melhor guardar a bala.`,z:v[1]==='Pouca procura'?pouca:v[1]==='Sem procura'?nada:sem}[v[0]];
+  // cautela que nao vem da concorrencia: o texto do "y" ("ja tem gente anunciando") nao serve
+  if(v[2]==='afiliado')say=`Tem comprador procurando e pouca briga: ${bp}.`;
+  if(v[2]==='queda'){const q=quedaDe(n);if(q)say=`Tem comprador procurando e pouca briga: ${bp}. Mas a procura caiu ${pctTxt(q.pct).replace('−','')} ${q.pico?`desde o pico de ${q.picoMes}`:'nos últimos 3 meses'}: vai com teste pequeno até ela firmar.`}
   if(s.tot&&pc>=S.th.n)say+=` Atenção: ${pc}% das buscas vêm de países cheios de afiliado.`;
   if(m.nome_confuso)say='⚠ Nome confuso: o volume conta só as buscas com review/buy/scam. '+say;
   return say;

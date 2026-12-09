@@ -3,7 +3,7 @@
 // frases com filtros ("vale testar eua cpc até 1"). Usado pela busca da lista e pela paleta (Ctrl+K).
 import {S} from './state.js';
 import {short,usd,cname} from './util.js';
-import {ofertas} from './stats.js?v=13';
+import {ofertas} from './stats.js?v=14';
 import {NICHOS,rotuloNicho} from './nicho.js';
 import {partesAv} from './avancado.js';
 

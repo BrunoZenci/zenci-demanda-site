@@ -20,8 +20,10 @@ export function marcarNovos(){
 
 // Procura escalando ou em queda nos ultimos 3 meses: o ultimo mes contra o nivel de 3 meses antes
 // (mediana dos 3 meses em volta, pra um pico isolado nao enganar). Buscas de comprador das GEOs Tier 1,
-// mes a mes, do Google Ads. +-25% muda o selo; abaixo de 300 buscas/mes nao da pra medir.
-// Subiu, mas o ultimo mes ja caiu 30% ou mais do pico recente: conta como em queda (esfriando).
+// mes a mes, do Google Ads. +25% e "escalando"; -20% ou pior e "em queda" (queda brusca: o veredito vira
+// "Com cautela", ver QUEDA); abaixo de 300 buscas/mes nao da pra medir.
+// Subiu, mas o ultimo mes ja caiu 20% ou mais do pico recente: tambem conta como em queda (esfriando).
+export const QUEDA=20;
 const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 export function tend3m(m){
   const t=m&&m.mensal;
@@ -35,10 +37,10 @@ export function tend3m(m){
   const pct=antes?(agora-antes)/antes*100:null;
   if(pct==null||pct>=25){
     const ip=v[4]>=v[3]?4:3,pico=v[ip];
-    if(pico>=300&&agora<=pico*.7)return{...base,k:'down',rot:'Em queda',pct:(agora-pico)/pico*100,pico,picoMes:meses[ip]};
+    if(pico>=300&&agora<=pico*(1-QUEDA/100))return{...base,k:'down',rot:'Em queda',pct:(agora-pico)/pico*100,pico,picoMes:meses[ip]};
     return{...base,k:'up',rot:'Escalando',pct};
   }
-  const k=pct<=-25?'down':'flat';
+  const k=pct<=-QUEDA?'down':'flat';
   return{...base,k,pct,rot:{down:'Em queda',flat:'Estável'}[k]};
 }
 // "Saia na frente": lancamento recente, antes da concorrencia chegar. Dois sinais:
@@ -94,8 +96,12 @@ export function stats(p){
   const tot=clean+nz;const pct=tot?nz/tot*100:0;
   // melhor pais: so onde os anunciantes foram contados e tem procura minima
   const best=rows.filter(r=>!r.isN&&r.ads!=null&&(r.vol||0)>=S.th.m).sort((a,b)=>b.per-a.per)[0];
-  return{rows,clean,nz,tot,pct,best,eu,euTot};
+  return{rows,clean,nz,tot,pct,best,eu,euTot,n:p.n};
 }
+// Queda brusca da procura (QUEDA% ou mais nos ultimos 3 meses, ou desde o pico recente): produto com pouca
+// concorrencia mas comprador sumindo nao e "Vale testar", e "Com cautela". Sem nome (foto de coleta antiga,
+// no historico) nao da pra saber a tendencia daquela epoca: fica o selo da conta.
+export const quedaDe=n=>{const t=n&&S.meta[n]?tend3m(S.meta[n]):null;return t&&t.k==='down'?t:null};
 export const sinal=per=>per>=S.th.g?['g','Vale testar']:per>=S.th.y?['y','Com cautela']:['r','Saturado'];
 // Zero anunciante quer dizer "nenhum anuncio encontrado" nas buscas que o robo faz ("produto review" e "produto buy"
 // nos GEOs Tier 1), nunca "ninguem anunciando". Desde a coleta de 08/12/2026 a busca e no computador e no celular:
@@ -126,14 +132,18 @@ export function veredito(s){
     return s.clean?['z','Pouca procura']:['z','Sem procura'];
   }
   const v=s.best.ads===0?['g','Vale testar']:sinal(s.best.per);
-  return v[0]==='g'&&s.pct>=S.th.n?['y','Com cautela']:v;
+  // o 3o item diz por que caiu pra cautela (o dossie explica): busca de afiliado demais ou procura em queda
+  if(v[0]==='g'&&s.pct>=S.th.n)return['y','Com cautela','afiliado'];
+  if(v[0]==='g'&&quedaDe(s.n))return['y','Com cautela','queda'];
+  return v;
 }
 // Veredito olhando so um pais (usado no filtro por pais).
 export function vereditoPais(p,cc){
   const d=p.c[cc];if(!d)return['z','Sem procura'];
   const r={...d,cc,isN:false,per:(d.vol||0)/((d.ads||0)+1)};
   const v=sinalPais(r);
-  return v[1]==='Livre'?['g','Vale testar']:v[1]==='Sem contagem'?['z','Aguardando coleta']:v;
+  const w=v[1]==='Livre'?['g','Vale testar']:v[1]==='Sem contagem'?['z','Aguardando coleta']:v;
+  return w[0]==='g'&&quedaDe(p.n)?['y','Com cautela','queda']:w;
 }
 export const trendDe=n=>S.trend[S.meta[n]?.id];
 // Tendencia sem as datas comparadas (antes do SQL v18): a contagem com celular contra uma so do computador

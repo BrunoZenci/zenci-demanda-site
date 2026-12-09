@@ -3,7 +3,7 @@
 // Cada linha é pintada contra o melhor mês do próprio país: mostra a sazonalidade e quem está crescendo.
 import {S,ALVOS,EUROPA} from './state.js';
 import {$,esc,fmt,short} from './util.js';
-import {pctTxt} from './stats.js?v=13';
+import {pctTxt} from './stats.js?v=14';
 
 const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const MESES_LONGOS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -16,7 +16,7 @@ const cache=new Map();
 async function mensalPaises(n){
   if(cache.has(n))return cache.get(n);
   let r=null;
-  if(S.demo){const d=await import('./demo.js?v=9');r=d.demoMensalPaises?d.demoMensalPaises(n):null}
+  if(S.demo){const d=await import('./demo.js?v=10');r=d.demoMensalPaises?d.demoMensalPaises(n):null}
   else if(S.sb&&S.meta[n]&&S.meta[n].id!=null){
     const{data,error}=await S.sb.from('produtos').select('mensal_paises').eq('id',S.meta[n].id).limit(1);
     if(error)throw error;

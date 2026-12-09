@@ -4,7 +4,7 @@
 // Descontos: nome confuso, oferta sem brand bidding; oferta que proíbe Google não passa de 25.
 import {S} from './state.js';
 import {$,esc,fmt,nf,short,cname} from './util.js';
-import {stats,veredito,tend3m,cpcRef,restricaoBruta,pctTxt} from './stats.js?v=13';
+import {stats,veredito,tend3m,cpcRef,restricaoBruta,pctTxt} from './stats.js?v=14';
 
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 const lg=Math.log10;

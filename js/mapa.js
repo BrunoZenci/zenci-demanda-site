@@ -3,7 +3,7 @@
 // de comprador, cor = selo. O canto de cima à esquerda é o "ponto doce".
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,short,usd,cname} from './util.js';
-import {cpcRef} from './stats.js?v=13';
+import {cpcRef} from './stats.js?v=14';
 
 // no celular o desenho e mais estreito e alto (letra e bolinha nao ficam minusculas)
 let W=1000,H=560,ML=64,MR=24,MT=22,MB=50,RB=3.2,RK=11;

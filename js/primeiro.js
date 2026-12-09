@@ -5,7 +5,7 @@
 import {S} from './state.js';
 import {$,esc,load,save} from './util.js';
 import {nTestes} from './testes.js?v=2';
-import {estadoAtual} from './visoes.js?v=10';
+import {estadoAtual} from './visoes.js?v=11';
 
 const K='zs_primeiro';
 const PASSOS=[

@@ -1,7 +1,7 @@
 // Modo demonstracao (#demo): dados ficticios. So e carregado quando a URL pede, via import().
 import {S,ALVOS} from './state.js';
 import {limparNichos} from './nicho.js';
-import {marcarNovos,marcarSaia} from './stats.js?v=13';
+import {marcarNovos,marcarSaia} from './stats.js?v=14';
 
 export function carregarDemo(){
   const P=[['Exemplo Gluco','MaxWeb','Diabetes',4.59,43.2,[22000,14],[3600,3],[2900,2],[1900,1],[9900],[8100],[5400],11,7],
@@ -15,7 +15,7 @@ export function carregarDemo(){
     ['Exemplo Lung','MediaScalers','Lung Health',2.52,19.4,[1900,1],[320,0],[260,0],[170,0],[140],[90],[70],1,0],
     ['Exemplo Man','ClicksAdv','Men\'s Health',3.67,12,[12100,26],[1900,5],[1600,4],[1000,3],[6600],[5400],[2900],38,33]];
   const cc=['US','GB','CA','AU','BR','IN','PH'];
-  P.forEach((p,i)=>{const[n,pl,cat,epc,tr]=p;S.products[n]={c:{}};const cb=pl==='ClickBank';S.meta[n]={id:i+1,plataforma:pl,categoria:cat,sinal_venda:cb?epc*10:epc,sinal_nome:cb?'Gravity':'EPC',trending:cb?null:tr,conversao:2.1,payout:150};
+  P.forEach((p,i)=>{const[n,pl,cat,epc,tr]=p;S.products[n]={c:{},n};const cb=pl==='ClickBank';S.meta[n]={id:i+1,plataforma:pl,categoria:cat,sinal_venda:cb?epc*10:epc,sinal_nome:cb?'Gravity':'EPC',trending:cb?null:tr,conversao:2.1,payout:150};
     cc.forEach((c,j)=>{const d=p[5+j];S.products[n].c[c]={vol:d[0],ads:d.length>1?d[1]:null,cpc:+((j<4?1.2+j*0.3:0.2)*(0.45+((i*7)%10)/10)).toFixed(2)}});const C=S.products[n].c;C.NZ={vol:Math.round(C.AU.vol*.22),ads:Math.round(C.AU.ads*.3),cpc:1.1};C.IE={vol:Math.round(C.GB.vol*.14),ads:Math.round(C.GB.ads*.3),cpc:1.3};[['DE',.09],['FR',.06],['IT',.04],['ES',.04],['NL',.03],['SE',.02],['BE',.015],['NO',.015],['DK',.012],['CH',.012],['AT',.01]].forEach(([e,f])=>{C[e]={vol:Math.round(C.US.vol*f),ads:null,cpc:.8}});S.trend[i+1]={atual:p[12],anterior:p[13]}});
   S.meta['Exemplo Lung'].tipo='ecommerce';S.meta['Exemplo Hear'].tipo='ecommerce';
   S.meta['Exemplo Slim'].payout=172;S.meta['Exemplo Slim'].ofertas=[{plataforma:'SmartAdv',sinal_nome:'EPC',sinal_venda:2.76,payout:172,conversao:2.4,url:'https://example.com/exemplo-slim'},{plataforma:'BuyGoods',sinal_nome:'EPC',sinal_venda:3.1,payout:190,restricoes:'proíbe brand bidding (anunciar no nome do produto)'},{plataforma:'ClickBank',sinal_nome:'Gravity',sinal_venda:31.2,payout:149,id_plataforma:'EXSLIM'},{plataforma:'MaxWeb',sinal_nome:'EPC',sinal_venda:2.1,payout:140,trending:12.5}];

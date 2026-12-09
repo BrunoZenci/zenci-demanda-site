@@ -4,12 +4,14 @@
 // O banco só guarda a coleta atual: essa comparação existe só aqui, por pessoa.
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,load,save} from './util.js';
-import {stats,veredito,ads,CELULAR_DESDE} from './stats.js?v=13';
+import {stats,veredito,ads,CELULAR_DESDE} from './stats.js?v=14';
 
 const K='zs_radar';
 S.mudou=S.mudou||new Map();S.radar=S.radar||null;
-// a régua e os países de afiliado mudam o selo: com régua diferente da foto, só compara anunciantes e novos
-const assinatura=()=>JSON.stringify([S.th.g,S.th.y,S.th.n,S.th.m,[...S.noise].sort()]);
+// a régua e os países de afiliado mudam o selo: com régua diferente da foto, só compara anunciantes e novos.
+// 'q20': desde 09/12/2026 procura em queda de 20%+ derruba o "Vale testar" pra "Com cautela" (regra nova do selo,
+// não mudança do mercado): foto de antes da regra não compara selo.
+const assinatura=()=>JSON.stringify([S.th.g,S.th.y,S.th.n,S.th.m,[...S.noise].sort(),'q20']);
 // A coleta roda segunda e quinta, mas a data pode mudar no meio do caminho: o robô mede produto novo, repete um
 // país que falhou ou atrasa e vira o dia. A chave da coleta é o dia em que ela começa: de segunda a quarta é a
 // coleta de segunda, de quinta a domingo é a de quinta. Medição extra atualiza a mesma coleta, não vira "coleta nova".
@@ -146,7 +148,7 @@ export function renderMudou(){
   const tot=S.mudou.size;
   if(!S.demo&&load('zs_radar_x','')===chaveColeta(S.ultima)){box.hidden=true;return}
   box.hidden=false;
-  const desde=`Coleta de ${fmtData(S.ultima)} comparada com a de ${fmtData(R.c)}, a última que você viu${R.t===assinatura()?'':' (você mudou a régua do selo: comparo só anunciantes e novos)'}.`;
+  const desde=`Coleta de ${fmtData(S.ultima)} comparada com a de ${fmtData(R.c)}, a última que você viu${R.t===assinatura()?'':String(R.t||'').includes('"q20"')?' (você mudou a régua do selo: comparo só anunciantes e novos)':' (o selo ganhou uma regra nova, procura em queda vira Com cautela: comparo só anunciantes e novos)'}.`;
   if(!tot){
     box.innerHTML=`<div class="wrap"><div class="mbox"><span class="mic" aria-hidden="true">📡</span><div class="mt"><b>Nada mudou de selo desde a tua última visita</b><small>${esc(desde)}</small></div><button type="button" class="mx" data-mx="x" aria-label="Esconder até a próxima coleta">×</button></div></div>`;
     return;

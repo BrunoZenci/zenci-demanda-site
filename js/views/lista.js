@@ -1,11 +1,11 @@
 // Podio, destaques, filtros e a lista (cards ou linhas).
 import {S,ALVOS} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,selo,chip} from '../util.js';
-import {stats,veredito,vereditoPais,cpcRef,delta,ads,restr,restricaoBruta,proibeGoogle,isEPC,isGrav,sinalTxt,ofertas,tend3m,pctTxt,saiaTxt} from '../stats.js?v=13';
+import {stats,veredito,vereditoPais,cpcRef,delta,ads,restr,restricaoBruta,proibeGoogle,isEPC,isGrav,sinalTxt,ofertas,tend3m,pctTxt,saiaTxt} from '../stats.js?v=14';
 import {nichoDe,rotuloNicho} from '../nicho.js';
-import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js?v=6';
-import {naComparacao} from '../comparar.js?v=6';
-import {notaNome,nichoDaBusca,norm} from '../busca.js?v=8';
+import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js?v=7';
+import {naComparacao} from '../comparar.js?v=7';
+import {notaNome,nichoDaBusca,norm} from '../busca.js?v=9';
 import {renderPraVc} from '../pravc.js';
 import {chipTeste,temTeste,provaTxt,PROVA_TIT,ondeSalva} from '../testes.js?v=2';
 import {mapaH} from '../mapa.js';
@@ -14,7 +14,7 @@ import {produtosDoDominio} from '../concorrentes.js';
 import {passaAvCom,partesAv} from '../avancado.js';
 import {sparkSvg,fase} from '../spark.js';
 import {nichosH} from '../nichos.js';
-import {refCardH} from '../referencia.js?v=4';
+import {refCardH} from '../referencia.js?v=5';
 import {conferirPrimeiro} from '../primeiro.js';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista

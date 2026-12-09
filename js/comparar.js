@@ -2,7 +2,7 @@
 // com o melhor de cada linha marcado. Escolha guardada neste navegador.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,load,save,toast,copiar} from './util.js';
-import {stats,veredito,ads,delta,isGrav,ofertas,cpcRef,tend3m,pctTxt,restr,saiaTxt} from './stats.js?v=13';
+import {stats,veredito,ads,delta,isGrav,ofertas,cpcRef,tend3m,pctTxt,restr,saiaTxt} from './stats.js?v=14';
 import {notaDe,rotNivel} from './nota.js';
 import {sparkSvg} from './spark.js';
 

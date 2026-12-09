@@ -3,7 +3,7 @@
 // conta do teste, tráfego e tendência. Guardado neste navegador; entra nas buscas salvas e no link.
 import {S} from './state.js';
 import {$,esc,fmt,nf,load,save} from './util.js';
-import {cpcRef,tend3m,ads} from './stats.js?v=13';
+import {cpcRef,tend3m,ads} from './stats.js?v=14';
 import {notaDe} from './nota.js';
 
 const conv=x=>{const c=cpcRef(S.products[x.n]),p=+x.m.payout||0;return c&&p?c.cpc/p*100:null};

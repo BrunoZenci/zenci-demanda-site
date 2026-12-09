@@ -2,8 +2,8 @@
 // os números do produto no dia em que ele entrou na Minha lista e mostra no dossiê o que mudou desde então.
 import {S} from './state.js';
 import {load,save,fmt,short,fmtData} from './util.js';
-import {stats,veredito,ads} from './stats.js?v=13';
-import {chaveColeta} from './mudou.js?v=6';
+import {stats,veredito,ads} from './stats.js?v=14';
+import {chaveColeta} from './mudou.js?v=7';
 
 const K='zs_favfoto';
 const ler=()=>{const o=load(K,{});return o&&typeof o==='object'&&!Array.isArray(o)?o:{}};

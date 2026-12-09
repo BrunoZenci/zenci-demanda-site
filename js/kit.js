@@ -1,7 +1,7 @@
 // Kit pra Google Ads: risco do nome, palavras-chave, titulos e descricoes.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,cname,listPt} from './util.js';
-import {sinalPais,perTxt,ofertas} from './stats.js?v=13';
+import {sinalPais,perTxt,ofertas} from './stats.js?v=14';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.

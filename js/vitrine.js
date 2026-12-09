@@ -3,7 +3,7 @@
 // Sem resposta, fica o texto fixo do HTML: nada aqui pode travar a entrada.
 import {S} from './state.js';
 import {$,esc,fmt,short,emPais} from './util.js';
-import {pctTxt} from './stats.js?v=13';
+import {pctTxt} from './stats.js?v=14';
 import {contar,revelar} from './efeitos.js';
 
 const ddmm=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?`${m[3]}/${m[2]}`:''};

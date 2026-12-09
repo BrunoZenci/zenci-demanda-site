@@ -1,22 +1,22 @@
 // Ponto de entrada: liga os eventos da tela e orquestra a renderizacao.
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,pl,load,save,toast,copiar} from './util.js';
-import {stats,ofertas} from './stats.js?v=13';
-import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=31';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=29';
-import {registrarRadar,calcMudou,renderMudou,fecharMudou,chaveColeta} from './mudou.js?v=6';
-import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=6';
-import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=8';
+import {stats,ofertas} from './stats.js?v=14';
+import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=32';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=30';
+import {registrarRadar,calcMudou,renderMudou,fecharMudou,chaveColeta} from './mudou.js?v=7';
+import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=7';
+import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=9';
 import {ligarTestes,sincronizarTestes,carregarProvas} from './testes.js?v=2';
 import {ligarMapa} from './mapa.js';
-import {ligarVisoes,lerDoLink,renderBuscas,sincronizarBuscas} from './visoes.js?v=10';
+import {ligarVisoes,lerDoLink,renderBuscas,sincronizarBuscas} from './visoes.js?v=11';
 import {sincronizarConta,reguaMudou,ligarResumo} from './conta.js';
 import {favFoto,conferirFavs} from './favdesde.js';
 import {ligarAv,renderAv,definirAv} from './avancado.js';
-import {renderPanorama} from './panorama.js?v=6';
+import {renderPanorama} from './panorama.js?v=7';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
-import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=8';
-import {iniciarAuth} from './auth.js?v=8';
+import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=9';
+import {iniciarAuth} from './auth.js?v=9';
 import {iniciarPlanos} from './planos.js';
 import {iniciarVitrine} from './vitrine.js';
 import {iniciarRadio} from './radio.js';
@@ -24,7 +24,7 @@ import {iniciarEfeitos} from './efeitos.js';
 import {registrarApp,convidarApp} from './app.js';
 import {procuraFirme} from './firme.js';
 import {iniciarPrimeiro,passoPrimeiro,reabrirPrimeiro} from './primeiro.js';
-import {ligarPrints} from './referencia.js?v=4';
+import {ligarPrints} from './referencia.js?v=5';
 
 /* ---------- renderizacao ---------- */
 // a coleta roda toda segunda de manha (horario de Brasilia): "segunda, 7/12" ou "hoje"
@@ -151,7 +151,7 @@ function entendi(){
 let paleta=null;
 async function abrePaleta(inicial){
   if(!Object.keys(S.products).length)return;
-  try{paleta=paleta||await import('./paleta.js?v=17')}catch(e){console.error(e);return}
+  try{paleta=paleta||await import('./paleta.js?v=18')}catch(e){console.error(e);return}
   paleta.abrirPaleta({abrir:abrirComFoco,aplicar:aplicarFiltros,comparar:abrirComparacao,tema:()=>$('temaBtn').click(),guia:abreGuia,primeiro:reabrirPrimeiro,
     vista:v=>{S.vista=v;save('zs_vista',v);renderLista();irPraLista()},pedir:t=>{$('q').value=t;pedir()},dominio:verDominio},inicial);
 }
@@ -307,5 +307,5 @@ if(location.hash==='#demo'){
   document.documentElement.classList.remove('carregando','entrando');
   document.body.classList.remove('locked');$('demoBar').hidden=false;$('who').textContent='demonstração';
   $('sair').addEventListener('click',()=>{location.hash='';location.reload()});
-  import('./demo.js?v=9').then(m=>{m.carregarDemo();registrarRadar();renderTudo();const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');if(!cmpDoLink())abrirDoEndereco()});
+  import('./demo.js?v=10').then(m=>{m.carregarDemo();registrarRadar();renderTudo();const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');if(!cmpDoLink())abrirDoEndereco()});
 }else{iniciarAuth(carregar,buscarDados);iniciarVitrine()}

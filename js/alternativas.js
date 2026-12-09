@@ -1,7 +1,7 @@
 // Dossiê: o que falta pra virar "Vale testar" e as alternativas do mesmo nicho com nota maior.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,short,cname,emPais,pl} from './util.js';
-import {stats,veredito} from './stats.js?v=13';
+import {stats,veredito} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
 

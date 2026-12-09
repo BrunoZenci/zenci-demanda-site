@@ -3,7 +3,7 @@
 // Sem a tabela, tudo segue só neste navegador, como antes.
 import {S} from './state.js';
 import {$,load,save,toast} from './util.js';
-import {config} from './api.js?v=8';
+import {config} from './api.js?v=9';
 
 let naConta=false,resumo=true,ultimo=null,t=null,aoMudar=()=>{};
 const regua=()=>({th:{g:S.th.g,y:S.th.y,n:S.th.n,m:S.th.m},noise:[...S.noise].sort()});

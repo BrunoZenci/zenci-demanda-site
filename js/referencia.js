@@ -6,7 +6,7 @@
 // Fica de fora o site do produtor e anúncio que se diz site oficial, usa urgência falsa ou promete resultado
 // (fora = quantos sites saíram por isso): o norte não pode apontar pro que derruba conta no Google Ads.
 import {esc,pl,cname,urlSegura,fmtData} from './util.js';
-import {tempoNoAr} from './vida.js?v=4';
+import {tempoNoAr} from './vida.js?v=5';
 
 const DICA='Escolhido pelo que dá pra ver de fora: o mesmo texto no ar há mais tempo, em mais países e mais no topo da busca. Quem paga clique tanto tempo costuma ter a conta fechando. Fica de fora anúncio que se diz site oficial, usa urgência falsa ou promete resultado.';
 
