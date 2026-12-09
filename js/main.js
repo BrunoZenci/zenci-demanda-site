@@ -29,9 +29,13 @@ import {ligarPrints} from './referencia.js?v=3';
 /* ---------- renderizacao ---------- */
 // a coleta roda toda segunda de manha (horario de Brasilia): "segunda, 7/12" ou "hoje"
 // coleta na segunda e na quinta: "hoje" enquanto a de hoje não chegou, senão o próximo dia de coleta
-const diaDeColeta=d=>d.getDay()===1||d.getDay()===4;
+// PULADAS: coletas agendadas que nao vao rodar (a mesma lista do PULAR_COLETAS do robo). Quinta 10/12/2026 saiu:
+// todos os produtos foram contados em 08/12 e a proxima e a de segunda 14/12
+const PULADAS=new Set(['2026-12-10']);
+const isoDia=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const diaDeColeta=d=>(d.getDay()===1||d.getDay()===4)&&!PULADAS.has(isoDia(d));
 function proxColeta(){
-  const d=new Date(),hoje=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const d=new Date(),hoje=isoDia(d);
   if(diaDeColeta(d)&&(!S.ultima||chaveColeta(S.ultima)<hoje))return'hoje';
   do d.setDate(d.getDate()+1);while(!diaDeColeta(d));
   return`${d.getDay()===1?'segunda':'quinta'}, ${d.getDate()}/${d.getMonth()+1}`;
