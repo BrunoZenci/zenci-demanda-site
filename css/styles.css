@@ -39,7 +39,7 @@ a.logo:hover b span{filter:drop-shadow(0 0 6px rgba(255,46,136,.9))}
 .who span{color:#ffe;opacity:.85;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who .campbtn{font-size:17px;padding:0 14px;border-color:rgba(255,209,102,.75);white-space:nowrap}
 .who .campbtn>.ct{font:inherit;transform:none}.who .campbtn .ct i{font-style:inherit}
-@media(max-width:600px){.who{gap:6px}.who .btn{padding:0 12px;white-space:nowrap}.who .campbtn{font-size:16px}.who .campbtn .ct i{display:none}}
+@media(max-width:600px){.who{gap:6px;flex-wrap:wrap}.who .btn{padding:0 12px;white-space:nowrap}.who .campbtn{font-size:16px}.who .campbtn .ct i{display:none}}
 @media(max-width:350px){.who{flex-wrap:wrap}}
 .who .campbtn:hover{background:rgba(255,209,102,.14)}
 .greet{margin-top:34px;max-width:720px}

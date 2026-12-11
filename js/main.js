@@ -274,6 +274,9 @@ function aplicarRegua(){
   const ids={tGreen:S.th.g,tYellow:S.th.y,tNoise:S.th.n,tMin:S.th.m};
   Object.keys(ids).forEach(id=>{const el=$(id);if(el)el.value=ids[id]});renderTudo();
 }
+function mostrarGastos(){
+  S.sb.rpc('e_socio').then(({data})=>{if(data===true)$('gastosBtn').hidden=false},()=>{});
+}
 function ligarTema(){
   const ui=()=>{const c=document.documentElement.dataset.tema==='claro';$('temaBtn').textContent=c?'☾':'☀';$('temaBtn').setAttribute('aria-label',c?'Mudar para o modo escuro':'Mudar para o modo claro')};ui();
   $('temaBtn').addEventListener('click',()=>{const c=document.documentElement.dataset.tema!=='claro';if(c)document.documentElement.dataset.tema='claro';else delete document.documentElement.dataset.tema;try{localStorage.setItem('zs_tema',c?'claro':'escuro')}catch(e){}ui()});
@@ -288,6 +291,7 @@ async function carregar(pre){
     const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');   // link compartilhado com filtros
     if(!cmpDoLink())abrirDoEndereco();   // link de comparacao abre a janela; senao, produto do endereco
     convidarApp();
+    mostrarGastos();   // botao dos gastos da operacao: so aparece pra quem esta em gastos_socios (SQL v20)
     sincronizarTestes();carregarProvas();   // mesa de testes da conta e a contagem entre clientes (sem esperar)
     sincronizarBuscas();sincronizarConta(aplicarRegua);   // buscas salvas e régua na conta (vão pro resumo por e-mail)
     iniciarPrimeiro({aplicar:aplicarFiltros,abrir:abrirComFoco,noDossie:irNoDossie,guardar:mostrarGuardar});   // antes do guia marcar "ja viu"

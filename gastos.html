@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gastos da operação · ZenSpy</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Gasto, comissão e lucro da operação ZLM por MCC, conta e campanha. Só para os sócios.">
+<link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png?v=2" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#14081f">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+<script src="js/tema-init.js?v=2"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800;1,900&family=Familjen+Grotesk:wght@400;500;600;700&family=Mr+Dafoe&display=swap">
+<link rel="stylesheet" href="css/gastos.css?v=1">
+</head>
+<body>
+<a class="pular" href="#app">Pular pro conteúdo</a>
+<header class="gtop">
+  <div class="wrap gbar">
+    <a class="logo" href="index.html" title="Voltar pro radar do ZenSpy"><b>Zen<span>spy</span></b><small>by ZLM</small></a>
+    <span class="gtag">Gastos</span>
+    <div class="gwho">
+      <span class="sync" id="sync" role="status"></span>
+      <span id="gemail"></span>
+      <button class="tema" type="button" id="temaBtn" aria-label="Mudar para o modo claro" title="Modo claro / escuro">☀</button>
+      <a class="b ghost" href="index.html" style="min-height:40px;font-size:16px;padding:0 12px">← Radar</a>
+      <button class="b ghost" type="button" id="sair" style="min-height:40px;font-size:16px;padding:0 12px" hidden>Sair</button>
+    </div>
+  </div>
+  <nav class="wrap gnav" id="gnav" aria-label="Seções" hidden><a href="#painel">Painel</a><a href="#estrutura">MCCs e contas</a><a href="#lancamentos">Lançamentos</a><a href="#dinheiro">Cobranças e custos</a><a href="#socios">Sócios e acesso</a><a href="#ajustes">Ajustes</a></nav>
+</header>
+<div class="demo" id="demo" hidden><span id="demotx"><b>Isto é um exemplo com números inventados.</b> Nada aqui foi salvo: importe o relatório do Google Ads ou cadastre uma conta e o exemplo some.</span><button class="b" type="button" data-acao="importar">Importar relatório</button><button class="b ghost" type="button" data-acao="novaConta">Cadastrar conta</button></div>
+
+<section class="porta" id="porta" aria-live="polite">
+  <div class="cx" id="pCarrega"><h1>Abrindo o <span class="grad">caixa</span>…</h1><p>Conferindo teu acesso.</p></div>
+  <div class="cx" id="pEntra" hidden>
+    <h1>Gastos da <span class="grad">operação</span></h1>
+    <p>Gasto, comissão e lucro de cada MCC, conta e campanha, num lugar só. Só os sócios da ZLM entram aqui, com o mesmo e-mail do ZenSpy.</p>
+    <form id="fEntra" novalidate><label for="gEmail" class="sel" style="flex:1 1 240px">Teu e-mail do ZenSpy<input id="gEmail" type="email" autocomplete="email" inputmode="email" required></label><button class="b" type="submit" style="align-self:end">Receber o código</button></form>
+    <form id="fCodigo" novalidate hidden><label for="gCodigo" class="sel" style="flex:1 1 200px">Código que chegou no e-mail<input id="gCodigo" inputmode="numeric" autocomplete="one-time-code" maxlength="12"></label><button class="b" type="submit" style="align-self:end">Entrar</button></form>
+    <p class="msg" id="pMsg"></p>
+  </div>
+  <div class="cx" id="pSem" hidden>
+    <h1>Esse caixa é <span class="grad">só dos sócios</span></h1>
+    <p id="pSemTx"></p>
+    <div class="ctl" style="margin-top:14px"><a class="b" href="index.html">Voltar pro radar</a><button class="b ghost" type="button" id="trocar">Entrar com outro e-mail</button></div>
+  </div>
+</section>
+
+<main id="app" hidden></main>
+
+<dialog id="dlg" aria-labelledby="dlgt"><form id="dlgf" novalidate><div class="dh"><h3 id="dlgt"></h3><button type="button" class="lk" data-fecha>Fechar</button></div><div class="db" id="dlgb"></div><div class="df" id="dlgp"></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="js/vendor/supabase.js"></script>
+<script src="config.js?v=7"></script>
+<script type="module" src="js/gastos.js?v=1"></script>
+</body>
+</html>
