@@ -141,6 +141,8 @@ export function renderKit(n,s,X){
      <label class="kurl"><span class="sr">Texto pra checar</span><textarea id="kChkT" rows="5" placeholder="Cures joint pain fast!&#10;Official Site - 70% Off&#10;Is ${esc(n)} Worth It?"></textarea></label>
      <p class="kcsv"><button type="button" class="kbtn" id="kChk">checar</button> <button type="button" class="kbtn" id="kChkKit">checar os textos do kit</button></p>
      <div id="kChkR" aria-live="polite"></div>`);
+  // dados da campanha pro botao "subir no Google Ads" (campanha.js); null quando a caixa do Editor nao aparece
+  S.kitCamp=semBrand||!lista.length?null:{nome:n,pais:p1?p1.cc:'',kws:lista.map(([k])=>k),negs:NEGATIVAS,titulos:T,descricoes:D,cpc:p1&&p1.cpc,cpa:metaCpa,orc:S.orc||10};
   const ck=$('kChk'),ckk=$('kChkKit');
   if(ck)ck.onclick=()=>{$('kChkR').innerHTML=htmlChecagem(checar(($('kChkT')||{}).value))};
   if(ckk)ckk.onclick=()=>{$('kChkT').value=[...T,...D].join('\n');$('kChkR').innerHTML=htmlChecagem(checar($('kChkT').value))};

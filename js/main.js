@@ -26,6 +26,7 @@ import {procuraFirme} from './firme.js';
 import {atualizarSaturacao} from './saturacao.js?v=1';
 import {iniciarPrimeiro,passoPrimeiro,reabrirPrimeiro} from './primeiro.js?v=2';
 import {ligarPrints} from './referencia.js?v=5';
+import {ligarCampanha} from './campanha.js?v=1';
 
 /* ---------- renderizacao ---------- */
 // a coleta roda toda segunda de manha (horario de Brasilia): "segunda, 7/12" ou "hoje"
@@ -267,7 +268,7 @@ function ligarEventos(){
   $('dCtry').addEventListener('click',e=>{const b=e.target.closest('[data-cc]');if(!b)return;const cc=b.dataset.cc;S.noise.has(cc)?S.noise.delete(cc):S.noise.add(cc);renderTudo()});
   const ids={tGreen:S.th.g,tYellow:S.th.y,tNoise:S.th.n,tMin:S.th.m};
   Object.keys(ids).forEach(id=>{$(id).value=ids[id];$(id).addEventListener('input',()=>{S.th={g:+$('tGreen').value||1000,y:+$('tYellow').value||300,n:+$('tNoise').value||30,m:+$('tMin').value||300};renderTudo()})});
-  ligarTestes(()=>renderLista());ligarMapa();ligarPrints();ligarResumo();ligarVisoes({aplicar:aplicarFiltros,produtos:produtosDaBusca,abrir:n=>abrirComFoco(n)});
+  ligarTestes(()=>renderLista());ligarCampanha();ligarMapa();ligarPrints();ligarResumo();ligarVisoes({aplicar:aplicarFiltros,produtos:produtosDaBusca,abrir:n=>abrirComFoco(n)});
   ligarAv(rolar=>{S.limite=24;renderLista();if(rolar)irPraLista()});
   ligarComparar({abrir:abrirComFoco,mudou:()=>{renderLista();if(S.aberto)cmpBtn(S.aberto)}});
   ligarTema();

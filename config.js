@@ -22,6 +22,9 @@ window.ZENCI_CONFIG = {
   // Resumo por e-mail depois de cada coleta: true depois que o envio estiver configurado (RESEND_API_KEY no robo).
   // false = o botao de ligar/desligar fica escondido.
   resumoEmail: true,
+  // Campanha em um clique (sobe a campanha do kit pausada no Google Ads do assinante).
+  // true so depois de publicar a funcao google-ads com os segredos e rodar o SQL v23. false = botao escondido.
+  adsApi: false,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,
   // true = toca sozinho no primeiro toque na pagina, ate pra quem nunca ligou. false = so quando a pessoa liga.

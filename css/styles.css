@@ -1467,3 +1467,24 @@ html[data-tema=claro] .pod .psat.r,html[data-tema=claro] .plsat.r b{color:#c4105
 html[data-tema=claro] .pod .psat.y,html[data-tema=claro] .plsat.y b{color:#7a4b00}
 html[data-tema=claro] .hist p.hsat{background:#fff0f6;border-color:#f5a3c6}
 html[data-tema=claro] .hist p.hsat.y{background:#fff8e6;border-color:#f0cf8a}
+
+/* campanha em um clique (campanha.js) */
+.kbtn.kads{border-color:var(--teal)}
+.adsdlg{width:min(620px,calc(100vw - 24px))}
+.adsdlg h2{font-size:clamp(26px,4vw,36px)}
+.adsdlg label{display:block;margin:12px 0 0;font-size:13px;font-weight:800;color:var(--mute)}
+.adsdlg select,.adsdlg input[type=number],.adsdlg input[type=url]{display:block;width:100%;margin-top:6px;font:inherit;font-size:15px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink)}
+.adsduo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.adslance{margin:14px 0 0;border:1px solid var(--line);border-radius:12px;padding:6px 12px 12px}
+.adslance legend{font-size:13px;font-weight:800;color:var(--mute);padding:0 6px}
+.adslance label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--ink);font-weight:600}
+.adslance input[type=number]{display:inline-block;width:96px;margin:0}
+.adslance small{display:block;margin-top:8px;color:var(--mute)}
+.adsnota{margin:0 0 6px}
+.adsres{margin-top:14px;font-size:14px}.adsres ul{margin:6px 0 0;padding-left:18px}.adsres li{margin:4px 0}
+.adsav{color:#ffc857}
+.adsbt{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+.kbtn.pri{background:var(--teal);color:#071a18;border-color:var(--teal);font-size:14px;padding:8px 16px}
+.adsmsg{margin-top:12px;font-size:14px}.adsmsg.ok{color:var(--teal)}.adsmsg.ruim,.adsres .ruim{color:#ff6b8a}
+.adsok{margin:6px 0}.adsdlg .lnk{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+@media(max-width:520px){.adsduo{grid-template-columns:1fr}}
