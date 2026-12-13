@@ -20,6 +20,8 @@ export function carregarDemo(){
   S.meta['Exemplo Lung'].tipo='ecommerce';S.meta['Exemplo Hear'].tipo='ecommerce';
   S.meta['Exemplo Slim'].payout=172;S.meta['Exemplo Slim'].ofertas=[{plataforma:'SmartAdv',sinal_nome:'EPC',sinal_venda:2.76,payout:172,conversao:2.4,url:'https://example.com/exemplo-slim'},{plataforma:'BuyGoods',sinal_nome:'EPC',sinal_venda:3.1,payout:190,restricoes:'proíbe brand bidding (anunciar no nome do produto)'},{plataforma:'ClickBank',sinal_nome:'Gravity',sinal_venda:31.2,payout:149,id_plataforma:'EXSLIM'},{plataforma:'MaxWeb',sinal_nome:'EPC',sinal_venda:2.1,payout:140,trending:12.5}];
   S.meta['Exemplo Gluco'].ofertas=[{plataforma:'MaxWeb',sinal_nome:'EPC',sinal_venda:4.59,payout:150,conversao:2.1,trending:43.2,url:'https://example.com/exemplo-gluco'}];
+  // ofertas que pedem aprovacao do gerente (Everflow: visibility require_approval)
+  S.meta['Exemplo Vision'].ofertas=[{plataforma:'SmartAdv',sinal_nome:'EPC',sinal_venda:4.41,payout:150,visibilidade:'require_approval'}];
   S.meta['Exemplo Sleep'].ofertas=[{plataforma:'ClickBank',sinal_nome:'Gravity',sinal_venda:16,payout:150,id_plataforma:'EXSLEEP'}];
   // "novos no radar": dois produtos entraram essa semana
   const dia=864e5,agora=Date.now();
@@ -31,7 +33,7 @@ export function carregarDemo(){
   // copy de referencia (no banco vem do robo/campeao.py): o anuncio do demoExtra que roda ha 6 coletas
   Object.keys(S.meta).forEach(n=>{if((S.products[n].c.US||{}).ads>0)S.meta[n].campeao={t:`${n} Honest Review`,d:'Ingredients, price and refund policy explained.',dom:'healthline-reviews.com',url:'',dias:35,seg:6,ddias:35,p:['US'],pos:1,pg:[{dom:'supplementfacts.net',url:'',ddias:14,p:['US'],pos:2}]}});
   // "Saia na frente": o Vision tem procura nova (mensal acima); o Lung foi lancado ha 5 semanas, procura ainda baixa
-  S.meta['Exemplo Lung'].ofertas=[{plataforma:'MediaScalers',sinal_nome:'EPC',sinal_venda:2.52,payout:150,lancado_em:new Date(agora-36*dia).toISOString().slice(0,10)}];
+  S.meta['Exemplo Lung'].ofertas=[{plataforma:'MediaScalers',sinal_nome:'EPC',sinal_venda:2.52,payout:150,visibilidade:'require_approval',lancado_em:new Date(agora-36*dia).toISOString().slice(0,10)}];
   limparNichos();marcarNovos();marcarSaia();S.temMensal=true;
   S.ultima='2026-11-23';
   // "Mudou desde a tua ultima visita": como estava na coleta anterior (o radar compara com a atual)

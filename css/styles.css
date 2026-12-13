@@ -1429,3 +1429,10 @@ html[data-tema=claro] .kurl input{background:#fff}
 html[data-tema=claro] .plbtn{color:var(--ink)}
 html[data-tema=claro] .plin input,html[data-tema=claro] .plin select{background:#fff}
 .plmais{margin:4px 0 0;font-size:13px}
+
+/* oferta que pede aprovacao do gerente (js/oculto.js) */
+.chip.aprov{background:rgba(64,224,208,.14);color:#7ff0e0}
+.lnew.laprov{background:rgba(64,224,208,.18);color:#7ff0e0}
+.of small.ofa{display:block;margin-top:4px;color:#7ff0e0;font-weight:700;line-height:1.4}
+html[data-tema=claro] .chip.aprov,html[data-tema=claro] .lnew.laprov{background:#d9f7f3;color:#0b6b60}
+html[data-tema=claro] .of small.ofa{color:#0b6b60}
