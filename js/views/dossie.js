@@ -1,7 +1,7 @@
 // Painel lateral do produto: resumo, paises, ofertas, kit e anuncios dos concorrentes.
 import {S} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save,fmtData} from '../util.js';
-import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,sinalTxt,ofertas,cpcRef,tend3m,pctTxt,saiaLongo,soCelular,comCelular,CELULAR_DESDE,quedaDe} from '../stats.js?v=14';
+import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,ofertas,cpcRef,tend3m,pctTxt,saiaLongo,soCelular,comCelular,CELULAR_DESDE,quedaDe} from '../stats.js?v=14';
 import {nichoDe,rotuloNicho} from '../nicho.js';
 import {dadosExtra} from '../api.js?v=9';
 import {renderKit} from '../kit.js';
@@ -17,6 +17,8 @@ import {refDossieH} from '../referencia.js?v=5';
 import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js';
 import {desdeFav} from '../favdesde.js';
 import {pedeAprov,temAprov,foraCat} from '../oculto.js?v=2';
+import {sinalTxt,ehCarrinho,sinalOferta,convRede,convTit} from '../carrinho.js?v=1';
+import {provaTxt} from '../testes.js?v=2';
 ligarSazonal();
 
 export function favBtn(n){const on=S.fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ Favoritado · tá na Minha lista':'☆ Favoritar'}
@@ -71,7 +73,7 @@ function porPais(s,n){
 export function abrir(n){
   if(!S.products[n])return;S.aberto=n;const s=stats(S.products[n]);const v=veredito(s);const m=S.meta[n]||{};const pc=Math.round(s.pct);
   const ni=nichoDe(n,m);
-  const chips=[S.saia.has(n)?saiaLongo(S.saia.get(n)):null,m.plataforma,ni!=='outros'&&ni!=='ecom'?rotuloNicho(ni):m.categoria,S.novos.has(n)?'novo no radar':null,m.sinal_venda!=null?sinalTxt(m):null,m.trending?`Trending ${nf(m.trending,1)}`:null,m.conversao?`Conversão ${nf(m.conversao)}%`:null,temAprov(m)?'🔒 pede aprovação do gerente':null,foraCat(n)?'🗝 fora dos catálogos':null,m.payout?`${isGrav(m)?'Comissão média':'Payout'} US$ ${nf(m.payout,0)}`:null,m.coleta?`medido em ${fmtData(m.coleta)}`:null].filter(Boolean);
+  const chips=[S.saia.has(n)?saiaLongo(S.saia.get(n)):null,m.plataforma,ni!=='outros'&&ni!=='ecom'?rotuloNicho(ni):m.categoria,S.novos.has(n)?'novo no radar':null,m.sinal_venda!=null&&!ehCarrinho(m)?sinalTxt(m):null,m.trending?`Trending ${nf(m.trending,1)}`:null,(cv=>cv?(cv.carrinho?`🛒 Carrinho converte ${nf(cv.pct)}%`:`Conversão ${nf(cv.pct)}%`):null)(convRede(m)),temAprov(m)?'🔒 pede aprovação do gerente':null,foraCat(n)?'🗝 fora dos catálogos':null,m.payout?`${isGrav(m)?'Comissão média':'Payout'} US$ ${nf(m.payout,0)}`:null,m.coleta?`medido em ${fmtData(m.coleta)}`:null].filter(Boolean);
   $('dChips').innerHTML=chips.map(c=>`<span class="chip" style="margin:0 6px 6px 0">${esc(c)}</span>`).join('');
   $('dNome').textContent=n;favBtn(n);cmpBtn(n);renderTeste(n);renderNota(n);
   $('dStk').innerHTML=selo(v);
@@ -137,19 +139,28 @@ const apelidoCB=()=>S.cbNick||'TEUAPELIDO';
 export const hoplink=v=>`https://hop.clickbank.net/?affiliate=${apelidoCB()}&vendor=${String(v).toLowerCase()}`;
 const SEM_DADO=/^(lista|pedido de cliente)$/i;   // origem interna, nao e plataforma de afiliado
 
+// Sinal de venda perto do checkout: conversão que a rede publica + clientes do ZenSpy testando.
+// Quantas pessoas chegam no carrinho só o produtor vê; aqui fica só o que dá pra mostrar sem inventar.
+function sinalVendaH(n,m){
+  const cv=convRede(m),pv=provaTxt(n);if(!cv&&!pv)return'';
+  const L=[];
+  if(cv)L.push(cv.carrinho?`<li><b>🛒 ${nf(cv.pct)}% do carrinho compra</b> na ${esc(cv.plataforma)}: de cada 100 pessoas que chegam no checkout, ${cv.pct<.5?'menos de 1 compra':`cerca de ${Math.round(cv.pct)} ${Math.round(cv.pct)===1?'compra':'compram'}`}.</li>`:`<li><b>📈 Conversão de ${nf(cv.pct)}%</b> informada pela ${esc(cv.plataforma||'rede')}.</li>`);
+  if(pv)L.push(`<li><b>${esc(pv)}</b> entre os clientes do ZenSpy.</li>`);
+  return`<div class="sinalv" title="${esc(cv?convTit(cv):'')}"><b class="sinalt">Sinal de venda</b><ul>${L.join('')}</ul><small>${cv?'Conversão publicada pela rede'+(pv?' e marcações dos clientes, sem dizer quem':'')+'.':'Marcações dos clientes, sem dizer quem.'} Quantas pessoas chegam no carrinho só o produtor vê.</small></div>`;
+}
 function renderOfertas(n,m){
   let O=ofertas(m).filter(o=>o&&o.plataforma&&!SEM_DADO.test(o.plataforma));
   if(!O.length&&m.plataforma&&!SEM_DADO.test(m.plataforma))O=[{plataforma:m.plataforma,payout:m.payout,sinal_nome:m.sinal_nome,sinal_venda:m.sinal_venda,trending:m.trending,conversao:m.conversao}];
   if(!O.length){$('dOfertas').innerHTML=foraCat(n)?`<h3>Onde promover</h3><div class="fora"><b>🗝 Fora dos catálogos</b><p>Tem ${fmt(ads(n))} ${ads(n)===1?'anunciante rodando':'anunciantes rodando'} esse nome no Google, mas o ZenSpy não achou o produto em nenhuma plataforma aberta. Costuma ser oferta privada, que só sai a pedido.</p><p>Pede pro gerente da tua rede, ou procura o produtor pelo site do produto e pergunta se tem programa de afiliados. Confirma a comissão e se libera Google Ads antes de montar a campanha.</p></div>`:'';return}
   const multi=O.length>1;
-  const linha=(o,i)=>{const g=o.sinal_nome==='Gravity';const sinalO=o.sinal_venda!=null?(g?`gravity ${nf(o.sinal_venda,1)}`:`EPC US$ ${nf(o.sinal_venda)}`):'';
-    const ex=[sinalO,o.trending?`trending ${nf(o.trending,1)}`:'',o.conversao?`conversão ${nf(o.conversao)}%`:''].filter(Boolean).join(' · ');
+  const linha=(o,i)=>{const g=o.sinal_nome==='Gravity';const sinalO=sinalOferta(o);
+    const ex=[sinalO,o.trending?`trending ${nf(o.trending,1)}`:'',o.conversao&&!(ehCarrinho(o)&&+o.conversao===+o.sinal_venda)?`conversão ${nf(o.conversao)}%`:''].filter(Boolean).join(' · ');
     const href=urlSegura(o.url);
     const cb=/clickbank/i.test(o.plataforma)&&CB_VENDOR.test(o.id_plataforma||'');
     const hop=cb?`<div class="hop"><span class="hopt">Teu hoplink <button type="button" class="kbtn" data-hopcp="${esc(o.id_plataforma)}">copiar</button></span><code data-hop="${esc(o.id_plataforma)}">${esc(hoplink(o.id_plataforma))}</code>
       <label>Teu apelido na ClickBank <input type="text" class="cbnick" value="${esc(S.cbNick)}" placeholder="ex.: zenci01" maxlength="15" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>`:'';
     return `<div class="of${multi&&i===0?' of1':''}"><div><b>${esc(o.plataforma)}</b>${multi&&i===0?'<span class="tag1">melhor oferta</span>':''}<small>${esc(ex)}</small>${pedeAprov(o)?'<small class="ofa">🔒 Pede aprovação do gerente: a rede só libera o link depois que ele aprovar. Pede acesso antes de montar a campanha.</small>':''}${o.restricoes?`<small class="ofr">⚠ ${esc(o.restricoes)}. Confirme com o gerente antes de rodar no Google Ads.</small>`:''}${o.obs?`<small class="ofo">${esc(o.obs)}</small>`:''}${href?`<a class="oflk" href="${esc(href)}" target="_blank" rel="noopener nofollow noreferrer">Ver a página da oferta ↗</a>`:''}${hop}</div><strong>${o.payout?'US$ '+nf(o.payout,0)+'<em>por venda</em>':'—'}</strong></div>`};
-  $('dOfertas').innerHTML=`<h3>Onde promover</h3><p class="count" style="margin:-4px 0 10px">${multi?`Esse produto está em ${O.length} plataformas. A melhor é a que libera Google Ads e paga mais comissão por venda.`:`Comissão e sinais de venda na ${esc(O[0].plataforma)}. Pra pegar o link de afiliado, entra na tua conta da plataforma.`}</p><div class="ofs">${O.map(linha).join('')}</div>`;
+  $('dOfertas').innerHTML=`<h3>Onde promover</h3><p class="count" style="margin:-4px 0 10px">${multi?`Esse produto está em ${O.length} plataformas. A melhor é a que libera Google Ads e paga mais comissão por venda.`:`Comissão e sinais de venda na ${esc(O[0].plataforma)}. Pra pegar o link de afiliado, entra na tua conta da plataforma.`}</p>${sinalVendaH(n,m)}<div class="ofs">${O.map(linha).join('')}</div>`;
 }
 // apelido digitado: atualiza todos os hoplinks abertos sem redesenhar o campo
 export function trocarApelido(v){

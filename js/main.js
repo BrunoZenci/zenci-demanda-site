@@ -2,14 +2,14 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,pl,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=14';
-import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=35';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=32';
+import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=36';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=33';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou,chaveColeta} from './mudou.js?v=7';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=7';
-import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=9';
+import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=10';
 import {ligarTestes,sincronizarTestes,carregarProvas} from './testes.js?v=2';
 import {ligarMapa} from './mapa.js';
-import {ligarVisoes,lerDoLink,renderBuscas,sincronizarBuscas} from './visoes.js?v=11';
+import {ligarVisoes,lerDoLink,renderBuscas,sincronizarBuscas} from './visoes.js?v=12';
 import {sincronizarConta,reguaMudou,ligarResumo} from './conta.js';
 import {favFoto,conferirFavs} from './favdesde.js';
 import {ligarAv,renderAv,definirAv} from './avancado.js';
@@ -23,7 +23,7 @@ import {iniciarRadio} from './radio.js';
 import {iniciarEfeitos} from './efeitos.js';
 import {registrarApp,convidarApp} from './app.js';
 import {procuraFirme} from './firme.js';
-import {iniciarPrimeiro,passoPrimeiro,reabrirPrimeiro} from './primeiro.js';
+import {iniciarPrimeiro,passoPrimeiro,reabrirPrimeiro} from './primeiro.js?v=2';
 import {ligarPrints} from './referencia.js?v=5';
 
 /* ---------- renderizacao ---------- */
@@ -151,7 +151,7 @@ function entendi(){
 let paleta=null;
 async function abrePaleta(inicial){
   if(!Object.keys(S.products).length)return;
-  try{paleta=paleta||await import('./paleta.js?v=18')}catch(e){console.error(e);return}
+  try{paleta=paleta||await import('./paleta.js?v=19')}catch(e){console.error(e);return}
   paleta.abrirPaleta({abrir:abrirComFoco,aplicar:aplicarFiltros,comparar:abrirComparacao,tema:()=>$('temaBtn').click(),guia:abreGuia,primeiro:reabrirPrimeiro,
     vista:v=>{S.vista=v;save('zs_vista',v);renderLista();irPraLista()},pedir:t=>{$('q').value=t;pedir()},dominio:verDominio},inicial);
 }

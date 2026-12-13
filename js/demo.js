@@ -20,9 +20,12 @@ export function carregarDemo(){
     cc.forEach((c,j)=>{const d=p[5+j];S.products[n].c[c]={vol:d[0],ads:d.length>1?d[1]:null,cpc:+((j<4?1.2+j*0.3:0.2)*(0.45+((i*7)%10)/10)).toFixed(2)}});const C=S.products[n].c;C.NZ={vol:Math.round(C.AU.vol*.22),ads:Math.round(C.AU.ads*.3),cpc:1.1};C.IE={vol:Math.round(C.GB.vol*.14),ads:Math.round(C.GB.ads*.3),cpc:1.3};[['DE',.09],['FR',.06],['IT',.04],['ES',.04],['NL',.03],['SE',.02],['BE',.015],['NO',.015],['DK',.012],['CH',.012],['AT',.01]].forEach(([e,f])=>{C[e]={vol:Math.round(C.US.vol*f),ads:null,cpc:.8}});S.trend[i+1]={atual:p[12],anterior:p[13]}});
   // fora dos catálogos: veio de pedido de cliente, tem anunciante, nenhuma plataforma aberta
   Object.assign(S.meta['Exemplo Prost'],{sinal_venda:null,sinal_nome:null,trending:null,conversao:null,payout:null});
+  // conversão publicada pela rede varia de produto pra produto; Dental vem da Digistore24 (conversão do carrinho)
+  [['Exemplo Gluco',3.4],['Exemplo Nerve',2.8],['Exemplo Slim',2.4],['Exemplo Sleep',null],['Exemplo Joint',1.6],['Exemplo Vision',3.1],['Exemplo Hear',1.2],['Exemplo Lung',0.9],['Exemplo Man',2.2]].forEach(([n,c])=>{S.meta[n].conversao=c});
+  Object.assign(S.meta['Exemplo Dental'],{plataforma:'Digistore24',sinal_nome:'Conversão do carrinho (%)',sinal_venda:4.6,conversao:4.6,trending:null});
   S.meta['Exemplo Lung'].tipo='ecommerce';S.meta['Exemplo Hear'].tipo='ecommerce';
   S.meta['Exemplo Slim'].payout=172;S.meta['Exemplo Slim'].ofertas=[{plataforma:'SmartAdv',sinal_nome:'EPC',sinal_venda:2.76,payout:172,conversao:2.4,url:'https://example.com/exemplo-slim'},{plataforma:'BuyGoods',sinal_nome:'EPC',sinal_venda:3.1,payout:190,restricoes:'proíbe brand bidding (anunciar no nome do produto)'},{plataforma:'ClickBank',sinal_nome:'Gravity',sinal_venda:31.2,payout:149,id_plataforma:'EXSLIM'},{plataforma:'MaxWeb',sinal_nome:'EPC',sinal_venda:2.1,payout:140,trending:12.5}];
-  S.meta['Exemplo Gluco'].ofertas=[{plataforma:'MaxWeb',sinal_nome:'EPC',sinal_venda:4.59,payout:150,conversao:2.1,trending:43.2,url:'https://example.com/exemplo-gluco'}];
+  S.meta['Exemplo Gluco'].ofertas=[{plataforma:'MaxWeb',sinal_nome:'EPC',sinal_venda:4.59,payout:150,conversao:3.4,trending:43.2,url:'https://example.com/exemplo-gluco'}];
   // ofertas que pedem aprovacao do gerente (Everflow: visibility require_approval)
   S.meta['Exemplo Vision'].ofertas=[{plataforma:'SmartAdv',sinal_nome:'EPC',sinal_venda:4.41,payout:150,visibilidade:'require_approval'}];
   S.meta['Exemplo Sleep'].ofertas=[{plataforma:'ClickBank',sinal_nome:'Gravity',sinal_venda:16,payout:150,id_plataforma:'EXSLEEP'}];
