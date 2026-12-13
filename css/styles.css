@@ -1386,3 +1386,10 @@ html[data-tema=claro] .printp a{color:#066b61}
 /* resumo por e-mail: liga/desliga (conta.js) */
 #resumoBtn[aria-pressed=true]{border-color:var(--teal);color:var(--teal)}
 html[data-tema=claro] #resumoBtn[aria-pressed=true]{border-color:#066b61;color:#066b61}
+/* kit: campanha pronta pro Google Ads Editor */
+.kurl{display:grid;gap:6px;margin:12px 0 0;font-size:13px;font-weight:700;color:var(--ink)}
+.kurl small{font-weight:500;color:var(--mute)}
+.kurl input{font:inherit;font-size:14px;font-weight:500;width:100%;box-sizing:border-box;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink)}
+.kurl input:focus{outline:2px solid var(--teal);outline-offset:1px}
+.kbox p.kcsv{margin-top:10px}
+html[data-tema=claro] .kurl input{background:#fff}
