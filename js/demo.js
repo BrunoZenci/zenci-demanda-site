@@ -13,10 +13,13 @@ export function carregarDemo(){
     ['Exemplo Vision','SmartAdv','Vision',4.41,39,[8100,6],[1300,2],[1000,1],[720,0],[1600],[1300],[720],9,5],
     ['Exemplo Hear','GuruMedia','Tinnitus',2.9,28,[3600,12],[590,3],[480,2],[390,2],[2400],[1900],[1000],19,19],
     ['Exemplo Lung','MediaScalers','Lung Health',2.52,19.4,[1900,1],[320,0],[260,0],[170,0],[140],[90],[70],1,0],
-    ['Exemplo Man','ClicksAdv','Men\'s Health',3.67,12,[12100,26],[1900,5],[1600,4],[1000,3],[6600],[5400],[2900],38,33]];
+    ['Exemplo Man','ClicksAdv','Men\'s Health',3.67,12,[12100,26],[1900,5],[1600,4],[1000,3],[6600],[5400],[2900],38,33],
+    ['Exemplo Prost','pedido de cliente','Prostate',null,null,[3900,4],[700,1],[590,1],[390,0],[880],[590],[320],8,5]];
   const cc=['US','GB','CA','AU','BR','IN','PH'];
   P.forEach((p,i)=>{const[n,pl,cat,epc,tr]=p;S.products[n]={c:{},n};const cb=pl==='ClickBank';S.meta[n]={id:i+1,plataforma:pl,categoria:cat,sinal_venda:cb?epc*10:epc,sinal_nome:cb?'Gravity':'EPC',trending:cb?null:tr,conversao:2.1,payout:150};
     cc.forEach((c,j)=>{const d=p[5+j];S.products[n].c[c]={vol:d[0],ads:d.length>1?d[1]:null,cpc:+((j<4?1.2+j*0.3:0.2)*(0.45+((i*7)%10)/10)).toFixed(2)}});const C=S.products[n].c;C.NZ={vol:Math.round(C.AU.vol*.22),ads:Math.round(C.AU.ads*.3),cpc:1.1};C.IE={vol:Math.round(C.GB.vol*.14),ads:Math.round(C.GB.ads*.3),cpc:1.3};[['DE',.09],['FR',.06],['IT',.04],['ES',.04],['NL',.03],['SE',.02],['BE',.015],['NO',.015],['DK',.012],['CH',.012],['AT',.01]].forEach(([e,f])=>{C[e]={vol:Math.round(C.US.vol*f),ads:null,cpc:.8}});S.trend[i+1]={atual:p[12],anterior:p[13]}});
+  // fora dos catálogos: veio de pedido de cliente, tem anunciante, nenhuma plataforma aberta
+  Object.assign(S.meta['Exemplo Prost'],{sinal_venda:null,sinal_nome:null,trending:null,conversao:null,payout:null});
   S.meta['Exemplo Lung'].tipo='ecommerce';S.meta['Exemplo Hear'].tipo='ecommerce';
   S.meta['Exemplo Slim'].payout=172;S.meta['Exemplo Slim'].ofertas=[{plataforma:'SmartAdv',sinal_nome:'EPC',sinal_venda:2.76,payout:172,conversao:2.4,url:'https://example.com/exemplo-slim'},{plataforma:'BuyGoods',sinal_nome:'EPC',sinal_venda:3.1,payout:190,restricoes:'proíbe brand bidding (anunciar no nome do produto)'},{plataforma:'ClickBank',sinal_nome:'Gravity',sinal_venda:31.2,payout:149,id_plataforma:'EXSLIM'},{plataforma:'MaxWeb',sinal_nome:'EPC',sinal_venda:2.1,payout:140,trending:12.5}];
   S.meta['Exemplo Gluco'].ofertas=[{plataforma:'MaxWeb',sinal_nome:'EPC',sinal_venda:4.59,payout:150,conversao:2.1,trending:43.2,url:'https://example.com/exemplo-gluco'}];
