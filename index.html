@@ -32,10 +32,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://ixyjsyuyheyjpumkllrf.supabase.co; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800;1,900&family=Familjen+Grotesk:wght@400;500;600;700&family=Mr+Dafoe&display=swap">
-<link rel="stylesheet" href="css/styles.css?v=65">
+<link rel="stylesheet" href="css/styles.css?v=66">
 <script src="js/tema-init.js?v=2"></script>
 <!-- modulos do app pedidos todos de uma vez (sem isso vinham em 3 levas: main.js, depois os imports, depois o kit) -->
-<link rel="modulepreload" href="js/main.js?v=73">
+<link rel="modulepreload" href="js/main.js?v=74">
 <link rel="modulepreload" href="js/state.js">
 <link rel="modulepreload" href="js/util.js">
 <link rel="modulepreload" href="js/stats.js?v=14">
@@ -166,6 +166,13 @@
   </div>
   <p class="pdemo"><a class="btn ghost" href="?demo#demo" data-demo><span>Abrir a demonstração</span></a><small>Produtos fictícios, mesmo painel que o assinante usa.</small></p>
 </div></section>
+<section class="planos casosl" id="casosL" hidden aria-labelledby="casosLT"><div class="pwrap">
+  <span class="pkick">Casos de assinantes</span>
+  <h2 id="casosLT">Quem usa, <span class="grad">conta</span></h2>
+  <p class="psub" id="casosLNum"></p>
+  <div class="casosll" id="casosLLista"></div>
+  <p class="caviso">Resultados enviados por assinantes e conferidos pela equipe do ZenSpy, com print das vendas. Cada assinante escolhe se aparece com nome. Não é garantia de resultado: depende de lance, página, país e momento.</p>
+</div></section>
 <section class="planos" id="planos" aria-labelledby="planosT"><div class="pwrap">
   <span class="pkick">Planos</span>
   <h2 id="planosT">Escolhe teu plano <span class="grad">e começa hoje</span></h2>
@@ -256,7 +263,7 @@
 <header class="top"><div class="scene" aria-hidden="true"><svg class="cs-sol" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-sol"/></svg><svg class="cs-est e1" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-est1"/></svg><svg class="cs-est e2" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-est2"/></svg><svg class="cs-est e3" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-est3"/></svg><svg class="cs-est e4" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-est4"/></svg><svg class="cs-cadente" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-cadente"/></svg><svg class="cs-base" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena"/></svg><svg class="cs-reflexo" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-reflexo"/></svg><svg class="cs-palmas" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="img/cena-palmas.svg#p"/></svg></div><div class="wrap">
   <div class="bar">
     <a class="logo" href="./" data-inicio aria-label="ZenSpy, by ZLM: voltar ao início" title="Voltar ao início"><span><b>Zen<span>spy</span></b><small>by ZLM</small></span></a>
-    <div class="who"><button class="tema" type="button" id="temaBtn" aria-label="Mudar para o modo claro" title="Modo claro / escuro">☀</button><a class="btn ghost campbtn" href="campeoes.html" id="campBtn" style="min-height:40px" title="Operação dos Campeões: como trabalham as operações de 7 dígitos no Google Ads"><b class="ct">🏆 <i>Operação dos </i>Campeões</b></a><a class="btn ghost" href="gastos.html" id="gastosBtn" hidden style="min-height:40px" title="Gastos da operação: gasto, comissão e lucro por MCC, conta e campanha (só os sócios veem)">Gastos</a><button class="btn ghost" type="button" id="guiaBtn" style="min-height:40px">Como ler</button><span id="who"></span><button class="btn ghost" type="button" id="sair" style="min-height:40px">Sair</button></div>
+    <div class="who"><button class="tema" type="button" id="temaBtn" aria-label="Mudar para o modo claro" title="Modo claro / escuro">☀</button><a class="btn ghost campbtn" href="campeoes.html" id="campBtn" style="min-height:40px" title="Operação dos Campeões: como trabalham as operações de 7 dígitos no Google Ads"><b class="ct">🏆 <i>Operação dos </i>Campeões</b></a><button class="btn ghost" type="button" id="casosBtn" hidden style="min-height:40px" title="Casos de assinantes esperando conferência (só o dono vê)">Casos</button><a class="btn ghost" href="gastos.html" id="gastosBtn" hidden style="min-height:40px" title="Gastos da operação: gasto, comissão e lucro por MCC, conta e campanha (só os sócios veem)">Gastos</a><button class="btn ghost" type="button" id="guiaBtn" style="min-height:40px">Como ler</button><span id="who"></span><button class="btn ghost" type="button" id="sair" style="min-height:40px">Sair</button></div>
   </div>
   <div class="hero"><div class="heroL">
   <div class="greet">
@@ -340,6 +347,7 @@
   </div>
   <div class="dbody">
     <div id="dTeste"></div>
+    <div id="dCaso"></div>
     <nav class="dtoc" id="dToc" aria-label="Seções do produto"></nav>
     <div class="nums" id="dNums"></div>
     <div id="dNota"></div>
@@ -381,6 +389,34 @@
   <div class="plin"><label>Orçamento por dia (US$) <input id="plOrc" type="number" min="1" step="1" inputmode="numeric"></label>
   <label>Produtos <select id="plMax"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option></select></label></div>
   <div class="plout" aria-live="polite"></div></dialog>
+<dialog class="guia casodlg" id="casoD" aria-labelledby="casoT"><button class="x" type="button" data-casox aria-label="Fechar">×</button>
+  <h2 id="casoT">Contar <span class="grad">meu caso</span></h2>
+  <p class="count">Produto: <b id="casoProd"></b>. Teu caso só aparece depois que a equipe confere o print das vendas.</p>
+  <p class="cdemo" id="casoDemo" hidden>Demonstração: dá pra preencher, mas nada é enviado.</p>
+  <form id="casoForm" class="cform">
+    <div class="cgrid">
+      <label>País <select id="casoPais"></select></label>
+      <label>Dias rodando <input id="casoDias" type="number" min="1" max="365" inputmode="numeric"></label>
+      <label>Gasto no Google Ads (US$) <input id="casoGasto" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      <label>Vendas <input id="casoVendas" type="number" min="1" required inputmode="numeric"></label>
+      <label>Comissão total (US$) <input id="casoCom" type="number" min="0" step="0.01" inputmode="decimal"></label>
+    </div>
+    <label class="cfull">O que funcionou (até 400 letras) <textarea id="casoRel" maxlength="400" rows="3" placeholder="Tipo de palavra, lance, página, o que você mudou..."></textarea></label>
+    <label class="cfull">Prints das vendas e do gasto (até 3, PNG/JPG/WEBP, 5 MB cada) <input id="casoPrints" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
+    <fieldset class="cperm"><legend>Como o caso aparece</legend>
+      <label><input type="radio" name="casoPerm" value="contagem"> Só no número total (ninguém vê o caso)</label>
+      <label><input type="radio" name="casoPerm" value="anonimo" checked> Aparece sem meu nome</label>
+      <label><input type="radio" name="casoPerm" value="nome"> Aparece com meu nome</label>
+      <label class="cfull" id="casoApelidoL" hidden>Como quer ser chamado <input id="casoApelido" maxlength="40" placeholder="Ex.: Ana, de Curitiba"></label>
+    </fieldset>
+    <label class="cok"><input type="checkbox" id="casoOk"> Os números são meus e reais, e os prints mostram essas vendas.</label>
+    <p class="caviso">Teu e-mail nunca aparece. O print fica guardado só pra conferência. Você pode pedir pra tirar o caso quando quiser.</p>
+    <div class="crevb"><button class="btn cob" type="submit" id="casoEnviar">Enviar pra conferência</button><span class="msg" id="casoMsg" role="status"></span></div>
+  </form></dialog>
+<dialog class="guia casodlg" id="revD" aria-labelledby="revT"><button class="x" type="button" data-casox aria-label="Fechar">×</button>
+  <h2 id="revT">Casos pra <span class="grad">conferir</span></h2>
+  <p class="count">Confere o print antes de aprovar. Aprovado, o caso aparece no produto e (sem o nome do produto) na tela de entrada, do jeito que o assinante escolheu.</p>
+  <div id="revLista"></div></dialog>
 <dialog class="guia cmpdlg" id="cmpD" aria-labelledby="cmpT"><button class="x" type="button" data-cmpclose aria-label="Fechar">×</button><div class="cmpc"></div></dialog>
 <dialog class="guia" id="guia" aria-labelledby="guiaT">
   <button class="x" type="button" id="guiaX" aria-label="Fechar">×</button>
@@ -422,7 +458,7 @@
 </div>
 <script src="js/vendor/supabase.js"></script>
 <script src="config.js?v=7"></script>
-<script type="module" src="js/main.js?v=73"></script>
+<script type="module" src="js/main.js?v=74"></script>
 <a class="zap" href="https://wa.me/5547988356496?text=Oi!%20Vim%20pelo%20ZenSpy%20e%20preciso%20de%20ajuda." target="_blank" rel="noopener" aria-label="Suporte no WhatsApp: (47) 98835-6496"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.2 20.8l4.5-1.2A8.8 8.8 0 1 0 12 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.9 8.2c.2-.4.5-.4.7-.4h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.6c-.1.1-.1.3 0 .5.4.8 1.4 1.9 2.4 2.4.2.1.4.1.5 0l.6-.6c.2-.2.4-.2.6-.1l1.6.7c.2.1.4.3.3.5 0 .9-.6 1.8-1.6 1.9-2.6.4-6.3-3.3-6-5.9 0-.5.4-1.1.8-1.3z" fill="currentColor"/></svg><span>Suporte</span></a>
 <div class="radio" id="radio" hidden>
   <button type="button" class="rbtn" id="radioBtn" aria-pressed="false" aria-label="Ligar o rádio ZenSpy: synthwave dos anos 80"><span class="req" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="rtxt"><b id="radioNome">Rádio ZenSpy</b><small id="radioSub">liga o som</small></span></button>
