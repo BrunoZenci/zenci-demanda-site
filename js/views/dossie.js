@@ -20,7 +20,9 @@ import {textoProd} from '../produtor.js?v=1';
 import {pedeAprov,temAprov,foraCat} from '../oculto.js?v=2';
 import {sinalTxt,ehCarrinho,sinalOferta,convRede,convTit} from '../carrinho.js?v=1';
 import {provaTxt} from '../testes.js?v=2';
+import {renderNumeros,ligarNumeros,contaComunidade} from '../numeros.js?v=1';
 ligarSazonal();
+ligarNumeros(()=>contaCalc());
 
 export function favBtn(n){const on=S.fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ Favoritado · tá na Minha lista':'☆ Favoritar'}
 
@@ -76,7 +78,7 @@ export function abrir(n){
   const ni=nichoDe(n,m);
   const chips=[S.saia.has(n)?saiaLongo(S.saia.get(n)):null,m.plataforma,ni!=='outros'&&ni!=='ecom'?rotuloNicho(ni):m.categoria,S.novos.has(n)?'novo no radar':null,m.sinal_venda!=null&&!ehCarrinho(m)?sinalTxt(m):null,m.trending?`Trending ${nf(m.trending,1)}`:null,(cv=>cv?(cv.carrinho?`🛒 Carrinho converte ${nf(cv.pct)}%`:`Conversão ${nf(cv.pct)}%`):null)(convRede(m)),temAprov(m)?'🔒 pede aprovação do gerente':null,foraCat(n)?'🗝 fora dos catálogos':null,m.payout?`${isGrav(m)?'Comissão média':'Payout'} US$ ${nf(m.payout,0)}`:null,m.coleta?`medido em ${fmtData(m.coleta)}`:null].filter(Boolean);
   $('dChips').innerHTML=chips.map(c=>`<span class="chip" style="margin:0 6px 6px 0">${esc(c)}</span>`).join('');
-  $('dNome').textContent=n;favBtn(n);cmpBtn(n);renderTeste(n);renderNota(n);
+  $('dNome').textContent=n;favBtn(n);cmpBtn(n);renderTeste(n);renderNumeros(n);renderNota(n);
   $('dStk').innerHTML=selo(v);
   renderTendencia(n,m);renderSazonal(n);
   $('dSay').textContent=resumo(n,s,v,m);
@@ -198,6 +200,7 @@ export function contaCalc(){
   out.innerHTML=`<div class="cres"><b>${cl<10?nf(cl,1):fmt(cl)} ${pl(Math.round(cl),'clique','cliques')}</b><span>por dia com US$ ${fmt(orc)}</span></div>
     <div class="cres"><b>1 venda a cada ${fmt(cada)} cliques</b><span>já empata (conversão de ${nf(conv,1)}%)</span></div>
     <div class="cres"><b>US$ ${fmt(sem)}</b><span>em 7 dias de teste: ${v7} ${pl(v7,'venda')} já ${v7>1?'pagam':'paga'} tudo</span></div>
+    ${contaComunidade(S.aberto,cpc,com,orc)}
     <p><span class="risk ${c}">${r}</span>${t}</p>`;
 }
 
