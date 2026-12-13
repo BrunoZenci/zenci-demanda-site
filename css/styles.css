@@ -1467,3 +1467,29 @@ html[data-tema=claro] .pod .psat.r,html[data-tema=claro] .plsat.r b{color:#c4105
 html[data-tema=claro] .pod .psat.y,html[data-tema=claro] .plsat.y b{color:#7a4b00}
 html[data-tema=claro] .hist p.hsat{background:#fff0f6;border-color:#f5a3c6}
 html[data-tema=claro] .hist p.hsat.y{background:#fff8e6;border-color:#f0cf8a}
+/* ---------- casos de assinantes (js/casos.js) ---------- */
+.cbox{border-radius:12px;padding:14px 16px;background:var(--card);border:1px solid var(--line);margin-bottom:14px}
+.cbox .th{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.cbox .th b{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.cbox .th small{font-size:12px;color:var(--mute)}
+.caso{border-left:3px solid var(--teal);padding:6px 0 6px 12px;margin:8px 0}
+.caso .cprod{display:block;font-size:15px;margin-bottom:2px}
+.cnum{margin:0;font-size:14.5px;line-height:1.5}.cnum b{color:var(--teal)}
+.cpos{color:var(--teal);font-weight:700}.cneg{color:#ff9cc6;font-weight:700}
+.crel{margin:4px 0;font-size:14px;color:var(--ink);opacity:.9;font-style:italic}
+.caso small{font-size:12px;color:var(--mute)}
+.caviso{font-size:12px;color:var(--mute);margin:10px 0 0;line-height:1.5}
+.cmeu{margin:10px 0 0;font-size:14px}
+.ccontar{margin-top:8px;min-height:40px}.cdica{display:block;font-size:12px;color:var(--mute);margin-top:6px}
+.cform{display:grid;gap:12px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.cform label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
+.cform input:not([type=radio]):not([type=checkbox]),.cform select,.cform textarea{font:inherit;font-size:14px;font-weight:400;color:var(--ink);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.cform .cok,.cperm label{flex-direction:row;align-items:flex-start;gap:8px;font-weight:600;color:var(--ink)}
+.cperm{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:8px}.cperm legend{font-size:13px;font-weight:800;color:var(--gold);padding:0 6px}
+.cperm .cfull{flex-direction:column;color:var(--mute)}
+.crevb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.cdemo{background:rgba(255,209,102,.12);color:var(--gold);border-radius:8px;padding:8px 12px;font-size:13px;font-weight:700}
+.cprints{margin:4px 0;font-size:13px}.cprints a{color:var(--teal);margin-right:10px}
+.casosll{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px}
+.casosll .caso{background:var(--card);border-radius:10px;border:1px solid var(--line);border-left:3px solid var(--teal);padding:12px 14px;margin:0}
