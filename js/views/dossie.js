@@ -144,9 +144,9 @@ const SEM_DADO=/^(lista|pedido de cliente)$/i;   // origem interna, nao e plataf
 function sinalVendaH(n,m){
   const cv=convRede(m),pv=provaTxt(n);if(!cv&&!pv)return'';
   const L=[];
-  if(cv)L.push(cv.carrinho?`<li><b>🛒 ${nf(cv.pct)}% do carrinho compra</b> na ${esc(cv.plataforma)}: de cada 100 pessoas que chegam no checkout, ${nf(cv.pct,cv.pct<10?1:0)} compram.</li>`:`<li><b>📈 Conversão de ${nf(cv.pct)}%</b> informada pela ${esc(cv.plataforma||'rede')}.</li>`);
+  if(cv)L.push(cv.carrinho?`<li><b>🛒 ${nf(cv.pct)}% do carrinho compra</b> na ${esc(cv.plataforma)}: de cada 100 pessoas que chegam no checkout, ${cv.pct<.5?'menos de 1 compra':`cerca de ${Math.round(cv.pct)} ${Math.round(cv.pct)===1?'compra':'compram'}`}.</li>`:`<li><b>📈 Conversão de ${nf(cv.pct)}%</b> informada pela ${esc(cv.plataforma||'rede')}.</li>`);
   if(pv)L.push(`<li><b>${esc(pv)}</b> entre os clientes do ZenSpy.</li>`);
-  return`<div class="sinalv" title="${esc(cv?convTit(cv):'')}"><b class="sinalt">Sinal de venda</b><ul>${L.join('')}</ul><small>Conversão publicada pela rede e marcações dos clientes, sem dizer quem. Quantas pessoas chegam no carrinho só o produtor vê.</small></div>`;
+  return`<div class="sinalv" title="${esc(cv?convTit(cv):'')}"><b class="sinalt">Sinal de venda</b><ul>${L.join('')}</ul><small>${cv?'Conversão publicada pela rede'+(pv?' e marcações dos clientes, sem dizer quem':'')+'.':'Marcações dos clientes, sem dizer quem.'} Quantas pessoas chegam no carrinho só o produtor vê.</small></div>`;
 }
 function renderOfertas(n,m){
   let O=ofertas(m).filter(o=>o&&o.plataforma&&!SEM_DADO.test(o.plataforma));
