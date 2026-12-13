@@ -53,7 +53,8 @@ function diasAte(p,B,lim){
   for(const[cc,d]of Object.entries(p.c||{})){
     if(!ALVOS.includes(cc)||S.noise.has(cc)||!d||d.ads==null||(d.vol||0)<S.th.m)continue;
     const vol=d.vol||0,a=+d.ads||0;
-    if(a>0&&vol/(a+1)<lim)continue;               // esse país já está abaixo: não segura o selo
+    if(vol/(a+1)<lim)continue;                    // esse país já está abaixo: não segura o selo (com 0 anunciante
+                                                  // e procura abaixo do limite, ele não é o melhor país quando os outros cruzarem)
     const b=B[cc];if(b==null||!(b>0))return null;  // segura o selo e não tem subida firme
     const alvo=Math.max(.5,vol/lim-1);             // anunciantes que levam o país pra baixo do limite
     pior=Math.max(pior,(alvo-a)/b);
