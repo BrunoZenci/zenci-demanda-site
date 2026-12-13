@@ -82,7 +82,7 @@ export const satChip=a=>a.k==='r'?`⏳ deve lotar ${quando(a)}`:`⏳ folga acaba
 export const satFrase=a=>`No ritmo em que os anunciantes estão entrando, o selo deve ${a.k==='r'?'virar Saturado':'sair de Vale testar pra Com cautela'} ${quando(a)}${a.ate?` (por volta de ${fmtData(a.ate)})`:''}.`;
 export const SAT_NOTA='Estimativa pela reta das últimas coletas, não garantia.';
 export const satTit=a=>satFrase(a)+' '+SAT_NOTA;
-export const satDica=a=>a.k==='r'?'se for testar, começa nesta semana':'a folga pra anunciar está fechando';
+export const satDica=a=>a.k==='r'?'se for testar, começa nesta semana':'se for testar, melhor começar já';
 
 // Carrega as coletas dos produtos com selo bom (Vale testar ou Com cautela) de uma vez, em lotes, e guarda as
 // inclinações em S.satB. Busca só o que falta: troca de régua que põe produto novo no bom não refaz tudo.
