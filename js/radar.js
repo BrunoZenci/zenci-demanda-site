@@ -143,7 +143,7 @@ export function htmlRadar(res){
     :a?`<p class="chk a"><b>Nada que costuma reprovar.</b> ${a} ${a===1?'ponto pede':'pontos pedem'} uma revisada.</p>`
     :`<p class="chk ok"><b>Página limpa pela régua do ZenSpy.</b> O Google ainda revisa a página e o anúncio.</p>`;
   const aviso=res.html?'':`<p class="cnote">Você colou texto, não o código. Pra checar redirecionamento, pop-up, contador e rodapé, cola o código da página (Ctrl+U, copiar tudo) ou escolhe o arquivo .html.</p>`;
-  return top+aviso+`<ul class="chkl">${res.achados.map(x=>`<li class="${x.nivel}"><span class="chkt">${x.nivel==='r'?'⛔':'⚠️'} ${esc(x.titulo)}</span><p>${esc(x.motivo)} <i>${esc(x.troca)}</i></p>${(x.ex||[]).map(e=>`<small>“${esc(e)}”</small>`).join('')}</li>`).join('')}</ul>`
+  return top+aviso+(res.achados.length?`<ul class="chkl">${res.achados.map(x=>`<li class="${x.nivel}"><span class="chkt">${x.nivel==='r'?'⛔':'⚠️'} ${esc(x.titulo)}</span><p>${esc(x.motivo)} <i>${esc(x.troca)}</i></p>${(x.ex||[]).map(e=>`<small>“${esc(e)}”</small>`).join('')}</li>`).join('')}</ul>`:'')
     +(res.ok.length?`<p class="radok">✓ ${res.ok.map(esc).join(' · ')}</p>`:'');
 }
 
