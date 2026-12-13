@@ -1,7 +1,7 @@
 // Monitor do produtor: o robô (robo/produtor.py, no repositório do robô) visita uma vez por dia a página de vendas
 // pública dos produtos que algum assinante favoritou e guarda o que mudou (preço, checkout, título, fora do ar).
 // Aqui: chip "🔔 produtor mexeu" no card e na lista, filtro "🔔 Produtor mexeu" e, na ficha, o que mudou e o que
-// conferir antes de subir verba. Dado da tabela paginas_produtor (SQL v22); sem ela, nada aparece.
+// conferir antes de subir verba. Dado da tabela paginas_produtor (SQL v24); sem ela, nada aparece.
 import {S} from './state.js';
 import {esc,fmtData} from './util.js';
 
