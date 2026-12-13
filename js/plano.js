@@ -30,7 +30,10 @@ export function escolher(c,orc,max=3){
     const dia=Math.round(orc*x.custo/soma*10)/10,cl=dia/x.cpc,sem=dia*7,pare=x.payout*2;
     return{n:x.n,nicho:x.nicho,cc:x.cc,nota:x.nota,cpc:x.cpc,payout:x.payout,conv:x.conv,dia,cliques7:Math.floor(cl*7),sem,pare,semanaNaoChega:sem<pare};
   });
-  return{itens,motivo:''};
+  // quando cabe menos do que o pedido: quanto a mais por dia faria entrar o próximo (de outro nicho)
+  let mais=null;
+  if(pega.length<max){const x=ok.find(y=>!pega.includes(y)&&!nichos.has(y.nicho));if(x)mais={n:x.n,falta:Math.ceil(x.custo-resta)}}
+  return{itens,motivo:'',mais};
 }
 
 const vg=v=>String(v).replace('.',',');   // decimal com vírgula
@@ -71,6 +74,7 @@ function desenhar(d){
   out.innerHTML=`<ol class="plist">${P.itens.map(x=>`<li><div class="plh"><button type="button" class="pln" data-planopen="${esc(x.n)}">${esc(x.n)}</button><span class="plnota">Nota ${fmt(x.nota)}</span></div>
     <p class="pld"><b>US$ ${nf(x.dia,x.dia%1?1:0)}/dia</b> · ${esc(rot(x.nicho))} · ${esc(cname(x.cc))} · CPC US$ ${nf(x.cpc,2)} · comissão US$ ${fmt(x.payout)}</p>
     <p class="plr">~${fmt(x.cliques7)} cliques em 7 dias. Empata com ${nf(x.conv,x.conv<1?2:1)}% de conversão. <b>Pausa se gastar US$ ${fmt(Math.round(x.pare))} sem venda</b>${x.semanaNaoChega?' (a semana toda custa menos que isso: vê o resultado no 7º dia)':''}.</p></li>`).join('')}</ol>
+    ${P.mais?`<p class="plmais">Com mais <b>US$ ${fmt(P.mais.falta)} por dia</b> entra mais um: ${esc(P.mais.n)}.</p>`:''}
     <p class="plpe">Um produto por nicho, pra um nicho fraco não derrubar o teste inteiro. A régua de pausa (2 comissões sem venda) é um ponto de partida comum, não regra: ajusta ao teu caixa. Números da última coleta.</p>
     <div class="plact"><button type="button" class="kbtn" data-plcopy>📋 Copiar o plano</button></div>`;
 }

@@ -1428,3 +1428,4 @@ html[data-tema=claro] .kurl input{background:#fff}
 .plact{margin-top:12px}
 html[data-tema=claro] .plbtn{color:var(--ink)}
 html[data-tema=claro] .plin input,html[data-tema=claro] .plin select{background:#fff}
+.plmais{margin:4px 0 0;font-size:13px}
