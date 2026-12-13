@@ -5,7 +5,7 @@
 import {esc} from './util.js';
 
 // [nivel, regex, motivo, como trocar]. r = costuma reprovar, a = vale revisar
-const R=[
+export const R=[
   ['r',/\b(cures?|cured|curing|heals?|healing|treats?|treatment for|remed(?:y|ies) for|reverses?|reversing|eliminates?|cura[rs]?|curou|trata(?:mento)? (?:da|do|de)|reverte)\b/i,'Promessa de cura ou tratamento: anúncio de suplemento não pode dizer que cura, trata ou reverte doença.','Fale do que o produto é e do que tem dentro: "ingredients", "what customers report".'],
   ['r',/\b(guaranteed results?|results? guaranteed|100% (?:guaranteed|effective|results?)|works for everyone|always works|resultados? garantidos?|garantia de resultado|funciona pra todo mundo)\b/i,'Resultado garantido: promessa que o Google e as redes reprovam.','Troque por "see what customers report" ou fale da garantia de reembolso, que é permitida.'],
   ['r',/\b(fda[- ]approved|approved by (?:the )?fda|fda[- ]cleared|aprovado pela (?:fda|anvisa)|clinically proven|cientificamente comprovado|clinicamente comprovado|doctor[- ]approved|doctors? recommend(?:ed)?)\b/i,'Aval que não dá pra provar: suplemento não é aprovado pela FDA, e "comprovado" ou "médico recomenda" pede prova.','Use "ingredients studied in…" só se a página citar o estudo, ou deixe de fora.'],
