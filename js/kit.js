@@ -107,7 +107,7 @@ export function renderKit(n,s,X){
   const cfg=[['Tipo','Pesquisa. Desmarca Parceiros de pesquisa e Rede de Display.'],
     ['Local',`${p1?cname(p1.cc):'um país Tier 1 por campanha'}, com a opção de local "Presença" (só quem está no país).`],
     ['Idioma','inglês.'],
-    ['Lance',`CPA desejado com a meta em ${metaCpa?`US$ ${metaCpa} (60% da comissão de US$ ${usd(pay)})`:'60% da comissão'}, nunca acima do empate. Se a venda ainda não chega no Google, ou o orçamento do dia é bem menor que a meta, começa com Maximizar cliques e limite de CPC${p1&&p1.cpc?` perto de US$ ${usd(p1.cpc)} (o CPC medido)`:''} e troca pro CPA desejado quando a venda chegar.`],
+    ['Lance',`CPA desejado com a meta em ${metaCpa?`US$ ${metaCpa} (60% da comissão de US$ ${pay%1?usd(pay):fmt(pay)})`:'60% da comissão'}, nunca acima do empate. Se a venda ainda não chega no Google, ou o orçamento do dia é bem menor que a meta, começa com Maximizar cliques e limite de CPC${p1&&p1.cpc?` perto de US$ ${usd(p1.cpc)} (o CPC medido)`:''} e troca pro CPA desejado quando a venda chegar.`],
     ['Orçamento',`o da Conta do teste, ali em cima. No CPA desejado, de preferência uns ${metaCpa?`US$ ${metaCpa}`:'1 meta'} por dia ou mais.`],
     ['Palavras','as da lista, em [exata] e "frase", mais as negativas.'],
     ['Anúncio','os títulos e descrições daqui, com a tua página de review como URL final.']];
