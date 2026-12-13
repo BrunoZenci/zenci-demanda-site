@@ -16,6 +16,7 @@ import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js?v=5';
 import {refDossieH} from '../referencia.js?v=5';
 import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js';
 import {desdeFav} from '../favdesde.js';
+import {pedeAprov,temAprov} from '../oculto.js';
 ligarSazonal();
 
 export function favBtn(n){const on=S.fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ Favoritado · tá na Minha lista':'☆ Favoritar'}
@@ -70,7 +71,7 @@ function porPais(s,n){
 export function abrir(n){
   if(!S.products[n])return;S.aberto=n;const s=stats(S.products[n]);const v=veredito(s);const m=S.meta[n]||{};const pc=Math.round(s.pct);
   const ni=nichoDe(n,m);
-  const chips=[S.saia.has(n)?saiaLongo(S.saia.get(n)):null,m.plataforma,ni!=='outros'&&ni!=='ecom'?rotuloNicho(ni):m.categoria,S.novos.has(n)?'novo no radar':null,m.sinal_venda!=null?sinalTxt(m):null,m.trending?`Trending ${nf(m.trending,1)}`:null,m.conversao?`Conversão ${nf(m.conversao)}%`:null,m.payout?`${isGrav(m)?'Comissão média':'Payout'} US$ ${nf(m.payout,0)}`:null,m.coleta?`medido em ${fmtData(m.coleta)}`:null].filter(Boolean);
+  const chips=[S.saia.has(n)?saiaLongo(S.saia.get(n)):null,m.plataforma,ni!=='outros'&&ni!=='ecom'?rotuloNicho(ni):m.categoria,S.novos.has(n)?'novo no radar':null,m.sinal_venda!=null?sinalTxt(m):null,m.trending?`Trending ${nf(m.trending,1)}`:null,m.conversao?`Conversão ${nf(m.conversao)}%`:null,temAprov(m)?'🔒 pede aprovação do gerente':null,m.payout?`${isGrav(m)?'Comissão média':'Payout'} US$ ${nf(m.payout,0)}`:null,m.coleta?`medido em ${fmtData(m.coleta)}`:null].filter(Boolean);
   $('dChips').innerHTML=chips.map(c=>`<span class="chip" style="margin:0 6px 6px 0">${esc(c)}</span>`).join('');
   $('dNome').textContent=n;favBtn(n);cmpBtn(n);renderTeste(n);renderNota(n);
   $('dStk').innerHTML=selo(v);
@@ -147,7 +148,7 @@ function renderOfertas(n,m){
     const cb=/clickbank/i.test(o.plataforma)&&CB_VENDOR.test(o.id_plataforma||'');
     const hop=cb?`<div class="hop"><span class="hopt">Teu hoplink <button type="button" class="kbtn" data-hopcp="${esc(o.id_plataforma)}">copiar</button></span><code data-hop="${esc(o.id_plataforma)}">${esc(hoplink(o.id_plataforma))}</code>
       <label>Teu apelido na ClickBank <input type="text" class="cbnick" value="${esc(S.cbNick)}" placeholder="ex.: zenci01" maxlength="15" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>`:'';
-    return `<div class="of${multi&&i===0?' of1':''}"><div><b>${esc(o.plataforma)}</b>${multi&&i===0?'<span class="tag1">melhor oferta</span>':''}<small>${esc(ex)}</small>${o.restricoes?`<small class="ofr">⚠ ${esc(o.restricoes)}. Confirme com o gerente antes de rodar no Google Ads.</small>`:''}${o.obs?`<small class="ofo">${esc(o.obs)}</small>`:''}${href?`<a class="oflk" href="${esc(href)}" target="_blank" rel="noopener nofollow noreferrer">Ver a página da oferta ↗</a>`:''}${hop}</div><strong>${o.payout?'US$ '+nf(o.payout,0)+'<em>por venda</em>':'—'}</strong></div>`};
+    return `<div class="of${multi&&i===0?' of1':''}"><div><b>${esc(o.plataforma)}</b>${multi&&i===0?'<span class="tag1">melhor oferta</span>':''}<small>${esc(ex)}</small>${pedeAprov(o)?'<small class="ofa">🔒 Pede aprovação do gerente: a rede só libera o link depois que ele aprovar. Pede acesso antes de montar a campanha.</small>':''}${o.restricoes?`<small class="ofr">⚠ ${esc(o.restricoes)}. Confirme com o gerente antes de rodar no Google Ads.</small>`:''}${o.obs?`<small class="ofo">${esc(o.obs)}</small>`:''}${href?`<a class="oflk" href="${esc(href)}" target="_blank" rel="noopener nofollow noreferrer">Ver a página da oferta ↗</a>`:''}${hop}</div><strong>${o.payout?'US$ '+nf(o.payout,0)+'<em>por venda</em>':'—'}</strong></div>`};
   $('dOfertas').innerHTML=`<h3>Onde promover</h3><p class="count" style="margin:-4px 0 10px">${multi?`Esse produto está em ${O.length} plataformas. A melhor é a que libera Google Ads e paga mais comissão por venda.`:`Comissão e sinais de venda na ${esc(O[0].plataforma)}. Pra pegar o link de afiliado, entra na tua conta da plataforma.`}</p><div class="ofs">${O.map(linha).join('')}</div>`;
 }
 // apelido digitado: atualiza todos os hoplinks abertos sem redesenhar o campo

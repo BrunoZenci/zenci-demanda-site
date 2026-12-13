@@ -16,6 +16,7 @@ import {sparkSvg,fase} from '../spark.js';
 import {nichosH} from '../nichos.js';
 import {refCardH} from '../referencia.js?v=5';
 import {conferirPrimeiro} from '../primeiro.js';
+import {temAprov,aprovEm,APROV_TIT} from '../oculto.js';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
 // stats e selo de cada produto ficam guardados ate mudar a coleta, a regua ou os paises de afiliado
@@ -63,6 +64,7 @@ function porPilula(R,filtro){
   if(filtro==='mud'||fm)return R.filter(x=>passaMudou(x.n,fm||'mud'));
   if(filtro==='novo')return R.filter(x=>S.novos.has(x.n));
   if(filtro==='saia')return R.filter(x=>S.saia.has(x.n));
+  if(filtro==='aprov')return R.filter(x=>temAprov(x.m));
   // "Pouca procura" (z) e o que o robo mediu e achou pouca busca; produto ainda nao medido fica a parte (w)
   if(filtro==='w')return R.filter(x=>x.v[1]==='Aguardando coleta');
   if(filtro==='z')return R.filter(x=>x.v[0]==='z'&&x.v[1]!=='Aguardando coleta');
@@ -144,9 +146,9 @@ export function renderLista(){
   const L=linhas();renderPraVc(L);
   const F=recorte(L,{q:$('q').value,pais:$('paisf').value,plat:$('plat').value,vol:$('volf').value,cpc:$('cpcf').value,av:S.av});
   const{q,nota,qNicho,nq,cc,plat,volMin,cpcMax,vp,cp}=F;let R=F.R;
-  const cont={all:R.length,g:0,y:0,r:0,z:0,w:0,fav:0,novo:0,saia:0,mud:0,testes:0,nv:0};const viu=S.vistos||new Set(),nvOk=viu.size>=5;const fm=S.filtro.startsWith('mud:')?S.filtro:null;if(fm)cont[fm]=0;
+  const cont={all:R.length,g:0,y:0,r:0,z:0,w:0,fav:0,novo:0,saia:0,mud:0,testes:0,nv:0,aprov:0};const viu=S.vistos||new Set(),nvOk=viu.size>=5;const fm=S.filtro.startsWith('mud:')?S.filtro:null;if(fm)cont[fm]=0;
   const fd=S.filtro.startsWith('dom:')?S.filtro:null,dp=fd?produtosDoDominio(fd.slice(4))||new Set():null;if(fd)cont[fd]=0;
-  R.forEach(x=>{cont[x.v[1]==='Aguardando coleta'?'w':x.v[0]]++;if(S.fav.has(x.n))cont.fav++;if(S.novos.has(x.n))cont.novo++;if(S.saia.has(x.n))cont.saia++;if(temTeste(x.n))cont.testes++;if(nvOk&&!viu.has(x.n))cont.nv++;if(dp&&dp.has(x.n))cont[fd]++;if(S.mudou.has(x.n)){cont.mud++;if(fm&&passaMudou(x.n,fm))cont[fm]++}});
+  R.forEach(x=>{cont[x.v[1]==='Aguardando coleta'?'w':x.v[0]]++;if(S.fav.has(x.n))cont.fav++;if(S.novos.has(x.n))cont.novo++;if(S.saia.has(x.n))cont.saia++;if(temAprov(x.m))cont.aprov++;if(temTeste(x.n))cont.testes++;if(nvOk&&!viu.has(x.n))cont.nv++;if(dp&&dp.has(x.n))cont[fd]++;if(S.mudou.has(x.n)){cont.mud++;if(fm&&passaMudou(x.n,fm))cont[fm]++}});
   R=porPilula(R,S.filtro);
   const peso={g:0,y:1,r:2,z:3};
   // com pais escolhido, "melhor oportunidade" e "volume" olham so esse pais
@@ -157,9 +159,9 @@ export function renderLista(){
   const kq=q?(x=>[-(nota.get(x.n)||0),...k(x)]):k;
   const KS=new Map(R.map(x=>[x,kq(x)]));   // chave calculada uma vez por produto (a nota e o pais custam)
   R.sort((a,b)=>{const A=KS.get(a),B=KS.get(b);for(let i=0;i<A.length;i++){if(A[i]<B[i])return-1;if(A[i]>B[i])return 1}return 0});
-  const P=[['all','Todos'],['fav','★ Minha lista'],['testes','🧪 Meus testes'],['mud','📡 Mudou pra você'],['nv','◌ Ainda não vi'],...(fm?[[fm,rotuloFiltroMudou(fm)]]:[]),...(fd?[[fd,`🕵️ ${fd.slice(4)}`]]:[]),['saia','🚀 Saia na frente'],['novo','Novos na semana'],['g','Vale testar'],['y','Com cautela'],['r','Saturado'],['z','Pouca procura'],['w','Aguardando coleta']].filter(([f])=>f==='all'||f==='fav'||f===S.filtro||cont[f]);
+  const P=[['all','Todos'],['fav','★ Minha lista'],['testes','🧪 Meus testes'],['mud','📡 Mudou pra você'],['nv','◌ Ainda não vi'],...(fm?[[fm,rotuloFiltroMudou(fm)]]:[]),...(fd?[[fd,`🕵️ ${fd.slice(4)}`]]:[]),['saia','🚀 Saia na frente'],['aprov','🔒 Pede aprovação'],['novo','Novos na semana'],['g','Vale testar'],['y','Com cautela'],['r','Saturado'],['z','Pouca procura'],['w','Aguardando coleta']].filter(([f])=>f==='all'||f==='fav'||f===S.filtro||cont[f]);
   // o que cada pilula cinza quer dizer: medido e pouca busca, ou ainda nao medido
-  const dica={z:`Medidos: menos de ${fmt(S.th.m)} buscas por mês pelo nome em todos os países Tier 1`,w:'Entraram depois da última coleta: o robô mede na próxima'};
+  const dica={aprov:'Ofertas que a rede só libera depois que o gerente aprova: muitas não aparecem na vitrine aberta da plataforma',z:`Medidos: menos de ${fmt(S.th.m)} buscas por mês pelo nome em todos os países Tier 1`,w:'Entraram depois da última coleta: o robô mede na próxima'};
   $('pills').innerHTML=P.map(([f,t])=>`<button type="button" class="pill" data-f="${f}" aria-pressed="${S.filtro===f}"${dica[f]?` title="${esc(dica[f])}"`:''}>${t} · ${cont[f]}</button>`).join('');
   const ligados=barraAtivos(P,{cc,plat,volMin,cpcMax});
   // celular: os filtros ficam recolhidos num botao que conta quantos estao ligados
@@ -184,6 +186,7 @@ export function renderLista(){
     if(S.filtro==='testes'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Tua mesa de testes tá vazia</h3><p>Abre um produto e marca em que pé ele está: Quero testar, Testando, Escalando, Pausei ou Descartei. Dá pra anotar lance, página e o que funcionou. ${ondeSalva()[0].toUpperCase()+ondeSalva().slice(1)}.</p></div>`;$('mais').hidden=true;return}
     if((S.filtro==='mud'||fm)&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nada mudou com esses filtros</h3><p>Aqui aparece o que mudou desde a coleta que você viu por último: selo novo, produto que entrou no radar e concorrência entrando ou saindo. Tira algum filtro pra ver tudo.</p></div>`;$('mais').hidden=true;return}
     if(S.filtro==='saia'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nenhum lançamento com esses filtros</h3><p>Aqui aparecem os produtos lançados nos últimos meses: quem foi ativado na plataforma há pouco ou começou a ser procurado no Google agora. Tira algum filtro pra ver todos.</p></div>`;$('mais').hidden=true;return}
+    if(S.filtro==='aprov'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nenhuma oferta com aprovação nesses filtros</h3><p>Aqui aparecem as ofertas que a rede só libera depois que o gerente aprova. Tira algum filtro pra ver todas.</p></div>`;$('mais').hidden=true;return}
     if(S.filtro==='novo'&&!t){$('grid').innerHTML=`<div class="empty"><h3>Nenhum produto novo com esses filtros</h3><p>Os produtos que entram no radar aparecem aqui por uma semana depois da coleta em que entraram.</p></div>`;$('mais').hidden=true;return}
     // parecidos no radar inteiro (ignora os filtros): erro de digitacao ou produto escondido por filtro
     const par=t?Object.keys(S.products).map(n=>[n,notaNome(n,t)]).filter(x=>x[1]>=40).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]):[];
@@ -217,7 +220,7 @@ function listaH(R){
     const sinal=m.sinal_venda!=null?(isGrav(m)?`<b>${nf(m.sinal_venda,1)}</b><small>gravity</small>`:`<b>US$ ${usd(m.sinal_venda)}</b><small>EPC</small>`):'—';
     return `<div class="lrow" data-p="${esc(n)}">
       <button type="button" class="lfav" data-fav="${esc(n)}" aria-pressed="${favAria(n)}" aria-label="${favAria(n)?'Tirar dos favoritos':'Favoritar'}">${favAria(n)?'★':'☆'}</button>
-      <div class="lnm"><strong><button type="button" class="cnome" data-p="${esc(n)}">${nomeH(n)}</button></strong><small>${(te=>te?`<span class="lnew lteste ${te[1]}">${esc(te[0])}</span> `:'')(chipTeste(n))}${(pv=>pv?`<span class="lnew lprova" title="${esc(PROVA_TIT)}">${esc(pv)}</span> `:'')(provaTxt(n))}${(mu=>mu?`<span class="lnew lmud ${mu[1]}" title="${esc(mu[2])}">${esc(mu[0])}</span> `:'')(chipMudou(n))}${S.saia.has(n)?'<span class="lnew lsaia">🚀 lançamento</span> ':''}${S.novos.has(n)?'<span class="lnew">novo</span> ':''}${m.tipo==='ecommerce'?'🛒 ':''}${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}${restr(m)?' <span class="lwarn">'+restr(m)+'</span>':''}${paisTxt(n)?' <span class="lbest">'+esc(paisTxt(n))+'</span>':''}</small></div>
+      <div class="lnm"><strong><button type="button" class="cnome" data-p="${esc(n)}">${nomeH(n)}</button></strong><small>${(te=>te?`<span class="lnew lteste ${te[1]}">${esc(te[0])}</span> `:'')(chipTeste(n))}${(pv=>pv?`<span class="lnew lprova" title="${esc(PROVA_TIT)}">${esc(pv)}</span> `:'')(provaTxt(n))}${(mu=>mu?`<span class="lnew lmud ${mu[1]}" title="${esc(mu[2])}">${esc(mu[0])}</span> `:'')(chipMudou(n))}${S.saia.has(n)?'<span class="lnew lsaia">🚀 lançamento</span> ':''}${temAprov(m)?`<span class="lnew laprov" title="${esc(APROV_TIT)}">🔒 pede aprovação</span> `:''}${S.novos.has(n)?'<span class="lnew">novo</span> ':''}${m.tipo==='ecommerce'?'🛒 ':''}${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}${restr(m)?' <span class="lwarn">'+restr(m)+'</span>':''}${paisTxt(n)?' <span class="lbest">'+esc(paisTxt(n))+'</span>':''}</small></div>
       <div class="lst">${selo(v)}${anel(notaDe(x),1)}</div>
       <div class="lc" data-l="Busca/anunc."><b class="lbig">${s.best?(s.best.ads===0?'livre':fmt(s.best.per)):'—'}</b><small>${s.best?esc(cname(s.best.cc)):'por anunciante'}</small></div>
       <div class="lc" data-l="Comprador"><b>${s.tot?short(s.clean):'—'} ${sparkSvg(m,44,14)}</b><small>${pc!=null?(100-pc)+'% comprador':'por mês'}</small></div>
@@ -251,6 +254,7 @@ function card(x){
   if(m.sinal_venda!=null&&s.best)chips.push(chip(sinalTxt(m)));
   if(m.tipo==='ecommerce')chips.push(chip('🛒 e-commerce'));
   if(m.nome_confuso)chips.push(chip('⚠ nome confuso','alerta'));
+  if(temAprov(m))chips.push(`<span class="chip aprov" title="${esc(APROV_TIT)}">🔒 pede aprovação do gerente</span>`);
   if(restr(m))chips.push(`<span class="chip alerta" title="${esc(restricaoBruta(m))}">${restr(m)}</span>`);
   if(m.trending)chips.push(chip('Trending '+nf(m.trending,1)));
   const a=ads(n);if(a!=null)chips.push(chip(`${fmt(a)} ${pl(a,'anunciante')}${d>0?' ▲ +'+fmt(d):d<0?' ▼ '+fmt(d):''}`,d>0?'up':''));
