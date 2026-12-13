@@ -2,8 +2,8 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,pl,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=14';
-import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=36';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=33';
+import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=37';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=34';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou,chaveColeta} from './mudou.js?v=7';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=7';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=10';
@@ -23,6 +23,7 @@ import {iniciarRadio} from './radio.js';
 import {iniciarEfeitos} from './efeitos.js';
 import {registrarApp,convidarApp} from './app.js';
 import {procuraFirme} from './firme.js';
+import {atualizarSaturacao} from './saturacao.js?v=1';
 import {iniciarPrimeiro,passoPrimeiro,reabrirPrimeiro} from './primeiro.js?v=2';
 import {ligarPrints} from './referencia.js?v=5';
 
@@ -60,7 +61,9 @@ function renderTudo(){
   const medidos=L.filter(x=>x.s.tot).length;
   $('greetS').textContent=L.length?`${fmt(L.length)} produtos no radar${medidos?` · ${fmt(medidos)} já medidos`:''}${S.ultima?` · última coleta ${fmtData(S.ultima)}`:''}${S.demo?'':` · próxima ${proxColeta()}`}`:'';
   calcMudou(L);renderMudou();renderBarra();
-  renderPodio(L);renderHighs(L);renderPanorama(L,S.nicho?linhas(true):L);renderLista();renderBuscas();conferirFavs();   // +N nas buscas salvas; foto dos favoritos sem foto
+  renderPodio(L);renderHighs(L);renderPanorama(L,S.nicho?linhas(true):L);renderLista();renderBuscas();conferirFavs();
+  // alerta de saturacao: busca as coletas dos produtos com selo bom e redesenha o Top 3 e a lista quando chegam
+  atualizarSaturacao(linhas(true)).then(novo=>{if(novo){renderPodio(linhas());renderLista()}}).catch(e=>console.error(e));   // +N nas buscas salvas; foto dos favoritos sem foto
   // sugestoes embaixo da busca: procura firme e estavel, fora do Top 3 (firme.js).
   // Enquanto confere os nomes no banco (1a vez da coleta), a linha fica guardada: o Top 3 nao pula quando ela chega.
   const dica=$('hint');if(!dica.innerHTML)dica.classList.add('reserva');
@@ -219,7 +222,7 @@ function ligarEventos(){
     const nk=e.target.closest('[data-nicho]');   // vista de nichos: abre os produtos do nicho em cards, com os mesmos filtros
     if(nk){S.nicho=nk.dataset.nicho;save('zs_nicho',S.nicho);S.vista='cards';save('zs_vista','cards');S.limite=24;renderTudo();irPraLista();toast(`${rotuloNicho(S.nicho)}: ${fmt(S.listaAtual.length)} ${pl(S.listaAtual.length,'produto')} com os filtros de agora.`);return}const c=e.target.closest('[data-cmp]');if(c){e.stopPropagation();togCmp(c.dataset.cmp);return}const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();togFav(f.dataset.fav);return}abreDe(e)});
   $('grid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card,.lrow')){e.preventDefault();abrirComFoco(e.target.dataset.p)}});
-  $('highs').addEventListener('click',abreDe);$('podio').addEventListener('click',e=>{if(e.target.closest('[data-plano]')){import('./plano.js?v=3').then(m=>m.abrirPlano({abrir:abrirComFoco,linhas})).catch(err=>{console.error(err);toast('Não deu pra abrir o planejador agora. Recarrega a página.')});return}abreDe(e)});$('dAlt').addEventListener('click',abreDe);$('dAds').addEventListener('click',e=>{if(e.target.closest('.tamb'))abreDe(e)});$('praVc').addEventListener('click',abreDe);
+  $('highs').addEventListener('click',abreDe);$('podio').addEventListener('click',e=>{if(e.target.closest('[data-plano]')){import('./plano.js?v=4').then(m=>m.abrirPlano({abrir:abrirComFoco,linhas})).catch(err=>{console.error(err);toast('Não deu pra abrir o planejador agora. Recarrega a página.')});return}abreDe(e)});$('dAlt').addEventListener('click',abreDe);$('dAds').addEventListener('click',e=>{if(e.target.closest('.tamb'))abreDe(e)});$('praVc').addEventListener('click',abreDe);
   // anterior / proximo no dossie: setas, teclado (<- ->) e deslizar o dedo no topo
   const passo=d=>{if(!S.aberto)return;const v=vizinhos(S.aberto);const n=v&&(d<0?v.ant:v.prox);if(n){abrirNav(n);$('dossie').scrollTop=0}};
   $('dToc').addEventListener('click',e=>{const a=e.target.closest('[data-toc]');if(!a)return;e.preventDefault();const el=$(a.dataset.toc);if(!el)return;

@@ -11,7 +11,7 @@ import {cmpBtn} from '../comparar.js?v=7';
 import {renderTeste} from '../testes.js?v=2';
 import {renderNota,notaDe,anel} from '../nota.js';
 import {faltaTxt,renderAlternativas} from '../alternativas.js?v=4';
-import {renderHistorico,coletasDe} from '../historico.js';
+import {renderHistorico,coletasDe} from '../historico.js?v=2';
 import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js?v=5';
 import {refDossieH} from '../referencia.js?v=5';
 import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js';
