@@ -50,7 +50,7 @@ async function carregar(){
   // os numeros do cliente na conta (sincroniza entre aparelhos; o mais novo vale)
   try{
     const{data,error}=await S.sb.from('testes_numeros').select('produto_id,cliques,vendas,gasto,em');
-    if(error)return;   // sem a tabela (v23): fica so no navegador
+    if(error)return;   // sem a tabela (v25): fica so no navegador
     nuvem=true;
     const porId=new Map(Object.entries(S.meta).map(([n,m])=>[m.id,n])),L=meus(),pra=[];const vistos=new Set();
     for(const r of data||[]){
