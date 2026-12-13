@@ -2,7 +2,8 @@
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,cname,listPt,load,save,toast} from './util.js';
 import {sinalPais,perTxt,ofertas} from './stats.js?v=14';
-import {checar,htmlChecagem} from './checador.js';
+import {checar,htmlChecagem} from './checador.js?v=2';
+import {caixaRadar,ligarRadar} from './radar.js?v=1';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
@@ -137,6 +138,7 @@ export function renderKit(n,s,X){
    +caixa(`Descrições (até 90) ${btnCp(D.join('\n'),'copiar todas')}`,`<ul class="cp">${D.map(x=>li(x,90)).join('')}</ul>
      <p style="margin-top:10px">Sem promessa de cura, resultado garantido ou "site oficial": tudo dentro das regras de saúde do Google Ads. Use com uma página de review sua.</p>`)
    +caixa('Configuração sugerida pra começar',`<ul class="cfg">${cfg.map(([k,v])=>`<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>`)
+   +caixaRadar(n)
    +caixa('Checador de política do Google Ads',`<p>Cola aqui os teus títulos, descrições ou frases da tua página de review, uma por linha. O ZenSpy marca o que costuma reprovar anúncio de saúde ou derrubar conta e sugere a troca. O texto não sai do teu navegador.</p>
      <label class="kurl"><span class="sr">Texto pra checar</span><textarea id="kChkT" rows="5" placeholder="Cures joint pain fast!&#10;Official Site - 70% Off&#10;Is ${esc(n)} Worth It?"></textarea></label>
      <p class="kcsv"><button type="button" class="kbtn" id="kChk">checar</button> <button type="button" class="kbtn" id="kChkKit">checar os textos do kit</button></p>
@@ -146,6 +148,7 @@ export function renderKit(n,s,X){
   const ck=$('kChk'),ckk=$('kChkKit');
   if(ck)ck.onclick=()=>{$('kChkR').innerHTML=htmlChecagem(checar(($('kChkT')||{}).value))};
   if(ckk)ckk.onclick=()=>{$('kChkT').value=[...T,...D].join('\n');$('kChkR').innerHTML=htmlChecagem(checar($('kChkT').value))};
+  ligarRadar(n);
   const bt=$('kCsv');
   if(bt)bt.onclick=()=>{
     const url=($('kUrl')||{}).value||'';

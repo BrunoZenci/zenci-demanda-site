@@ -2,8 +2,8 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,pl,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=14';
-import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=37';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=34';
+import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=38';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos,renderProd} from './views/dossie.js?v=37';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou,chaveColeta} from './mudou.js?v=7';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=7';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=10';
@@ -24,8 +24,10 @@ import {iniciarEfeitos} from './efeitos.js';
 import {registrarApp,convidarApp} from './app.js';
 import {procuraFirme} from './firme.js';
 import {atualizarSaturacao} from './saturacao.js?v=1';
+import {atualizarProdutor} from './produtor.js?v=1';
 import {iniciarPrimeiro,passoPrimeiro,reabrirPrimeiro} from './primeiro.js?v=2';
 import {ligarPrints} from './referencia.js?v=5';
+import {ligarCasos,carregarCasos,casosVitrine} from './casos.js?v=1';
 import {ligarCampanha} from './campanha.js?v=1';
 
 /* ---------- renderizacao ---------- */
@@ -64,7 +66,9 @@ function renderTudo(){
   calcMudou(L);renderMudou();renderBarra();
   renderPodio(L);renderHighs(L);renderPanorama(L,S.nicho?linhas(true):L);renderLista();renderBuscas();conferirFavs();
   // alerta de saturacao: busca as coletas dos produtos com selo bom e redesenha o Top 3 e a lista quando chegam
-  atualizarSaturacao(linhas(true)).then(novo=>{if(novo){renderPodio(linhas());renderLista()}}).catch(e=>console.error(e));   // +N nas buscas salvas; foto dos favoritos sem foto
+  atualizarSaturacao(linhas(true)).then(novo=>{if(novo){renderPodio(linhas());renderLista()}}).catch(e=>console.error(e));
+  // monitor do produtor: paginas de vendas vigiadas (js/produtor.js); chip no card e paragrafo na ficha aberta
+  atualizarProdutor(linhas(true)).then(novo=>{if(novo){renderLista();if(S.aberto)renderProd(S.aberto)}}).catch(e=>console.error(e));   // +N nas buscas salvas; foto dos favoritos sem foto
   // sugestoes embaixo da busca: procura firme e estavel, fora do Top 3 (firme.js).
   // Enquanto confere os nomes no banco (1a vez da coleta), a linha fica guardada: o Top 3 nao pula quando ela chega.
   const dica=$('hint');if(!dica.innerHTML)dica.classList.add('reserva');
@@ -74,7 +78,7 @@ function renderTudo(){
 }
 
 async function togFav(n){
-  const on=!S.fav.has(n);on?S.fav.add(n):S.fav.delete(n);favSave();favFoto(n,on);if(S.aberto===n)favBtn(n);renderLista();
+  const on=!S.fav.has(n);on?S.fav.add(n):S.fav.delete(n);favSave();favFoto(n,on);if(S.aberto===n){favBtn(n);renderProd(n)}renderLista();
   toast(on?`★ ${n} favoritado! Tá na sua Minha lista.`:`${n} saiu da Minha lista.`);
   if(await salvarFav(n,on))return;
   on?S.fav.delete(n):S.fav.add(n);favSave();favFoto(n,!on);if(S.aberto===n)favBtn(n);renderLista();toast('Não deu pra salvar agora. Tenta de novo.');
@@ -268,7 +272,7 @@ function ligarEventos(){
   $('dCtry').addEventListener('click',e=>{const b=e.target.closest('[data-cc]');if(!b)return;const cc=b.dataset.cc;S.noise.has(cc)?S.noise.delete(cc):S.noise.add(cc);renderTudo()});
   const ids={tGreen:S.th.g,tYellow:S.th.y,tNoise:S.th.n,tMin:S.th.m};
   Object.keys(ids).forEach(id=>{$(id).value=ids[id];$(id).addEventListener('input',()=>{S.th={g:+$('tGreen').value||1000,y:+$('tYellow').value||300,n:+$('tNoise').value||30,m:+$('tMin').value||300};renderTudo()})});
-  ligarTestes(()=>renderLista());ligarCampanha();ligarMapa();ligarPrints();ligarResumo();ligarVisoes({aplicar:aplicarFiltros,produtos:produtosDaBusca,abrir:n=>abrirComFoco(n)});
+  ligarTestes(()=>renderLista());ligarCasos();ligarCampanha();ligarMapa();ligarPrints();ligarResumo();ligarVisoes({aplicar:aplicarFiltros,produtos:produtosDaBusca,abrir:n=>abrirComFoco(n)});
   ligarAv(rolar=>{S.limite=24;renderLista();if(rolar)irPraLista()});
   ligarComparar({abrir:abrirComFoco,mudou:()=>{renderLista();if(S.aberto)cmpBtn(S.aberto)}});
   ligarTema();
@@ -296,7 +300,7 @@ async function carregar(pre){
     if(!cmpDoLink())abrirDoEndereco();   // link de comparacao abre a janela; senao, produto do endereco
     convidarApp();
     mostrarGastos();   // botao dos gastos da operacao: so aparece pra quem esta em gastos_socios (SQL v20)
-    sincronizarTestes();carregarProvas();   // mesa de testes da conta e a contagem entre clientes (sem esperar)
+    sincronizarTestes();carregarProvas();carregarCasos();   // mesa de testes da conta e a contagem entre clientes (sem esperar)
     sincronizarBuscas();sincronizarConta(aplicarRegua);   // buscas salvas e régua na conta (vão pro resumo por e-mail)
     iniciarPrimeiro({aplicar:aplicarFiltros,abrir:abrirComFoco,noDossie:irNoDossie,guardar:mostrarGuardar});   // antes do guia marcar "ja viu"
     if(!load('zs_guia',0)){save('zs_novid',NOVID);setTimeout(abreGuia,700)}   // quem chega agora ja ve tudo no guia
@@ -315,5 +319,5 @@ if(location.hash==='#demo'){
   document.documentElement.classList.remove('carregando','entrando');
   document.body.classList.remove('locked');$('demoBar').hidden=false;$('who').textContent='demonstração';
   $('sair').addEventListener('click',()=>{location.hash='';location.reload()});
-  import('./demo.js?v=10').then(m=>{m.carregarDemo();registrarRadar();renderTudo();const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');if(!cmpDoLink())abrirDoEndereco()});
-}else{iniciarAuth(carregar,buscarDados);iniciarVitrine()}
+  import('./demo.js?v=10').then(m=>{m.carregarDemo();registrarRadar();renderTudo();carregarCasos();const lk=lerDoLink();if(lk)aplicarFiltros(lk,'Busca do link');if(!cmpDoLink())abrirDoEndereco()});
+}else{iniciarAuth(carregar,buscarDados);iniciarVitrine();casosVitrine()}
