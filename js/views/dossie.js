@@ -16,7 +16,7 @@ import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js?v=5';
 import {refDossieH} from '../referencia.js?v=5';
 import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js';
 import {desdeFav} from '../favdesde.js';
-import {pedeAprov,temAprov} from '../oculto.js';
+import {pedeAprov,temAprov,foraCat} from '../oculto.js?v=2';
 ligarSazonal();
 
 export function favBtn(n){const on=S.fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ Favoritado · tá na Minha lista':'☆ Favoritar'}
@@ -71,7 +71,7 @@ function porPais(s,n){
 export function abrir(n){
   if(!S.products[n])return;S.aberto=n;const s=stats(S.products[n]);const v=veredito(s);const m=S.meta[n]||{};const pc=Math.round(s.pct);
   const ni=nichoDe(n,m);
-  const chips=[S.saia.has(n)?saiaLongo(S.saia.get(n)):null,m.plataforma,ni!=='outros'&&ni!=='ecom'?rotuloNicho(ni):m.categoria,S.novos.has(n)?'novo no radar':null,m.sinal_venda!=null?sinalTxt(m):null,m.trending?`Trending ${nf(m.trending,1)}`:null,m.conversao?`Conversão ${nf(m.conversao)}%`:null,temAprov(m)?'🔒 pede aprovação do gerente':null,m.payout?`${isGrav(m)?'Comissão média':'Payout'} US$ ${nf(m.payout,0)}`:null,m.coleta?`medido em ${fmtData(m.coleta)}`:null].filter(Boolean);
+  const chips=[S.saia.has(n)?saiaLongo(S.saia.get(n)):null,m.plataforma,ni!=='outros'&&ni!=='ecom'?rotuloNicho(ni):m.categoria,S.novos.has(n)?'novo no radar':null,m.sinal_venda!=null?sinalTxt(m):null,m.trending?`Trending ${nf(m.trending,1)}`:null,m.conversao?`Conversão ${nf(m.conversao)}%`:null,temAprov(m)?'🔒 pede aprovação do gerente':null,foraCat(n)?'🗝 fora dos catálogos':null,m.payout?`${isGrav(m)?'Comissão média':'Payout'} US$ ${nf(m.payout,0)}`:null,m.coleta?`medido em ${fmtData(m.coleta)}`:null].filter(Boolean);
   $('dChips').innerHTML=chips.map(c=>`<span class="chip" style="margin:0 6px 6px 0">${esc(c)}</span>`).join('');
   $('dNome').textContent=n;favBtn(n);cmpBtn(n);renderTeste(n);renderNota(n);
   $('dStk').innerHTML=selo(v);
@@ -140,7 +140,7 @@ const SEM_DADO=/^(lista|pedido de cliente)$/i;   // origem interna, nao e plataf
 function renderOfertas(n,m){
   let O=ofertas(m).filter(o=>o&&o.plataforma&&!SEM_DADO.test(o.plataforma));
   if(!O.length&&m.plataforma&&!SEM_DADO.test(m.plataforma))O=[{plataforma:m.plataforma,payout:m.payout,sinal_nome:m.sinal_nome,sinal_venda:m.sinal_venda,trending:m.trending,conversao:m.conversao}];
-  if(!O.length){$('dOfertas').innerHTML='';return}
+  if(!O.length){$('dOfertas').innerHTML=foraCat(n)?`<h3>Onde promover</h3><div class="fora"><b>🗝 Fora dos catálogos</b><p>Tem ${fmt(ads(n))} ${ads(n)===1?'anunciante rodando':'anunciantes rodando'} esse nome no Google, mas o ZenSpy não achou o produto em nenhuma plataforma aberta. Costuma ser oferta privada, que só sai a pedido.</p><p>Pede pro gerente da tua rede, ou procura o produtor pelo site do produto e pergunta se tem programa de afiliados. Confirma a comissão e se libera Google Ads antes de montar a campanha.</p></div>`:'';return}
   const multi=O.length>1;
   const linha=(o,i)=>{const g=o.sinal_nome==='Gravity';const sinalO=o.sinal_venda!=null?(g?`gravity ${nf(o.sinal_venda,1)}`:`EPC US$ ${nf(o.sinal_venda)}`):'';
     const ex=[sinalO,o.trending?`trending ${nf(o.trending,1)}`:'',o.conversao?`conversão ${nf(o.conversao)}%`:''].filter(Boolean).join(' · ');
