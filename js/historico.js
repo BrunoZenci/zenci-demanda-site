@@ -42,6 +42,34 @@ function leituraSelo(C,k1=-1){
   return k===1?`Selo: virou ${rot} nesta coleta (antes, ${esc(antes)}).`:`Selo: ${rot} nas ${k} últimas coletas (antes, ${esc(antes)}).`;
 }
 
+// Previsão da concorrência: reta dos anunciantes nas coletas comparáveis (mesmo jeito de contar), com 4 coletas
+// ou mais cobrindo 10 dias ou mais. Diz quantos entram por semana e em quanto tempo o número dobra nesse ritmo.
+// Com a reta torta demais (R² < 0,5) diz que oscila, em vez de inventar tendência. É estimativa, não promessa.
+export function previsao(P){
+  if(!P||P.length<4)return null;
+  const x=P.map(p=>Date.parse(p.data+'T12:00:00')/864e5),y=P.map(p=>+p.ads||0),n=P.length;
+  if(!x.every(Number.isFinite)||x[n-1]-x[0]<10)return null;
+  const mx=x.reduce((a,b)=>a+b)/n,my=y.reduce((a,b)=>a+b)/n;
+  let sxy=0,sxx=0,syy=0;for(let i=0;i<n;i++){sxy+=(x[i]-mx)*(y[i]-my);sxx+=(x[i]-mx)**2;syy+=(y[i]-my)**2}
+  if(!sxx)return null;
+  const b=sxy/sxx,sem=b*7,r2=syy?sxy*sxy/(sxx*syy):1,agora=Math.max(0,my+b*(x[n-1]-mx));
+  if(Math.abs(sem)<.5)return{tipo:'estavel',sem,r2};
+  if(r2<.5)return{tipo:'oscila',sem,r2};
+  if(sem<0)return{tipo:'caindo',sem,r2};
+  return{tipo:'subindo',sem,r2,dobra:agora>=1?agora/sem:null};
+}
+function textoPrevisao(v,nColetas){
+  if(!v)return'';
+  const s=Math.round(Math.abs(v.sem)*10)/10,q=s>=2?fmt(Math.round(s)):String(s).replace('.',',');
+  const base=`nas ${nColetas} últimas coletas`;
+  const t=v.tipo==='estavel'?`Concorrência estável ${base}: nem entra nem sai anunciante no ritmo de 1 a cada 2 semanas.`
+    :v.tipo==='oscila'?`A concorrência sobe e desce ${base}, sem tendência clara. Vale olhar de novo na próxima coleta.`
+    :v.tipo==='caindo'?`Saindo uns ${q} ${pl(Math.round(s)||1,'anunciante')} por semana ${base}. Menos briga, mas confere se a oferta ainda converte.`
+    :v.dobra!=null&&v.dobra<=26?`Entrando uns ${q} ${pl(Math.round(s)||1,'anunciante')} por semana ${base}. Nesse ritmo, a concorrência dobra em umas ${fmt(Math.max(1,Math.round(v.dobra)))} ${pl(Math.max(1,Math.round(v.dobra)),'semana')}: quem entra antes paga clique mais barato.`
+    :`Entrando uns ${q} ${pl(Math.round(s)||1,'anunciante')} por semana ${base}. A concorrência está aquecendo.`;
+  return`<p class="hprev"><b>📈 Previsão:</b> ${esc(t)} <small>Estimativa pela reta das coletas, não garantia.</small></p>`;
+}
+
 export async function renderHistorico(n){
   const box=$('dHist');if(!box)return;
   box.innerHTML='';
@@ -81,5 +109,5 @@ export async function renderHistorico(n){
     <div class="hbars" role="img" aria-label="${esc(C.map((c,i)=>`${fmtData(c.data)}: ${c.ads} anunciantes${qual(i)}`).join(', '))}">${C.map((c,i)=>`<div class="hb${i===C.length-1?' u':''}${vira&&i===k1?' c1':''}" title="${esc(fmtData(c.data))}: ${fmt(c.ads)} ${pl(c.ads,'anunciante')}${esc(qual(i))}${c.cpc!=null?` · CPC mediano US$ ${usd(c.cpc)}`:''}"><em>${fmt(c.ads)}</em><i style="height:${Math.max(4,c.ads/mx*100)}%"></i><small>${esc(fmtData(c.data).replace(' de ','/').replace('.',''))}</small></div>`).join('')}</div>
     <div class="hsel" role="img" aria-label="${esc('Selo por coleta: '+C.map(c=>`${fmtData(c.data)}, ${c.selo[1]}`).join('; '))}">${C.map((c,i)=>`<span class="hs ${c.selo[0]}${i===C.length-1?' u':''}" title="${esc(`${fmtData(c.data)}: ${c.selo[1]}${c.per!=null?` · ${fmt(c.per)} buscas por anunciante`:''}`)}"><i></i></span>`).join('')}</div>
     <p>${esc(leitura)}${dc!=null&&Math.abs(dc)>=.05?` O CPC mediano ${dc>0?'subiu':'caiu'} de US$ ${usd(cpcs[0].cpc)} pra US$ ${usd(cpcs[cpcs.length-1].cpc)}.`:''}</p>
-    <p class="hsl">${leituraSelo(C,k1)}</p></div>`;
+    <p class="hsl">${leituraSelo(C,k1)}</p>${textoPrevisao(previsao(Cc),Cc.length)}</div>`;
 }
