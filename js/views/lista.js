@@ -85,6 +85,8 @@ export function podio(L){
       let sc=.45*Math.min(Math.log10(per)/4,1)+.3*Math.min(Math.log10(cl)/5,1)+.15*pay+.1*d;
       if(restr(x.m))sc*=.85;return{...x,sc}}).sort((a,b)=>b.sc-a.sc).slice(0,3);
 }
+// abre o planejador (js/plano.js): divide o orçamento do dia entre até 3 produtos de nichos diferentes
+const PLBTN='<button type="button" class="kbtn plbtn" data-plano>🧪 Monta meu teste da semana</button>';
 export function renderPodio(L){
   const C=podio(L);
   S.podio=C.map(x=>x.n);   // a busca nao sugere quem ja esta no Top 3
@@ -92,7 +94,7 @@ export function renderPodio(L){
   if(!C.length){$('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span>${S.nicho?em:''}</h2><p class="pvaz">${S.nicho?'Nenhum produto desse nicho com folga e procura nesta coleta. Tenta outro nicho ou olha a lista abaixo.':'Aparece depois da primeira coleta com volume e anunciantes.'}</p>`;return}
   const why=x=>[`${short(x.s.clean)} buscas/mês`,`${fmt(ads(x.n))} ${pl(ads(x.n),'anunciante')}`,x.m.payout?`US$ ${nf(x.m.payout,0)}/venda`:null,x.d>0?`▲ ${fmt(x.d)} desde a contagem anterior`:null].filter(Boolean).map(t=>`<span class="nw">${esc(t)}</span>`).join(' · ');
   $('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span>${em}</h2>`+C.map((x,i)=>`<button type="button" class="pod" data-p="${esc(x.n)}"><b class="pn">${i+1}</b><span class="pt"><strong>${esc(x.n)}${anel(notaDe(x),1)}</strong><small>${why(x)}</small><em>${esc(x.m.plataforma||'')}${restr(x.m)?' · '+restr(x.m):''} · melhor ${esc(emPais(x.s.best.cc))}</em></span></button>`).join('')
-    +`<p class="pfoot">Espaço pra anunciar + procura de comprador + comissão. Só produto liberado pro Google e sem nome confuso.</p>`;
+    +`<p class="pfoot">Espaço pra anunciar + procura de comprador + comissão. Só produto liberado pro Google e sem nome confuso.</p>`+PLBTN;
 }
 const item=x=>`<li><button type="button" data-p="${esc(x.n)}"><span>${esc(x.n)}</span><em>${x.t}</em></button></li>`;
 const destaque=(cls,t,sub,arr,vazio)=>`<div class="hcard ${cls}"><h3>${t}<span class="n">${arr.length}</span></h3><p>${sub}</p>${arr.length?`<ol>${arr.map(item).join('')}</ol>`:`<p style="margin:0">${vazio}</p>`}</div>`;
