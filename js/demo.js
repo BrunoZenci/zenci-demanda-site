@@ -90,8 +90,8 @@ export function demoMensalPaises(n){
 // anunciantes das coletas anteriores que dao o selo da coleta passada do radar da demo (Com cautela):
 // Nerve e Slim viraram Vale testar nesta coleta, o Sleep saturou
 const ANTES={'Exemplo Nerve':{US:10,GB:2,CA:2,AU:1},'Exemplo Slim':{US:5,GB:2,CA:2,AU:1},'Exemplo Sleep':{US:5,GB:2,CA:2}};
-// Vision: anunciantes nos EUA subindo rapido (2,3,3,4,5 -> 6), pra demo mostrar o alerta de saturacao
-const SUBIDA={'Exemplo Vision':{US:[2,3,3,4,5]}};
+// Vision: anunciantes nos EUA subindo rapido (2,3,3,4,5 -> 6) e os outros paises parados, pra demo mostrar o alerta de saturacao
+const SUBIDA={'Exemplo Vision':{US:[2,3,3,4,5],GB:[2,2,2,2,2],CA:[1,1,1,1,1],AU:[0,0,0,0,0],NZ:[0,0,0,0,0],IE:[1,1,1,1,1]}};
 export function demoHistorico(n){
   const p=S.products[n];if(!p)return[];
   const h=s=>{let x=11;for(const ch of s)x=(x*37+ch.charCodeAt(0))%7919;return x};
