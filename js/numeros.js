@@ -1,5 +1,5 @@
 // Meus números e a média da comunidade: na ficha, o cliente anota cliques, vendas e gasto do teste dele.
-// Os números ficam na conta (tabela testes_numeros, SQL v23 no repositório do robô) e entram, sem dizer quem,
+// Os números ficam na conta (tabela testes_numeros, SQL v25 no repositório do robô) e entram, sem dizer quem,
 // na média de conversão da comunidade: só aparece com 3 ou mais clientes com 100+ cliques no produto.
 // Sem a tabela, os números ficam só neste navegador e a média não aparece.
 import {S} from './state.js';
