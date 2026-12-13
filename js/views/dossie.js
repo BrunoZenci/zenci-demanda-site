@@ -16,6 +16,7 @@ import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js?v=5';
 import {refDossieH} from '../referencia.js?v=5';
 import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js';
 import {desdeFav} from '../favdesde.js';
+import {textoProd} from '../produtor.js?v=1';
 import {pedeAprov,temAprov,foraCat} from '../oculto.js?v=2';
 import {sinalTxt,ehCarrinho,sinalOferta,convRede,convTit} from '../carrinho.js?v=1';
 import {provaTxt} from '../testes.js?v=2';
@@ -83,6 +84,7 @@ export function abrir(n){
   $('dSay').textContent=resumo(n,s,v,m);
   const fm=fraseMudou(n);$('dMud').hidden=!fm;$('dMud').textContent=fm;
   const fd=desdeFav(n);$('dFavD').hidden=!fd;$('dFavD').textContent=fd;
+  renderProd(n);
   const ft=faltaTxt(n);$('dFalta').hidden=!ft;$('dFalta').textContent=ft;
   navDossie(n);
   const cw=s.tot?Math.round(s.clean/s.tot*50):0;
@@ -287,4 +289,11 @@ export async function extras(n,s){
   let X,C=[];try{[X,C]=await Promise.all([dadosExtra(n),coletasDe(n),carregarConc()])}catch(e){console.error(e);X={pal:[],ads:[],hist:[]}}
   if(S.aberto!==n)return;
   renderKit(n,s,X);renderAds(n,X,C);
+}
+
+// monitor do produtor (js/produtor.js): parágrafo logo depois do "desde que você favoritou", criado aqui
+export function renderProd(n){
+  const fd=$('dFavD');if(!fd)return;
+  let p=$('dProd');if(!p){p=document.createElement('p');p.id='dProd';p.className='dmud dprod';fd.after(p)}
+  const h=textoProd(n);p.hidden=!h;p.innerHTML=h;
 }
