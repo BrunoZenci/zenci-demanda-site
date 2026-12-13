@@ -102,11 +102,13 @@ export function renderKit(n,s,X){
   const {t:T,d:D}=titulos(n);
   // configuracao sugerida pra subir a campanha (1 pais por campanha)
   const p1=t[0];
+  // meta do CPA desejado: 60% da comissao, o exemplo da Operacao dos Campeoes (cap. 2 e 5)
+  const pay=+m.payout||0,metaCpa=pay?Math.round(pay*.6):0;
   const cfg=[['Tipo','Pesquisa. Desmarca Parceiros de pesquisa e Rede de Display.'],
     ['Local',`${p1?cname(p1.cc):'um país Tier 1 por campanha'}, com a opção de local "Presença" (só quem está no país).`],
     ['Idioma','inglês.'],
-    ['Lance',`Maximizar cliques com limite de CPC${p1&&p1.cpc?` perto de US$ ${usd(p1.cpc)} (o CPC medido)`:''}. Depois das primeiras vendas, testa Maximizar conversões.`],
-    ['Orçamento','o da Conta do teste, ali em cima.'],
+    ['Lance',`CPA desejado com a meta em ${metaCpa?`US$ ${metaCpa} (60% da comissão de US$ ${usd(pay)})`:'60% da comissão'}, nunca acima do empate. Se a venda ainda não chega no Google, ou o orçamento do dia é bem menor que a meta, começa com Maximizar cliques e limite de CPC${p1&&p1.cpc?` perto de US$ ${usd(p1.cpc)} (o CPC medido)`:''} e troca pro CPA desejado quando a venda chegar.`],
+    ['Orçamento',`o da Conta do teste, ali em cima. No CPA desejado, de preferência uns ${metaCpa?`US$ ${metaCpa}`:'1 meta'} por dia ou mais.`],
     ['Palavras','as da lista, em [exata] e "frase", mais as negativas.'],
     ['Anúncio','os títulos e descrições daqui, com a tua página de review como URL final.']];
   const kitTxt=[`ZenSpy · ${n}`,paises.length?`Países pra começar: ${listPt(paises)}`:'',risco?`Risco do nome: ${risco[1]}`:'','',`Palavras-chave:`,todas,'',`Palavras negativas:`,NEGATIVAS.join('\n'),'',`Títulos:`,T.join('\n'),'',`Descrições:`,D.join('\n'),'',`Configuração sugerida:`,cfg.map(([k,v])=>`${k}: ${v}`).join('\n')].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n');
@@ -126,7 +128,7 @@ export function renderKit(n,s,X){
    +(X.pal.length?caixa(`Palavras-chave <span><button type="button" class="kbtn" data-kf="exata" aria-pressed="${S.fmtKw==='exata'}">[exata]</button> <button type="button" class="kbtn" data-kf="frase" aria-pressed="${S.fmtKw==='frase'}">"frase"</button> ${btnCp(todas,'copiar todas')}</span>`,
       `${fundo}<table class="kw"><tr><td></td><td>buscas (Tier 1)</td><td>CPC topo EUA</td></tr>${kwRows}</table>`):'')
    +caixa(`Palavras negativas ${btnCp(NEGATIVAS.join('\n'),'copiar todas')}`,`<p>Corta quem procura loja (Amazon, Walmart…), quem já comprou (cancelar, rastrear pedido) e quem não compra (vídeo, receita caseira, vaga de afiliado). Revisa antes de subir: se o produto vende na Amazon, tira "amazon".</p><ul class="negs">${NEGATIVAS.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`)
-   +(semBrand||!lista.length?'':caixa('Campanha pronta pro Google Ads Editor',`<p>Baixa a campanha montada: pesquisa, pausada, com as palavras em [exata] e "frase", as negativas e o anúncio responsivo com os títulos e descrições daqui. No Editor: <b>Conta → Importar → Do arquivo</b>, revisa e publica.</p>
+   +(semBrand||!lista.length?'':caixa('Campanha pronta pro Google Ads Editor',`<p>Baixa a campanha montada: pesquisa, pausada, com as palavras em [exata] e "frase", as negativas e o anúncio responsivo com os títulos e descrições daqui. No Editor: <b>Conta → Importar → Do arquivo</b>, confere a estratégia de lance da campanha (a do item Lance, aqui em cima) e publica.</p>
      <label class="kurl">URL da tua página de review <small>(opcional: sem ela, o anúncio fica de fora)</small><input id="kUrl" type="url" inputmode="url" placeholder="https://teusite.com/review" autocomplete="off" value="${esc(S.kitUrl&&S.kitUrl[n]||'')}"></label>
      <p class="kcsv"><button type="button" class="kbtn" id="kCsv">⬇ baixar campanha (.csv)</button></p>
      <p class="cnote">Depois de importar, confere no Editor o país${p1?` (${esc(cname(p1.cc))})`:''}, o idioma inglês e o orçamento de US$ ${esc(fmt(S.orc||10))}/dia. A campanha entra pausada: nada roda antes de você ativar.</p>`))

@@ -7,6 +7,7 @@
 
 export const CLIQUES_DIA=15;   // ~100 cliques em 7 dias: o bastante pra ver se sai venda
 export const MINIMO_DIA=5;     // menos que isso o Google mal entrega
+export const CPA_PCT=.6;       // meta do CPA desejado: 60% da comissao (Operacao dos Campeoes, cap. 2 e 5)
 
 // c: [{n, nota, cpc, cc, payout, nicho}] ; orc: US$ por dia ; max: quantos produtos no máximo
 export function escolher(c,orc,max=3){
@@ -28,7 +29,9 @@ export function escolher(c,orc,max=3){
   const soma=pega.reduce((a,x)=>a+x.custo,0);
   const itens=pega.map(x=>{
     const dia=Math.round(orc*x.custo/soma*10)/10,cl=dia/x.cpc,sem=dia*7,pare=x.payout*2;
-    return{n:x.n,nicho:x.nicho,cc:x.cc,nota:x.nota,cpc:x.cpc,payout:x.payout,conv:x.conv,dia,cliques7:Math.floor(cl*7),sem,pare,semanaNaoChega:sem<pare};
+    // lance: CPA desejado quando o dia paga ao menos uma meta; abaixo disso, cliques com teto ate a venda chegar no Google
+    const meta=Math.round(x.payout*CPA_PCT),tcpa=dia>=meta;
+    return{n:x.n,nicho:x.nicho,cc:x.cc,nota:x.nota,cpc:x.cpc,payout:x.payout,conv:x.conv,dia,cliques7:Math.floor(cl*7),sem,pare,semanaNaoChega:sem<pare,meta,tcpa};
   });
   // quando cabe menos do que o pedido: quanto a mais por dia faria entrar o próximo (de outro nicho)
   let mais=null;
@@ -37,11 +40,12 @@ export function escolher(c,orc,max=3){
 }
 
 const vg=v=>String(v).replace('.',',');   // decimal com vírgula
+export const lanceTxt=x=>x.tcpa?`lance: CPA desejado com meta de US$ ${x.meta}`:`lance: cliques com limite perto de US$ ${vg(x.cpc.toFixed(2))} até a venda chegar no Google, depois CPA desejado com meta de US$ ${x.meta}`;
 // texto pra copiar e colar (anotação, grupo, planilha)
 export function planoTxt(P,orc,rot=x=>x){
   if(!P.itens.length)return'';
   return[`Meu teste da semana no ZenSpy (US$ ${orc}/dia, 7 dias)`,...P.itens.map((x,i)=>
-    `${i+1}. ${x.n} · ${rot(x.nicho)} · ${x.cc} · US$ ${vg(x.dia)}/dia · CPC US$ ${vg(x.cpc.toFixed(2))} · empata com ${vg(x.conv.toFixed(1))}% · pausa se gastar US$ ${Math.round(x.pare)} sem venda`)].join('\n');
+    `${i+1}. ${x.n} · ${rot(x.nicho)} · ${x.cc} · US$ ${vg(x.dia)}/dia · CPC US$ ${vg(x.cpc.toFixed(2))} · empata com ${vg(x.conv.toFixed(1))}% · ${lanceTxt(x)} · pausa se gastar US$ ${Math.round(x.pare)} sem venda`)].join('\n');
 }
 
 /* ---------- tela ---------- */
@@ -73,9 +77,10 @@ function desenhar(d){
   const rot=k=>rotuloNicho(k);
   out.innerHTML=`<ol class="plist">${P.itens.map(x=>`<li><div class="plh"><button type="button" class="pln" data-planopen="${esc(x.n)}">${esc(x.n)}</button><span class="plnota">Nota ${fmt(x.nota)}</span></div>
     <p class="pld"><b>US$ ${nf(x.dia,x.dia%1?1:0)}/dia</b> · ${esc(rot(x.nicho))} · ${esc(cname(x.cc))} · CPC US$ ${nf(x.cpc,2)} · comissão US$ ${fmt(x.payout)}</p>
-    <p class="plr">~${fmt(x.cliques7)} cliques em 7 dias. Empata com ${nf(x.conv,x.conv<1?2:1)}% de conversão. <b>Pausa se gastar US$ ${fmt(Math.round(x.pare))} sem venda</b>${x.semanaNaoChega?' (a semana toda custa menos que isso: vê o resultado no 7º dia)':''}.</p></li>`).join('')}</ol>
+    <p class="plr">~${fmt(x.cliques7)} cliques em 7 dias. Empata com ${nf(x.conv,x.conv<1?2:1)}% de conversão. <b>Pausa se gastar US$ ${fmt(Math.round(x.pare))} sem venda</b>${x.semanaNaoChega?' (a semana toda custa menos que isso: vê o resultado no 7º dia)':''}.</p>
+    <p class="plr">${x.tcpa?`Lance: <b>CPA desejado com meta de US$ ${fmt(x.meta)}</b> (60% da comissão).`:`Lance: <b>cliques com limite perto de US$ ${nf(x.cpc,2)}</b>, porque o dia é menor que a meta de US$ ${fmt(x.meta)}. Troca pro CPA desejado quando a venda chegar no Google.`}</p></li>`).join('')}</ol>
     ${P.mais?`<p class="plmais">Com mais <b>US$ ${fmt(P.mais.falta)} por dia</b> entra mais um: ${esc(P.mais.n)}.</p>`:''}
-    <p class="plpe">Um produto por nicho, pra um nicho fraco não derrubar o teste inteiro. A régua de pausa (2 comissões sem venda) é um ponto de partida comum, não regra: ajusta ao teu caixa. Números da última coleta.</p>
+    <p class="plpe">Um produto por nicho, pra um nicho fraco não derrubar o teste inteiro. A régua de pausa (2 comissões sem venda) e a meta de 60% são pontos de partida, não regra: ajusta ao teu caixa. A Operação dos Campeões explica o lance. Números da última coleta.</p>
     <div class="plact"><button type="button" class="kbtn" data-plcopy>📋 Copiar o plano</button></div>`;
 }
 export async function abrirPlano({abrir,linhas}){
