@@ -1,7 +1,8 @@
 // Kit pra Google Ads: risco do nome, palavras-chave, titulos e descricoes.
 import {S,ALVOS} from './state.js';
-import {$,esc,fmt,nf,usd,cname,listPt} from './util.js';
+import {$,esc,fmt,nf,usd,cname,listPt,load,save,toast} from './util.js';
 import {sinalPais,perTxt,ofertas} from './stats.js?v=14';
+import {checar,htmlChecagem} from './checador.js';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
@@ -20,6 +21,8 @@ export function titulos(n){
 }
 // Negativas pra campanha de pesquisa de produto: quem quer loja, quem ja comprou e quem nao compra.
 export const NEGATIVAS=['amazon','walmart','ebay','costco','target','cvs','walgreens','gnc','aliexpress','free sample','pdf','reddit','youtube','tiktok','lawsuit','cancel','customer service','phone number','login','track order','affiliate','clickbank','jobs','recipe','homemade'];
+// URL da página de review que o cliente usou em cada produto (só neste navegador), pra campanha do Editor
+if(!S.kitUrl){const v=load('zs_kiturl',{});S.kitUrl=v&&typeof v==='object'&&!Array.isArray(v)?v:{}}
 // Intenção de cada palavra (como os rótulos de intenção das ferramentas de palavra-chave gringas):
 // quem já comprou vira negativa; compra e pesquisa são o fundo do funil do afiliado.
 const INT=[
@@ -44,6 +47,39 @@ function riscoDoNome(n,m,pal){
   const base=soma[puro]||0,mods=Object.entries(soma).filter(([k])=>k!==puro).reduce((a,[,v])=>a+v,0);
   if(base>=1000&&mods<base*.05)return['m','Médio',`"${n}" sozinho tem bem mais busca que "${n} review/buy". Pode ter gente procurando outra coisa: comece pelas palavras com review e buy e acompanhe os termos de pesquisa.`];
   return['b','Baixo','Quem busca esse nome está procurando o produto mesmo.'];
+}
+
+/* ---------- campanha pronta pro Google Ads Editor ---------- */
+// Planilha que o Google Ads Editor importa (Conta → Importar → Do arquivo): campanha de pesquisa PAUSADA,
+// um grupo de anúncios, cada palavra em [exata] e "frase", as negativas na campanha e, com a URL da página de
+// review, o anúncio responsivo com os títulos e descrições do kit. Sai em UTF-16 com tabulação, o formato
+// "Texto Unicode" que a ajuda do Editor recomenda (abre certo no Windows e no Mac).
+const COLS=['Campaign','Campaign Type','Networks','Budget','Budget type','Campaign Status','Ad Group','Max CPC','Ad Group Status','Keyword','Criterion Type','Ad type',
+  ...Array.from({length:15},(_,i)=>`Headline ${i+1}`),...Array.from({length:4},(_,i)=>`Description ${i+1}`),'Final URL','Path 1'];
+const limpa=v=>String(v??'').replace(/[\t\r\n]+/g,' ').trim();
+export function planilhaEditor({nome,pais,kws,negs,titulos:T,descricoes:D,url,orc,cpc}){
+  const camp=`ZenSpy · ${limpa(nome)}${pais?' · '+pais:''}`.slice(0,120),grupo=`${limpa(nome)} review`.slice(0,120);
+  const L=[],lin=o=>L.push(COLS.map(c=>limpa(o[c])));
+  lin({Campaign:camp,'Campaign Type':'Search',Networks:'Google search',Budget:(+orc>0?+orc:10).toFixed(2),'Budget type':'Daily','Campaign Status':'Paused'});
+  lin({Campaign:camp,'Ad Group':grupo,'Max CPC':+cpc>0?(+cpc).toFixed(2):'','Ad Group Status':'Enabled'});
+  const vistas=new Set();
+  for(const k of kws){const kk=limpa(k).toLowerCase();if(!kk||vistas.has(kk))continue;vistas.add(kk);
+    for(const t of['Exact','Phrase'])lin({Campaign:camp,'Ad Group':grupo,Keyword:kk,'Criterion Type':t})}
+  for(const k of negs)lin({Campaign:camp,Keyword:limpa(k),'Criterion Type':'Campaign negative'});
+  const u=String(url||'').trim();
+  if(/^https:\/\/[^\s/]+\.[^\s]+$/i.test(u)){
+    const ad={Campaign:camp,'Ad Group':grupo,'Ad type':'Responsive search ad','Final URL':u,'Path 1':'review'};
+    T.filter(x=>x.length<=30).slice(0,15).forEach((x,i)=>ad[`Headline ${i+1}`]=x);
+    D.filter(x=>x.length<=90).slice(0,4).forEach((x,i)=>ad[`Description ${i+1}`]=x);
+    lin(ad);
+  }
+  return[COLS,...L].map(r=>r.join('\t')).join('\r\n')+'\r\n';
+}
+function baixarUtf16(txt,arquivo){
+  const b=new Uint8Array(2+txt.length*2);b[0]=0xFF;b[1]=0xFE;
+  for(let i=0;i<txt.length;i++){const c=txt.charCodeAt(i);b[2+i*2]=c&255;b[3+i*2]=c>>8}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:'text/csv;charset=utf-16le'}));a.download=arquivo;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
 
 export function renderKit(n,s,X){
@@ -90,9 +126,29 @@ export function renderKit(n,s,X){
    +(X.pal.length?caixa(`Palavras-chave <span><button type="button" class="kbtn" data-kf="exata" aria-pressed="${S.fmtKw==='exata'}">[exata]</button> <button type="button" class="kbtn" data-kf="frase" aria-pressed="${S.fmtKw==='frase'}">"frase"</button> ${btnCp(todas,'copiar todas')}</span>`,
       `${fundo}<table class="kw"><tr><td></td><td>buscas (Tier 1)</td><td>CPC topo EUA</td></tr>${kwRows}</table>`):'')
    +caixa(`Palavras negativas ${btnCp(NEGATIVAS.join('\n'),'copiar todas')}`,`<p>Corta quem procura loja (Amazon, Walmart…), quem já comprou (cancelar, rastrear pedido) e quem não compra (vídeo, receita caseira, vaga de afiliado). Revisa antes de subir: se o produto vende na Amazon, tira "amazon".</p><ul class="negs">${NEGATIVAS.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`)
+   +(semBrand||!lista.length?'':caixa('Campanha pronta pro Google Ads Editor',`<p>Baixa a campanha montada: pesquisa, pausada, com as palavras em [exata] e "frase", as negativas e o anúncio responsivo com os títulos e descrições daqui. No Editor: <b>Conta → Importar → Do arquivo</b>, revisa e publica.</p>
+     <label class="kurl">URL da tua página de review <small>(opcional: sem ela, o anúncio fica de fora)</small><input id="kUrl" type="url" inputmode="url" placeholder="https://teusite.com/review" autocomplete="off" value="${esc(S.kitUrl&&S.kitUrl[n]||'')}"></label>
+     <p class="kcsv"><button type="button" class="kbtn" id="kCsv">⬇ baixar campanha (.csv)</button></p>
+     <p class="cnote">Depois de importar, confere no Editor o país${p1?` (${esc(cname(p1.cc))})`:''}, o idioma inglês e o orçamento de US$ ${esc(fmt(S.orc||10))}/dia. A campanha entra pausada: nada roda antes de você ativar.</p>`))
    +caixa(`Kit completo ${btnCp(kitTxt,'copiar tudo')}`,`<p>Países, palavras, negativas, títulos, descrições e configuração num texto só, pra colar no Google Ads Editor, no bloco de notas ou mandar pra alguém.</p>`)
    +caixa(`Títulos (até 30) ${btnCp(T.join('\n'),'copiar todos')}`,`<ul class="cp">${T.map(x=>li(x,30)).join('')}</ul>`)
    +caixa(`Descrições (até 90) ${btnCp(D.join('\n'),'copiar todas')}`,`<ul class="cp">${D.map(x=>li(x,90)).join('')}</ul>
      <p style="margin-top:10px">Sem promessa de cura, resultado garantido ou "site oficial": tudo dentro das regras de saúde do Google Ads. Use com uma página de review sua.</p>`)
-   +caixa('Configuração sugerida pra começar',`<ul class="cfg">${cfg.map(([k,v])=>`<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>`);
+   +caixa('Configuração sugerida pra começar',`<ul class="cfg">${cfg.map(([k,v])=>`<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>`)
+   +caixa('Checador de política do Google Ads',`<p>Cola aqui os teus títulos, descrições ou frases da tua página de review, uma por linha. O ZenSpy marca o que costuma reprovar anúncio de saúde ou derrubar conta e sugere a troca. O texto não sai do teu navegador.</p>
+     <label class="kurl"><span class="sr">Texto pra checar</span><textarea id="kChkT" rows="5" placeholder="Cures joint pain fast!&#10;Official Site - 70% Off&#10;Is ${esc(n)} Worth It?"></textarea></label>
+     <p class="kcsv"><button type="button" class="kbtn" id="kChk">checar</button> <button type="button" class="kbtn" id="kChkKit">checar os textos do kit</button></p>
+     <div id="kChkR" aria-live="polite"></div>`);
+  const ck=$('kChk'),ckk=$('kChkKit');
+  if(ck)ck.onclick=()=>{$('kChkR').innerHTML=htmlChecagem(checar(($('kChkT')||{}).value))};
+  if(ckk)ckk.onclick=()=>{$('kChkT').value=[...T,...D].join('\n');$('kChkR').innerHTML=htmlChecagem(checar($('kChkT').value))};
+  const bt=$('kCsv');
+  if(bt)bt.onclick=()=>{
+    const url=($('kUrl')||{}).value||'';
+    if(url&&!/^https:\/\/[^\s/]+\.[^\s]+$/i.test(url.trim())){toast('A URL precisa começar com https://. Sem URL, a campanha sai sem o anúncio.');return}
+    S.kitUrl=S.kitUrl||{};if(url.trim())S.kitUrl[n]=url.trim();else delete S.kitUrl[n];save('zs_kiturl',S.kitUrl);
+    const txt=planilhaEditor({nome:n,pais:p1?p1.cc:'',kws:lista.map(([k])=>k),negs:NEGATIVAS,titulos:T,descricoes:D,url,orc:S.orc,cpc:p1&&p1.cpc});
+    baixarUtf16(txt,`zenspy-${puro.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'campanha'}-editor.csv`);
+    toast(url.trim()?'Campanha baixada. Abre no Google Ads Editor: Conta → Importar → Do arquivo.':'Campanha baixada sem o anúncio (faltou a URL). Importa no Google Ads Editor.');
+  };
 }
