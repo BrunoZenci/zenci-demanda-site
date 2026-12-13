@@ -90,6 +90,8 @@ export function demoMensalPaises(n){
 // anunciantes das coletas anteriores que dao o selo da coleta passada do radar da demo (Com cautela):
 // Nerve e Slim viraram Vale testar nesta coleta, o Sleep saturou
 const ANTES={'Exemplo Nerve':{US:10,GB:2,CA:2,AU:1},'Exemplo Slim':{US:5,GB:2,CA:2,AU:1},'Exemplo Sleep':{US:5,GB:2,CA:2}};
+// Vision: anunciantes nos EUA subindo rapido (2,3,3,4,5 -> 6) e os outros paises parados, pra demo mostrar o alerta de saturacao
+const SUBIDA={'Exemplo Vision':{US:[2,3,3,4,5],GB:[2,2,2,2,2],CA:[1,1,1,1,1],AU:[0,0,0,0,0],NZ:[0,0,0,0,0],IE:[1,1,1,1,1]}};
 export function demoHistorico(n){
   const p=S.products[n];if(!p)return[];
   const h=s=>{let x=11;for(const ch of s)x=(x*37+ch.charCodeAt(0))%7919;return x};
@@ -99,7 +101,7 @@ export function demoHistorico(n){
     const d=p.c[cc];if(!d||d.ads==null)continue;
     const k=h(n+cc),passo=((k%5)-2)*.12,pv=((k%7)-3)*.06;   // uns sobem, outros caem
     const ant=ANTES[n]&&ANTES[n][cc];
-    datas.forEach((dt,i)=>{const t=5-i;out.push({pais:cc,data:dt,anunciantes:t&&ant!=null?ant+((k*(i+1))%2):Math.max(0,Math.round(d.ads*(1-passo*t/5)+(t?((k*(i+1))%3)-1:0))),cpc:+(d.cpc*(1-passo*t/12)).toFixed(2),
+    datas.forEach((dt,i)=>{const t=5-i;const sb=SUBIDA[n]&&SUBIDA[n][cc];out.push({pais:cc,data:dt,anunciantes:t&&sb?sb[i]:t&&ant!=null?ant+((k*(i+1))%2):Math.max(0,Math.round(d.ads*(1-passo*t/5)+(t?((k*(i+1))%3)-1:0))),cpc:+(d.cpc*(1-passo*t/12)).toFixed(2),
       volume:i%2&&t?null:Math.round((d.vol||0)*(1-pv*t/5))})});   // volume medido de 2 em 2 coletas
   }
   return out;

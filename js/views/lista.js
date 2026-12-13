@@ -18,6 +18,7 @@ import {refCardH} from '../referencia.js?v=5';
 import {conferirPrimeiro} from '../primeiro.js?v=2';
 import {temAprov,aprovEm,APROV_TIT,foraCat,FORA_TIT} from '../oculto.js?v=2';
 import {sinalTxt,ehCarrinho,convRede,convTxt,convTit,convForte} from '../carrinho.js?v=1';
+import {satDe,satChip,satTit} from '../saturacao.js?v=1';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
 // stats e selo de cada produto ficam guardados ate mudar a coleta, a regua ou os paises de afiliado
@@ -96,7 +97,8 @@ export function renderPodio(L){
   S.podio=C.map(x=>x.n);   // a busca nao sugere quem ja esta no Top 3
   const em=S.nicho?`<small>em ${esc(rotuloNicho(S.nicho))}</small>`:'<small>essa semana</small>';
   if(!C.length){$('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span>${S.nicho?em:''}</h2><p class="pvaz">${S.nicho?'Nenhum produto desse nicho com folga e procura nesta coleta. Tenta outro nicho ou olha a lista abaixo.':'Aparece depois da primeira coleta com volume e anunciantes.'}</p>`;return}
-  const why=x=>[`${short(x.s.clean)} buscas/mês`,`${fmt(ads(x.n))} ${pl(ads(x.n),'anunciante')}`,x.m.payout?`US$ ${nf(x.m.payout,0)}/venda`:null,x.d>0?`▲ ${fmt(x.d)} desde a contagem anterior`:null].filter(Boolean).map(t=>`<span class="nw">${esc(t)}</span>`).join(' · ');
+  const why=x=>[`${short(x.s.clean)} buscas/mês`,`${fmt(ads(x.n))} ${pl(ads(x.n),'anunciante')}`,x.m.payout?`US$ ${nf(x.m.payout,0)}/venda`:null,x.d>0?`▲ ${fmt(x.d)} desde a contagem anterior`:null].filter(Boolean).map(t=>`<span class="nw">${esc(t)}</span>`).join(' · ')
+    +(sa=>sa?` · <span class="nw psat ${sa.k}" title="${esc(satTit(sa))}">${esc(satChip(sa))}</span>`:'')(satDe(x.n,x.v));
   $('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span>${em}</h2>`+C.map((x,i)=>`<button type="button" class="pod" data-p="${esc(x.n)}"><b class="pn">${i+1}</b><span class="pt"><strong>${esc(x.n)}${anel(notaDe(x),1)}</strong><small>${why(x)}</small><em>${esc(x.m.plataforma||'')}${restr(x.m)?' · '+restr(x.m):''} · melhor ${esc(emPais(x.s.best.cc))}</em></span></button>`).join('')
     +`<p class="pfoot">Espaço pra anunciar + procura de comprador + comissão. Só produto liberado pro Google e sem nome confuso.</p>`+PLBTN;
 }
@@ -223,7 +225,7 @@ function listaH(R){
     const sinal=m.sinal_venda!=null?(isGrav(m)?`<b>${nf(m.sinal_venda,1)}</b><small>gravity</small>`:`<b>US$ ${usd(m.sinal_venda)}</b><small>EPC</small>`):'—';
     return `<div class="lrow" data-p="${esc(n)}">
       <button type="button" class="lfav" data-fav="${esc(n)}" aria-pressed="${favAria(n)}" aria-label="${favAria(n)?'Tirar dos favoritos':'Favoritar'}">${favAria(n)?'★':'☆'}</button>
-      <div class="lnm"><strong><button type="button" class="cnome" data-p="${esc(n)}">${nomeH(n)}</button></strong><small>${(te=>te?`<span class="lnew lteste ${te[1]}">${esc(te[0])}</span> `:'')(chipTeste(n))}${(pv=>pv?`<span class="lnew lprova" title="${esc(PROVA_TIT)}">${esc(pv)}</span> `:'')(provaTxt(n))}${(mu=>mu?`<span class="lnew lmud ${mu[1]}" title="${esc(mu[2])}">${esc(mu[0])}</span> `:'')(chipMudou(n))}${S.saia.has(n)?'<span class="lnew lsaia">🚀 lançamento</span> ':''}${temAprov(m)?`<span class="lnew laprov" title="${esc(APROV_TIT)}">🔒 pede aprovação</span> `:''}${foraCat(n)?`<span class="lnew lfora" title="${esc(FORA_TIT)}">🗝 fora dos catálogos</span> `:''}${S.novos.has(n)?'<span class="lnew">novo</span> ':''}${m.tipo==='ecommerce'?'🛒 ':''}${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}${restr(m)?' <span class="lwarn">'+restr(m)+'</span>':''}${paisTxt(n)?' <span class="lbest">'+esc(paisTxt(n))+'</span>':''}</small></div>
+      <div class="lnm"><strong><button type="button" class="cnome" data-p="${esc(n)}">${nomeH(n)}</button></strong><small>${(te=>te?`<span class="lnew lteste ${te[1]}">${esc(te[0])}</span> `:'')(chipTeste(n))}${(pv=>pv?`<span class="lnew lprova" title="${esc(PROVA_TIT)}">${esc(pv)}</span> `:'')(provaTxt(n))}${(mu=>mu?`<span class="lnew lmud ${mu[1]}" title="${esc(mu[2])}">${esc(mu[0])}</span> `:'')(chipMudou(n))}${(sa=>sa?`<span class="lnew lsat ${sa.k}" title="${esc(satTit(sa))}">${esc(satChip(sa))}</span> `:'')(satDe(n,v))}${S.saia.has(n)?'<span class="lnew lsaia">🚀 lançamento</span> ':''}${temAprov(m)?`<span class="lnew laprov" title="${esc(APROV_TIT)}">🔒 pede aprovação</span> `:''}${foraCat(n)?`<span class="lnew lfora" title="${esc(FORA_TIT)}">🗝 fora dos catálogos</span> `:''}${S.novos.has(n)?'<span class="lnew">novo</span> ':''}${m.tipo==='ecommerce'?'🛒 ':''}${esc(m.plataforma||'—')}${nO>1?` <span class="lbest">+${nO-1}</span>`:''}${m.nome_confuso?' <span class="lwarn">⚠ nome confuso</span>':''}${restr(m)?' <span class="lwarn">'+restr(m)+'</span>':''}${paisTxt(n)?' <span class="lbest">'+esc(paisTxt(n))+'</span>':''}</small></div>
       <div class="lst">${selo(v)}${anel(notaDe(x),1)}</div>
       <div class="lc" data-l="Busca/anunc."><b class="lbig">${s.best?(s.best.ads===0?'livre':fmt(s.best.per)):'—'}</b><small>${s.best?esc(cname(s.best.cc)):'por anunciante'}</small></div>
       <div class="lc" data-l="Comprador"><b>${s.tot?short(s.clean):'—'} ${sparkSvg(m,44,14)}</b><small>${pc!=null?(100-pc)+'% comprador':'por mês'}</small></div>
@@ -252,6 +254,7 @@ function card(x){
   if(S.novos.has(n))chips.push(chip('novo no radar','novo'));
   // fase da procura como nos buscadores de tendencia: explodindo (+100%), subindo, caindo, passou do pico
   const tt=fase(m);if(tt&&(tt.k==='up'||tt.k==='down'))chips.push(chip(`${tt.rot==='explodindo'?'🚀 explodindo':tt.k==='up'?'▲ escalando':tt.rot==='passou do pico'?'▼ passou do pico':'▼ em queda'}${tt.pct!=null?' '+pctTxt(tt.pct):''}`,tt.k==='up'?'up':'queda'));
+  const sa=satDe(n,v);if(sa)chips.push(`<span class="chip satur ${sa.k}" title="${esc(satTit(sa))}">${esc(satChip(sa))}</span>`);   // alerta de saturacao (js/saturacao.js)
   const pt=paisTxt(n);if(pt)chips.push(chip(pt,'best'));
   const cr=cpcRef(S.products[n],$('paisf').value);if(cr)chips.push(chip(`CPC ~US$ ${usd(cr.cpc)} · ${cname(cr.cc)}`,'cpc'));
   if(m.sinal_venda!=null&&s.best&&!ehCarrinho(m))chips.push(chip(sinalTxt(m)));

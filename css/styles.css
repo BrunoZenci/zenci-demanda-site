@@ -1453,3 +1453,17 @@ html[data-tema=claro] #dOfertas .fora{border-color:#c98a1a}
 html[data-tema=claro] .chip.conv{background:#e3f2ff;color:#0b4f80}
 html[data-tema=claro] .chip.conv.forte{background:#dcf8e8;color:#0d6b3a}
 html[data-tema=claro] #dOfertas .sinalv{border-color:#7fb6e0}
+/* alerta de saturacao (js/saturacao.js): r = deve lotar, y = folga acabando */
+.chip.satur.r,.lnew.lsat.r{background:rgba(255,46,136,.18);color:#ff9cc6;box-shadow:inset 0 0 0 1px rgba(255,46,136,.45)}
+.chip.satur.y,.lnew.lsat.y{background:rgba(255,196,87,.14);color:#ffd27a;box-shadow:inset 0 0 0 1px rgba(255,196,87,.4)}
+.pod .psat.r{color:#ff9cc6;font-weight:600}.pod .psat.y{color:#ffd27a;font-weight:600}
+.hist p.hsat{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,46,136,.08);border:1px solid rgba(255,46,136,.35)}
+.hist p.hsat.y{background:rgba(255,196,87,.08);border-color:rgba(255,196,87,.35)}
+.hist p.hsat small{display:block;margin-top:2px;opacity:.75}
+.plsat.r b{color:#ff9cc6}.plsat.y b{color:#ffd27a}
+html[data-tema=claro] .chip.satur.r,html[data-tema=claro] .lnew.lsat.r{background:#ffe1ee;color:#c4105f;box-shadow:inset 0 0 0 1px #f5a3c6}
+html[data-tema=claro] .chip.satur.y,html[data-tema=claro] .lnew.lsat.y{background:#fff1d1;color:#7a4b00;box-shadow:inset 0 0 0 1px #f0cf8a}
+html[data-tema=claro] .pod .psat.r,html[data-tema=claro] .plsat.r b{color:#c4105f}
+html[data-tema=claro] .pod .psat.y,html[data-tema=claro] .plsat.y b{color:#7a4b00}
+html[data-tema=claro] .hist p.hsat{background:#fff0f6;border-color:#f5a3c6}
+html[data-tema=claro] .hist p.hsat.y{background:#fff8e6;border-color:#f0cf8a}

@@ -6,6 +6,7 @@ import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,fmtData,pl} from './util.js';
 import {stats,veredito,CELULAR_DESDE} from './stats.js?v=14';
 import {chaveColeta} from './mudou.js?v=7';
+import {inclinacoes,alertaDe,satFrase,satDica,SAT_NOTA} from './saturacao.js?v=1';
 
 const cache=new Map();
 async function linhas(n){
@@ -70,6 +71,14 @@ function textoPrevisao(v,nColetas){
   return`<p class="hprev"><b>📈 Previsão:</b> ${esc(t)} <small>Estimativa pela reta das coletas, não garantia.</small></p>`;
 }
 
+// alerta de saturação (js/saturacao.js) com as coletas que o dossiê já carregou
+function textoSat(n,L){
+  const B=inclinacoes(L),a=alertaDe(n,B);
+  if(S.satB)S.satB.set(n,B);
+  if(!a)return'';
+  const d=satDica(a);
+  return`<p class="hsat ${a.k}"><b>⏳ Alerta de saturação:</b> ${esc(satFrase(a))} ${esc(d.charAt(0).toUpperCase()+d.slice(1))}. <small>${esc(SAT_NOTA)}</small></p>`;
+}
 export async function renderHistorico(n){
   const box=$('dHist');if(!box)return;
   box.innerHTML='';
@@ -109,5 +118,5 @@ export async function renderHistorico(n){
     <div class="hbars" role="img" aria-label="${esc(C.map((c,i)=>`${fmtData(c.data)}: ${c.ads} anunciantes${qual(i)}`).join(', '))}">${C.map((c,i)=>`<div class="hb${i===C.length-1?' u':''}${vira&&i===k1?' c1':''}" title="${esc(fmtData(c.data))}: ${fmt(c.ads)} ${pl(c.ads,'anunciante')}${esc(qual(i))}${c.cpc!=null?` · CPC mediano US$ ${usd(c.cpc)}`:''}"><em>${fmt(c.ads)}</em><i style="height:${Math.max(4,c.ads/mx*100)}%"></i><small>${esc(fmtData(c.data).replace(' de ','/').replace('.',''))}</small></div>`).join('')}</div>
     <div class="hsel" role="img" aria-label="${esc('Selo por coleta: '+C.map(c=>`${fmtData(c.data)}, ${c.selo[1]}`).join('; '))}">${C.map((c,i)=>`<span class="hs ${c.selo[0]}${i===C.length-1?' u':''}" title="${esc(`${fmtData(c.data)}: ${c.selo[1]}${c.per!=null?` · ${fmt(c.per)} buscas por anunciante`:''}`)}"><i></i></span>`).join('')}</div>
     <p>${esc(leitura)}${dc!=null&&Math.abs(dc)>=.05?` O CPC mediano ${dc>0?'subiu':'caiu'} de US$ ${usd(cpcs[0].cpc)} pra US$ ${usd(cpcs[cpcs.length-1].cpc)}.`:''}</p>
-    <p class="hsl">${leituraSelo(C,k1)}</p>${textoPrevisao(previsao(Cc),Cc.length)}</div>`;
+    <p class="hsl">${leituraSelo(C,k1)}</p>${textoPrevisao(previsao(Cc),Cc.length)}${textoSat(n,L)}</div>`;
 }

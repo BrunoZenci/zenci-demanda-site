@@ -31,7 +31,7 @@ export function escolher(c,orc,max=3){
     const dia=Math.round(orc*x.custo/soma*10)/10,cl=dia/x.cpc,sem=dia*7,pare=x.payout*2;
     // lance: CPA desejado quando o dia paga ao menos uma meta; abaixo disso, cliques com teto ate a venda chegar no Google
     const meta=Math.round(x.payout*CPA_PCT),tcpa=dia>=meta;
-    return{n:x.n,nicho:x.nicho,cc:x.cc,nota:x.nota,cpc:x.cpc,payout:x.payout,conv:x.conv,dia,cliques7:Math.floor(cl*7),sem,pare,semanaNaoChega:sem<pare,meta,tcpa};
+    return{n:x.n,nicho:x.nicho,cc:x.cc,nota:x.nota,cpc:x.cpc,payout:x.payout,conv:x.conv,dia,cliques7:Math.floor(cl*7),sem,pare,semanaNaoChega:sem<pare,meta,tcpa,sat:x.sat||null};
   });
   // quando cabe menos do que o pedido: quanto a mais por dia faria entrar o próximo (de outro nicho)
   let mais=null;
@@ -45,21 +45,21 @@ export const lanceTxt=x=>x.tcpa?`lance: CPA desejado com meta de US$ ${x.meta}`:
 export function planoTxt(P,orc,rot=x=>x){
   if(!P.itens.length)return'';
   return[`Meu teste da semana no ZenSpy (US$ ${orc}/dia, 7 dias)`,...P.itens.map((x,i)=>
-    `${i+1}. ${x.n} · ${rot(x.nicho)} · ${x.cc} · US$ ${vg(x.dia)}/dia · CPC US$ ${vg(x.cpc.toFixed(2))} · empata com ${vg(x.conv.toFixed(1))}% · ${lanceTxt(x)} · pausa se gastar US$ ${Math.round(x.pare)} sem venda`)].join('\n');
+    `${i+1}. ${x.n} · ${rot(x.nicho)} · ${x.cc} · US$ ${vg(x.dia)}/dia · CPC US$ ${vg(x.cpc.toFixed(2))} · empata com ${vg(x.conv.toFixed(1))}% · ${lanceTxt(x)} · pausa se gastar US$ ${Math.round(x.pare)} sem venda${x.sat?` · ${x.sat.k==='r'?'deve lotar':'folga acaba'} em ~${x.sat.dias} dias`:''}`)].join('\n');
 }
 
 /* ---------- tela ---------- */
 let ligado=false,abrirProd=null,pegarLinhas=null;
 async function deps(){
-  const [st,ut,sa,ni,no,te]=await Promise.all([import('./state.js'),import('./util.js'),import('./stats.js?v=14'),import('./nicho.js'),import('./nota.js'),import('./testes.js?v=2')]);
-  return{S:st.S,...ut,...sa,...ni,...no,te};
+  const [st,ut,sa,ni,no,te,sat]=await Promise.all([import('./state.js'),import('./util.js'),import('./stats.js?v=14'),import('./nicho.js'),import('./nota.js'),import('./testes.js?v=2'),import('./saturacao.js?v=1')]);
+  return{S:st.S,...ut,...sa,...ni,...no,te,sat};
 }
 function candidatos(L,d){
   const {S,ads,proibeGoogle,cpcRef,nichoDe,notaDe}=d;
   const fora=n=>{const t=S.testes&&S.testes[n];return t&&(t.st==='pausado'||t.st==='descartado')};
   return L.filter(x=>x.s.best&&ads(x.n)!=null&&!x.m.nome_confuso&&!proibeGoogle(x.m)&&(x.v[0]==='g'||x.v[0]==='y')&&x.s.clean>=300&&!fora(x.n))
     .map(x=>{const p=S.products[x.n],c=cpcRef(p,x.s.best.cc)||cpcRef(p),N=notaDe(x);
-      return{n:x.n,nota:N?N.tot:0,cpc:c?c.cpc:0,cc:c?c.cc:x.s.best.cc,payout:+x.m.payout||0,nicho:nichoDe(x.n,x.m)}});
+      return{n:x.n,nota:N?N.tot:0,cpc:c?c.cpc:0,cc:c?c.cc:x.s.best.cc,payout:+x.m.payout||0,nicho:nichoDe(x.n,x.m),sat:d.sat.satDe(x.n,x.v)}});
 }
 function desenhar(d){
   const {S,$,esc,fmt,nf,cname,rotuloNicho,save}=d;
@@ -78,7 +78,7 @@ function desenhar(d){
   out.innerHTML=`<ol class="plist">${P.itens.map(x=>`<li><div class="plh"><button type="button" class="pln" data-planopen="${esc(x.n)}">${esc(x.n)}</button><span class="plnota">Nota ${fmt(x.nota)}</span></div>
     <p class="pld"><b>US$ ${nf(x.dia,x.dia%1?1:0)}/dia</b> · ${esc(rot(x.nicho))} · ${esc(cname(x.cc))} · CPC US$ ${nf(x.cpc,2)} · comissão US$ ${fmt(x.payout)}</p>
     <p class="plr">~${fmt(x.cliques7)} cliques em 7 dias. Empata com ${nf(x.conv,x.conv<1?2:1)}% de conversão. <b>Pausa se gastar US$ ${fmt(Math.round(x.pare))} sem venda</b>${x.semanaNaoChega?' (a semana toda custa menos que isso: vê o resultado no 7º dia)':''}.</p>
-    <p class="plr">${x.tcpa?`Lance: <b>CPA desejado com meta de US$ ${fmt(x.meta)}</b> (60% da comissão).`:`Lance: <b>cliques com limite perto de US$ ${nf(x.cpc,2)}</b>, porque o dia é menor que a meta de US$ ${fmt(x.meta)}. Troca pro CPA desejado quando a venda chegar no Google.`}</p></li>`).join('')}</ol>
+    <p class="plr">${x.tcpa?`Lance: <b>CPA desejado com meta de US$ ${fmt(x.meta)}</b> (60% da comissão).`:`Lance: <b>cliques com limite perto de US$ ${nf(x.cpc,2)}</b>, porque o dia é menor que a meta de US$ ${fmt(x.meta)}. Troca pro CPA desejado quando a venda chegar no Google.`}</p>${x.sat?`<p class="plr plsat ${x.sat.k}" title="${esc(d.sat.satTit(x.sat))}"><b>${esc(d.sat.satChip(x.sat))}</b>: ${esc(d.sat.satDica(x.sat))}.</p>`:''}</li>`).join('')}</ol>
     ${P.mais?`<p class="plmais">Com mais <b>US$ ${fmt(P.mais.falta)} por dia</b> entra mais um: ${esc(P.mais.n)}.</p>`:''}
     <p class="plpe">Um produto por nicho, pra um nicho fraco não derrubar o teste inteiro. A régua de pausa (2 comissões sem venda) e a meta de 60% são pontos de partida, não regra: ajusta ao teu caixa. A Operação dos Campeões explica o lance. Números da última coleta.</p>
     <div class="plact"><button type="button" class="kbtn" data-plcopy>📋 Copiar o plano</button></div>`;
