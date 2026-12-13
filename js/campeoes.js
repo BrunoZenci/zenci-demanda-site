@@ -64,8 +64,8 @@ const CALC={
   lance:{campos:['comissao','conv','cpaPct','reemb','extra','orcDia'],viz:['venda','regua'],conta(v){
     const cpa=v.comissao*v.cpaPct/100,teto=cpa*v.conv/100,liq=v.comissao*(1-v.reemb/100);
     const empPct=(1-v.reemb/100)/(1+v.extra/100)*100,sobra=liq-cpa*(1+v.extra/100),pausa=3*cpa;
-    return[['CPC teto',us(teto),'o máximo por clique: CPA alvo × conversão',1],
-      ['CPA alvo',us(cpa),`${pc(v.cpaPct)} da comissão`,1],
+    return[['CPC teto',us(teto),'o máximo por clique (CPA alvo × conversão): o limite de quem começa com cliques',1],
+      ['CPA alvo',us(cpa),`${pc(v.cpaPct)} da comissão: a meta do CPA desejado`,1],
       ['Pausar se gastar sem venda',us(pausa,0),'3× o CPA alvo: só 5% de chance de ser azar',1],
       ['Sobra por venda',sinal(sobra)+us(Math.abs(sobra)),sobra<0?'prejuízo: o CPA passou do empate':`${pc(sobra/v.comissao*100)} da comissão, já sem reembolso e IOF`,sobra<0?'ruim':0],
       ['CPA de empate',pc(empPct,1),`${us(v.comissao*empPct/100)}: acima disso, cada venda dá prejuízo`],
@@ -84,11 +84,11 @@ const CALC={
   }},
   meta:{campos:['cpaReal','cpaAlvo','comissao'],emOrdem:true,conta(v){
     const pct=x=>pc(x/v.comissao*100);
-    if(v.cpaReal<=v.cpaAlvo)return[['Semana 1',`${us(v.cpaReal,0)} · ${pct(v.cpaReal)}`,'o CPA real já está no alvo: a meta começa nele',1]];
+    if(v.cpaReal<=v.cpaAlvo)return[['Degrau 1',`${us(v.cpaReal,0)} · ${pct(v.cpaReal)}`,'o CPA real já está no alvo: a meta começa nele',1]];
     const out=[];let c=v.cpaReal;
     for(let i=1;i<=15;i++){
       const chegou=c<=v.cpaAlvo+1e-9;
-      out.push([`Semana ${i}`,`${us(c,0)} · ${pct(c)}`,i===1?'começa no CPA real':chegou?'chegou no alvo':'10% abaixo da semana anterior',i===1||chegou?1:0]);
+      out.push([`Degrau ${i}`,`${us(c,0)} · ${pct(c)}`,i===1?'começa no CPA real':chegou?'chegou no alvo':'10% abaixo do anterior, depois de 1 a 2 ciclos de venda estáveis',i===1||chegou?1:0]);
       if(chegou)break;c=Math.max(v.cpaAlvo,c*.9);
     }
     return out;
