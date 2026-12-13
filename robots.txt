@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /gastos.html
+Disallow: /resumo.html
+Disallow: /offline.html
+Disallow: /supabase/
+
+Sitemap: https://zenspy.tech/sitemap.xml
