@@ -72,6 +72,7 @@ async function enviar(e){
   if(c.permissao==='nome'&&!c.apelido)return msg.textContent='Pra aparecer com nome, escreve como quer ser chamado.';
   const arqs=[...$('casoPrints').files].slice(0,3);
   if(arqs.some(f=>f.size>5242880||!/^image\/(png|jpeg|webp)$/.test(f.type)))return msg.textContent='Os prints precisam ser PNG, JPG ou WEBP de até 5 MB.';
+  if(!S.demo&&!arqs.length)return msg.textContent='Manda pelo menos 1 print das vendas: é com ele que a gente confere o caso.';
   if(S.demo){d.close();toast('Na demonstração o caso não é enviado. Na tua conta, ele vai pra conferência e só aparece depois de aprovado.');return}
   msg.textContent='Enviando...';$('casoEnviar').disabled=true;
   try{
