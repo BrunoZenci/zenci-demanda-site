@@ -2,8 +2,8 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,pl,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=14';
-import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=37';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos} from './views/dossie.js?v=34';
+import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=38';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos,renderProd} from './views/dossie.js?v=37';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou,chaveColeta} from './mudou.js?v=7';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=7';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=10';
@@ -24,6 +24,7 @@ import {iniciarEfeitos} from './efeitos.js';
 import {registrarApp,convidarApp} from './app.js';
 import {procuraFirme} from './firme.js';
 import {atualizarSaturacao} from './saturacao.js?v=1';
+import {atualizarProdutor} from './produtor.js?v=1';
 import {iniciarPrimeiro,passoPrimeiro,reabrirPrimeiro} from './primeiro.js?v=2';
 import {ligarPrints} from './referencia.js?v=5';
 import {ligarCasos,carregarCasos,casosVitrine} from './casos.js?v=1';
@@ -64,7 +65,9 @@ function renderTudo(){
   calcMudou(L);renderMudou();renderBarra();
   renderPodio(L);renderHighs(L);renderPanorama(L,S.nicho?linhas(true):L);renderLista();renderBuscas();conferirFavs();
   // alerta de saturacao: busca as coletas dos produtos com selo bom e redesenha o Top 3 e a lista quando chegam
-  atualizarSaturacao(linhas(true)).then(novo=>{if(novo){renderPodio(linhas());renderLista()}}).catch(e=>console.error(e));   // +N nas buscas salvas; foto dos favoritos sem foto
+  atualizarSaturacao(linhas(true)).then(novo=>{if(novo){renderPodio(linhas());renderLista()}}).catch(e=>console.error(e));
+  // monitor do produtor: paginas de vendas vigiadas (js/produtor.js); chip no card e paragrafo na ficha aberta
+  atualizarProdutor(linhas(true)).then(novo=>{if(novo){renderLista();if(S.aberto)renderProd(S.aberto)}}).catch(e=>console.error(e));   // +N nas buscas salvas; foto dos favoritos sem foto
   // sugestoes embaixo da busca: procura firme e estavel, fora do Top 3 (firme.js).
   // Enquanto confere os nomes no banco (1a vez da coleta), a linha fica guardada: o Top 3 nao pula quando ela chega.
   const dica=$('hint');if(!dica.innerHTML)dica.classList.add('reserva');
@@ -74,7 +77,7 @@ function renderTudo(){
 }
 
 async function togFav(n){
-  const on=!S.fav.has(n);on?S.fav.add(n):S.fav.delete(n);favSave();favFoto(n,on);if(S.aberto===n)favBtn(n);renderLista();
+  const on=!S.fav.has(n);on?S.fav.add(n):S.fav.delete(n);favSave();favFoto(n,on);if(S.aberto===n){favBtn(n);renderProd(n)}renderLista();
   toast(on?`★ ${n} favoritado! Tá na sua Minha lista.`:`${n} saiu da Minha lista.`);
   if(await salvarFav(n,on))return;
   on?S.fav.delete(n):S.fav.add(n);favSave();favFoto(n,!on);if(S.aberto===n)favBtn(n);renderLista();toast('Não deu pra salvar agora. Tenta de novo.');

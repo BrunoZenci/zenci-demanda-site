@@ -16,10 +16,13 @@ import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js?v=5';
 import {refDossieH} from '../referencia.js?v=5';
 import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js';
 import {desdeFav} from '../favdesde.js';
+import {textoProd} from '../produtor.js?v=1';
 import {pedeAprov,temAprov,foraCat} from '../oculto.js?v=2';
 import {sinalTxt,ehCarrinho,sinalOferta,convRede,convTit} from '../carrinho.js?v=1';
 import {provaTxt} from '../testes.js?v=2';
+import {renderNumeros,ligarNumeros,contaComunidade} from '../numeros.js?v=1';
 ligarSazonal();
+ligarNumeros(()=>contaCalc());
 
 export function favBtn(n){const on=S.fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ Favoritado · tá na Minha lista':'☆ Favoritar'}
 
@@ -75,12 +78,13 @@ export function abrir(n){
   const ni=nichoDe(n,m);
   const chips=[S.saia.has(n)?saiaLongo(S.saia.get(n)):null,m.plataforma,ni!=='outros'&&ni!=='ecom'?rotuloNicho(ni):m.categoria,S.novos.has(n)?'novo no radar':null,m.sinal_venda!=null&&!ehCarrinho(m)?sinalTxt(m):null,m.trending?`Trending ${nf(m.trending,1)}`:null,(cv=>cv?(cv.carrinho?`🛒 Carrinho converte ${nf(cv.pct)}%`:`Conversão ${nf(cv.pct)}%`):null)(convRede(m)),temAprov(m)?'🔒 pede aprovação do gerente':null,foraCat(n)?'🗝 fora dos catálogos':null,m.payout?`${isGrav(m)?'Comissão média':'Payout'} US$ ${nf(m.payout,0)}`:null,m.coleta?`medido em ${fmtData(m.coleta)}`:null].filter(Boolean);
   $('dChips').innerHTML=chips.map(c=>`<span class="chip" style="margin:0 6px 6px 0">${esc(c)}</span>`).join('');
-  $('dNome').textContent=n;favBtn(n);cmpBtn(n);renderTeste(n);renderNota(n);
+  $('dNome').textContent=n;favBtn(n);cmpBtn(n);renderTeste(n);renderNumeros(n);renderNota(n);
   $('dStk').innerHTML=selo(v);
   renderTendencia(n,m);renderSazonal(n);
   $('dSay').textContent=resumo(n,s,v,m);
   const fm=fraseMudou(n);$('dMud').hidden=!fm;$('dMud').textContent=fm;
   const fd=desdeFav(n);$('dFavD').hidden=!fd;$('dFavD').textContent=fd;
+  renderProd(n);
   const ft=faltaTxt(n);$('dFalta').hidden=!ft;$('dFalta').textContent=ft;
   navDossie(n);
   const cw=s.tot?Math.round(s.clean/s.tot*50):0;
@@ -196,6 +200,7 @@ export function contaCalc(){
   out.innerHTML=`<div class="cres"><b>${cl<10?nf(cl,1):fmt(cl)} ${pl(Math.round(cl),'clique','cliques')}</b><span>por dia com US$ ${fmt(orc)}</span></div>
     <div class="cres"><b>1 venda a cada ${fmt(cada)} cliques</b><span>já empata (conversão de ${nf(conv,1)}%)</span></div>
     <div class="cres"><b>US$ ${fmt(sem)}</b><span>em 7 dias de teste: ${v7} ${pl(v7,'venda')} já ${v7>1?'pagam':'paga'} tudo</span></div>
+    ${contaComunidade(S.aberto,cpc,com,orc)}
     <p><span class="risk ${c}">${r}</span>${t}</p>`;
 }
 
@@ -284,4 +289,11 @@ export async function extras(n,s){
   let X,C=[];try{[X,C]=await Promise.all([dadosExtra(n),coletasDe(n),carregarConc()])}catch(e){console.error(e);X={pal:[],ads:[],hist:[]}}
   if(S.aberto!==n)return;
   renderKit(n,s,X);renderAds(n,X,C);
+}
+
+// monitor do produtor (js/produtor.js): parágrafo logo depois do "desde que você favoritou", criado aqui
+export function renderProd(n){
+  const fd=$('dFavD');if(!fd)return;
+  let p=$('dProd');if(!p){p=document.createElement('p');p.id='dProd';p.className='dmud dprod';fd.after(p)}
+  const h=textoProd(n);p.hidden=!h;p.innerHTML=h;
 }
