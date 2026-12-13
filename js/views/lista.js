@@ -1,11 +1,11 @@
 // Podio, destaques, filtros e a lista (cards ou linhas).
 import {S,ALVOS} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,selo,chip} from '../util.js';
-import {stats,veredito,vereditoPais,cpcRef,delta,ads,restr,restricaoBruta,proibeGoogle,isEPC,isGrav,sinalTxt,ofertas,tend3m,pctTxt,saiaTxt} from '../stats.js?v=14';
+import {stats,veredito,vereditoPais,cpcRef,delta,ads,restr,restricaoBruta,proibeGoogle,isEPC,isGrav,ofertas,tend3m,pctTxt,saiaTxt} from '../stats.js?v=14';
 import {nichoDe,rotuloNicho} from '../nicho.js';
 import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js?v=7';
 import {naComparacao} from '../comparar.js?v=7';
-import {notaNome,nichoDaBusca,norm} from '../busca.js?v=9';
+import {notaNome,nichoDaBusca,norm} from '../busca.js?v=10';
 import {renderPraVc} from '../pravc.js';
 import {chipTeste,temTeste,provaTxt,PROVA_TIT,ondeSalva} from '../testes.js?v=2';
 import {mapaH} from '../mapa.js';
@@ -15,8 +15,9 @@ import {passaAvCom,partesAv} from '../avancado.js';
 import {sparkSvg,fase} from '../spark.js';
 import {nichosH} from '../nichos.js';
 import {refCardH} from '../referencia.js?v=5';
-import {conferirPrimeiro} from '../primeiro.js';
+import {conferirPrimeiro} from '../primeiro.js?v=2';
 import {temAprov,aprovEm,APROV_TIT,foraCat,FORA_TIT} from '../oculto.js?v=2';
+import {sinalTxt,ehCarrinho,convRede,convTxt,convTit,convForte} from '../carrinho.js?v=1';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
 // stats e selo de cada produto ficam guardados ate mudar a coleta, a regua ou os paises de afiliado
@@ -154,7 +155,7 @@ export function renderLista(){
   const peso={g:0,y:1,r:2,z:3};
   // com pais escolhido, "melhor oportunidade" e "volume" olham so esse pais
   const perP=x=>{const d=S.products[x.n].c[cc]||{};return d.ads==null?-1:(d.vol||0)/(d.ads+1)};
-  const k={op:cc?(x=>[-perP(x),-vp(x)]):x=>[peso[x.v[0]],-(x.s.best?.per||0),-(x.m.trending||0),-(x.m.sinal_venda||0)],nota:x=>[-((notaDe(x)||{tot:-1}).tot),peso[x.v[0]],-vp(x)],up:x=>[-(x.d??-1e9)],vol:x=>[-vp(x)],cpc:x=>[(cp(x)||{cpc:1e9}).cpc,-vp(x)],epc:x=>[-(isEPC(x.m)?x.m.sinal_venda:0)],grav:x=>[-(isGrav(x.m)?x.m.sinal_venda:0)],tr:x=>[-(x.m.trending||0)],az:x=>[x.n.toLowerCase()],
+  const k={op:cc?(x=>[-perP(x),-vp(x)]):x=>[peso[x.v[0]],-(x.s.best?.per||0),-(x.m.trending||0),-(x.m.sinal_venda||0)],nota:x=>[-((notaDe(x)||{tot:-1}).tot),peso[x.v[0]],-vp(x)],up:x=>[-(x.d??-1e9)],vol:x=>[-vp(x)],cpc:x=>[(cp(x)||{cpc:1e9}).cpc,-vp(x)],epc:x=>[-(isEPC(x.m)?x.m.sinal_venda:0)],conv:x=>[-((convRede(x.m)||{pct:0}).pct),-vp(x)],grav:x=>[-(isGrav(x.m)?x.m.sinal_venda:0)],tr:x=>[-(x.m.trending||0)],az:x=>[x.n.toLowerCase()],
     tend:x=>{const t=tend3m(x.m);return[!t||t.k==='pouca'?1e9:t.pct==null?-1e9:-t.pct,-vp(x)]}}[$('ord').value];
   // com busca: quem bate pelo nome vem primeiro (exato, comeca com, contem, parecido); o resto na ordem escolhida
   const kq=q?(x=>[-(nota.get(x.n)||0),...k(x)]):k;
@@ -253,7 +254,8 @@ function card(x){
   const tt=fase(m);if(tt&&(tt.k==='up'||tt.k==='down'))chips.push(chip(`${tt.rot==='explodindo'?'🚀 explodindo':tt.k==='up'?'▲ escalando':tt.rot==='passou do pico'?'▼ passou do pico':'▼ em queda'}${tt.pct!=null?' '+pctTxt(tt.pct):''}`,tt.k==='up'?'up':'queda'));
   const pt=paisTxt(n);if(pt)chips.push(chip(pt,'best'));
   const cr=cpcRef(S.products[n],$('paisf').value);if(cr)chips.push(chip(`CPC ~US$ ${usd(cr.cpc)} · ${cname(cr.cc)}`,'cpc'));
-  if(m.sinal_venda!=null&&s.best)chips.push(chip(sinalTxt(m)));
+  if(m.sinal_venda!=null&&s.best&&!ehCarrinho(m))chips.push(chip(sinalTxt(m)));
+  const cv=convRede(m);if(cv)chips.push(`<span class="chip conv${convForte(cv)?' forte':''}" title="${esc(convTit(cv))}">${esc(convTxt(cv))}</span>`);   // o mais perto do checkout que a rede publica
   if(m.tipo==='ecommerce')chips.push(chip('🛒 e-commerce'));
   if(m.nome_confuso)chips.push(chip('⚠ nome confuso','alerta'));
   if(temAprov(m))chips.push(`<span class="chip aprov" title="${esc(APROV_TIT)}">🔒 pede aprovação do gerente</span>`);
