@@ -19,6 +19,7 @@ import {CPA_PCT} from './plano.js?v=4';
 import {stats,veredito,proibeGoogle} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
+import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao} from './comunidade.js?v=1';
 
 const MAX=2e7;           // 20 MB de relatório é muito mais que o normal
 const PAUSA=3,REVISA=2;  // múltiplos da meta de CPA gastos sem venda
@@ -145,7 +146,10 @@ function css(){
     +'html[data-tema=claro] .pil .dz.e{color:#0b7d72}html[data-tema=claro] .pil .dz.r{color:#8a4b00}html[data-tema=claro] .pil .dz.p{color:#b00020}'
     +'.pil .pres{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}.pil .pres div{border-radius:10px;padding:8px 10px;background:rgba(127,127,127,.1)}.pil .pres b{display:block;font-size:17px}.pil .pres span{font-size:12px;opacity:.8}'
     +'.pil ul.pnext{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px}.pil .pnext button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font:inherit;color:inherit;background:rgba(127,127,127,.08);border:1px solid var(--line,#333);border-radius:10px;padding:6px 8px;cursor:pointer}'
-    +'.pil .pnext .an{flex:1;min-width:0}.pil .pnext small{display:block;opacity:.75}';
+    +'.pil .pnext .an{flex:1;min-width:0}.pil .pnext small{display:block;opacity:.75}'
+    +'.pil .comu{border:1px solid var(--line,#333);border-radius:12px;padding:8px 12px;margin:10px 0 0}.pil .comu p{margin:4px 0}.pil .comu small{opacity:.75;font-weight:400}'
+    +'.pil .ccomp{border-style:dashed}.pil .cacc{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:6px 0}.pil .cacc input{width:18px;height:18px;flex:none;accent-color:var(--teal)}'
+    +'.pil .comu select{font:inherit}';
   document.head.appendChild(s);
 }
 
@@ -158,6 +162,7 @@ export function renderPiloto(n){
   const ch=(i,t)=>`<label class="pph"><input type="checkbox" data-pp="${i}" ${pp[i]?'checked':''}> ${t}</label>`;
   box.innerHTML=`<div class="kbox pil"><h4>🧭 Piloto do teste <span class="prog">${feitos}/4 passos</span></h4>
    <p>O caminho inteiro desse produto: monta tudo de uma vez, liga a ponte, roda e, com o relatório do Google Ads, o ZenSpy diz o que fazer com cada palavra. Fica salvo neste navegador em que passo você está.</p>
+   ${blocoResultado(n)}
    <ol class="pps">
     <li class="${pp[0]?'ok':''}">${ch(0,'1. Montar tudo de uma vez')}
      <p>Cola o teu link de afiliado e o endereço onde a página vai ficar. Sai a página de review (com o script da ponte já dentro) e a campanha pro Google Ads Editor apontando pra ela, com sitelinks e frases de destaque.</p>
@@ -178,6 +183,7 @@ export function renderPiloto(n){
      <p class="cnote">Os relatórios não saem do teu navegador. A conta usa a comissão que você pôs: upsell e reembolso não entram. A régua é ponto de partida, não garantia: o Google precisa de alguns dias e vendas pra aprender.</p></li>
    </ol></div>`;
   if(ult&&ult.n===n)mostrar(n);
+  if(!S.demo&&S.sb)carregarComunidade();
 }
 
 const comAtual=()=>{const x=parseFloat(String(($('pCom')||{}).value||'').replace(',','.'));return Number.isFinite(x)&&x>0?x:0};
@@ -194,6 +200,7 @@ function mostrar(n){
   const lista=kws.length?kws:ter;
   const tot=lista.reduce((a,k)=>({custo:a.custo+k.custo,vendas:a.vendas+k.vendas,cliques:a.cliques+k.cliques}),{custo:0,vendas:0,cliques:0});
   const lucro=tot.vendas*com-tot.custo,dg=decidir(tot,com);
+  ult.tot=tot;
   const semConv=!base.temConv||tot.vendas===0;
   const linhas=lista.slice(0,60).map(k=>{const d=decidir(k,com);return`<tr><td>${esc(k.txt)}${k.tipo?`<small>${esc(k.tipo)}</small>`:''}</td><td class="n">${fmt(k.cliques)}</td><td class="n">${us(k.custo)}</td><td class="n">${fmt(k.vendas)}</td><td><span class="dz ${d[0]}">${d[1]}</span><small>${esc(d[2])}</small></td></tr>`}).join('');
   const grupo=c=>lista.filter(k=>decidir(k,com)[0]===c).map(k=>k.txt);
@@ -210,6 +217,7 @@ function mostrar(n){
    ${lista.length?`<table class="pdec"><tr><th>${kws.length?'Palavra':'Termo'}</th><th>cliques</th><th>custo</th><th>vendas</th><th>o que fazer</th></tr>${linhas}</table>${lista.length>60?`<p class="cnote">Mostrando as 60 que mais gastaram de ${fmt(lista.length)}.</p>`:''}`:''}
    <p class="kcsv">${pausar.length?`<button type="button" class="kbtn" data-cp="${esc(pausar.join('\n'))}">${pausar.length>1?`copiar as ${fmt(pausar.length)} pra pausar`:'copiar a palavra pra pausar'}</button> `:''}${escalar.length?`<button type="button" class="kbtn" data-cp="${esc(escalar.join('\n'))}">${escalar.length>1?`copiar as ${fmt(escalar.length)} pra escalar`:'copiar a palavra pra escalar'}</button>`:''}</p>
    ${ter.length?(neg.length?`<p><b>Negativas pelos termos de pesquisa</b> ${`<button type="button" class="kbtn" data-cp="${esc(neg.map(t=>`[${t.txt}]`).join('\n'))}">copiar ${fmt(neg.length)}</button>`}</p><ul class="negs">${neg.slice(0,20).map(t=>`<li>[${esc(t.txt)}] <small>${esc(t.por)} · ${us(t.custo)}</small></li>`).join('')}</ul><p class="cnote">Em correspondência exata, pra não bloquear busca boa. Confere antes de pôr na campanha.</p>`:'<p class="cnote">Nenhum termo de pesquisa com cara de negativa: nada de quem já comprou nem de busca que não cita o produto.</p>'):(kws.length?'<p class="cnote">Escolhe também o relatório de Termos de pesquisa pra ver as negativas sugeridas.</p>':'')}
+   ${blocoCompartilhar(n,tot,!!ult.ex)}
    ${prox.length?`<p><b>${dg[0]==='p'?'Próximo pra testar':'Pra testar junto'} em ${esc(rotuloNicho(nichoDe(n,S.meta[n]||{})))}</b></p><ul class="pnext">${prox.map(({x,v,N})=>`<li><button type="button" data-p="${esc(x)}">${anel(N,1)}<span class="an"><b>${esc(x)}</b><small>${esc(S.meta[x]?.plataforma||'')}</small></span><span class="stk ${v[0]}">${esc(v[1])}</span></button></li>`).join('')}</ul>`:''}`;
 }
 
@@ -255,6 +263,7 @@ function pacote(n){
 let ligado=false;
 export function ligarPiloto(){
   if(ligado)return;const box=$('dPiloto');if(!box)return;ligado=true;
+  ligarComunidade(()=>{if(S.aberto)renderPiloto(S.aberto)});
   box.addEventListener('change',e=>{
     const n=S.aberto;if(!n)return;
     const c=e.target.closest('[data-pp]');if(c){marcarPasso(n,+c.dataset.pp,c.checked);renderPiloto(n);return}
@@ -271,12 +280,15 @@ export function ligarPiloto(){
       return;
     }
     if(e.target.id==='pCom'||e.target.id==='pCot')mostrar(n);
+    if(e.target.id==='cAceito'||e.target.id==='cPais')atualizarBotao();
   });
   box.addEventListener('input',e=>{if((e.target.id==='pCom'||e.target.id==='pCot')&&S.aberto)mostrar(S.aberto)});
   box.addEventListener('click',e=>{
     const n=S.aberto;if(!n)return;
     if(e.target.closest('#pPack')){pacote(n);return}
-    if(e.target.closest('#pEx')){ult={n,...exemplo(n,comAtual())};mostrar(n);toast('Exemplo com números inventados, só pra mostrar a leitura.');return}
+    if(e.target.closest('#pEx')){ult={n,ex:true,...exemplo(n,comAtual())};mostrar(n);toast('Exemplo com números inventados, só pra mostrar a leitura.');return}
+    const ce=e.target.closest('#cEnviar');if(ce&&ult&&ult.tot){ce.disabled=true;enviar(n,ult.tot).then(ok=>{if(!ok)atualizarBotao()});return}
+    if(e.target.closest('#cTirar')){tirarTudo();return}
     const st=e.target.closest('[data-pst]');if(st){const b=document.querySelector(`#dTeste [data-st="${st.dataset.pst}"]`);if(b&&b.getAttribute('aria-pressed')!=='true'){b.click();mostrar(n)}return}
   });
 }
