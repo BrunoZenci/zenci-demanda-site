@@ -7,6 +7,7 @@ import {caixaRadar,ligarRadar} from './radar.js?v=1';
 import {caixaConversoes,ligarConversoes} from './conversoes.js?v=1';
 import {caixaPrevia,ligarPrevia} from './previa.js?v=2';
 import {recursos,caixaRecursos,textoRecursos,linhasRecursos} from './recursos.js?v=1';
+import {caixaPagina,ligarPagina} from './pagina.js?v=1';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
@@ -144,6 +145,7 @@ export function renderKit(n,s,X){
    +caixaRecursos(R)
    +(semBrand?'':caixaPrevia(T,D,S.kitUrl&&S.kitUrl[n]||'',R))
    +caixa('Configuração sugerida pra começar',`<ul class="cfg">${cfg.map(([k,v])=>`<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>`)
+   +caixaPagina(n)
    +caixaRadar(n)
    +caixaConversoes()
    +caixa('Checador de política do Google Ads',`<p>Cola aqui os teus títulos, descrições ou frases da tua página de review, uma por linha. O ZenSpy marca o que costuma reprovar anúncio de saúde ou derrubar conta e sugere a troca. O texto não sai do teu navegador.</p>
@@ -153,7 +155,7 @@ export function renderKit(n,s,X){
   const ck=$('kChk'),ckk=$('kChkKit');
   if(ck)ck.onclick=()=>{$('kChkR').innerHTML=htmlChecagem(checar(($('kChkT')||{}).value))};
   if(ckk)ckk.onclick=()=>{$('kChkT').value=[...T,...D,...linhasRecursos(R)].join('\n');$('kChkR').innerHTML=htmlChecagem(checar($('kChkT').value))};
-  ligarRadar(n);
+  ligarRadar(n); ligarPagina(n,m.tipo);
   ligarConversoes();
   ligarPrevia(T,D,R);
   const bt=$('kCsv');
