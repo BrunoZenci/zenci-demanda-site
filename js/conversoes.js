@@ -6,7 +6,7 @@
 // 2. um conversor: o afiliado escolhe o relatório de vendas da rede (.csv) e o ZenSpy monta o arquivo
 //    de conversões off-line no formato do Google Ads (Ferramentas → Conversões → Uploads).
 // Tudo roda no navegador: o arquivo é lido com FileReader e nada sai daqui.
-import {$,esc,fmt,toast} from './util.js';
+import {$,esc,fmt,nf,toast} from './util.js';
 
 const MAX=2e7; // 20 MB de CSV é muito mais que um relatório de vendas
 // gclid (e os irmãos gbraid/wbraid) usam letras, números, - e _; os de hoje têm dezenas de caracteres
@@ -97,7 +97,7 @@ const REEMB=/refund|chargeback|reembols|estorn|cancel|rfnd|cgbk|void|reverse/i;
 // monta o arquivo do Google a partir das linhas da rede
 export function montar(L,o){
   const c=o.col;const tz=o.tz||'America/Sao_Paulo';const nome=(o.nome||'').trim();
-  const R={linhas:[],semClique:0,semData:0,reemb:0,dup:0,velhas:0,total:0};
+  const R={linhas:[],semClique:0,semData:0,reemb:0,dup:0,velhas:0,total:0,moedas:new Set()};
   const vistos=new Set();const lim=Date.now()-90*864e5;
   for(const r of L.slice(1)){
     const g=(r[c.clique]||'').trim();
@@ -112,7 +112,7 @@ export function montar(L,o){
     let moeda=c.moeda>=0?(r[c.moeda]||'').toUpperCase().replace(/[^A-Z]/g,''):'';
     if(moeda.length!==3)moeda=(o.moeda||'USD').toUpperCase();
     const v=Number.isFinite(val)?Math.round(val*100)/100:'';
-    if(v!=='')R.total+=v;
+    if(v!==''){R.total+=v;R.moedas.add(moeda)}
     R.linhas.push([g,nome,t,v===''?'':v.toFixed(2),v===''?'':moeda]);
   }
   R.csv=`Parameters:TimeZone=${tz}\n`+['Google Click ID','Conversion Name','Conversion Time','Conversion Value','Conversion Currency'].join(',')+'\n'
@@ -182,7 +182,7 @@ function mostrar(txt,arquivo){
   const cb=col.cab;
   const fora=[R.semClique&&`${fmt(R.semClique)} sem gclid (venda de outra fonte ou de antes do script)`,R.reemb&&`${fmt(R.reemb)} reembolso${R.reemb>1?'s':''} ou estorno${R.reemb>1?'s':''}`,R.semData&&`${fmt(R.semData)} com data que não entendi`,R.dup&&`${fmt(R.dup)} repetida${R.dup>1?'s':''}`].filter(Boolean);
   out.innerHTML=R.linhas.length
-   ?`<p class="ok">✓ ${fmt(R.linhas.length)} venda${R.linhas.length>1?'s':''} pronta${R.linhas.length>1?'s':''} pro Google Ads${R.total?`, somando ${esc(R.total.toFixed(2))}`:''}.</p>
+   ?`<p class="ok">✓ ${fmt(R.linhas.length)} venda${R.linhas.length>1?'s':''} pronta${R.linhas.length>1?'s':''} pro Google Ads${R.total?`, somando ${esc(nf(R.total))}${R.moedas.size===1?' '+esc([...R.moedas][0]):''}`:''}.</p>
      <p>Li o clique em <b>${esc(cb[col.clique])}</b>, a data em <b>${esc(cb[col.data])}</b>${col.valor>=0?` e o valor em <b>${esc(cb[col.valor])}</b>`:' (sem coluna de valor: a conversão sobe sem valor)'}. Se alguma estiver errada, renomeia a coluna no arquivo e escolhe de novo.</p>
      ${fora.length?`<p>Fiquei de fora: ${esc(fora.join('; '))}.</p>`:''}
      ${R.velhas?`<p>⚠ ${fmt(R.velhas)} venda${R.velhas>1?'s':''} com mais de 90 dias: o Google vai recusar essas.</p>`:''}
