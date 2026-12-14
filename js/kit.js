@@ -134,10 +134,11 @@ export function renderKit(n,s,X){
    +(X.pal.length?caixa(`Palavras-chave <span><button type="button" class="kbtn" data-kf="exata" aria-pressed="${S.fmtKw==='exata'}">[exata]</button> <button type="button" class="kbtn" data-kf="frase" aria-pressed="${S.fmtKw==='frase'}">"frase"</button> ${btnCp(todas,'copiar todas')}</span>`,
       `${fundo}<table class="kw"><tr><td></td><td>buscas (Tier 1)</td><td>CPC topo EUA</td></tr>${kwRows}</table>`):'')
    +caixa(`Palavras negativas ${btnCp(NEGATIVAS.join('\n'),'copiar todas')}`,`<p>Corta quem procura loja (Amazon, Walmart…), quem já comprou (cancelar, rastrear pedido) e quem não compra (vídeo, receita caseira, vaga de afiliado). Revisa antes de subir: se o produto vende na Amazon, tira "amazon".</p><ul class="negs">${NEGATIVAS.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`)
-   +(semBrand||!lista.length?'':caixa('Campanha pronta pro Google Ads Editor',`<p>Baixa a campanha montada: pesquisa, pausada, com as palavras em [exata] e "frase", as negativas e o anúncio responsivo com os títulos e descrições daqui. No Editor: <b>Conta → Importar → Do arquivo</b>, confere a estratégia de lance da campanha (a do item Lance, aqui em cima) e publica.</p>
+   +(semBrand||!lista.length?'':caixa('Campanha pronta pro Google Ads Editor',`<p>Não é planilha pra abrir: é a campanha inteira num arquivo pro <b>Google Ads Editor</b>, o programa gratuito do Google que monta campanhas no teu computador e sobe pra conta. Em vez de criar tudo na mão, entram de uma vez a campanha de pesquisa, o grupo de anúncios, as palavras em [exata] e "frase", as negativas e, com a URL da tua review, o anúncio com os títulos e descrições daqui.</p>
+     <ol style="margin:8px 0 10px;padding-left:20px"><li>Baixa o arquivo no botão aqui embaixo (ele termina em .csv, o formato que o Editor lê; não precisa abrir).</li><li>No Editor, abre a tua conta e vai em <b>Conta → Importar → Do arquivo…</b> e escolhe o arquivo.</li><li>Clica em <b>Importar</b> e depois em <b>Manter as mudanças propostas</b>.</li><li>Confere o lance (o do item Lance, aqui em cima), o país, o idioma e o orçamento, e publica a conta pelo Editor.</li></ol>
      <label class="kurl">URL da tua página de review <small>(opcional: sem ela, o anúncio fica de fora)</small><input id="kUrl" type="url" inputmode="url" placeholder="https://teusite.com/review" autocomplete="off" value="${esc(S.kitUrl&&S.kitUrl[n]||'')}"></label>
-     <p class="kcsv"><button type="button" class="kbtn" id="kCsv">⬇ baixar campanha (.csv)</button></p>
-     <p class="cnote">Depois de importar, confere no Editor o país${p1?` (${esc(cname(p1.cc))})`:''}, o idioma inglês e o orçamento de US$ ${esc(fmt(S.orc||10))}/dia. A campanha entra pausada: nada roda antes de você ativar.</p>`))
+     <p class="kcsv"><button type="button" class="kbtn" id="kCsv">⬇ baixar campanha pro Google Ads Editor</button></p>
+     <p class="cnote">Depois de importar, confere no Editor o país${p1?` (${esc(cname(p1.cc))})`:''}, o idioma inglês e o orçamento de US$ ${esc(fmt(S.orc||10))}/dia. A campanha entra pausada: nada roda antes de você ativar. Sitelinks e frases de destaque não vão no arquivo: copia da caixa deles, aqui embaixo, e adiciona no Editor ou no Google Ads.</p>`))
    +caixa(`Kit completo ${btnCp(kitTxt,'copiar tudo')}`,`<p>Países, palavras, negativas, títulos, descrições, sitelinks e configuração num texto só, pra colar no Google Ads Editor, no bloco de notas ou mandar pra alguém.</p>`)
    +caixa(`Títulos (até 30) ${btnCp(T.join('\n'),'copiar todos')}`,`<ul class="cp">${T.map(x=>li(x,30)).join('')}</ul>`)
    +caixa(`Descrições (até 90) ${btnCp(D.join('\n'),'copiar todas')}`,`<ul class="cp">${D.map(x=>li(x,90)).join('')}</ul>
@@ -165,6 +166,6 @@ export function renderKit(n,s,X){
     S.kitUrl=S.kitUrl||{};if(url.trim())S.kitUrl[n]=url.trim();else delete S.kitUrl[n];save('zs_kiturl',S.kitUrl);
     const txt=planilhaEditor({nome:n,pais:p1?p1.cc:'',kws:lista.map(([k])=>k),negs:NEGATIVAS,titulos:T,descricoes:D,url,orc:S.orc,cpc:p1&&p1.cpc});
     baixarUtf16(txt,`zenspy-${puro.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'campanha'}-editor.csv`);
-    toast(url.trim()?'Campanha baixada. Abre no Google Ads Editor: Conta → Importar → Do arquivo.':'Campanha baixada sem o anúncio (faltou a URL). Importa no Google Ads Editor.');
+    toast(url.trim()?'Campanha baixada. No Google Ads Editor: Conta → Importar → Do arquivo…':'Campanha baixada sem o anúncio (faltou a URL). No Google Ads Editor: Conta → Importar → Do arquivo…');
   };
 }
