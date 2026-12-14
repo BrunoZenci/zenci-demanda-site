@@ -108,7 +108,8 @@ const json = (corpo: any, status = 200) => new Response(JSON.stringify(corpo), {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return new Response("Use POST (MCP).", { status: 405, headers: { ...CORS, Allow: "POST, OPTIONS" } });
-  const chave = new URL(req.url).pathname.split("/").filter(Boolean).pop() || "";
+  const u = new URL(req.url); // chave no fim do endereco (padrao) ou em ?chave= (apps que nao aceitam caminho)
+  const chave = u.searchParams.get("chave") || u.pathname.split("/").filter(Boolean).pop() || "";
   let email: string | null = null;
   try { email = await quemE(chave); } catch { return json(erroRpc(null, -32603, "Banco indisponível, tenta de novo daqui a pouco."), 503); }
   if (!email) return json(erroRpc(null, -32001, "Chave inválida ou assinatura sem acesso. Cria uma chave nova no ZenSpy."), 401);

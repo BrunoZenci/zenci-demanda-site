@@ -23,7 +23,7 @@ window.ZENCI_CONFIG = {
   // false = o botao de ligar/desligar fica escondido.
   resumoEmail: true,
   // Acesso por IA (Claude/ChatGPT via MCP). true SO depois de rodar supabase/ia.sql e publicar a funcao zenspy-ia.
-  ia: false,
+  ia: true,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,
   // true = toca sozinho no primeiro toque na pagina, ate pra quem nunca ligou. false = so quando a pessoa liga.
