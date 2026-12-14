@@ -1,6 +1,7 @@
 // Recursos do anúncio: sitelinks e frases de destaque prontos pra campanha de pesquisa do afiliado.
 // O Google mostra esses recursos junto com o anúncio responsivo e o anúncio fica maior na busca.
 // Limites do Google Ads: texto do sitelink até 25 caracteres, cada linha de descrição até 35, frase de destaque até 25.
+// Cada sitelink aponta (a) pra uma seção da página de review que o ZenSpy gera (pagina.js), pelo id do título.
 // Os textos não levam o nome do produto (cabem em qualquer um) e ficam dentro das regras de saúde:
 // sem cura, sem resultado garantido, sem "site oficial" e sem urgência falsa.
 import {esc} from './util.js';
@@ -10,12 +11,12 @@ export const LIM_REC={sl:25,d:35,co:25};
 export function recursos(ano){
   const y=ano||new Date().getFullYear();
   const sl=[
-    {t:'Ingredients Explained',d1:'What is inside each bottle',d2:'and what each one is for'},
-    {t:'Price and Bundles',d1:'Compare the bottle packages',d2:'and the cost per bottle'},
-    {t:'Refund Policy',d1:'How the refund terms work',d2:'before you decide to order'},
-    {t:'Pros and Cons',d1:'What we liked and what we',d2:'did not like about it'},
-    {t:'How It Is Used',d1:'The suggested use, as the',d2:'maker describes it'},
-    {t:'Where to Buy',d1:'Where the product is sold',d2:'and what to check first'},
+    {t:'Ingredients Explained',a:'ingredients',d1:'What is inside each bottle',d2:'and what each one is for'},
+    {t:'Price and Bundles',a:'price',d1:'Compare the bottle packages',d2:'and the cost per bottle'},
+    {t:'Refund Policy',a:'refund',d1:'How the refund terms work',d2:'before you decide to order'},
+    {t:'Pros and Cons',a:'pros-cons',d1:'What we liked and what we',d2:'did not like about it'},
+    {t:'How It Is Used',a:'how-to-use',d1:'The suggested use, as the',d2:'maker describes it'},
+    {t:'Where to Buy',a:'where-to-buy',d1:'Where the product is sold',d2:'and what to check first'},
   ].filter(s=>s.t.length<=LIM_REC.sl&&s.d1.length<=LIM_REC.d&&s.d2.length<=LIM_REC.d);
   const co=['Independent Review','Pros and Cons Listed','Ingredients Explained','Price Comparison','Refund Terms Explained',`Updated ${y}`,'No Hype, Just Facts','Read Before You Buy']
     .filter(x=>x.length<=LIM_REC.co);
