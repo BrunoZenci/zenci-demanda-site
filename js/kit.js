@@ -5,6 +5,7 @@ import {sinalPais,perTxt,ofertas} from './stats.js?v=14';
 import {checar,htmlChecagem} from './checador.js?v=2';
 import {caixaRadar,ligarRadar} from './radar.js?v=1';
 import {caixaConversoes,ligarConversoes} from './conversoes.js?v=1';
+import {caixaPrevia,ligarPrevia} from './previa.js?v=1';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
@@ -138,6 +139,7 @@ export function renderKit(n,s,X){
    +caixa(`Títulos (até 30) ${btnCp(T.join('\n'),'copiar todos')}`,`<ul class="cp">${T.map(x=>li(x,30)).join('')}</ul>`)
    +caixa(`Descrições (até 90) ${btnCp(D.join('\n'),'copiar todas')}`,`<ul class="cp">${D.map(x=>li(x,90)).join('')}</ul>
      <p style="margin-top:10px">Sem promessa de cura, resultado garantido ou "site oficial": tudo dentro das regras de saúde do Google Ads. Use com uma página de review sua.</p>`)
+   +(semBrand?'':caixaPrevia(T,D,S.kitUrl&&S.kitUrl[n]||''))
    +caixa('Configuração sugerida pra começar',`<ul class="cfg">${cfg.map(([k,v])=>`<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>`)
    +caixaRadar(n)
    +caixaConversoes()
@@ -150,6 +152,7 @@ export function renderKit(n,s,X){
   if(ckk)ckk.onclick=()=>{$('kChkT').value=[...T,...D].join('\n');$('kChkR').innerHTML=htmlChecagem(checar($('kChkT').value))};
   ligarRadar(n);
   ligarConversoes();
+  ligarPrevia(T,D);
   const bt=$('kCsv');
   if(bt)bt.onclick=()=>{
     const url=($('kUrl')||{}).value||'';
