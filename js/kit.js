@@ -5,7 +5,8 @@ import {sinalPais,perTxt,ofertas} from './stats.js?v=14';
 import {checar,htmlChecagem} from './checador.js?v=2';
 import {caixaRadar,ligarRadar} from './radar.js?v=1';
 import {caixaConversoes,ligarConversoes} from './conversoes.js?v=1';
-import {caixaPrevia,ligarPrevia} from './previa.js?v=1';
+import {caixaPrevia,ligarPrevia} from './previa.js?v=2';
+import {recursos,caixaRecursos,textoRecursos,linhasRecursos} from './recursos.js?v=1';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
@@ -103,6 +104,7 @@ export function renderKit(n,s,X){
   const t=s.rows.filter(r=>!r.isN&&ALVOS.includes(r.cc)&&['Vale testar','Livre','Com cautela'].includes(sinalPais(r)[1])).sort((p,q)=>q.per-p.per);
   const paises=t.slice(0,2).map(r=>`${cname(r.cc)} (${perTxt(r)}${r.cpc?', CPC ~US$ '+usd(r.cpc):''})`);
   const {t:T,d:D}=titulos(n);
+  const R=recursos();
   // configuracao sugerida pra subir a campanha (1 pais por campanha)
   const p1=t[0];
   // meta do CPA desejado: 60% da comissao, o exemplo da Operacao dos Campeoes (cap. 2 e 5)
@@ -114,7 +116,7 @@ export function renderKit(n,s,X){
     ['Orçamento',`o da Conta do teste, ali em cima. No CPA desejado, de preferência uns ${metaCpa?`US$ ${metaCpa}`:'1 meta'} por dia ou mais.`],
     ['Palavras','as da lista, em [exata] e "frase", mais as negativas.'],
     ['Anúncio','os títulos e descrições daqui, com a tua página de review como URL final.']];
-  const kitTxt=[`ZenSpy · ${n}`,paises.length?`Países pra começar: ${listPt(paises)}`:'',risco?`Risco do nome: ${risco[1]}`:'','',`Palavras-chave:`,todas,'',`Palavras negativas:`,NEGATIVAS.join('\n'),'',`Títulos:`,T.join('\n'),'',`Descrições:`,D.join('\n'),'',`Configuração sugerida:`,cfg.map(([k,v])=>`${k}: ${v}`).join('\n')].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n');
+  const kitTxt=[`ZenSpy · ${n}`,paises.length?`Países pra começar: ${listPt(paises)}`:'',risco?`Risco do nome: ${risco[1]}`:'','',`Palavras-chave:`,todas,'',`Palavras negativas:`,NEGATIVAS.join('\n'),'',`Títulos:`,T.join('\n'),'',`Descrições:`,D.join('\n'),'',textoRecursos(R),'',`Configuração sugerida:`,cfg.map(([k,v])=>`${k}: ${v}`).join('\n')].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n');
   const btnCp=(txt,rot)=>`<button type="button" class="kbtn" data-cp="${esc(txt)}">${rot}</button>`;
   const li=(x,max)=>`<li><span>${esc(x)}</span><small>${x.length}/${max} ${btnCp(x,'copiar')}</small></li>`;
   const caixa=(h,corpo)=>`<div class="kbox"><h4>${h}</h4>${corpo}</div>`;
@@ -135,11 +137,12 @@ export function renderKit(n,s,X){
      <label class="kurl">URL da tua página de review <small>(opcional: sem ela, o anúncio fica de fora)</small><input id="kUrl" type="url" inputmode="url" placeholder="https://teusite.com/review" autocomplete="off" value="${esc(S.kitUrl&&S.kitUrl[n]||'')}"></label>
      <p class="kcsv"><button type="button" class="kbtn" id="kCsv">⬇ baixar campanha (.csv)</button></p>
      <p class="cnote">Depois de importar, confere no Editor o país${p1?` (${esc(cname(p1.cc))})`:''}, o idioma inglês e o orçamento de US$ ${esc(fmt(S.orc||10))}/dia. A campanha entra pausada: nada roda antes de você ativar.</p>`))
-   +caixa(`Kit completo ${btnCp(kitTxt,'copiar tudo')}`,`<p>Países, palavras, negativas, títulos, descrições e configuração num texto só, pra colar no Google Ads Editor, no bloco de notas ou mandar pra alguém.</p>`)
+   +caixa(`Kit completo ${btnCp(kitTxt,'copiar tudo')}`,`<p>Países, palavras, negativas, títulos, descrições, sitelinks e configuração num texto só, pra colar no Google Ads Editor, no bloco de notas ou mandar pra alguém.</p>`)
    +caixa(`Títulos (até 30) ${btnCp(T.join('\n'),'copiar todos')}`,`<ul class="cp">${T.map(x=>li(x,30)).join('')}</ul>`)
    +caixa(`Descrições (até 90) ${btnCp(D.join('\n'),'copiar todas')}`,`<ul class="cp">${D.map(x=>li(x,90)).join('')}</ul>
      <p style="margin-top:10px">Sem promessa de cura, resultado garantido ou "site oficial": tudo dentro das regras de saúde do Google Ads. Use com uma página de review sua.</p>`)
-   +(semBrand?'':caixaPrevia(T,D,S.kitUrl&&S.kitUrl[n]||''))
+   +caixaRecursos(R)
+   +(semBrand?'':caixaPrevia(T,D,S.kitUrl&&S.kitUrl[n]||'',R))
    +caixa('Configuração sugerida pra começar',`<ul class="cfg">${cfg.map(([k,v])=>`<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>`)
    +caixaRadar(n)
    +caixaConversoes()
@@ -149,10 +152,10 @@ export function renderKit(n,s,X){
      <div id="kChkR" aria-live="polite"></div>`);
   const ck=$('kChk'),ckk=$('kChkKit');
   if(ck)ck.onclick=()=>{$('kChkR').innerHTML=htmlChecagem(checar(($('kChkT')||{}).value))};
-  if(ckk)ckk.onclick=()=>{$('kChkT').value=[...T,...D].join('\n');$('kChkR').innerHTML=htmlChecagem(checar($('kChkT').value))};
+  if(ckk)ckk.onclick=()=>{$('kChkT').value=[...T,...D,...linhasRecursos(R)].join('\n');$('kChkR').innerHTML=htmlChecagem(checar($('kChkT').value))};
   ligarRadar(n);
   ligarConversoes();
-  ligarPrevia(T,D);
+  ligarPrevia(T,D,R);
   const bt=$('kCsv');
   if(bt)bt.onclick=()=>{
     const url=($('kUrl')||{}).value||'';

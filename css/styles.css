@@ -1506,3 +1506,11 @@ html[data-tema=claro] .hist p.hsat.y{background:#fff8e6;border-color:#f0cf8a}
 .gad .gtit{color:#1a0dab;font-size:18px;line-height:1.3;margin-bottom:4px;overflow-wrap:anywhere}
 .gad-pc .gtit{font-size:20px}
 .gad .gdes{color:#4d5156;font-size:14px;line-height:1.5}
+/* sitelinks e frases de destaque na prévia (recursos.js) */
+.gad .gco{color:#4d5156;font-size:14px;line-height:1.5;margin-top:2px}
+.gad .gsl{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin-top:8px;padding-top:8px;border-top:1px solid #ebebeb}
+.gad .gsl span{color:#1a0dab;font-size:14px}
+.gad .gsl-cel{display:flex;gap:8px;margin-top:10px;overflow:hidden}
+.gad .gsl-cel span{flex:none;border:1px solid #dadce0;border-radius:16px;padding:6px 12px;color:#1a0dab;font-size:13px;white-space:nowrap}
+.krec .cp li span{line-height:1.45}
+.krec .cp li span small{color:var(--mute);margin-left:4px}
