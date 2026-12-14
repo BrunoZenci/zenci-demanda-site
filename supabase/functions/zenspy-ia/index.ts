@@ -1,0 +1,136 @@
+// Acesso por IA do ZenSpy: servidor MCP (Model Context Protocol) pra o assinante consultar o radar
+// direto do Claude, do ChatGPT ou de outro app de IA que aceite conector MCP.
+//
+// Endereco que o assinante cola no app:  https://<projeto>.supabase.co/functions/v1/zenspy-ia/<chave>
+// A chave (zs_...) e criada pelo proprio assinante no site (supabase/ia.sql, funcao criar_chave_ia);
+// no banco fica so o sha256 dela. Cada chamada confere: chave existe + cliente ativo + nao vencido.
+// So le o que o assinante ja ve no painel: produtos ativos, palavras e anuncios. Nada de outros clientes.
+//
+// Publicar (SO COM O SIM DO BRUNO): rodar supabase/ia.sql no SQL Editor e criar a funcao zenspy-ia
+// com "Verify JWT" DESLIGADO (o app de IA nao manda JWT do Supabase; a chave no endereco e a senha).
+// SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
+// o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
+import {
+  detalhe, erroRpc, FERRAMENTAS, INSTRUCOES, radar, reguaDe, resultadoFerramenta, VERSOES,
+} from "./logica.ts";
+
+const URL_SB = Deno.env.get("SUPABASE_URL")!;
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const COLS = "id,nome,plataforma,categoria,sinal_venda,sinal_nome,conversao,payout,nome_confuso,ofertas,tipo,paises,coleta,mensal";
+const CHAVE_OK = /^zs_[0-9a-f]{48}$/;
+
+async function rest(caminho: string, init: RequestInit = {}) {
+  const r = await fetch(`${URL_SB}/rest/v1/${caminho}`, {
+    ...init,
+    headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Content-Type": "application/json", ...(init.headers || {}) },
+  });
+  if (!r.ok) throw new Error(`banco ${r.status}`);
+  return r.status === 204 ? null : r.json();
+}
+const enc = encodeURIComponent;
+
+async function sha256(t: string) {
+  const b = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
+  return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+// devolve o e-mail do assinante dono da chave, se ele ainda tem acesso
+async function quemE(chave: string): Promise<string | null> {
+  if (!CHAVE_OK.test(chave)) return null;
+  const h = await sha256(chave);
+  const ks = await rest(`chaves_ia?hash=eq.${h}&select=id,email`);
+  const k = ks && ks[0];
+  if (!k) return null;
+  const cs = await rest(`clientes?email=ilike.${enc(k.email.replace(/[\\%_*]/g, (c: string) => "\\" + c))}&select=ativo,expira_em&limit=1`);
+  const c = cs && cs[0];
+  if (!c || c.ativo !== true || (c.expira_em && new Date(c.expira_em) <= new Date())) return null;
+  rest(`chaves_ia?id=eq.${k.id}`, { method: "PATCH", body: JSON.stringify({ usado_em: new Date().toISOString() }) }).catch(() => {});
+  return k.email;
+}
+
+async function reguaDo(email: string) {
+  try {
+    // preferencias guarda a regua pessoal (mesma do painel), com o e-mail em minusculas
+    const r = await rest(`preferencias?email=eq.${enc(email.toLowerCase())}&select=regua&limit=1`);
+    return reguaDe(r && r[0] && r[0].regua);
+  } catch { return reguaDe(null); }
+}
+
+let cache: { em: number; lista: any[] } | null = null; // a coleta muda 1x por semana; 10 min de cache basta
+async function produtos() {
+  if (cache && Date.now() - cache.em < 600_000) return cache.lista;
+  const out: any[] = [];
+  for (let i = 0; i < 10; i++) {
+    const pg = await rest(`produtos?select=${COLS}&ativo=not.is.false&order=id`, { headers: { Range: `${i * 1000}-${i * 1000 + 999}` } });
+    out.push(...(pg || []));
+    if (!pg || pg.length < 1000) break;
+  }
+  cache = { em: Date.now(), lista: out };
+  return out;
+}
+
+async function chamar(nome: string, args: any, email: string) {
+  const rg = await reguaDo(email);
+  if (nome === "radar") return radar(await produtos(), args || {}, rg);
+  if (nome === "produto") {
+    const alvo = String((args && args.nome) || "").trim().toLowerCase();
+    if (!alvo) throw new Error("Diga o nome do produto.");
+    const lista = await produtos();
+    const p = lista.find((x) => String(x.nome).toLowerCase() === alvo) || lista.find((x) => String(x.nome).toLowerCase().includes(alvo));
+    if (!p) return `Não achei "${args.nome}" no radar. Use a ferramenta radar com busca pra ver os nomes parecidos.`;
+    const [pal, ads] = await Promise.all([
+      rest(`palavras?produto_id=eq.${p.id}&select=palavra,pais,volume,cpc_baixo,cpc_alto&order=volume.desc.nullslast&limit=200`),
+      rest(`anuncios?produto_id=eq.${p.id}&select=dominio,pais,data,titulo,descricao,posicao&order=data.desc&limit=60`),
+    ]);
+    return detalhe(p, pal || [], ads || [], rg);
+  }
+  throw new Error(`Ferramenta desconhecida: ${nome}`);
+}
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "content-type, accept, mcp-session-id, mcp-protocol-version, authorization",
+};
+const json = (corpo: any, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (req.method !== "POST") return new Response("Use POST (MCP).", { status: 405, headers: { ...CORS, Allow: "POST, OPTIONS" } });
+  const chave = new URL(req.url).pathname.split("/").filter(Boolean).pop() || "";
+  let email: string | null = null;
+  try { email = await quemE(chave); } catch { return json(erroRpc(null, -32603, "Banco indisponível, tenta de novo daqui a pouco."), 503); }
+  if (!email) return json(erroRpc(null, -32001, "Chave inválida ou assinatura sem acesso. Cria uma chave nova no ZenSpy."), 401);
+
+  let msg: any;
+  try { msg = await req.json(); } catch { return json(erroRpc(null, -32700, "JSON inválido."), 400); }
+  if (Array.isArray(msg)) return json(erroRpc(null, -32600, "Mande uma mensagem por vez."), 400);
+  const { id, method, params } = msg || {};
+  if (id === undefined || id === null) return new Response(null, { status: 202, headers: CORS }); // notificacao
+
+  try {
+    if (method === "initialize") {
+      const pedida = params && params.protocolVersion;
+      return json({ jsonrpc: "2.0", id, result: {
+        protocolVersion: VERSOES.includes(pedida) ? pedida : VERSOES[0],
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: "zenspy", title: "ZenSpy", version: "1.0.0" },
+        instructions: INSTRUCOES,
+      } });
+    }
+    if (method === "ping") return json({ jsonrpc: "2.0", id, result: {} });
+    if (method === "tools/list") return json({ jsonrpc: "2.0", id, result: { tools: FERRAMENTAS } });
+    if (method === "tools/call") {
+      try {
+        return json({ jsonrpc: "2.0", id, result: resultadoFerramenta(await chamar(params && params.name, params && params.arguments, email)) });
+      } catch (e) {
+        return json({ jsonrpc: "2.0", id, result: resultadoFerramenta(String((e as Error).message || e), true) });
+      }
+    }
+    if (method === "resources/list") return json({ jsonrpc: "2.0", id, result: { resources: [] } });
+    if (method === "prompts/list") return json({ jsonrpc: "2.0", id, result: { prompts: [] } });
+    return json(erroRpc(id, -32601, `Método não suportado: ${method}`));
+  } catch {
+    return json(erroRpc(id, -32603, "Erro interno."), 500);
+  }
+});
