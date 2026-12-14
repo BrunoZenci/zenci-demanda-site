@@ -31,7 +31,7 @@ function anuncio(c,u,tipo){
   const L=LIM[tipo];
   const tit=corta(c.t.join(' | '),L.t),desc=corta(c.d.join(' '),L.d);
   const cam=u.cam.length?` › ${u.cam.map(esc).join(' › ')}`:'';
-  return `<div class="gad gad-${tipo}" aria-label="Prévia no ${tipo==='cel'?'celular':'computador'}">
+  return `<div class="gcap">${tipo==='cel'?'📱 celular':'💻 computador'}</div><div class="gad gad-${tipo}" aria-label="Prévia no ${tipo==='cel'?'celular':'computador'}">
     <div class="gtop"><span class="gfav" aria-hidden="true">${esc(u.dom[0]||'t').toUpperCase()}</span><span class="gsite"><b>Patrocinado</b><span>${esc(u.dom)}${cam}</span></span></div>
     <div class="gtit">${esc(tit)}</div>
     <div class="gdes">${esc(desc)}</div></div>`;
