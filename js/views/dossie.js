@@ -22,7 +22,8 @@ import {sinalTxt,ehCarrinho,sinalOferta,convRede,convTit} from '../carrinho.js?v
 import {provaTxt} from '../testes.js?v=2';
 import {renderNumeros,ligarNumeros,contaComunidade} from '../numeros.js?v=1';
 import {linkTransp,ESPIAO_TIT,ESPIAO_DICA} from '../espiao.js?v=1';
-ligarSazonal();
+import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=1';
+ligarSazonal();ligarRelatorio();
 ligarNumeros(()=>contaCalc());
 
 export function favBtn(n){const on=S.fav.has(n);$('dFav').setAttribute('aria-pressed',on);$('dFav').textContent=on?'★ Favoritado · tá na Minha lista':'☆ Favoritar'}
@@ -98,7 +99,7 @@ export function abrir(n){
     [a!=null?fmt(a)+(d>0?' ▲':d<0?' ▼':''):'—',a!=null?`anunciantes nas GEOs Tier 1 (${comCelular(n)?'computador e celular':'só computador'}${d!=null?'; '+(d>0?'+':'')+fmt(d)+' desde a contagem anterior':''})`:'anunciantes (ainda não contados)']
   ].map(([b,t])=>`<div class="num"><b>${b}</b><span>${t}</span></div>`).join('');
   const tcc=s.best?s.best.cc:'US';
-  $('dLinks').innerHTML=`<a href="https://trends.google.com/trends/explore?date=today%2012-m&geo=${tcc}&q=${encodeURIComponent(n)}" target="_blank" rel="noopener nofollow noreferrer">Ver a procura dos últimos 12 meses no Google Trends (${esc(cname(tcc))}) ↗</a><small>Subindo ou caindo? O Trends mostra a curva; aqui você vê o tamanho.</small>`;
+  $('dLinks').innerHTML=`<a href="https://trends.google.com/trends/explore?date=today%2012-m&geo=${tcc}&q=${encodeURIComponent(n)}" target="_blank" rel="noopener nofollow noreferrer">Ver a procura dos últimos 12 meses no Google Trends (${esc(cname(tcc))}) ↗</a><small>Subindo ou caindo? O Trends mostra a curva; aqui você vê o tamanho.</small>${BOTAO_REL}`;
   $('dTodo').innerHTML=porPais(s,n);
   const max=Math.max(...s.rows.map(r=>r.vol||0),1);
   const ord=[...s.rows].sort((p,q)=>p.isN-q.isN||(p.isN?q.vol-p.vol:q.per-p.per));

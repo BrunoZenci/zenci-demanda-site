@@ -480,7 +480,7 @@ html[data-tema=claro] .chip.cpc{background:rgba(10,156,142,.1)}
 .lnew.lsaia{background:linear-gradient(90deg,#ff2e88,#ff8a3d);color:#fff}
 .pill[data-f=saia]{border-color:rgba(255,138,61,.55)}.pill[data-f=saia][aria-pressed=true]{background:linear-gradient(90deg,#ff2e88,#ff8a3d);border-color:transparent;color:#fff}
 .lnew{display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;background:var(--teal);color:#071a18;border-radius:999px;padding:1px 7px;vertical-align:1px}
-.dlinks{margin:12px 0 0;font-size:14px;line-height:1.4}.dlinks a{color:var(--teal);font-weight:800}.dlinks small{display:block;color:var(--mute);font-size:12.5px}
+.dlinks{margin:12px 0 0;font-size:14px;line-height:1.4}.dlinks a{color:var(--teal);font-weight:800}.dlinks small{display:block;color:var(--mute);font-size:12.5px}.dlinks .drel{margin-top:10px}
 /* onde promover: pagina da oferta e hoplink */
 .of>div{min-width:0}
 .oflk{display:inline-block;margin-top:6px;font-size:13.5px;font-weight:800;color:var(--teal)}
