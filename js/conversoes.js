@@ -1,0 +1,213 @@
+// Ponte de conversões: a venda acontece no painel da rede (ClickBank, BuyGoods, Digistore24…) e o
+// Google Ads não vê. Sem conversão, o CPA desejado e o Maximizar conversões ficam cegos e o afiliado
+// não sabe qual palavra vende. A ponte tem duas partes:
+// 1. um script curto pra presell, que pega o gclid do anúncio e põe no link de afiliado (na ClickBank,
+//    no extclid, que aceita até 256 caracteres e aparece no relatório de transações);
+// 2. um conversor: o afiliado escolhe o relatório de vendas da rede (.csv) e o ZenSpy monta o arquivo
+//    de conversões off-line no formato do Google Ads (Ferramentas → Conversões → Uploads).
+// Tudo roda no navegador: o arquivo é lido com FileReader e nada sai daqui.
+import {$,esc,fmt,toast} from './util.js';
+
+const MAX=2e7; // 20 MB de CSV é muito mais que um relatório de vendas
+// gclid (e os irmãos gbraid/wbraid) usam letras, números, - e _; os de hoje têm dezenas de caracteres
+export const ehGclid=v=>/^[A-Za-z0-9_-]{20,256}$/.test(String(v||'').trim());
+const ZONAS=[['America/Sao_Paulo','Brasília'],['America/Los_Angeles','Pacífico dos EUA (Los Angeles)'],['America/New_York','Leste dos EUA (Nova York)'],['America/Denver','Montanhas dos EUA (Denver)'],['Europe/Berlin','Europa central (Berlim)'],['Europe/London','Londres'],['UTC','UTC']];
+
+// CSV com aspas, separador , ; ou tab (o que aparecer mais na primeira linha)
+export function lerCsv(txt){
+  txt=String(txt||'').replace(/^﻿/,'');
+  const l1=txt.split(/\r?\n/,1)[0]||'';
+  const sep=[',',';','\t'].map(s=>[s,l1.split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const L=[];let lin=[],cel='',q=false;
+  for(let i=0;i<txt.length;i++){
+    const c=txt[i];
+    if(q){if(c==='"'){if(txt[i+1]==='"'){cel+='"';i++}else q=false}else cel+=c;continue}
+    if(c==='"'&&cel==='')q=true;
+    else if(c===sep){lin.push(cel);cel=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;lin.push(cel);cel='';if(lin.some(x=>x.trim()))L.push(lin);lin=[]}
+    else cel+=c;
+  }
+  lin.push(cel);if(lin.some(x=>x.trim()))L.push(lin);
+  return L.map(r=>r.map(x=>x.trim()));
+}
+
+// acha as colunas pelo nome e, pro clique, pelo conteúdo
+export function detectar(L){
+  const cab=(L[0]||[]).map(x=>x.toLowerCase());
+  const corpo=L.slice(1,201);
+  const acha=(re,evita)=>cab.findIndex(h=>re.test(h)&&!(evita&&evita.test(h)));
+  let clique=acha(/\b(gclid|extclid|click ?id|clickid|ext_?clid)\b/);
+  if(clique<0){
+    let melhor=-1,nota=0;
+    cab.forEach((_,j)=>{const n=corpo.filter(r=>ehGclid(r[j])).length;if(n>nota){nota=n;melhor=j}});
+    if(nota>=Math.max(1,corpo.length*0.3))clique=melhor;
+  }
+  let data=acha(/(transaction|sale|order|purchase|conversion|venda|pedido|compra)[ _]?(date|time|data|hora)|^(date|time|data|hora|datetime|created|created_at|timestamp)$/);
+  if(data<0)data=acha(/date|data|time|hora|created/);
+  let valor=acha(/commission|comiss|payout|earn|ganho|receita do afiliado|affiliate (amount|revenue)/);
+  if(valor<0)valor=acha(/amount|valor|value|total|revenue|receita|price|preço/,/currency|moeda/);
+  const moeda=acha(/currency|moeda/);
+  const status=acha(/status|type|tipo|transaction type|txn ?type/,/payment|pagamento|traffic/);
+  return{clique,data,valor,moeda,status,cab:L[0]||[]};
+}
+
+// número em qualquer formato comum: 1,234.56 · 1.234,56 · $97.00 · 97
+export function numero(v){
+  let s=String(v||'').replace(/[^\d,.\-]/g,'');
+  if(!s)return NaN;
+  const uv=s.lastIndexOf(','),up=s.lastIndexOf('.');
+  if(uv>up)s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'');
+  return parseFloat(s);
+}
+
+const z2=n=>String(n).padStart(2,'0');
+// hora no fuso escolhido, no formato yyyy-MM-dd HH:mm:ss que o Google aceita
+function noFuso(ms,tz){
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms)).map(x=>[x.type,x.value]));
+  return`${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
+}
+// lê a data da rede. ordem: 'mdy' (EUA) ou 'dmy' (Brasil) pra 03/04/2026; com fuso explícito, converte.
+export function dataGoogle(v,ordem='mdy',tz='America/Sao_Paulo'){
+  const s=String(v||'').trim();if(!s)return null;
+  if(/^\d{10,13}$/.test(s)){const ms=s.length===10?+s*1e3:+s;return noFuso(ms,tz)}
+  const iso=s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i);
+  if(iso){
+    const [,a,m,d,h='12',mi='00',se='00',fz]=iso;
+    if(fz){const ms=Date.parse(`${a}-${m}-${d}T${z2(h)}:${mi}:${se}${fz.length===5&&fz!=='Z'?fz.slice(0,3)+':'+fz.slice(3):fz}`);return Number.isFinite(ms)?noFuso(ms,tz):null}
+    return`${a}-${m}-${d} ${z2(h)}:${mi}:${se}`;
+  }
+  const br=s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?)?$/i);
+  if(br){
+    let [,x,y,a,h,mi='00',se='00',ap]=br;
+    if(a.length===2)a='20'+a;
+    let m=+x,d=+y;
+    if(+x>12)[d,m]=[+x,+y];else if(+y>12)[m,d]=[+x,+y];else if(ordem==='dmy')[d,m]=[+x,+y];
+    if(m<1||m>12||d<1||d>31)return null;
+    let hh=h==null?12:+h;
+    if(ap){ap=ap.toLowerCase();if(ap==='pm'&&hh<12)hh+=12;if(ap==='am'&&hh===12)hh=0}
+    return`${a}-${z2(m)}-${z2(d)} ${z2(hh)}:${mi}:${se}`;
+  }
+  const ms=Date.parse(s);
+  return Number.isFinite(ms)?noFuso(ms,tz):null;
+}
+
+const csvCel=v=>/[",\n\r]/.test(v)?`"${String(v).replace(/"/g,'""')}"`:String(v);
+const REEMB=/refund|chargeback|reembols|estorn|cancel|rfnd|cgbk|void|reverse/i;
+
+// monta o arquivo do Google a partir das linhas da rede
+export function montar(L,o){
+  const c=o.col;const tz=o.tz||'America/Sao_Paulo';const nome=(o.nome||'').trim();
+  const R={linhas:[],semClique:0,semData:0,reemb:0,dup:0,velhas:0,total:0,moedas:new Set()};
+  const vistos=new Set();const lim=Date.now()-90*864e5;
+  for(const r of L.slice(1)){
+    const g=(r[c.clique]||'').trim();
+    if(c.status>=0&&REEMB.test(r[c.status]||'')){R.reemb++;continue}
+    const val=c.valor>=0?numero(r[c.valor]):NaN;
+    if(Number.isFinite(val)&&val<0){R.reemb++;continue}
+    if(!ehGclid(g)){R.semClique++;continue}
+    const t=dataGoogle(r[c.data],o.ordem,tz);
+    if(!t){R.semData++;continue}
+    const k=g+'|'+t;if(vistos.has(k)){R.dup++;continue}vistos.add(k);
+    if(Date.parse(t.replace(' ','T'))<lim)R.velhas++;
+    let moeda=c.moeda>=0?(r[c.moeda]||'').toUpperCase().replace(/[^A-Z]/g,''):'';
+    if(moeda.length!==3)moeda=(o.moeda||'USD').toUpperCase();
+    const v=Number.isFinite(val)?Math.round(val*100)/100:'';
+    if(v!==''){R.total+=v;R.moedas.add(moeda)}
+    R.linhas.push([g,nome,t,v===''?'':v.toFixed(2),v===''?'':moeda]);
+  }
+  R.csv=`Parameters:TimeZone=${tz}\n`+['Google Click ID','Conversion Name','Conversion Time','Conversion Value','Conversion Currency'].join(',')+'\n'
+    +R.linhas.map(l=>l.map(csvCel).join(',')).join('\n')+'\n';
+  return R;
+}
+
+// script da presell: põe o gclid nos links que apontam pro domínio da rede
+export function scriptPresell(param='extclid',dominio='hop.clickbank.net'){
+  const p=String(param).replace(/[^A-Za-z0-9_]/g,'')||'extclid';
+  const d=String(dominio).toLowerCase().replace(/[^a-z0-9.-]/g,'')||'hop.clickbank.net';
+  return`<script>
+(function(){var g=new URLSearchParams(location.search).get('gclid');
+if(!g||!/^[A-Za-z0-9_-]{10,256}$/.test(g))return;
+document.querySelectorAll('a[href]').forEach(function(a){try{
+var u=new URL(a.href);if((u.hostname+'').indexOf('${d}')<0)return;
+u.searchParams.set('${p}',g);a.href=u.toString();}catch(e){}});})();
+</script>`;
+}
+
+// exemplo com datas dos últimos dias, pra não cair na regra dos 90 dias
+function exemplo(){
+  const d=n=>{const t=new Date(Date.now()-n*864e5);return`${z2(t.getMonth()+1)}/${z2(t.getDate())}/${t.getFullYear()}`};
+  return`Transaction Date,Receipt,Type,Product,Amount,Currency,extclid
+${d(5)} 10:41 PM,8XK2PL4Q,Sale,Exemplo A,148.20,USD,EAIaIQobChMI8demoZenSpyA1B2C3D4E5F6G7H8I9J0
+${d(4)} 3:05 AM,9QR7ZT1M,Sale,Exemplo A,74.10,USD,Cj0KCQiAdemoZenSpyK9L8M7N6O5P4Q3R2S1T0
+${d(4)} 9:12 AM,4HG6VB8N,Refund,Exemplo A,-74.10,USD,Cj0KCQiAdemoZenSpyK9L8M7N6O5P4Q3R2S1T0
+${d(3)} 6:30 PM,2JD5CX9W,Sale,Exemplo A,99.80,USD,
+${d(2)} 1:17 PM,7MF3NB2K,Sale,Exemplo A,148.20,USD,EAIaIQobChMI4demoZenSpyZ9Y8X7W6V5U4T3S2R1Q0`;
+}
+
+export function caixaConversoes(){
+  if(!document.getElementById('convcss')){const s=document.createElement('style');s.id='convcss';
+    s.textContent='.kbox .convg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:8px 0}.kbox .convg label{display:flex;flex-direction:column;gap:4px;font-size:12px;opacity:.85}.kbox .convg input,.kbox .convg select{font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid var(--line,#333);background:transparent;color:inherit}.kbox pre.convs{white-space:pre-wrap;word-break:break-all;font-size:11.5px;padding:10px;border-radius:8px;background:rgba(127,127,127,.12);margin:8px 0}.kbox .convres p{margin:6px 0}.kbox .convres .ok{color:var(--teal)}html[data-tema=claro] .kbox .convres .ok{color:#0b7d72}.kbox .convf{display:inline-flex;align-items:center;cursor:pointer}.kbox .convf input{position:absolute;width:1px;height:1px;opacity:0}.kbox .convf:focus-within{outline:2px solid var(--teal);outline-offset:2px}';
+    document.head.appendChild(s)}
+  return`<div class="kbox"><h4>Ponte de conversões (venda da rede → Google Ads)</h4>
+   <p>A venda cai no painel da rede e o Google Ads não fica sabendo. Sem conversão, o CPA desejado não tem do que aprender e você não descobre qual palavra vende. A ponte resolve em dois passos, sem ferramenta paga.</p>
+   <p><b>1. Na presell:</b> cola este script antes do &lt;/body&gt;. Ele pega o gclid do anúncio e põe no teu link de afiliado. Na ClickBank o campo é o <b>extclid</b> (aceita até 256 caracteres e sai no relatório de transações). Em outra rede, troca pelo campo de rastreio que o painel dela mostrar.</p>
+   <div class="convg"><label>Campo da rede<input id="kCvP" value="extclid" autocomplete="off" spellcheck="false"></label><label>Domínio do link de afiliado<input id="kCvD" value="hop.clickbank.net" autocomplete="off" spellcheck="false"></label></div>
+   <pre class="convs" id="kCvS">${esc(scriptPresell())}</pre>
+   <p class="kcsv"><button type="button" class="kbtn" id="kCvCp">copiar script</button></p>
+   <p><b>2. Depois das vendas:</b> baixa o relatório de transações da rede em .csv e escolhe aqui. O ZenSpy monta o arquivo no formato do Google Ads. No Google Ads: <b>Metas → Conversões → Uploads</b>, com uma ação de conversão do tipo importação de cliques.</p>
+   <div class="convg">
+    <label>Nome da ação de conversão (igual ao Google Ads)<input id="kCvN" value="Venda afiliado" autocomplete="off"></label>
+    <label>Fuso do relatório da rede<select id="kCvZ">${ZONAS.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join('')}</select></label>
+    <label>Datas como 03/04<select id="kCvO"><option value="mdy">mês/dia (EUA)</option><option value="dmy">dia/mês (Brasil)</option></select></label>
+    <label>Moeda se o relatório não disser<input id="kCvM" value="USD" maxlength="3" autocomplete="off"></label>
+   </div>
+   <p class="kcsv"><label class="kbtn convf">escolher relatório (.csv)<input type="file" id="kCvF" accept=".csv,.txt,text/csv,text/plain"></label> <button type="button" class="kbtn" id="kCvEx">ver um exemplo</button></p>
+   <div id="kCvR" class="convres" aria-live="polite"></div>
+   <p class="cnote">O relatório não sai do teu navegador. O Google só aceita cliques dos últimos 90 dias. Numa ação de conversão nova, espera de 4 a 6 horas antes do primeiro upload, e a conversão leva até 48 horas pra aparecer.</p></div>`;
+}
+
+let ultimo=null;
+function mostrar(txt,arquivo){
+  const out=$('kCvR');if(!out)return;
+  if(txt.length>MAX){out.innerHTML='<p>Esse arquivo passa de 20 MB. Baixa só o período que você quer subir.</p>';return}
+  const L=lerCsv(txt);
+  if(L.length<2){out.innerHTML='<p>Não achei linhas nesse arquivo. Confere se é o relatório de transações em .csv.</p>';return}
+  const col=detectar(L);
+  const falta=[col.clique<0&&'o gclid (nenhuma coluna parece ter clique do Google: confere se o script da presell já estava no ar nessas vendas)',col.data<0&&'a data da venda'].filter(Boolean);
+  if(falta.length){out.innerHTML=`<p>Não achei ${falta.map(esc).join(' nem ')}. Colunas do arquivo: ${esc(col.cab.join(', '))}.</p>`;return}
+  const nome=(($('kCvN')||{}).value||'').trim();
+  if(!nome){out.innerHTML='<p>Escreve o nome da ação de conversão igual ao do Google Ads. Se o nome não bater, o Google recusa a linha.</p>';return}
+  const R=montar(L,{col,nome,tz:($('kCvZ')||{}).value,ordem:($('kCvO')||{}).value,moeda:($('kCvM')||{}).value});
+  ultimo={csv:R.csv,arquivo:(arquivo||'vendas').replace(/\.[^.]+$/,'').replace(/[^\w-]+/g,'-').slice(0,40)};
+  const cb=col.cab;
+  const fora=[R.semClique&&`${fmt(R.semClique)} sem gclid (venda de outra fonte ou de antes do script)`,R.reemb&&`${fmt(R.reemb)} reembolso${R.reemb>1?'s':''} ou estorno${R.reemb>1?'s':''}`,R.semData&&`${fmt(R.semData)} com data que não entendi`,R.dup&&`${fmt(R.dup)} repetida${R.dup>1?'s':''}`].filter(Boolean);
+  out.innerHTML=R.linhas.length
+   ?`<p class="ok">✓ ${fmt(R.linhas.length)} venda${R.linhas.length>1?'s':''} pronta${R.linhas.length>1?'s':''} pro Google Ads${R.total?`, somando ${esc(new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(R.total))}${R.moedas.size===1?' '+esc([...R.moedas][0]):''}`:''}.</p>
+     <p>Li o clique em <b>${esc(cb[col.clique])}</b>, a data em <b>${esc(cb[col.data])}</b>${col.valor>=0?` e o valor em <b>${esc(cb[col.valor])}</b>`:' (sem coluna de valor: a conversão sobe sem valor)'}. Se alguma estiver errada, renomeia a coluna no arquivo e escolhe de novo.</p>
+     ${fora.length?`<p>Fiquei de fora: ${esc(fora.join('; '))}.</p>`:''}
+     ${R.velhas?`<p>⚠ ${fmt(R.velhas)} venda${R.velhas>1?'s':''} com mais de 90 dias: o Google vai recusar essas.</p>`:''}
+     <p class="kcsv"><button type="button" class="kbtn" id="kCvB">⬇ baixar arquivo do Google Ads (.csv)</button></p>
+     <p class="cnote">Reembolso não sai daqui. Se quiser descontar, o Google tem os ajustes de conversão.</p>`
+   :`<p>Nenhuma venda com gclid nesse arquivo.${fora.length?` Fiquei de fora: ${esc(fora.join('; '))}.`:''} O script da presell precisa estar no ar antes da venda.</p>`;
+  const b=$('kCvB');
+  if(b)b.onclick=()=>{
+    const blob=new Blob([ultimo.csv],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`zenspy-conversoes-${ultimo.arquivo||'vendas'}.csv`;
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4e3);
+    toast('Arquivo baixado. No Google Ads: Metas → Conversões → Uploads.');
+  };
+}
+
+export function ligarConversoes(){
+  const P=$('kCvP'),D=$('kCvD'),S=$('kCvS');
+  const atu=()=>{if(S)S.textContent=scriptPresell(P&&P.value,D&&D.value)};
+  if(P)P.oninput=atu;if(D)D.oninput=atu;
+  const cp=$('kCvCp');
+  if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(S.textContent);toast('Script copiado. Cola antes do </body> da presell.')}catch(e){toast('Não deu pra copiar. Seleciona o script e copia na mão.')}};
+  const f=$('kCvF');
+  if(f)f.onchange=()=>{const a=f.files&&f.files[0];if(!a)return;
+    if(a.size>MAX){$('kCvR').innerHTML='<p>Esse arquivo passa de 20 MB. Baixa só o período que você quer subir.</p>';f.value='';return}
+    const r=new FileReader();r.onload=()=>{mostrar(String(r.result||''),a.name);f.value=''};r.onerror=()=>{$('kCvR').innerHTML='<p>Não consegui ler esse arquivo.</p>'};r.readAsText(a)};
+  const ex=$('kCvEx');
+  if(ex)ex.onclick=()=>{const z=$('kCvZ');if(z)z.value='America/Los_Angeles';const o=$('kCvO');if(o)o.value='mdy';mostrar(exemplo(),'exemplo')};
+}
