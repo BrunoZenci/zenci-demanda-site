@@ -58,12 +58,13 @@ function riscoDoNome(n,m,pal){
 // Planilha que o Google Ads Editor importa (Conta → Importar → Do arquivo): campanha de pesquisa PAUSADA,
 // um grupo de anúncios, cada palavra em [exata] e "frase", as negativas na campanha e, com a URL da página de
 // review, o anúncio responsivo com os títulos e descrições do kit e os sitelinks da campanha (colunas da ajuda do Editor:
-// Campaign, Link text, Description line 1 e 2, Final URL), cada um numa seção da página (#ingredients…). Sai em UTF-16 com tabulação, o formato
+// Campaign, Link text, Description line 1 e 2, Final URL), cada um numa seção da página (#ingredients…), e as frases
+// de destaque (coluna Callout text). Sai em UTF-16 com tabulação, o formato
 // "Texto Unicode" que a ajuda do Editor recomenda (abre certo no Windows e no Mac).
 const COLS=['Campaign','Campaign Type','Networks','Budget','Budget type','Campaign Status','Ad Group','Max CPC','Ad Group Status','Keyword','Criterion Type','Ad type',
-  ...Array.from({length:15},(_,i)=>`Headline ${i+1}`),...Array.from({length:4},(_,i)=>`Description ${i+1}`),'Final URL','Path 1','Link text','Description line 1','Description line 2'];
+  ...Array.from({length:15},(_,i)=>`Headline ${i+1}`),...Array.from({length:4},(_,i)=>`Description ${i+1}`),'Final URL','Path 1','Link text','Description line 1','Description line 2','Callout text'];
 const limpa=v=>String(v??'').replace(/[\t\r\n]+/g,' ').trim();
-export function planilhaEditor({nome,pais,kws,negs,titulos:T,descricoes:D,url,orc,cpc,sitelinks:SL}){
+export function planilhaEditor({nome,pais,kws,negs,titulos:T,descricoes:D,url,orc,cpc,sitelinks:SL,frases:FD}){
   const camp=`ZenSpy · ${limpa(nome)}${pais?' · '+pais:''}`.slice(0,120),grupo=`${limpa(nome)} review`.slice(0,120);
   const L=[],lin=o=>L.push(COLS.map(c=>limpa(o[c])));
   lin({Campaign:camp,'Campaign Type':'Search',Networks:'Google search',Budget:(+orc>0?+orc:10).toFixed(2),'Budget type':'Daily','Campaign Status':'Paused'});
@@ -81,6 +82,8 @@ export function planilhaEditor({nome,pais,kws,negs,titulos:T,descricoes:D,url,or
     const base=u.replace(/#.*$/,'');
     for(const s of(SL||[]))if(s&&s.t&&s.a)lin({Campaign:camp,'Link text':s.t,'Description line 1':s.d1,'Description line 2':s.d2,'Final URL':`${base}#${s.a}`});
   }
+  // frases de destaque no nível da campanha (coluna "Callout text" da ajuda do Editor); não dependem da URL
+  for(const c of(FD||[])){const x=limpa(c);if(x&&x.length<=25)lin({Campaign:camp,'Callout text':x})}
   return[COLS,...L].map(r=>r.join('\t')).join('\r\n')+'\r\n';
 }
 function baixarUtf16(txt,arquivo){
@@ -137,11 +140,11 @@ export function renderKit(n,s,X){
    +(X.pal.length?caixa(`Palavras-chave <span><button type="button" class="kbtn" data-kf="exata" aria-pressed="${S.fmtKw==='exata'}">[exata]</button> <button type="button" class="kbtn" data-kf="frase" aria-pressed="${S.fmtKw==='frase'}">"frase"</button> ${btnCp(todas,'copiar todas')}</span>`,
       `${fundo}<table class="kw"><tr><td></td><td>buscas (Tier 1)</td><td>CPC topo EUA</td></tr>${kwRows}</table>`):'')
    +caixa(`Palavras negativas ${btnCp(NEGATIVAS.join('\n'),'copiar todas')}`,`<p>Corta quem procura loja (Amazon, Walmart…), quem já comprou (cancelar, rastrear pedido) e quem não compra (vídeo, receita caseira, vaga de afiliado). Revisa antes de subir: se o produto vende na Amazon, tira "amazon".</p><ul class="negs">${NEGATIVAS.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`)
-   +(semBrand||!lista.length?'':caixa('Campanha pronta pro Google Ads Editor',`<p>Não é planilha pra abrir: é a campanha inteira num arquivo pro <b>Google Ads Editor</b>, o programa gratuito do Google que monta campanhas no teu computador e sobe pra conta. Em vez de criar tudo na mão, entram de uma vez a campanha de pesquisa, o grupo de anúncios, as palavras em [exata] e "frase", as negativas e, com a URL da tua review, o anúncio com os títulos e descrições daqui e os sitelinks.</p>
+   +(semBrand||!lista.length?'':caixa('Campanha pronta pro Google Ads Editor',`<p>Não é planilha pra abrir: é a campanha inteira num arquivo pro <b>Google Ads Editor</b>, o programa gratuito do Google que monta campanhas no teu computador e sobe pra conta. Em vez de criar tudo na mão, entram de uma vez a campanha de pesquisa, o grupo de anúncios, as palavras em [exata] e "frase", as negativas e, com a URL da tua review, o anúncio com os títulos e descrições daqui e os sitelinks. As frases de destaque entram sempre.</p>
      <ol style="margin:8px 0 10px;padding-left:20px"><li>Baixa o arquivo no botão aqui embaixo (ele termina em .csv, o formato que o Editor lê; não precisa abrir).</li><li>No Editor, abre a tua conta e vai em <b>Conta → Importar → Do arquivo…</b> e escolhe o arquivo.</li><li>Clica em <b>Importar</b> e depois em <b>Manter as mudanças propostas</b>.</li><li>Confere o lance (o do item Lance, aqui em cima), o país, o idioma e o orçamento, e publica a conta pelo Editor.</li></ol>
      <label class="kurl">URL da tua página de review <small>(opcional: sem ela, o anúncio fica de fora)</small><input id="kUrl" type="url" inputmode="url" placeholder="https://teusite.com/review" autocomplete="off" value="${esc(S.kitUrl&&S.kitUrl[n]||'')}"></label>
      <p class="kcsv"><button type="button" class="kbtn" id="kCsv">⬇ baixar campanha pro Google Ads Editor</button></p>
-     <p class="cnote">Depois de importar, confere no Editor o país${p1?` (${esc(cname(p1.cc))})`:''}, o idioma inglês e o orçamento de US$ ${esc(fmt(S.orc||10))}/dia. A campanha entra pausada: nada roda antes de você ativar. Os sitelinks levam pras seções da página de review que o ZenSpy gera (#ingredients, #price…); se a tua página é outra, ajusta os links no Editor. As frases de destaque não vão no arquivo: copia da caixa delas, aqui embaixo.</p>`))
+     <p class="cnote">Depois de importar, confere no Editor o país${p1?` (${esc(cname(p1.cc))})`:''}, o idioma inglês e o orçamento de US$ ${esc(fmt(S.orc||10))}/dia. A campanha entra pausada: nada roda antes de você ativar. Os sitelinks levam pras seções da página de review que o ZenSpy gera (#ingredients, #price…); se a tua página é outra, ajusta os links no Editor.</p>`))
    +caixa(`Kit completo ${btnCp(kitTxt,'copiar tudo')}`,`<p>Países, palavras, negativas, títulos, descrições, sitelinks e configuração num texto só, pra colar no Google Ads Editor, no bloco de notas ou mandar pra alguém.</p>`)
    +caixa(`Títulos (até 30) ${btnCp(T.join('\n'),'copiar todos')}`,`<ul class="cp">${T.map(x=>li(x,30)).join('')}</ul>`)
    +caixa(`Descrições (até 90) ${btnCp(D.join('\n'),'copiar todas')}`,`<ul class="cp">${D.map(x=>li(x,90)).join('')}</ul>
@@ -167,7 +170,7 @@ export function renderKit(n,s,X){
     const url=($('kUrl')||{}).value||'';
     if(url&&!/^https:\/\/[^\s/]+\.[^\s]+$/i.test(url.trim())){toast('A URL precisa começar com https://. Sem URL, a campanha sai sem o anúncio.');return}
     S.kitUrl=S.kitUrl||{};if(url.trim())S.kitUrl[n]=url.trim();else delete S.kitUrl[n];save('zs_kiturl',S.kitUrl);
-    const txt=planilhaEditor({nome:n,pais:p1?p1.cc:'',kws:lista.map(([k])=>k),negs:NEGATIVAS,titulos:T,descricoes:D,url,orc:S.orc,cpc:p1&&p1.cpc,sitelinks:R.sl});
+    const txt=planilhaEditor({nome:n,pais:p1?p1.cc:'',kws:lista.map(([k])=>k),negs:NEGATIVAS,titulos:T,descricoes:D,url,orc:S.orc,cpc:p1&&p1.cpc,sitelinks:R.sl,frases:R.co});
     baixarUtf16(txt,`zenspy-${puro.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'campanha'}-editor.csv`);
     toast(url.trim()?'Campanha baixada. No Google Ads Editor: Conta → Importar → Do arquivo…':'Campanha baixada sem o anúncio (faltou a URL). No Google Ads Editor: Conta → Importar → Do arquivo…');
   };
