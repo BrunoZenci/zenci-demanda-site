@@ -80,7 +80,7 @@ nav.legal a{margin-right:14px;color:#0a7c66}
 <p>${F('Describe the product in two or three sentences, using the words the seller uses on its page, without promises.')}</p>
 <p>Like any ${oQue}, ${n} is not a replacement for ${nutra?'medical care, a balanced diet or the advice of your doctor':'professional advice or a product that fits your specific needs'}. Results vary from person to person, and no review can tell you how it will work for you.</p>
 
-<h2>What is inside</h2>
+<h2 id="ingredients">What is inside</h2>
 <p>We copied the list below from the product page. Check the label before you buy, ${nutra?'especially if you take medication, are pregnant or nursing, or have allergies':'especially the size, materials and what comes in the box'}.</p>
 <ul>
 <li>${F('Item 1')}: ${F('what the label or the seller says about it')}</li>
@@ -88,10 +88,10 @@ nav.legal a{margin-right:14px;color:#0a7c66}
 <li>${F('Item 3')}: ${F('what the label or the seller says about it')}</li>
 </ul>
 
-<h2>How it is used</h2>
+<h2 id="how-to-use">How it is used</h2>
 <p>${F(nutra?'Serving size and how often, exactly as printed on the label':'How it is set up and used, as described by the seller')}. Follow the directions on the label and do not go beyond them.</p>
 
-<h2>Pros and cons</h2>
+<h2 id="pros-cons">Pros and cons</h2>
 <p><b>Pros</b></p>
 <ul>
 <li>${F('A fact you can show, such as the refund window')}</li>
@@ -105,7 +105,7 @@ nav.legal a{margin-right:14px;color:#0a7c66}
 <li>Prices and stock can change without notice</li>
 </ul>
 
-<h2>Price and bundles</h2>
+<h2 id="price">Price and bundles</h2>
 <table>
 <tr><th>1 unit</th><td>${F('price')}</td></tr>
 <tr><th>3 units</th><td>${F('price')}</td></tr>
@@ -113,13 +113,13 @@ nav.legal a{margin-right:14px;color:#0a7c66}
 </table>
 <p>Shipping costs and bundle prices change often. The manufacturer's checkout always shows the current total before you pay.</p>
 
-<h2>Refund policy</h2>
+<h2 id="refund">Refund policy</h2>
 <p>According to the seller, ${n} comes with a ${F('number')}-day refund policy. Read the refund terms on the checkout page before you order: some sellers ask you to return the bottles or the packaging, and shipping is not always refunded.</p>
 
 <h2>What buyers say</h2>
 <p>${F('Summarize what real buyers say and name where you read it.')} We do not publish testimonials we cannot verify, and we do not edit reviews to make them sound better.</p>
 
-<h2>Where to buy ${n}</h2>
+<h2 id="where-to-buy">Where to buy ${n}</h2>
 <p>${n} is sold through the manufacturer's website. Buying there means the refund policy above applies to your order. Listings on other marketplaces may come from third parties.</p>
 ${cta}
 
