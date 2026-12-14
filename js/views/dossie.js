@@ -23,6 +23,7 @@ import {provaTxt} from '../testes.js?v=2';
 import {renderNumeros,ligarNumeros,contaComunidade} from '../numeros.js?v=1';
 import {linkTransp,ESPIAO_TIT,ESPIAO_DICA} from '../espiao.js?v=1';
 import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=1';
+import {renderPiloto} from '../piloto.js?v=1';
 ligarSazonal();ligarRelatorio();
 ligarNumeros(()=>contaCalc());
 
@@ -131,7 +132,7 @@ function navDossie(n){
   $('dPrev').disabled=!v.ant;$('dNext').disabled=!v.prox;
 }
 // atalhos pras secoes do dossie (ele e comprido, principalmente no celular)
-const TOC=[['dNota','Nota'],['dSaz','12 meses'],['dTodo','Onde anunciar'],['dAlt','Alternativas'],['dOfertas','Ofertas'],['sConta','Conta'],['sKit','Kit'],['sAds','Anúncios'],['sPaises','Países']];
+const TOC=[['dNota','Nota'],['dSaz','12 meses'],['dTodo','Onde anunciar'],['dAlt','Alternativas'],['dOfertas','Ofertas'],['sConta','Conta'],['sPiloto','Piloto'],['sKit','Kit'],['sAds','Anúncios'],['sPaises','Países']];
 function renderToc(){
   const nav=$('dToc');if(!nav)return;
   nav.innerHTML=TOC.filter(([id])=>{const el=$(id);return el&&(el.tagName==='H3'||el.innerHTML.trim())}).map(([id,r])=>`<a href="#${id}" data-toc="${id}">${esc(r)}</a>`).join('');
@@ -287,10 +288,10 @@ function resumoVida(vs,sem=0){
 }
 
 export async function extras(n,s){
-  $('dKit').innerHTML='<div class="kbox"><p>Carregando…</p></div>';$('dAds').innerHTML='';
+  $('dKit').innerHTML='<div class="kbox"><p>Carregando…</p></div>';$('dAds').innerHTML='';if($('dPiloto'))$('dPiloto').innerHTML='';
   let X,C=[];try{[X,C]=await Promise.all([dadosExtra(n),coletasDe(n),carregarConc()])}catch(e){console.error(e);X={pal:[],ads:[],hist:[]}}
   if(S.aberto!==n)return;
-  renderKit(n,s,X);renderAds(n,X,C);
+  renderKit(n,s,X);renderPiloto(n);renderAds(n,X,C);
 }
 
 // monitor do produtor (js/produtor.js): parágrafo logo depois do "desde que você favoritou", criado aqui
