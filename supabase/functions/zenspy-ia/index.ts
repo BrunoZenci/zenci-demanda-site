@@ -69,6 +69,16 @@ async function produtos() {
   return out;
 }
 
+// resultado real dos assinantes (soma anônima por produto e país, só com 5+ assinantes; supabase/comunidade.sql)
+let comu: { em: number; lista: any[] } | null = null;
+async function comunidade() {
+  if (comu && Date.now() - comu.em < 600_000) return comu.lista;
+  let lista: any[] = [];
+  try { lista = (await rest("rpc/resultados_comunidade", { method: "POST", body: "{}" })) || []; } catch (_) { lista = []; }   // sem o SQL: fica vazio
+  comu = { em: Date.now(), lista };
+  return lista;
+}
+
 async function chamar(nome: string, args: any, email: string) {
   const rg = await reguaDo(email);
   if (nome === "radar") return radar(await produtos(), args || {}, rg);
@@ -78,11 +88,12 @@ async function chamar(nome: string, args: any, email: string) {
     const lista = await produtos();
     const p = lista.find((x) => String(x.nome).toLowerCase() === alvo) || lista.find((x) => String(x.nome).toLowerCase().includes(alvo));
     if (!p) return `Não achei "${args.nome}" no radar. Use a ferramenta radar com busca pra ver os nomes parecidos.`;
-    const [pal, ads] = await Promise.all([
+    const [pal, ads, cm] = await Promise.all([
       rest(`palavras?produto_id=eq.${p.id}&select=palavra,pais,volume,cpc_baixo,cpc_alto&order=volume.desc.nullslast&limit=200`),
       rest(`anuncios?produto_id=eq.${p.id}&select=dominio,pais,data,titulo,descricao,posicao&order=data.desc&limit=60`),
+      comunidade(),
     ]);
-    return detalhe(p, pal || [], ads || [], rg);
+    return detalhe(p, pal || [], ads || [], rg, (cm || []).filter((r: any) => +r.produto_id === +p.id));
   }
   throw new Error(`Ferramenta desconhecida: ${nome}`);
 }

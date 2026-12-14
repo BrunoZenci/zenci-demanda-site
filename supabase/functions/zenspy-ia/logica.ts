@@ -104,7 +104,17 @@ export const reguaPausa = (com: number | null) => com && com > 0
   ? { meta_cpa_usd: r2(com * 0.6), revisar_sem_venda_usd: r2(com * 1.2), pausar_sem_venda_usd: r2(com * 1.8) }
   : null;
 
-export function detalhe(p: any, palavras: any[], anuncios: any[], rg: Regua) {
+// soma anônima dos testes dos assinantes por país (só chega aqui com 5+ assinantes)
+export function resultadoAssinantes(rs: any[]) {
+  return (rs || []).filter((r) => +r.cliques > 0 && (r.assinantes | 0) >= 5).map((r) => ({
+    pais: NOME_PAIS[String(r.pais).trim()] || String(r.pais).trim(), assinantes: r.assinantes | 0, cliques: +r.cliques, vendas: +r.vendas,
+    conversao_pct: Math.round((+r.vendas / +r.cliques) * 10000) / 100,
+    custo_por_venda_usd: +r.vendas ? Math.round((+r.custo / +r.vendas) * 100) / 100 : null,
+    checkout_para_venda_pct: r.checkouts ? Math.round((+r.vendas_com_checkout / +r.checkouts) * 10000) / 100 : null,
+  })).sort((a, b) => b.conversao_pct - a.conversao_pct);
+}
+
+export function detalhe(p: any, palavras: any[], anuncios: any[], rg: Regua, comunidade: any[] = []) {
   const a = analisar(p, rg);
   const mensal = p.mensal && typeof p.mensal === "object" ? p.mensal : null;
   const pal = (palavras || []).slice().sort((x, y) => (y.volume || 0) - (x.volume || 0));
@@ -118,7 +128,8 @@ export function detalhe(p: any, palavras: any[], anuncios: any[], rg: Regua) {
     ...resumoProduto(p, rg), paises: a.paises, pct_busca_afiliado: a.pct_busca_afiliado,
     procura_mes_a_mes: mensal, regua_de_pausa: reguaPausa(p.payout == null ? null : +p.payout),
     palavras: kws, anuncios_ultima_coleta: ult ? { data: ult, anuncios: ads } : null,
-    aviso: "Números do radar do ZenSpy (Google Ads Keyword Planner e buscas do robô). Anúncio de concorrente é referência: não copia texto, nem promete cura ou resultado.",
+    resultado_real_dos_assinantes: resultadoAssinantes(comunidade),
+    aviso: "Números do radar do ZenSpy (Google Ads Keyword Planner e buscas do robô). Anúncio de concorrente é referência: não copia texto, nem promete cura ou resultado. O resultado real dos assinantes é a soma do que eles compartilharam: mostra o que aconteceu, não garante venda.",
   };
 }
 
@@ -147,7 +158,7 @@ export const FERRAMENTAS = [
   {
     name: "produto",
     title: "Dossiê de um produto",
-    description: "Tudo do ZenSpy sobre um produto: selo, procura e anunciantes por país, procura mês a mês, palavras-chave com volume e CPC, anúncios da última coleta e a régua de pausa (meta de CPA e quando pausar).",
+    description: "Tudo do ZenSpy sobre um produto: selo, procura e anunciantes por país, procura mês a mês, palavras-chave com volume e CPC, anúncios da última coleta, a régua de pausa (meta de CPA e quando pausar) e o resultado real dos assinantes por país (conversão e custo por venda, quando 5+ compartilharam).",
     inputSchema: { type: "object", properties: { nome: { type: "string", description: "Nome do produto como aparece no radar." } }, required: ["nome"], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
