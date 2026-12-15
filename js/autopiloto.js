@@ -78,7 +78,7 @@ function demo(n){
       {txt:`does ${p} work`,tipo:'Exact',cliques:45,custo:128,vendas:1,id:'1~3',ativa:true},
       {txt:`${p} price`,tipo:'Exact',cliques:38,custo:27,vendas:1,id:'1~4',ativa:true}],
     termo:[{txt:`${p} login`,tipo:'Phrase',cliques:14,custo:20,vendas:0},{txt:`${p} customer service phone number`,tipo:'Phrase',cliques:9,custo:12,vendas:0},
-      {txt:'nerve pain home remedy',tipo:'Phrase',cliques:18,custo:25,vendas:0},{txt:`${p} review`,tipo:'Exact',cliques:60,custo:85,vendas:3}],
+      {txt:'blood sugar home remedy',tipo:'Phrase',cliques:18,custo:25,vendas:0},{txt:`${p} review`,tipo:'Exact',cliques:60,custo:85,vendas:3}],
     comunidade:[{termo:`${p} amazon`,assinantes:6},{termo:`${p} walmart`,assinantes:4},{termo:`${p} side effects lawsuit`,assinantes:3}]};
 }
 
