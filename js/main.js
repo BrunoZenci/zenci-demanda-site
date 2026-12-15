@@ -16,7 +16,7 @@ import {sincronizarConta,reguaMudou,ligarResumo} from './conta.js';
 import {favFoto,conferirFavs} from './favdesde.js';
 import {ligarAv,renderAv,definirAv} from './avancado.js';
 import {renderPanorama} from './panorama.js?v=7';
-import {renderMundo,ligarMundo} from './mundo.js?v=1';
+import {renderMundo,ligarMundo} from './mundo.js?v=2';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=9';
 import {iniciarAuth} from './auth.js?v=9';

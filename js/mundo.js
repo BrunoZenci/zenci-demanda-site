@@ -100,11 +100,15 @@ function bolhas(){
     return{cc,x,y,rad,k:r?r.k:'z',t1,tit,pct:r&&r.pct,agora:r?r.agora:0};
   });
 }
+// Irlanda e Reino Unido ficam colados no mapa: um rótulo vai pra esquerda, o outro pra direita
+const LADO={IE:-1,GB:1};
+const dxR=cc=>LADO[cc]?LADO[cc]*14:0, ancR=cc=>LADO[cc]?` text-anchor="${LADO[cc]<0?'end':'start'}"`:'';
 function desenhar(){
   const box=$('mundo');if(!box||!D)return;
   const B=bolhas(),R=ranking(D,mes);
   const svg=box.querySelector('svg.mmapa');
   if(svg&&svg.dataset.n===String(D.n)){   // só mexe nas bolhas: a transição do raio anima a passagem do mês
+    svg.setAttribute('aria-label',`Mapa da procura por país em ${D.meses[mes]}`);
     for(const b of B){const g=svg.querySelector(`[data-cc="${b.cc}"]`);if(!g)continue;
       g.setAttribute('class',`mb ${b.k}${b.t1?' t1':''}`);const c=g.querySelector('circle');c.setAttribute('r',b.rad.toFixed(1));
       g.querySelector('title').textContent=b.tit;const tx=g.querySelector('.mbv');if(tx)tx.textContent=b.agora?`${short(b.agora)}${b.pct!=null?' '+pctTxt(b.pct):''}`:''}
@@ -113,7 +117,7 @@ function desenhar(){
       <path class="mterra" d="${pontosTerra()}"/>
       ${B.sort((a,b)=>b.agora-a.agora).map(b=>`<g class="mb ${b.k}${b.t1?' t1':''}" data-cc="${b.cc}"${b.t1?` role="button" tabindex="0" aria-label="Ver os produtos com espaço ${esc(cname(b.cc))}"`:''}><title>${esc(b.tit)}</title>
         <circle cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="${b.rad.toFixed(1)}"/>
-        ${b.t1?`<text class="mbn" x="${b.x.toFixed(1)}" y="${(b.y-6).toFixed(1)}">${esc(cname(b.cc))}</text><text class="mbv" x="${b.x.toFixed(1)}" y="${(b.y+12).toFixed(1)}">${b.agora?esc(short(b.agora)+(b.pct!=null?' '+pctTxt(b.pct):'')):''}</text>`:''}</g>`).join('')}
+        ${b.t1?`<text class="mbn" x="${(b.x+dxR(b.cc)).toFixed(1)}" y="${(b.y-6).toFixed(1)}"${ancR(b.cc)}>${esc(cname(b.cc))}</text><text class="mbv" x="${(b.x+dxR(b.cc)).toFixed(1)}" y="${(b.y+12).toFixed(1)}"${ancR(b.cc)}>${b.agora?esc(short(b.agora)+(b.pct!=null?' '+pctTxt(b.pct):'')):''}</text>`:''}</g>`).join('')}
     </svg>`;
   }
   box.querySelector('.mmes').textContent=D.meses[mes];
