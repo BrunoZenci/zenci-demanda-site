@@ -1646,7 +1646,8 @@ html[data-tema=claro] .frads li{color:#1a0dab}
 .mb.up circle{fill:var(--teal);stroke:var(--teal)}.mb.eq circle{fill:var(--gold);stroke:var(--gold)}.mb.dn circle{fill:#ff4f9a;stroke:#ff4f9a}
 .mb.t1{cursor:pointer}.mb.t1:hover circle,.mb.t1:focus circle{fill-opacity:.85;stroke-width:3}
 .mb.t1:focus{outline:none}
-.mbn,.mbv{text-anchor:middle;paint-order:stroke;stroke:rgba(20,6,31,.85);stroke-width:4px;pointer-events:none}
+.mbn,.mbv{paint-order:stroke;stroke:rgba(20,6,31,.85);stroke-width:4px;pointer-events:none}
+.mbn:not([text-anchor]),.mbv:not([text-anchor]){text-anchor:middle}
 .mbn{font-size:15px;font-weight:800;fill:#fff}
 .mbv{font-size:13px;font-weight:700;fill:rgba(255,255,255,.85)}
 .mrank ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
