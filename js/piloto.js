@@ -117,6 +117,14 @@ export function negativasDe(termos,n){
   }).filter(Boolean);
 }
 
+// AI Max para Pesquisa: recurso opcional do Google que expande a campanha pra buscas largas (correspondência
+// ampla e sem palavra-chave). No relatório de termos de pesquisa, o termo que veio dele tem o tipo de
+// correspondência "AI Max" (ajuda do Google Ads, answer/15910187). -> {n, custo, vendas, cliques} dos termos dele
+export const ehAiMax=t=>/\bai\s*max\b/i.test(String(t||''));
+export function aiMax(termos){
+  return termos.filter(t=>ehAiMax(t.tipo)).reduce((a,t)=>({n:a.n+1,custo:a.custo+t.custo,vendas:a.vendas+t.vendas,cliques:a.cliques+t.cliques}),{n:0,custo:0,vendas:0,cliques:0});
+}
+
 /* ---------- próximos parecidos ---------- */
 export function proximos(n,max=3){
   const k=nichoDe(n,S.meta[n]||{});
@@ -173,7 +181,8 @@ export function renderPiloto(n){
     <li class="${pp[1]?'ok':''}">${ch(1,'2. Ligar a ponte de conversões')}
      <p>No Google Ads, em <b>Metas → Conversões → Nova ação → Importar → cliques</b>, cria a ação "Venda afiliado". O script da página já guarda o gclid no teu link. Quando sair venda, sobe o relatório da rede na <b>Ponte de conversões</b>, lá no kit: é isso que faz a coluna Conversões aparecer palavra por palavra.</p></li>
     <li class="${pp[2]?'ok':''}">${ch(2,'3. Rodar com a régua de pausa')}
-     <p>${com?`Meta do CPA: <b>US$ ${fmt(meta)}</b> (60% da comissão de US$ ${fmt(com)}). Sem venda, revisa com US$ ${fmt(REVISA*meta)} gastos e <b>pausa com US$ ${fmt(PAUSA*meta)}</b>. Com US$ ${fmt(orc)} por dia, isso dá uns ${dias} ${dias===1?'dia':'dias'} de teste.`:'Confere a comissão na plataforma e põe no passo 4: a régua sai dela (meta de 60% da comissão, pausa com 3 metas sem venda).'}</p></li>
+     <p>${com?`Meta do CPA: <b>US$ ${fmt(meta)}</b> (60% da comissão de US$ ${fmt(com)}). Sem venda, revisa com US$ ${fmt(REVISA*meta)} gastos e <b>pausa com US$ ${fmt(PAUSA*meta)}</b>. Com US$ ${fmt(orc)} por dia, isso dá uns ${dias} ${dias===1?'dia':'dias'} de teste.`:'Confere a comissão na plataforma e põe no passo 4: a régua sai dela (meta de 60% da comissão, pausa com 3 metas sem venda).'}</p>
+     <p>Deixa o <b>AI Max para Pesquisa</b> desligado nessa campanha. Ele é opcional, mas o Google costuma sugerir ligar: abre a campanha pra buscas largas e gasta fora de quem procura o produto pelo nome.</p></li>
     <li class="${pp[3]?'ok':''}">${ch(3,'4. Ler o resultado e decidir')}
      <p>No Google Ads, abre <b>Palavras-chave</b>, escolhe o período do teste e baixa em <b>⬇ → .csv</b>. Se quiser as negativas, baixa também <b>Termos de pesquisa</b>. Escolhe os dois aqui de uma vez.</p>
      <div class="convg"><label>Comissão por venda (US$)<input id="pCom" type="number" inputmode="decimal" min="0" step="1" value="${com||''}"></label>
@@ -202,10 +211,12 @@ function mostrar(n){
   const lucro=tot.vendas*com-tot.custo,dg=decidir(tot,com);
   ult.tot=tot;
   const semConv=!base.temConv||tot.vendas===0;
-  const linhas=lista.slice(0,60).map(k=>{const d=decidir(k,com);return`<tr><td>${esc(k.txt)}${k.tipo?`<small>${esc(k.tipo)}</small>`:''}</td><td class="n">${fmt(k.cliques)}</td><td class="n">${us(k.custo)}</td><td class="n">${fmt(k.vendas)}</td><td><span class="dz ${d[0]}">${d[1]}</span><small>${esc(d[2])}</small></td></tr>`}).join('');
+  const linhas=lista.slice(0,60).map(k=>{const d=decidir(k,com);return`<tr><td>${esc(k.txt)}${k.tipo?`<small>${ehAiMax(k.tipo)?'🤖 AI Max (expansão do Google)':esc(k.tipo)}</small>`:''}</td><td class="n">${fmt(k.cliques)}</td><td class="n">${us(k.custo)}</td><td class="n">${fmt(k.vendas)}</td><td><span class="dz ${d[0]}">${d[1]}</span><small>${esc(d[2])}</small></td></tr>`}).join('');
   const grupo=c=>lista.filter(k=>decidir(k,com)[0]===c).map(k=>k.txt);
   const pausar=grupo('p'),escalar=grupo('e');
   const neg=ter.length?negativasDe(ter,n):[];
+  const am=aiMax(ter);
+  const amB=am.n?`<p class="cnote">🤖 <b>${fmt(am.n)} ${am.n===1?'termo veio':'termos vieram'} do AI Max</b>, a expansão automática do Google: ${fmt(am.cliques)} ${am.cliques===1?'clique':'cliques'}, ${us(am.custo)} gastos e ${fmt(am.vendas)} ${am.vendas===1?'venda':'vendas'}. ${am.vendas&&am.custo/am.vendas<=com*CPA_PCT?'Ele vendeu dentro da meta: dá pra manter e negativar só os termos que gastaram sem venda.':'Pra fundo de funil com o nome do produto, desliga o AI Max nas configurações da campanha e deixa só as tuas palavras.'}</p>`:'';
   const prox=proximos(n);
   const stAlvo=dg[0]==='e'?['escalando','🚀 Escalando']:dg[0]==='p'?['pausado','⏸ Pausei']:null;
   const stAgora=S.testes&&S.testes[n]&&S.testes[n].st;
@@ -216,6 +227,7 @@ function mostrar(n){
    ${stAlvo&&stAgora!==stAlvo[0]?`<p class="kcsv"><button type="button" class="kbtn" data-pst="${stAlvo[0]}">marcar ${stAlvo[1]} no Meu teste</button></p>`:''}
    ${lista.length?`<table class="pdec"><tr><th>${kws.length?'Palavra':'Termo'}</th><th>cliques</th><th>custo</th><th>vendas</th><th>o que fazer</th></tr>${linhas}</table>${lista.length>60?`<p class="cnote">Mostrando as 60 que mais gastaram de ${fmt(lista.length)}.</p>`:''}`:''}
    <p class="kcsv">${pausar.length?`<button type="button" class="kbtn" data-cp="${esc(pausar.join('\n'))}">${pausar.length>1?`copiar as ${fmt(pausar.length)} pra pausar`:'copiar a palavra pra pausar'}</button> `:''}${escalar.length?`<button type="button" class="kbtn" data-cp="${esc(escalar.join('\n'))}">${escalar.length>1?`copiar as ${fmt(escalar.length)} pra escalar`:'copiar a palavra pra escalar'}</button>`:''}</p>
+   ${amB}
    ${ter.length?(neg.length?`<p><b>Negativas pelos termos de pesquisa</b> ${`<button type="button" class="kbtn" data-cp="${esc(neg.map(t=>`[${t.txt}]`).join('\n'))}">copiar ${fmt(neg.length)}</button>`}</p><ul class="negs">${neg.slice(0,20).map(t=>`<li>[${esc(t.txt)}] <small>${esc(t.por)} · ${us(t.custo)}</small></li>`).join('')}</ul><p class="cnote">Em correspondência exata, pra não bloquear busca boa. Confere antes de pôr na campanha.</p>`:'<p class="cnote">Nenhum termo de pesquisa com cara de negativa: nada de quem já comprou nem de busca que não cita o produto.</p>'):(kws.length?'<p class="cnote">Escolhe também o relatório de Termos de pesquisa pra ver as negativas sugeridas.</p>':'')}
    ${blocoCompartilhar(n,tot,!!ult.ex)}
    ${prox.length?`<p><b>${dg[0]==='p'?'Próximo pra testar':'Pra testar junto'} em ${esc(rotuloNicho(nichoDe(n,S.meta[n]||{})))}</b></p><ul class="pnext">${prox.map(({x,v,N})=>`<li><button type="button" data-p="${esc(x)}">${anel(N,1)}<span class="an"><b>${esc(x)}</b><small>${esc(S.meta[x]?.plataforma||'')}</small></span><span class="stk ${v[0]}">${esc(v[1])}</span></button></li>`).join('')}</ul>`:''}`;
@@ -243,7 +255,8 @@ function exemplo(n,com){
     [`${puro} login`,'Phrase','ZenSpy · teste',`${puro}`,'14','USD',c(.2),'0'],
     [`${puro} customer service phone number`,'Phrase','ZenSpy · teste',`${puro}`,'9','USD',c(.12),'0'],
     ['nerve pain home remedy','Phrase','ZenSpy · teste',`${puro}`,'18','USD',c(.25),'0'],
-    [`${puro} reviews complaints`,'Phrase','ZenSpy · teste',`${puro} review`,'12','USD',c(.17),'0']];
+    [`${puro} reviews complaints`,'Phrase','ZenSpy · teste',`${puro} review`,'12','USD',c(.17),'0'],
+    ['best vitamins for tingling feet','AI Max','ZenSpy · teste','','16','USD',c(.22),'0']];
   const csv=A=>A.map(r=>r.map(x=>/[",]/.test(x)?`"${x.replace(/"/g,'""')}"`:x).join(',')).join('\n');
   return{kw:lerRelatorio(csv(kw)),termo:lerRelatorio(csv(te))};
 }
