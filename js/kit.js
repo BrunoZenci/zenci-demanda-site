@@ -2,19 +2,22 @@
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,cname,listPt,load,save,toast} from './util.js';
 import {sinalPais,perTxt,ofertas} from './stats.js?v=14';
-import {checar,htmlChecagem} from './checador.js?v=2';
-import {caixaRadar,ligarRadar} from './radar.js?v=2';
+import {checar,htmlChecagem} from './checador.js?v=3';
+import {caixaRadar,ligarRadar} from './radar.js?v=3';
 import {caixaConversoes,ligarConversoes} from './conversoes.js?v=1';
-import {caixaPrevia,ligarPrevia} from './previa.js?v=2';
-import {recursos,caixaRecursos,textoRecursos,linhasRecursos} from './recursos.js?v=2';
-import {caixaPagina,ligarPagina} from './pagina.js?v=6';
+import {caixaPrevia,ligarPrevia} from './previa.js?v=3';
+import {recursos,caixaRecursos,textoRecursos,linhasRecursos} from './recursos.js?v=3';
+import {caixaPagina,ligarPagina,idiomaInicial} from './pagina.js?v=7';
+import {ANUNCIO,IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
 export const nomeKw=n=>String(n||'').toLowerCase().replace(/[^a-z0-9'&\- ]+/g,' ').split(/\s+/).filter(Boolean).slice(0,10).join(' ');
 
-export function titulos(n){
+export function titulos(n,idioma='en'){
   const y=new Date().getFullYear();
+  const A=ANUNCIO[idioma];
+  if(A){const t=A.t(n,y).filter(x=>x.length<=30);return{t:[...t,...A.g].slice(0,8),d:A.d(n).filter(x=>x.length<=90).slice(0,4)}}
   const T=[`${n} Review`,`${n} Review ${y}`,`${n} Honest Review`,`Is ${n} Worth It?`,`Is ${n} Legit?`,`${n}: Pros and Cons`,`${n} Customer Reviews`,`Before You Buy ${n}`,`${n} Ingredients & Price`,`Where to Buy ${n}`,`Compare ${n} Prices`,`${n} Reviews: Read First`];
   const D=[`Independent ${n} review: ingredients, price, refund policy and what customers report.`,
     `Read this before you buy ${n}. Pros, cons, pricing and where to find the real product.`,
@@ -110,20 +113,21 @@ export function renderKit(n,s,X){
   // so paises com selo bom (Vale testar / Livre / Com cautela), do mais folgado pro menos
   const t=s.rows.filter(r=>!r.isN&&ALVOS.includes(r.cc)&&['Vale testar','Livre','Com cautela'].includes(sinalPais(r)[1])).sort((p,q)=>q.per-p.per);
   const paises=t.slice(0,2).map(r=>`${cname(r.cc)} (${perTxt(r)}${r.cpc?', CPC ~US$ '+usd(r.cpc):''})`);
-  const {t:T,d:D}=titulos(n);
-  const R=recursos();
   // configuracao sugerida pra subir a campanha (1 pais por campanha)
   const p1=t[0];
+  // anuncio no idioma da pagina de review (o seletor da caixa da pagina troca os dois juntos)
+  let idi=idiomaInicial(n,p1&&p1.cc);
+  let{t:T,d:D}=titulos(n,idi),R=recursos(undefined,idi);
   // meta do CPA desejado: 60% da comissao, o exemplo da Operacao dos Campeoes (cap. 2 e 5)
   const pay=+m.payout||0,metaCpa=pay?Math.round(pay*.6):0;
-  const cfg=[['Tipo','Pesquisa. Desmarca Parceiros de pesquisa e Rede de Display.'],
+  const cfgDe=()=>[['Tipo','Pesquisa. Desmarca Parceiros de pesquisa e Rede de Display.'],
     ['Local',`${p1?cname(p1.cc):'um país Tier 1 por campanha'}, com a opção de local "Presença" (só quem está no país).`],
-    ['Idioma','inglês.'],
+    ['Idioma',`${IDIOMA_ADS[idi]||'inglês'}, o mesmo do anúncio e da página.`],
     ['Lance',`CPA desejado com a meta em ${metaCpa?`US$ ${metaCpa} (60% da comissão de US$ ${pay%1?usd(pay):fmt(pay)})`:'60% da comissão'}, nunca acima do empate. Se a venda ainda não chega no Google, ou o orçamento do dia é bem menor que a meta, começa com Maximizar cliques e limite de CPC${p1&&p1.cpc?` perto de US$ ${usd(p1.cpc)} (o CPC medido)`:''} e troca pro CPA desejado quando a venda chegar.`],
     ['Orçamento',`o da Conta do teste, ali em cima. No CPA desejado, de preferência uns ${metaCpa?`US$ ${metaCpa}`:'1 meta'} por dia ou mais.`],
     ['Palavras','as da lista, em [exata] e "frase", mais as negativas.'],
     ['Anúncio','os títulos e descrições daqui, com a tua página de review como URL final.']];
-  const kitTxt=[`ZenSpy · ${n}`,paises.length?`Países pra começar: ${listPt(paises)}`:'',risco?`Risco do nome: ${risco[1]}`:'','',`Palavras-chave:`,todas,'',`Palavras negativas:`,NEGATIVAS.join('\n'),'',`Títulos:`,T.join('\n'),'',`Descrições:`,D.join('\n'),'',textoRecursos(R),'',`Configuração sugerida:`,cfg.map(([k,v])=>`${k}: ${v}`).join('\n')].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n');
+  const kitTxtDe=cfg=>[`ZenSpy · ${n}`,paises.length?`Países pra começar: ${listPt(paises)}`:'',risco?`Risco do nome: ${risco[1]}`:'','',`Palavras-chave:`,todas,'',`Palavras negativas:`,NEGATIVAS.join('\n'),'',`Títulos:`,T.join('\n'),'',`Descrições:`,D.join('\n'),'',textoRecursos(R),'',`Configuração sugerida:`,cfg.map(([k,v])=>`${k}: ${v}`).join('\n')].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n');
   const btnCp=(txt,rot)=>`<button type="button" class="kbtn" data-cp="${esc(txt)}">${rot}</button>`;
   const li=(x,max)=>`<li><span>${esc(x)}</span><small>${x.length}/${max} ${btnCp(x,'copiar')}</small></li>`;
   const caixa=(h,corpo)=>`<div class="kbox"><h4>${h}</h4>${corpo}</div>`;
@@ -134,6 +138,14 @@ export function renderKit(n,s,X){
   const kwNicho=(notaNicho.match(/palavras do nicho:\s*(.+)$/i)||['',''])[1].split(',').map(x=>x.trim().replace(/\.$/,'')).filter(Boolean);
   if(kwNicho.length&&!kwNicho.some(k=>/review/i.test(k)))kwNicho.push(`${kwNicho[1]||kwNicho[0]} review`);
   const avisoBrand=semBrand?caixa('⚠ Sem brand bidding',`<p>A rede não deixa anunciar no nome desse produto. As palavras e os títulos com o nome, aqui embaixo, servem pra medir a procura, não pra anunciar: vai de palavras do nicho e confirma com o gerente antes de subir a campanha.</p>${kwNicho.length?`<p class="kniche">Palavras do nicho que a rede indica ${btnCp(kwNicho.join('\n'),'copiar todas')}</p><ul class="negs">${kwNicho.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`:''}`):'';
+  const blocoAds=()=>{const cfg=cfgDe(),kitTxt=kitTxtDe(cfg),fora=idi!=='en'?`<p class="cnote">Anúncio em ${esc(IDIOMA_ADS[idi])}, no idioma da página de review. Troca o idioma na caixa da página, aqui embaixo, e o anúncio troca junto.</p>`:'';
+   return caixa(`Kit completo ${btnCp(kitTxt,'copiar tudo')}`,`<p>Países, palavras, negativas, títulos, descrições, sitelinks e configuração num texto só, pra colar no Google Ads Editor, no bloco de notas ou mandar pra alguém.</p>`)
+   +caixa(`Títulos (até 30) ${btnCp(T.join('\n'),'copiar todos')}`,`${fora}<ul class="cp">${T.map(x=>li(x,30)).join('')}</ul>`)
+   +caixa(`Descrições (até 90) ${btnCp(D.join('\n'),'copiar todas')}`,`<ul class="cp">${D.map(x=>li(x,90)).join('')}</ul>
+     <p style="margin-top:10px">Sem promessa de cura, resultado garantido ou "site oficial": tudo dentro das regras de saúde do Google Ads. Use com uma página de review sua.</p>`)
+   +caixaRecursos(R)
+   +(semBrand?'':caixaPrevia(T,D,S.kitUrl&&S.kitUrl[n]||'',R))
+   +caixa('Configuração sugerida pra começar',`<ul class="cfg">${cfg.map(([k,v])=>`<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>`);};
   $('dKit').innerHTML=avisoBrand+(X.pal.length||s.tot?'':`<div class="kbox"><p>As palavras e o CPC aparecem depois que o robô medir esse produto.</p></div>`)
    +(risco?caixa('Risco do nome confundir',`<p><span class="risk ${risco[0]}">${risco[1]}</span>${esc(risco[2])}</p>`):'')
    +(paises.length?caixa('Países pra começar',`<p>${esc(listPt(paises))}.</p>`):'')
@@ -144,14 +156,8 @@ export function renderKit(n,s,X){
      <ol style="margin:8px 0 10px;padding-left:20px"><li>Baixa o arquivo no botão aqui embaixo (ele termina em .csv, o formato que o Editor lê; não precisa abrir).</li><li>No Editor, abre a tua conta e vai em <b>Conta → Importar → Do arquivo…</b> e escolhe o arquivo.</li><li>Clica em <b>Importar</b> e depois em <b>Manter as mudanças propostas</b>.</li><li>Confere o lance (o do item Lance, aqui em cima), o país, o idioma e o orçamento, e publica a conta pelo Editor.</li></ol>
      <label class="kurl">URL da tua página de review <small>(opcional: sem ela, o anúncio fica de fora)</small><input id="kUrl" type="url" inputmode="url" placeholder="https://teusite.com/review" autocomplete="off" value="${esc(S.kitUrl&&S.kitUrl[n]||'')}"></label>
      <p class="kcsv"><button type="button" class="kbtn" id="kCsv">⬇ baixar campanha pro Google Ads Editor</button></p>
-     <p class="cnote">Depois de importar, confere no Editor o país${p1?` (${esc(cname(p1.cc))})`:''}, o idioma inglês e o orçamento de US$ ${esc(fmt(S.orc||10))}/dia. A campanha entra pausada: nada roda antes de você ativar. Os sitelinks levam pras seções da página de review que o ZenSpy gera (#ingredients, #price…); se a tua página é outra, ajusta os links no Editor.</p>`))
-   +caixa(`Kit completo ${btnCp(kitTxt,'copiar tudo')}`,`<p>Países, palavras, negativas, títulos, descrições, sitelinks e configuração num texto só, pra colar no Google Ads Editor, no bloco de notas ou mandar pra alguém.</p>`)
-   +caixa(`Títulos (até 30) ${btnCp(T.join('\n'),'copiar todos')}`,`<ul class="cp">${T.map(x=>li(x,30)).join('')}</ul>`)
-   +caixa(`Descrições (até 90) ${btnCp(D.join('\n'),'copiar todas')}`,`<ul class="cp">${D.map(x=>li(x,90)).join('')}</ul>
-     <p style="margin-top:10px">Sem promessa de cura, resultado garantido ou "site oficial": tudo dentro das regras de saúde do Google Ads. Use com uma página de review sua.</p>`)
-   +caixaRecursos(R)
-   +(semBrand?'':caixaPrevia(T,D,S.kitUrl&&S.kitUrl[n]||'',R))
-   +caixa('Configuração sugerida pra começar',`<ul class="cfg">${cfg.map(([k,v])=>`<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>`)
+     <p class="cnote">Depois de importar, confere no Editor o país${p1?` (${esc(cname(p1.cc))})`:''}, o idioma (<span id="kIdN">${esc(IDIOMA_ADS[idi]||'inglês')}</span>) e o orçamento de US$ ${esc(fmt(S.orc||10))}/dia. A campanha entra pausada: nada roda antes de você ativar. Os sitelinks levam pras seções da página de review que o ZenSpy gera (#ingredients, #price…); se a tua página é outra, ajusta os links no Editor.</p>`))
+   +`<div id="kAds">${blocoAds()}</div>`
    +caixaPagina(n,p1&&p1.cc)
    +caixaRadar(n)
    +caixaConversoes()
@@ -165,6 +171,15 @@ export function renderKit(n,s,X){
   ligarRadar(n); ligarPagina(n,m.tipo);
   ligarConversoes();
   ligarPrevia(T,D,R);
+  const sel=$('kPgI');
+  if(sel)sel.addEventListener('change',()=>{
+    idi=ANUNCIO[sel.value]?sel.value:'en';
+    S.pgLink=S.pgLink||{};S.pgLink[n]={...(S.pgLink[n]||{}),idioma:idi};save('zs_pglink',S.pgLink);
+    ({t:T,d:D}=titulos(n,idi));R=recursos(undefined,idi);
+    const box=$('kAds');if(box)box.innerHTML=blocoAds();
+    const nm=$('kIdN');if(nm)nm.textContent=IDIOMA_ADS[idi]||'inglês';
+    ligarPrevia(T,D,R);
+  });
   const bt=$('kCsv');
   if(bt)bt.onclick=()=>{
     const url=($('kUrl')||{}).value||'';
