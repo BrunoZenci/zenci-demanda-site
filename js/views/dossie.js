@@ -23,7 +23,7 @@ import {provaTxt} from '../testes.js?v=2';
 import {renderNumeros,ligarNumeros,contaComunidade} from '../numeros.js?v=1';
 import {linkTransp,ESPIAO_TIT,ESPIAO_DICA} from '../espiao.js?v=1';
 import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=1';
-import {renderPiloto} from '../piloto.js?v=2';
+import {renderPiloto} from '../piloto.js?v=3';
 ligarSazonal();ligarRelatorio();
 ligarNumeros(()=>contaCalc());
 
