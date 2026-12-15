@@ -102,7 +102,7 @@ export function htmlPagina({nome,link,site,tipo,campo,ano,mes,nicho,dados}){
     D.dose?`Suggested use: ${esc(D.dose)}`:nutra?'Label, serving and ingredients reviewed':'Product page and specs reviewed',
     menor?`From ${din(menor[1])} per ${unid} on the ${menor[0]}-${unid} package`:'Prices and packages compared',
     D.dias?`${D.dias}-day refund window, according to the seller`:'Refund terms explained before you order'];
-  const verdict=`${n} is ${nutra?`a ${T.tema.toLowerCase()} sold online by its manufacturer`:'a product sold online by its seller'}${D.ingr.length?`, with ${D.ingr.length} ${D.ingr.length===1?'ingredient':'ingredients'} listed on the label`:''}${menor?`, and the price drops to ${din(menor[1])} per ${unid} on the ${menor[0]}-${unid} package`:''}. It may suit adults who want to add it to a ${nutra?'daily wellness routine':'routine'} and who read the ${nutra?'label':'product details'} first${D.dias?`, and the ${D.dias}-day refund window lowers the cost of trying it`:''}. Results vary from person to person, so use this review to decide with the facts in front of you.`;
+  const verdict=`${n} is ${nutra?`${um(T.tema)} ${T.tema.toLowerCase()} sold online by its manufacturer`:'a product sold online by its seller'}${D.ingr.length?`, with ${D.ingr.length} ${D.ingr.length===1?'ingredient':'ingredients'} listed on the label`:''}${menor?`, and the price drops to ${din(menor[1])} per ${unid} on the ${menor[0]}-${unid} package`:''}. It may suit adults who want to add it to a ${nutra?'daily wellness routine':'routine'} and who read the ${nutra?'label':'product details'} first${D.dias?`, and the ${D.dias}-day refund window lowers the cost of trying it`:''}. Results vary from person to person, so use this review to decide with the facts in front of you.`;
   const cards=[
     [nutra?'fa-capsules':'fa-box-open',nutra?'Daily use':'How it is used',D.dose||'As the label directs'],
     ['fa-flask',nutra?'Ingredients':'Specs',D.ingr.length?`${D.ingr.length} listed on the label`:'Listed on the seller page'],
@@ -119,7 +119,7 @@ export function htmlPagina({nome,link,site,tipo,campo,ano,mes,nicho,dados}){
     ?`<p>According to the seller, ${n} comes with a ${D.dias}-day refund policy. That gives you time to see whether it fits your routine. Read the terms on the checkout page before you order: some sellers ask you to send back the ${unids}, empty or not, and return shipping is not always refunded.</p>`
     :`<p>Most sellers in this category offer a refund window. Read the refund terms on the checkout page before you order: some sellers ask you to send back the ${unids}, empty or not, and return shipping is not always refunded.</p>${fill('the number of days of the refund policy','It is on the seller page or in the footer of the checkout.')}`;
   const faq=[
-    [`What is ${nm}?`,`${nm} is ${nutra?`a dietary supplement positioned as a ${T.tema.toLowerCase()}`:'a product'} sold online through the manufacturer's website.${D.dose?` The suggested use is ${D.dose}.`:''}`],
+    [`What is ${nm}?`,`${nm} is ${nutra?`a dietary supplement positioned as ${um(T.tema)} ${T.tema.toLowerCase()}`:'a product'} sold online through the manufacturer's website.${D.dose?` The suggested use is ${D.dose}.`:''}`],
     [`What is inside ${nm}?`,D.ingr.length?`According to the label: ${D.ingr.join(', ')}. Check the label for the amount of each one.`:`The full list is on the ${nutra?'Supplement Facts label':'product page'} on the manufacturer's website. Check it before you order, especially if you have allergies.`],
     [`How much does ${nm} cost?`,P.length?`On the manufacturer's order page: ${P.map(([q,v])=>`${q} ${q===1?unid:unids} at ${din(v)} each`).join(', ')}. Prices can change, so check the checkout total before you pay.`:"The current prices and packages are on the manufacturer's order page. The checkout shows the final total before you pay."],
     [`Does ${nm} work?`,'Results vary from person to person, and no review can tell you how it will work for you. Look at the label, the price and the refund policy, and decide whether a trial makes sense for you.'],
@@ -215,7 +215,7 @@ ${a(`Check Today's Price on the Manufacturer's Website <i class="fa-solid fa-arr
 <section class="toc"><div class="wrap"><div class="narrow"><p><b><i class="fa-solid fa-list" style="color:var(--c)"></i> In this review</b></p>${toc.map(([id,t])=>`<a href="#${id}">${t}</a>`).join('')}</div></div></section>
 <section class="alt" id="what-is"><div class="wrap"><div class="two"><div>
 <h2><i class="fa-solid ${T.ic}"></i>What is ${n}?</h2>
-<p>${n} is ${nutra?`a dietary supplement sold online by its manufacturer and positioned as a ${tema.toLowerCase()}`:'a product sold online by its seller'}. ${D.dose?`The label suggests ${esc(D.dose)}.`:''} It is meant for adults who want to add it to their daily routine${nutra?', not as a replacement for medical care':''}.</p>
+<p>${n} is ${nutra?`a dietary supplement sold online by its manufacturer and positioned as ${um(T.tema)} ${tema.toLowerCase()}`:'a product sold online by its seller'}. ${D.dose?`The label suggests ${esc(D.dose)}.`:''} It is meant for adults who want to add it to their daily routine${nutra?', not as a replacement for medical care':''}.</p>
 <p>As with any ${nutra?'supplement':'product'}, experiences vary from person to person. ${nutra?'It is meant to sit alongside good habits: balanced meals, movement, sleep and regular checkups with your doctor.':'Check the specs and the return policy against what you need before you order.'}</p>
 <p>This site is not run by the maker of ${n}. We only describe what we could check on the ${nutra?'label':'product page'} and the order page.</p>
 </div><div class="cards">${cards.map(([ic,t,s])=>`<div class="card"><div class="ico"><i class="fa-solid ${ic}"></i></div><p class="ti">${esc(t)}</p><p class="sm">${esc(s)}</p></div>`).join('')}</div></div></div></section>
@@ -226,7 +226,7 @@ ${ingrH}
 <div class="note"><i class="fa-solid fa-circle-info"></i> ${nutra?'Read the full label before you buy, especially if you take medication, are pregnant or nursing, or have allergies.':'Check the size, materials and what comes in the box before you buy.'}</div>
 </div></div></section>
 <section class="alt" id="how-it-works"><div class="wrap">
-<h2 class="center"><i class="fa-solid fa-magnifying-glass"></i>What People Look For in a ${tema}</h2>
+<h2 class="center"><i class="fa-solid fa-magnifying-glass"></i>What People Look For in ${um(T.tema)} ${tema}</h2>
 <p class="center muted narrow">These are the points most buyers in this category compare. They describe what the product is positioned for, not a promised result.</p>
 <div class="cards4">${T.foco.map(([ic,t,s])=>`<div class="card"><div class="ico"><i class="fa-solid ${ic}"></i></div><p class="ti">${esc(t)}</p><p class="sm">${esc(s)}</p></div>`).join('')}</div>
 <p class="center" style="margin-top:26px">${a(`Learn More About ${n}`)}</p>
@@ -285,6 +285,7 @@ ${script}
 `;
 }
 const Cap=s=>s[0].toUpperCase()+s.slice(1);
+const um=t=>/^[aeiou]/i.test(t)?'an':'a';
 
 // Campos opcionais que o afiliado copia da página do produtor (mesmos no kit e na campanha em 60 s).
 export function camposPagina(p,v={}){
