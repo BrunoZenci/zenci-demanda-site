@@ -7,7 +7,7 @@ import {caixaRadar,ligarRadar} from './radar.js?v=1';
 import {caixaConversoes,ligarConversoes} from './conversoes.js?v=1';
 import {caixaPrevia,ligarPrevia} from './previa.js?v=2';
 import {recursos,caixaRecursos,textoRecursos,linhasRecursos} from './recursos.js?v=2';
-import {caixaPagina,ligarPagina} from './pagina.js?v=4';
+import {caixaPagina,ligarPagina} from './pagina.js?v=5';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.

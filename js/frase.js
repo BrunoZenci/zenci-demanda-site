@@ -8,7 +8,7 @@ import {$,esc,fmt,usd,cname,emPais,fmtData,selo,toast} from './util.js';
 import {stats,sinalPais,perTxt,restricaoBruta,proibeGoogle,quedaDe,tend3m,pctTxt} from './stats.js?v=14';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js';
-import {htmlPagina,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio} from './pagina.js?v=4';
+import {htmlPagina,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio} from './pagina.js?v=5';
 import {htmlPrevia} from './previa.js?v=2';
 import {recursos} from './recursos.js?v=2';
 
