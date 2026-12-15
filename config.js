@@ -26,7 +26,7 @@ window.ZENCI_CONFIG = {
   ia: true,
   // Login do ZenSpy no app de IA (sem chave). true SO depois de ligar o OAuth Server no Supabase
   // (Authorization Path /autorizar.html, registro dinamico ligado) e publicar a funcao zenspy-ia nova.
-  iaLogin: false,
+  iaLogin: true,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,
   // true = toca sozinho no primeiro toque na pagina, ate pra quem nunca ligou. false = so quando a pessoa liga.
