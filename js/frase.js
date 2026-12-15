@@ -255,7 +255,7 @@ async function rodar(txt){
     const m=S.meta[c.n]||{};
     const radarH=await radarTxt(K.pagina,c.n);
     await passo('pagina',`<div class="frpg"><iframe id="frPgV" title="Prévia da página de review de ${esc(c.n)}" sandbox="" loading="lazy" srcdoc="${esc(K.pagina)}"></iframe></div><div id="frRad">${radarH}</div>
-      <p class="cnote">Presell de review ${esc(NOME_IDI[ctx.idioma]||'em inglês')} (o idioma troca no fim), pronta pra subir na tua hospedagem. No formato das reviews que aprovam em saúde, no tema do produto, já com foto, preços, rótulo e garantia lidos na página do produtor.</p>${resumoFicha((S.ficha||{})[c.n])}`,1300,r);prog(3);
+      <p class="cnote">Presell de review <span id="frIdN">${esc(NOME_IDI[ctx.idioma]||'em inglês')}</span> (o idioma troca no fim), pronta pra subir na tua hospedagem. No formato das reviews que aprovam em saúde, no tema do produto, já com foto, preços, rótulo e garantia lidos na página do produtor.</p>${resumoFicha((S.ficha||{})[c.n])}`,1300,r);prog(3);
     await passo('palavras',`<p>${fmt(K.kws.length)} palavras pra ${esc(cname(c.cc))}${K.medidas?`, ${fmt(Math.min(K.medidas,K.kws.length))} delas medidas na coleta`:''}, em [exata] e "frase", e ${fmt(K.negs.length)} negativas (loja, quem já comprou, quem não compra).</p>
       <ul class="frkw">${K.kws.map((k,i)=>`<li style="--d:${i*60}ms">${esc(k)}</li>`).join('')}</ul>`,1100,r);prog(4);
     await passo('anuncio',`<p>${fmt(K.T.length)} títulos (até 30 letras) e ${fmt(K.D.length)} descrições (até 90), dentro das regras de saúde do Google Ads, mais ${fmt(K.R.sl.length)} sitelinks e ${fmt(K.R.co.length)} frases de destaque.</p>
@@ -312,7 +312,7 @@ function ligar(){
   d.addEventListener('change',async e=>{if(e.target.id!=='frI'||!ctx.c)return;
     const n=ctx.c.n;ctx.idioma=e.target.value;S.pgLink=S.pgLink||{};S.pgLink[n]={...(S.pgLink[n]||{}),idioma:ctx.idioma};save('zs_pglink',S.pgLink);
     const h=htmlPagina({nome:n,link:'',site:'',tipo:(S.meta[n]||{}).tipo,dados:(S.ficha||{})[n]||{},idioma:ctx.idioma});
-    const v=$('frPgV');if(v)v.srcdoc=h;const rd=$('frRad');if(rd)rd.innerHTML=await radarTxt(h,n)});
+    const v=$('frPgV');if(v)v.srcdoc=h;const nm=$('frIdN');if(nm)nm.textContent=NOME_IDI[ctx.idioma]||'em inglês';const rd=$('frRad');if(rd)rd.innerHTML=await radarTxt(h,n)});
   d.addEventListener('input',e=>{if(e.target.id==='frUrl'&&ctx.K){const b=$('frPrev');if(b)b.innerHTML=htmlPrevia(ctx.K.T,ctx.K.D,e.target.value,ctx.ci||0,ctx.K.R)}});
   d.addEventListener('close',()=>{rodada++});
 }
