@@ -16,6 +16,7 @@ import {sincronizarConta,reguaMudou,ligarResumo} from './conta.js';
 import {favFoto,conferirFavs} from './favdesde.js';
 import {ligarAv,renderAv,definirAv} from './avancado.js';
 import {renderPanorama} from './panorama.js?v=7';
+import {renderMundo,ligarMundo} from './mundo.js?v=1';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=9';
 import {iniciarAuth} from './auth.js?v=9';
@@ -67,7 +68,7 @@ function renderTudo(){
   $('greetS').textContent=L.length?`${fmt(L.length)} produtos no radar${medidos?` · ${fmt(medidos)} já medidos`:''}${S.ultima?` · última coleta ${fmtData(S.ultima)}`:''}${S.demo?'':` · próxima ${proxColeta()}`}`:'';
   $('fraseBtn').hidden=!L.length;
   calcMudou(L);renderMudou();renderBarra();
-  renderAgora();renderPodio(L);renderHighs(L);renderPanorama(L,S.nicho?linhas(true):L);renderLista();renderBuscas();conferirFavs();
+  renderAgora();renderPodio(L);renderHighs(L);renderPanorama(L,S.nicho?linhas(true):L);renderMundo(L);renderLista();renderBuscas();conferirFavs();
   // alerta de saturacao: busca as coletas dos produtos com selo bom e redesenha o Top 3 e a lista quando chegam
   atualizarSaturacao(linhas(true)).then(novo=>{if(novo){renderAgora();renderPodio(linhas());renderLista()}}).catch(e=>console.error(e));
   // monitor do produtor: paginas de vendas vigiadas (js/produtor.js); chip no card e paragrafo na ficha aberta
@@ -193,6 +194,8 @@ function ligarEventos(){
     else if(k==='plat')aplicarFiltros({plat:v,selo:'g',tipo,nicho:S.nicho||undefined});
     else if(k==='ref'&&S.products[v]){abrirComFoco(v);irPraRef()}
   });
+  // mapa da procura no mundo: tocar num país Tier 1 filtra a lista pelos produtos com espaço lá
+  ligarMundo({pais:cc=>aplicarFiltros({pais:cc,selo:'g',tipo:$('tipof').value||undefined,nicho:S.nicho||undefined})});
   $('entendi').addEventListener('click',e=>{if(e.target.closest('#entendiOk')&&$('entendi')._r)aplicarFiltros($('entendi')._r)});
   $('palBtn').addEventListener('click',()=>abrePaleta($('q').value.trim()));
   $('palBtn').textContent=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)?'⌘K':'Ctrl K';
