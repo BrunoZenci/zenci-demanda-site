@@ -29,7 +29,7 @@ import {atualizarProdutor} from './produtor.js?v=1';
 import {iniciarPrimeiro,passoPrimeiro,reabrirPrimeiro} from './primeiro.js?v=2';
 import {ligarPrints} from './referencia.js?v=5';
 import {ligarCasos,carregarCasos,casosVitrine} from './casos.js?v=1';
-import {ligarIA,mostrarIA} from './ia.js?v=1';
+import {ligarIA,mostrarIA} from './ia.js?v=2';
 
 /* ---------- renderizacao ---------- */
 // a coleta roda toda segunda de manha (horario de Brasilia): "segunda, 7/12" ou "hoje"

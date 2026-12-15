@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conectar o ZenSpy num app de IA</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png?v=2" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#14081f">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+<script src="js/tema-init.js?v=2"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800;1,900&family=Familjen+Grotesk:wght@400;500;600;700&family=Mr+Dafoe&display=swap">
+<link rel="stylesheet" href="css/gastos.css?v=1">
+<style>.porta .quem{font-size:14px;color:var(--mute)}.porta .alerta{border-left:3px solid var(--gold);padding:8px 12px;margin:14px 0;font-size:15px}.porta .ctl{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.porta b.v{color:var(--ink)}</style>
+</head>
+<body>
+<header class="gtop"><div class="wrap gbar"><a class="logo" href="index.html" title="ZenSpy"><b>Zen<span>spy</span></b><small>by ZLM</small></a><span class="gtag">IA</span></div></header>
+<main class="porta" id="app" aria-live="polite">
+  <div class="cx" id="pCarrega"><h1>Conectando o <span class="grad">ZenSpy</span>…</h1><p>Conferindo teu acesso.</p></div>
+  <div class="cx" id="pEntra" hidden>
+    <h1>Entra com tua conta do <span class="grad">ZenSpy</span></h1>
+    <p>Um app de IA pediu pra ver o radar do ZenSpy com a tua conta. Entra com o mesmo e-mail da assinatura pra decidir se permite.</p>
+    <form id="fEntra" novalidate><label for="aEmail" class="sel" style="flex:1 1 240px">Teu e-mail do ZenSpy<input id="aEmail" type="email" autocomplete="email" inputmode="email" required></label><button class="b" type="submit" style="align-self:end">Receber o código</button></form>
+    <form id="fCodigo" novalidate hidden><label for="aCodigo" class="sel" style="flex:1 1 200px">Código que chegou no e-mail<input id="aCodigo" inputmode="numeric" autocomplete="one-time-code" maxlength="12"></label><button class="b" type="submit" style="align-self:end">Entrar</button></form>
+    <p class="msg" id="pMsg"></p>
+  </div>
+  <div class="cx" id="pPede" hidden>
+    <h1>Permitir que <b class="v" id="aApp"></b> veja o ZenSpy?</h1>
+    <p>Ele vai poder consultar o radar com a tua conta: produtos, palavras, anúncios e o dossiê. Só leitura, não muda nada no ZenSpy.<span id="aEscopo"></span></p>
+    <p class="alerta">Só permite se foi tu que acabou de conectar o ZenSpy num app de IA. Depois de permitir, tu volta pra <b class="v" id="aVolta"></b>.</p>
+    <p class="quem">Entrou como <span id="aQuem"></span> · <button type="button" class="lk" id="outra">usar outro e-mail</button></p>
+    <div class="ctl"><button class="b" type="button" id="permitir" data-dec>Permitir</button><button class="b ghost" type="button" id="negar" data-dec>Negar</button></div>
+    <p class="msg" id="pedeMsg"></p>
+    <p class="quem">Pra cortar o acesso depois, abre o 🤖 IA no painel do ZenSpy. Se a assinatura acabar, o app perde o acesso sozinho.</p>
+  </div>
+  <div class="cx" id="pFim" hidden><h1 id="fimT"></h1><p id="fimTx"></p><div class="ctl"><a class="b ghost" href="index.html">Ir pro ZenSpy</a></div></div>
+</main>
+<script src="js/vendor/supabase.js"></script>
+<script src="config.js?v=9"></script>
+<script type="module" src="js/autorizar.js?v=1"></script>
+</body>
+</html>

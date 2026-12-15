@@ -24,6 +24,9 @@ window.ZENCI_CONFIG = {
   resumoEmail: true,
   // Acesso por IA (Claude/ChatGPT via MCP). true SO depois de rodar supabase/ia.sql e publicar a funcao zenspy-ia.
   ia: true,
+  // Login do ZenSpy no app de IA (sem chave). true SO depois de ligar o OAuth Server no Supabase
+  // (Authorization Path /autorizar.html, registro dinamico ligado) e publicar a funcao zenspy-ia nova.
+  iaLogin: false,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,
   // true = toca sozinho no primeiro toque na pagina, ate pra quem nunca ligou. false = so quando a pessoa liga.
