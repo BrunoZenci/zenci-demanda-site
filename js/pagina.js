@@ -113,7 +113,7 @@ export function htmlPagina({nome,link,site,tipo,campo,ano,mes,nicho,dados}){
     :fill(nutra?'the ingredient list from the Supplement Facts label':'the main specs and what comes in the box',"Copy it from the seller page. Do not guess: a wrong ingredient is a reason for the page to be rejected.");
   const precoH=P.length
     ?`<div class="prices">${P.map(([q,v])=>{const best=menor&&q===menor[0]&&P.length>1;return`<div class="price-card${best?' top':''}">${best?'<span class="tag">Lowest price per '+unid+'</span>':''}<p class="q">${q} ${q===1?unid:unids}</p><div class="big">${din(v)}<small>/${unid}</small></div><p class="tot">${din(v*q)} total, before shipping and taxes</p>${a(`Choose ${q} ${q===1?Cap(unid):Cap(unids)}`,'btn w')}</div>`}).join('')}</div>
-      <p class="small muted text-center">Prices taken from the manufacturer's order page and may change. The checkout shows the final total, shipping included, before you pay.</p>`
+      <p class="small muted center">Prices taken from the manufacturer's order page and may change. The checkout shows the final total, shipping included, before you pay.</p>`
     :fill('the price of each package (smallest, 3 and 6 '+unids+')','Copy them from the order page. The checkout shows the final total before the buyer pays.');
   const refundH=D.dias
     ?`<p>According to the seller, ${n} comes with a ${D.dias}-day refund policy. That gives you time to see whether it fits your routine. Read the terms on the checkout page before you order: some sellers ask you to send back the ${unids}, empty or not, and return shipping is not always refunded.</p>`
