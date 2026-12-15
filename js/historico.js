@@ -6,7 +6,7 @@ import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,fmtData,pl} from './util.js';
 import {stats,veredito,CELULAR_DESDE} from './stats.js?v=14';
 import {chaveColeta} from './mudou.js?v=7';
-import {inclinacoes,alertaDe,satFrase,satDica,SAT_NOTA} from './saturacao.js?v=1';
+import {inclinacoes,alertaDe,satFrase,satDica,SAT_NOTA} from './saturacao.js?v=2';
 
 const cache=new Map();
 async function linhas(n){
