@@ -9,7 +9,7 @@
 import {$,esc,load,save,toast} from './util.js';
 import {S} from './state.js';
 import {scriptPresell} from './conversoes.js?v=1';
-import {radar,htmlRadar} from './radar.js?v=3';
+import {radar,htmlRadar} from './radar.js?v=4';
 import {nichoDe} from './nicho.js';
 import {TX,NIL,INGL,IDIOMAS,idiomaDoPais,idiomaOk,dataLonga,mesAno,dinheiro,lerDose,doseFrase,dicaFrase,porcaoFrase,seloL,alergL} from './pagina-texto.js?v=1';
 
@@ -193,10 +193,30 @@ function explicar(ingr,nicho){
 
 // o que falta na ficha, pro aviso no ZenSpy (a página não mostra buraco pra quem lê)
 export function faltam(d){const D=limparDados(d),f=[];if(!D.img)f.push('foto');if(!D.pacotes.length)f.push('preços');if(!D.dias)f.push('garantia');if(!D.ingr.length)f.push('ingredientes');if(!D.dose)f.push('modo de uso');return f}
+// vídeo review do YouTube: só o ID (11 caracteres) sai do que o assinante colou; a página usa o player
+// oficial (youtube-nocookie), nada é baixado nem copiado
+export function videoId(s){
+  const t=String(s||'').trim(),ok=x=>/^[A-Za-z0-9_-]{11}$/.test(x);if(ok(t))return t;
+  let u;try{u=new URL(t)}catch(e){return''}
+  if(!/^https?:$/.test(u.protocol))return'';
+  const h=u.hostname.toLowerCase().replace(/^(?:www|m|music)\./,'');let id='';
+  if(h==='youtu.be')id=u.pathname.slice(1).split('/')[0];
+  else if(h==='youtube.com'||h==='youtube-nocookie.com'){
+    if(u.pathname==='/watch')id=u.searchParams.get('v')||'';
+    else{const m=u.pathname.match(/^\/(?:embed|shorts|live|v)\/([^/?#]+)/);if(m)id=m[1]}}
+  return ok(id)?id:'';
+}
+const VID={
+  en:['Video review','Video from YouTube, made by its author. The opinions in it are the author’s own, not ours or the manufacturer’s.'],
+  es:['Reseña en video','Video de YouTube, hecho por su autor. Las opiniones son del autor, no nuestras ni del fabricante.'],
+  pt:['Review em vídeo','Vídeo do YouTube, feito pelo autor. As opiniões são do autor, não nossas nem do fabricante.'],
+  de:['Video-Review','Video von YouTube, erstellt von seinem Autor. Die Meinungen darin sind die des Autors, nicht unsere oder die des Herstellers.'],
+  fr:['Avis en vidéo','Vidéo YouTube réalisée par son auteur. Les opinions sont celles de l’auteur, pas les nôtres ni celles du fabricant.'],
+  it:['Recensione video','Video da YouTube, realizzato dal suo autore. Le opinioni sono dell’autore, non nostre né del produttore.']};
 // código de rastreamento do assinante (tag do Google Ads, GA4, pixel): entra no <head> do jeito que ele colou
 export const limparRastreio=c=>String(c||'').replace(/<\/head>|<\/?html[^>]*>|<\/?body[^>]*>/gi,'').trim().slice(0,20000);
 
-export function htmlPagina({nome,link,site,tipo,campo,ano,mes,nicho,dados,rastreio,idioma}){
+export function htmlPagina({nome,link,site,tipo,campo,ano,mes,nicho,dados,rastreio,idioma,video}){
   const l=idiomaOk(idioma),X=TX[l],en=l==='en';
   const nm=String(nome||'').trim()||'Product',n=esc(nm);
   const L=String(link||'').trim(),href=esc(L||'#where-to-buy');
@@ -273,7 +293,9 @@ ${cartoes.length>4||resto.length?`<p class="small muted center" style="margin-to
   const ld={'@context':'https://schema.org','@graph':[
     {'@type':'Article',headline:X.h1({...c,n:nm},T.tema),...(en?{}:{inLanguage:l}),datePublished:D.em||`${y}-${String(mi+1).padStart(2,'0')}-01`,dateModified:D.em||undefined,author:{'@type':'Organization',name:X.autorLd(st?String(site).trim():'')},...(D.img?{image:D.img}:{})},
     {'@type':'FAQPage',mainEntity:faq.map(([q,r])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:r}}))}]};
-  const toc=X.toc(c);
+  const vid=videoId(video),[vidH,vidN]=VID[l]||VID.en;
+  const toc0=X.toc(c),toc=vid?toc0.flatMap(t=>t[0]==='pros-cons'?[t,['video',vidH]]:[t]):toc0;
+  const vidB=vid?`<div class="narrow vid" id="video"><h3><i class="fa-brands fa-youtube"></i> ${esc(vidH)}</h3><div class="fr"><iframe src="https://www.youtube-nocookie.com/embed/${vid}" title="${esc(vidH)}: ${n}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="small muted">${esc(vidN)}</p></div>`:'';
   const falta=faltam(dados||{});
   return`<!DOCTYPE html>
 <html lang="${l}">
@@ -322,7 +344,7 @@ h2{font-weight:800;font-size:clamp(1.5rem,3vw,2rem);line-height:1.25;margin:0 0 
 .cards3 .ico{margin:0 auto .7rem}.cards3 .card{text-align:center}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}.chips span{background:#fff;border:1px solid var(--line);border-radius:50px;padding:.4rem .9rem;font-size:.95rem}.chips i{color:var(--c);margin-right:.4rem}
 .note{background:#fff8e6;border:1px solid #f3dc9c;border-radius:12px;padding:1rem 1.2rem;font-size:.97rem;margin-top:18px}
-.small{font-size:.9rem}.muted{color:var(--gray)}
+.small{font-size:.9rem}.muted{color:var(--gray)}${vid?"\n.vid{margin-top:40px}.vid h3{font-size:1.25rem;margin:0 0 .8rem}.vid h3 i{color:#e62117}.vid .fr{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 6px 24px rgba(11,27,38,.12)}.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.vid p{margin:.5rem 0 0}":""}
 .pc{display:grid;grid-template-columns:1fr 1fr;gap:20px}.pc ul{list-style:none;padding:0;margin:0}.pc li{position:relative;padding-left:1.8rem;margin-bottom:.55rem}
 .pc .pro li::before{content:"\\f00c";font-family:"Font Awesome 6 Free";font-weight:900;color:#1a9a5b;position:absolute;left:0}
 .pc .con li::before{content:"\\f068";font-family:"Font Awesome 6 Free";font-weight:900;color:#c0392b;position:absolute;left:0}
@@ -379,7 +401,7 @@ ${apoio}
 <div class="pc">
 <div class="card pro"><p class="ti" style="color:#1a9a5b">${X.gosta}</p><ul>${pros.map(x=>`<li>${x}</li>`).join('')}</ul></div>
 <div class="card con"><p class="ti" style="color:#c0392b">${X.atencao}</p><ul>${contras.map(x=>`<li>${x}</li>`).join('')}</ul></div>
-</div></div></section>
+</div>${vidB}</div></section>
 <section class="alt" id="who"><div class="wrap"><div class="pc">
 <div class="card pro"><p class="ti">${X.paraH}</p><ul>${suit.map(x=>`<li>${x}</li>`).join('')}</ul></div>
 <div class="card doc"><p class="ti">${X.medicoH}</p><ul>${medico.map(x=>`<li>${x}</li>`).join('')}</ul></div>
@@ -477,6 +499,23 @@ export function campoRastreio(p){
   return`<label class="pgingr pgrast">Código de rastreamento <small>(opcional: tag do Google Ads, GA4, Meta Pixel... cola o HTML inteiro, ele entra no &lt;head&gt; da página)</small><textarea id="${p}Rast" rows="3" spellcheck="false" placeholder="&lt;!-- Google tag (gtag.js) --&gt;&#10;&lt;script async src=&quot;https://www.googletagmanager.com/gtag/js?id=AW-...&quot;&gt;&lt;/script&gt;">${esc(typeof v==='string'?v:'')}</textarea></label>`;
 }
 export function lerRastreio(p){const v=limparRastreio((($(p+'Rast')||{}).value||''));save('zs_rastreio',v);return v}
+// Vídeo review: o botão abre a busca do YouTube numa aba nova; o assinante escolhe e cola o link
+export function campoVideo(p,n,val=''){
+  const q=encodeURIComponent(String(n||'').trim()+' review');
+  return`<div class="pgvid"><label>Vídeo review do YouTube <small>(opcional: entra na página depois dos prós e contras)</small><input id="${p}Vid" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" spellcheck="false" value="${esc(val||'')}"></label>
+   <p class="kcsv"><a class="kbtn" id="${p}VidB" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">🔎 procurar vídeo review no YouTube</a></p>
+   <div id="${p}VidOk" aria-live="polite">${previaVideo(val)}</div>
+   <p class="cnote">O vídeo toca do YouTube, pelo player oficial: nada é baixado nem copiado. Escolhe review de alguém que usou ou analisou o produto. O radar confere o texto da página, não o que é falado no vídeo: assiste antes e evita vídeo que promete cura, mostra antes e depois ou garante resultado.</p></div>`;
+}
+export function previaVideo(v){
+  const t=String(v||'').trim();if(!t)return'';const id=videoId(t);
+  return id?`<p class="cnote pgvidok"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" width="120" height="68" loading="lazy"> ✅ Esse vídeo entra na página.</p>`
+    :`<p class="cnote">⚠️ Esse link não é de um vídeo do YouTube. Cola o link do vídeo (youtube.com/watch?v=… ou youtu.be/…).</p>`;
+}
+// lê o campo: '' sem vídeo, null se o link não é de vídeo do YouTube (aí não baixa)
+export function lerVideo(p){const t=(($(p+'Vid')||{}).value||'').trim();if(!t)return'';return videoId(t)?t:null}
+export function ligarVideo(p){const i=$(p+'Vid');if(!i||i.dataset.vid)return;i.dataset.vid='1';i.addEventListener('input',()=>{const o=$(p+'VidOk');if(o)o.innerHTML=previaVideo(i.value)})}
+export const avisoVideoRuim='Esse link não é de um vídeo do YouTube. Cola o link do vídeo ou apaga o campo.';
 export function baixarPagina(n,html){
   const slug=String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'produto';
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));a.download=`${slug}-review.html`;
@@ -496,6 +535,7 @@ export function caixaPagina(n,cc){
    <div id="kPgF">${resumoFicha((S.ficha||{})[n])}</div>
    <div class="convg"><label>Link de afiliado<input id="kPgL" type="url" inputmode="url" placeholder="https://..." autocomplete="off" spellcheck="false" value="${esc(v.link||'')}"></label><label>Nome do teu site <small>(opcional)</small><input id="kPgS" autocomplete="off" value="${esc(v.site||'')}"></label></div>
    ${seletorIdioma('kPgI',idiomaInicial(n,cc))}
+   ${campoVideo('kPg',n,v.video)}
    ${campoRastreio('kPg')}
    ${camposPagina('kPg',v)}
    <p class="kcsv"><button type="button" class="kbtn" id="kPgB">⬇ baixar página (.html)</button></p>
@@ -506,13 +546,15 @@ export function caixaPagina(n,cc){
 export function ligarPagina(n,tipo){
   const b=$('kPgB');if(!b)return;
   carregarFicha(n).then(f=>{const el=$('kPgF');if(el)el.innerHTML=resumoFicha(f)});
+  ligarVideo('kPg');
   b.onclick=async()=>{
     const link=(($('kPgL')||{}).value||'').trim(),site=(($('kPgS')||{}).value||'').trim().slice(0,60);
     if(!linkOk(link)){toast('Cola o teu link de afiliado começando com https://.');return}
+    const video=lerVideo('kPg');if(video===null){toast(avisoVideoRuim);$('kPgVid').focus();return}
     const ajuste=lerCampos('kPg'),rastreio=lerRastreio('kPg'),idioma=idiomaOk(($('kPgI')||{}).value);
-    S.pgLink=S.pgLink||{};S.pgLink[n]={link,site,...ajuste,idioma};save('zs_pglink',S.pgLink);
+    S.pgLink=S.pgLink||{};S.pgLink[n]={link,site,...ajuste,idioma,video};save('zs_pglink',S.pgLink);
     const dados=dadosDe(await carregarFicha(n),ajuste);
-    const html=htmlPagina({nome:n,link,site,tipo,campo:($('kCvP')||{}).value,dados,rastreio,idioma});
+    const html=htmlPagina({nome:n,link,site,tipo,campo:($('kCvP')||{}).value,dados,rastreio,idioma,video});
     const out=$('kPgR');if(out)out.innerHTML=`<p class="cnote">A página baixada passou pelo radar de política do ZenSpy:</p>`+htmlRadar(radar(html,n));
     baixarPagina(n,html);toast(avisoFalta(dados));
   };

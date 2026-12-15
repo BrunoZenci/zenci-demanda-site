@@ -3,11 +3,11 @@ import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,cname,listPt,load,save,toast} from './util.js';
 import {sinalPais,perTxt,ofertas} from './stats.js?v=14';
 import {checar,htmlChecagem} from './checador.js?v=3';
-import {caixaRadar,ligarRadar} from './radar.js?v=3';
+import {caixaRadar,ligarRadar} from './radar.js?v=4';
 import {caixaConversoes,ligarConversoes} from './conversoes.js?v=1';
 import {caixaPrevia,ligarPrevia} from './previa.js?v=3';
 import {recursos,caixaRecursos,textoRecursos,linhasRecursos} from './recursos.js?v=3';
-import {caixaPagina,ligarPagina,idiomaInicial} from './pagina.js?v=7';
+import {caixaPagina,ligarPagina,idiomaInicial} from './pagina.js?v=8';
 import {ANUNCIO,IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
