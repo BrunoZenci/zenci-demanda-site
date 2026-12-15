@@ -9,6 +9,7 @@ import {caixaPrevia,ligarPrevia} from './previa.js?v=3';
 import {recursos,caixaRecursos,textoRecursos,linhasRecursos} from './recursos.js?v=3';
 import {caixaPagina,ligarPagina,idiomaInicial} from './pagina.js?v=8';
 import {ANUNCIO,IDIOMA_ADS} from './idioma/anuncio.js?v=1';
+import {riscoNome} from './nomes.js?v=1';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
@@ -50,6 +51,7 @@ export const kwFmt=k=>S.fmtKw==='exata'?`[${k}]`:S.fmtKw==='frase'?`"${k}"`:k;
 function riscoDoNome(n,m,pal){
   const puro=nomeKw(n);
   if(m.nome_confuso)return['a','Alto',m.nome_alerta||'O Google mistura esse nome com outra busca. Use só palavras com review/buy.'];
+  const rn=riscoNome(n);if(rn)return['a','Alto',rn.txt];   // nome de categoria ou quase igual a outra coisa muito buscada (js/nomes.js)
   if(!pal.length)return null;
   const soma={};for(const r of pal){soma[r.palavra]=(soma[r.palavra]||0)+(r.volume||0)}
   const base=soma[puro]||0,mods=Object.entries(soma).filter(([k])=>k!==puro).reduce((a,[,v])=>a+v,0);

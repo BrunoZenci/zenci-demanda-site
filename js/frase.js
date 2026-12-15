@@ -3,6 +3,7 @@
 // review, gerar palavras, negativas e anúncios, mostrar a prévia no Google e entregar a campanha pronta pro
 // Google Ads Editor. Sem IA paga: a frase é lida por palavras (nicho, país, orçamento e nome de produto) e,
 // quando não dá pra entender, os campos aparecem pra escolher. Tudo roda no navegador.
+import {riscoNome} from './nomes.js?v=1';
 import {S,ALVOS,EUROPA} from './state.js';
 import {$,esc,fmt,usd,cname,emPais,fmtData,selo,toast,save} from './util.js';
 import {stats,sinalPais,perTxt,restricaoBruta,proibeGoogle,quedaDe,tend3m,pctTxt} from './stats.js?v=14';
@@ -105,7 +106,7 @@ export function candidatos({nicho,pais,produto}={}){
     const r=linhaPais(n,p,pais);
     if(r&&r.ads!=null)medidos++;
     // fora: nome confundido, rede que proíbe Google ou anunciar no nome (a campanha é no nome do produto)
-    if(m.nome_confuso||proibeGoogle(m)||/brand/i.test(restricaoBruta(m)))continue;
+    if(m.nome_confuso||riscoNome(n)||proibeGoogle(m)||/brand/i.test(restricaoBruta(m)))continue;   // nome genérico ou parecido com outra coisa: js/nomes.js
     if(!r||r.ads==null||(r.vol||0)<S.th.m)continue;
     const v=sinalPais(r);if(!BONS.includes(v[1]))continue;
     const tend=tend3m(m),queda=!!quedaDe(n);
@@ -126,10 +127,10 @@ export function escolher(ped){
 /* ---------- a campanha ---------- */
 // palavras: as medidas na coleta (do país, da mais buscada pra menos) e as de fundo de funil; sempre com "review"
 export function palavras(n,pal=[],cc){
-  const puro=nomeKw(n),soma=new Map();
+  const puro=nomeKw(n),soma=new Map(),ecom=(S.meta[n]||{}).tipo==='ecommerce';   // gadget não tem ingrediente
   for(const r of pal){if(cc&&r.pais!==cc)continue;const k=String(r.palavra||'').toLowerCase().trim();if(!k)continue;soma.set(k,(soma.get(k)||0)+(+r.volume||0))}
-  const medidas=[...soma].sort((a,b)=>b[1]-a[1]).map(([k])=>k).filter(k=>{const it=intencao(k,puro);return!it||it[0]!=='j'});
-  const base=[`${puro} review`,`${puro} reviews`,`is ${puro} legit`,`does ${puro} work`,`${puro} price`,`buy ${puro}`,`${puro} where to buy`,`${puro} ingredients`];
+  const medidas=[...soma].sort((a,b)=>b[1]-a[1]).map(([k])=>k).filter(k=>{const it=intencao(k,puro);return(!it||it[0]!=='j')&&!(ecom&&/\bingredients?\b/.test(k))});
+  const base=[`${puro} review`,`${puro} reviews`,`is ${puro} legit`,`does ${puro} work`,`${puro} price`,`buy ${puro}`,`${puro} where to buy`,...(ecom?[]:[`${puro} ingredients`])];
   const L=[...new Set([...medidas,...base])].slice(0,14);
   if(!L.some(k=>k.includes('review')))L.unshift(`${puro} review`);
   return{L,medidas:medidas.length};
