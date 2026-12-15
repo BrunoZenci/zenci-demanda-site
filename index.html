@@ -32,7 +32,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://ixyjsyuyheyjpumkllrf.supabase.co; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800;1,900&family=Familjen+Grotesk:wght@400;500;600;700&family=Mr+Dafoe&display=swap">
-<link rel="stylesheet" href="css/styles.css?v=72">
+<link rel="stylesheet" href="css/styles.css?v=73">
 <script src="js/tema-init.js?v=2"></script>
 <!-- modulos do app pedidos todos de uma vez (sem isso vinham em 3 levas: main.js, depois os imports, depois o kit) -->
 <link rel="modulepreload" href="js/main.js?v=82">
@@ -289,6 +289,7 @@
   </form>
   <div class="entendi" id="entendi" hidden aria-live="polite"></div>
   <div class="hint" id="hint"></div>
+  <button type="button" class="frasebtn" id="fraseBtn" hidden><b>✨ Da frase à campanha</b><span>Escreve o que quer vender e o ZenSpy monta a campanha pra você</span></button>
   <div class="novid" id="novid" hidden><span>✨ <b>Novidades:</b> 📱 agora o ZenSpy procura os anúncios também no celular (muito afiliado desliga o computador pro produtor não achar o anúncio), então o número de anunciantes pode ter subido em alguns produtos. E saiu a 🏆 Operação dos Campeões, o manual das operações que passam de R$ 1 milhão no Google Ads.</span><button type="button" id="novidVer">Abrir o manual</button><button type="button" class="novx" id="novidX" aria-label="Fechar aviso de novidades">×</button></div>
   <section class="primeiro" id="primeiro" hidden aria-label="Primeiros passos: teu primeiro produto em 10 minutos"></section>
   </div><aside class="podio" id="podio" aria-label="Top 3 pra apostar na semana"></aside></div>
@@ -431,6 +432,7 @@
   <h2 id="revT">Casos pra <span class="grad">conferir</span></h2>
   <p class="count">Confere o print antes de aprovar. Aprovado, o caso aparece no produto e (sem o nome do produto) na tela de entrada, do jeito que o assinante escolheu.</p>
   <div id="revLista"></div></dialog>
+<dialog class="guia frasedlg" id="fraseD" aria-labelledby="fraseT"><button class="x" type="button" data-frasex aria-label="Fechar">×</button><div id="fraseC"></div></dialog>
 <dialog class="guia" id="iaD" aria-labelledby="iaT"><button class="x" type="button" data-iax aria-label="Fechar">×</button>
   <h2 id="iaT">ZenSpy dentro do <span class="grad">Claude e do ChatGPT</span></h2>
   <p>Pergunta pro teu app de IA coisas como “quais produtos de glicose estão Vale testar nos Estados Unidos?” ou “monta as palavras e a régua de pausa do Exemplo Nerve”, e ele responde com os números do radar.</p>

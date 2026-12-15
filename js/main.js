@@ -65,6 +65,7 @@ function renderTudo(){
   $('plat').innerHTML=`<option value="">Todas as plataformas</option>`+plats.map(p=>`<option${p===cur?' selected':''}>${esc(p)}</option>`).join('');
   const medidos=L.filter(x=>x.s.tot).length;
   $('greetS').textContent=L.length?`${fmt(L.length)} produtos no radar${medidos?` · ${fmt(medidos)} já medidos`:''}${S.ultima?` · última coleta ${fmtData(S.ultima)}`:''}${S.demo?'':` · próxima ${proxColeta()}`}`:'';
+  $('fraseBtn').hidden=!L.length;
   calcMudou(L);renderMudou();renderBarra();
   renderPodio(L);renderHighs(L);renderPanorama(L,S.nicho?linhas(true):L);renderLista();renderBuscas();conferirFavs();
   // alerta de saturacao: busca as coletas dos produtos com selo bom e redesenha o Top 3 e a lista quando chegam
@@ -150,6 +151,8 @@ function aplicarFiltros(r,rotulo){
 // linha "Entendi:" embaixo da busca quando o texto vira filtro (so nicho a lista ja resolve sozinha)
 function entendi(){
   const box=$('entendi'),q=$('q').value.trim();box._r=null;
+  if(/\b(quero|vou|queria|gostaria de|preciso) (vender|anunciar|divulgar)\b|\bcampanha (de|pra|para)\b/i.test(q)){
+    box.hidden=false;box.innerHTML=`<span>✨ Quer a campanha pronta?</span><i>${esc(q.slice(0,80))}</i><button type="button" id="entendiFrase">Montar da frase</button>`;return null}
   const r=q.length>=3?lerFrase(q,plataformas(),ehNome):null;
   const util=r&&temFiltro(r)&&(['pais','selo','ordem','tipo','plat','cpc','vol'].some(k=>r[k]!=null)||!!r.av);
   if(!util){box.hidden=true;box.innerHTML='';return null}
@@ -175,7 +178,8 @@ function verDominio(d){
 function ligarEventos(){
   $('q').addEventListener('input',()=>{S.limite=24;renderLista();entendi()});
   $('busca').addEventListener('submit',e=>{e.preventDefault();
-    const r=entendi();if(r&&!ehNome($('q').value.trim())){aplicarFiltros(r);return}   // "vale testar eua" + Enter = filtros
+    const r=entendi();if(document.getElementById('entendiFrase')){abreFrase($('q').value.trim());return}
+    if(r&&!ehNome($('q').value.trim())){aplicarFiltros(r);return}   // "vale testar eua" + Enter = filtros
     S.limite=24;renderLista();irPraLista()});
   // panorama: nicho, pais ou plataforma vira filtro (mantem o tipo; pais e plataforma mantem o nicho);
   // copy de referencia abre o produto direto no bloco da copy e das paginas (chega junto com os anuncios)
@@ -274,6 +278,10 @@ function ligarEventos(){
   $('dCtry').addEventListener('click',e=>{const b=e.target.closest('[data-cc]');if(!b)return;const cc=b.dataset.cc;S.noise.has(cc)?S.noise.delete(cc):S.noise.add(cc);renderTudo()});
   const ids={tGreen:S.th.g,tYellow:S.th.y,tNoise:S.th.n,tMin:S.th.m};
   Object.keys(ids).forEach(id=>{$(id).value=ids[id];$(id).addEventListener('input',()=>{S.th={g:+$('tGreen').value||1000,y:+$('tYellow').value||300,n:+$('tNoise').value||30,m:+$('tMin').value||300};renderTudo()})});
+  // da frase a campanha (js/frase.js): carrega so quando abre
+  const abreFrase=t=>import('./frase.js?v=1').then(m=>m.abrirFrase({abrir:abrirComFoco},t||'')).catch(e=>{console.error(e);toast('Não deu pra abrir agora. Recarrega a página.')});
+  $('fraseBtn').addEventListener('click',()=>abreFrase(''));
+  $('entendi').addEventListener('click',e=>{if(e.target.closest('#entendiFrase'))abreFrase($('q').value.trim())});
   ligarTestes(()=>renderLista());ligarCasos();ligarIA();ligarMapa();ligarPrints();ligarResumo();ligarVisoes({aplicar:aplicarFiltros,produtos:produtosDaBusca,abrir:n=>abrirComFoco(n)});
   ligarAv(rolar=>{S.limite=24;renderLista();if(rolar)irPraLista()});
   ligarComparar({abrir:abrirComFoco,mudou:()=>{renderLista();if(S.aberto)cmpBtn(S.aberto)}});
