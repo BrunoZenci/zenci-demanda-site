@@ -93,6 +93,8 @@ export function radar(entrada,nome=''){
     if(contador)A.push(p('a','Contador regressivo','Tem cara de cronômetro de oferta. Se ele zera e volta, ou se a promoção não acaba de verdade na página do produtor, o Google trata como urgência falsa.','Só use com a data real da promoção, ou tira.'));
 
     const ifr=[...doc.querySelectorAll('iframe')].find(f=>!/youtube|vimeo|wistia|vturb|converteai|player|google\.com\/maps/i.test(f.getAttribute('src')||'')&&(/100(?:%|vh|vw)/.test((f.getAttribute('width')||'')+(f.getAttribute('height')||'')+(f.getAttribute('style')||''))));
+    if([...doc.querySelectorAll('iframe')].some(f=>/youtube(?:-nocookie)?\.com\/embed\/|player\.vimeo\.com/i.test(f.getAttribute('src')||'')))
+      A.push(p('a','Vídeo na página','O radar lê o texto da página, não o que é falado no vídeo. Se o vídeo promete cura, mostra antes e depois ou garante resultado, o Google reprova a página do mesmo jeito.','Assiste o vídeo inteiro antes de publicar e troca se tiver promessa.'));
     if(ifr)A.push(p('r','Página do produtor dentro de um iframe','A presell mostra outra página inteira num iframe. Pro Google isso é página ponte sem conteúdo próprio.','Escreve a review na tua página e deixa o link pra oferta.'));
 
     const imgs=[...doc.querySelectorAll('img')].map(i=>((i.getAttribute('src')||'')+' '+(i.getAttribute('alt')||'')+' '+(i.getAttribute('title')||'')).toLowerCase());

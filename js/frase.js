@@ -8,7 +8,7 @@ import {$,esc,fmt,usd,cname,emPais,fmtData,selo,toast,save} from './util.js';
 import {stats,sinalPais,perTxt,restricaoBruta,proibeGoogle,quedaDe,tend3m,pctTxt} from './stats.js?v=14';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js';
-import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio} from './pagina.js?v=7';
+import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio,campoVideo,lerVideo,previaVideo,avisoVideoRuim} from './pagina.js?v=8';
 import {htmlPrevia} from './previa.js?v=3';
 import {IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {recursos} from './recursos.js?v=3';
@@ -271,7 +271,7 @@ async function rodar(txt){
 
 const NOME_IDI={en:'em inglês',es:'em espanhol',pt:'em português',de:'em alemão',fr:'em francês',it:'em italiano'};
 async function radarTxt(html,n){
-  try{const{radar}=await import('./radar.js?v=3');const rd=radar(html,n);const rr=(rd.achados||[]).filter(a=>a.nivel==='r').length;
+  try{const{radar}=await import('./radar.js?v=4');const rd=radar(html,n);const rr=(rd.achados||[]).filter(a=>a.nivel==='r').length;
     return rr?`<p class="chk a">${rr} ponto pra revisar na régua de política.</p>`:`<p class="chk ok">Passou no radar de política do ZenSpy: sem promessa de cura, com aviso de afiliado, da FDA, privacidade e termos.</p>`}catch(e){console.error(e);return''}
 }
 function fimH(c,K,ped,seg){
@@ -280,6 +280,7 @@ function fimH(c,K,ped,seg){
     <div class="convg"><label>Teu link de afiliado <small>(pra página)</small><input id="frLink" type="url" inputmode="url" placeholder="https://..." spellcheck="false"></label>
       <label>URL da tua página de review <small>(pro anúncio, opcional)</small><input id="frUrl" type="url" inputmode="url" placeholder="https://teusite.com/review" spellcheck="false"></label></div>
     ${seletorIdioma('frI',ctx.idioma||'en')}
+    ${campoVideo('frD',c.n,((S.pgLink||{})[c.n]||{}).video)}
     ${campoRastreio('frD')}
     ${camposPagina('frD',(S.pgLink||{})[c.n]||{})}
     <p class="frbtns"><button type="button" class="btn sig" id="frPg"><b>1 ⬇ Página de review (.html)</b></button><button type="button" class="btn ghost" id="frCsv"><b>2 ⬇ Campanha pro Google Ads Editor</b></button></p>
@@ -306,9 +307,11 @@ function ligar(){
     if(e.target.closest('#frPg')&&ctx.c){
       const link=(($('frLink')||{}).value||'').trim();
       if(!linkOk(link)){toast('Cola o teu link de afiliado começando com https://.');$('frLink').focus();return}
+      const video=lerVideo('frD');if(video===null){toast(avisoVideoRuim);$('frDVid').focus();return}
       const n=ctx.c.n,ajuste=lerCampos('frD'),rastreio=lerRastreio('frD');
+      S.pgLink=S.pgLink||{};S.pgLink[n]={...(S.pgLink[n]||{}),video};save('zs_pglink',S.pgLink);
       carregarFicha(n).then(f=>{const dados=dadosDe(f,ajuste);
-        baixarPagina(n,htmlPagina({nome:n,link,site:'',tipo:(S.meta[n]||{}).tipo,campo:'',dados,rastreio,idioma:ctx.idioma}));toast(avisoFalta(dados))});return}
+        baixarPagina(n,htmlPagina({nome:n,link,site:'',tipo:(S.meta[n]||{}).tipo,campo:'',dados,rastreio,idioma:ctx.idioma,video}));toast(avisoFalta(dados))});return}
   });
   d.addEventListener('change',async e=>{if(e.target.id!=='frI'||!ctx.c)return;
     const n=ctx.c.n;ctx.idioma=e.target.value;S.pgLink=S.pgLink||{};S.pgLink[n]={...(S.pgLink[n]||{}),idioma:ctx.idioma};save('zs_pglink',S.pgLink);
@@ -318,7 +321,8 @@ function ligar(){
     const ie=$('frIdE');if(ie)ie.textContent=IDIOMA_ADS[ctx.idioma]||'inglês';
     const ul=$('frAds');if(ul)ul.innerHTML=K.T.slice(0,6).map(x=>`<li>${esc(x)}</li>`).join('');
     const pv=$('frPrev');if(pv)pv.innerHTML=htmlPrevia(K.T,K.D,($('frUrl')||{}).value||'',ctx.ci||0,K.R);const rd=$('frRad');if(rd)rd.innerHTML=await radarTxt(h,n)});
-  d.addEventListener('input',e=>{if(e.target.id==='frUrl'&&ctx.K){const b=$('frPrev');if(b)b.innerHTML=htmlPrevia(ctx.K.T,ctx.K.D,e.target.value,ctx.ci||0,ctx.K.R)}});
+  d.addEventListener('input',e=>{if(e.target.id==='frDVid'){const o=$('frDVidOk');if(o)o.innerHTML=previaVideo(e.target.value);return}
+    if(e.target.id==='frUrl'&&ctx.K){const b=$('frPrev');if(b)b.innerHTML=htmlPrevia(ctx.K.T,ctx.K.D,e.target.value,ctx.ci||0,ctx.K.R)}});
   d.addEventListener('close',()=>{rodada++});
 }
 
