@@ -1,7 +1,7 @@
 // Logica do acesso por IA (MCP) do ZenSpy, sem nada de rede: da pra testar fora do Supabase.
 // Mesma regua do painel (js/stats.js): buscas por anunciante = volume / (anunciantes + 1) no melhor pais Tier 1
 // com procura minima; 1.000+ = Vale testar, 300+ = Com cautela, abaixo = Saturado. Busca de afiliado (BR, IN, PH)
-// acima de 30% derruba pra Com cautela. A regua pessoal do assinante (preferencias.regua) vale se existir.
+// acima de 30% derruba pra Com cautela, e procura que caiu 20%+ tambem (igual ao painel). A regua pessoal do assinante (preferencias.regua) vale se existir.
 
 export type Regua = { g: number; y: number; n: number; m: number; noise: string[] };
 export const REGUA_PADRAO: Regua = { g: 1000, y: 300, n: 30, m: 300, noise: ["BR", "IN", "PH"] };
@@ -45,12 +45,16 @@ export function analisar(p: any, rg: Regua) {
   if (!melhor) selo = fora.some((l) => !l.afiliado && l.ads != null) ? (limpo ? "Pouca procura" : "Sem procura") : "Aguardando coleta";
   else if (melhor.ads === 0 || melhor.por >= rg.g) selo = pctAfil >= rg.n ? "Com cautela" : "Vale testar";
   else selo = melhor.por >= rg.y ? "Com cautela" : "Saturado";
+  // Mesma regra do painel: procura caiu 20%+ (contra a mediana dos 3 meses antes ou contra o pico recente) vira Com cautela.
+  const t = tendencia(p && p.mensal);
+  const queda = !!(t && t.k === "down");
+  if (queda && selo === "Vale testar") selo = "Com cautela";
   const paises = fora.filter((l) => !l.afiliado).sort((a, b) => b.vol - a.vol).map((l) => ({
     pais: NOME_PAIS[l.cc] || l.cc, buscas_mes: l.vol, anunciantes: l.ads,
     buscas_por_anunciante: l.ads == null ? null : r0(l.vol / (l.ads + 1)), cpc_usd: l.cpc == null ? null : r2(l.cpc),
   }));
   return {
-    selo, melhor_pais: melhor ? NOME_PAIS[melhor.cc] || melhor.cc : null,
+    selo, procura_caindo_pct: queda && t && t.pct != null ? r0(t.pct) : null, melhor_pais: melhor ? NOME_PAIS[melhor.cc] || melhor.cc : null,
     buscas_por_anunciante: melhor ? r0(melhor.por) : null, buscas_mes_tier1: limpo, pct_busca_afiliado: r0(pctAfil), paises,
   };
 }
@@ -63,7 +67,7 @@ export function resumoProduto(p: any, rg: Regua) {
   const of = Array.isArray(p.ofertas) ? p.ofertas[0] || {} : {};
   return {
     nome: p.nome, plataforma: p.plataforma, nicho: p.categoria || null, tipo: p.tipo || null,
-    selo: a.selo, melhor_pais: a.melhor_pais, buscas_por_anunciante: a.buscas_por_anunciante,
+    selo: a.selo, procura_caindo_pct: a.procura_caindo_pct, melhor_pais: a.melhor_pais, buscas_por_anunciante: a.buscas_por_anunciante,
     buscas_mes_tier1: a.buscas_mes_tier1, comissao_usd: p.payout == null ? null : +p.payout,
     conversao_rede_pct: p.conversao == null ? null : +p.conversao,
     sinal_venda: p.sinal_venda == null ? null : `${p.sinal_nome || "EPC"} ${p.sinal_venda}`,
@@ -81,7 +85,7 @@ export function radar(produtos: any[], args: any, rg: Regua) {
   const plat = semAcento(ok(args.plataforma)).trim();
   const cc = args.pais ? paisDe(args.pais) : null;
   const lim = Math.max(1, Math.min(30, Math.floor(+args.limite || 10)));
-  let lista = produtos.map((p) => ({ p, r: resumoProduto(p, rg), a: cc ? analisar({ paises: { [cc]: (p.paises || {})[cc] } }, rg) : null }));
+  let lista = produtos.map((p) => ({ p, r: resumoProduto(p, rg), a: cc ? analisar({ paises: { [cc]: (p.paises || {})[cc] }, mensal: p.mensal }, rg) : null }));
   if (busca) lista = lista.filter((x) => semAcento(x.p.nome).includes(busca) || semAcento(x.p.categoria).includes(busca));
   if (plat) lista = lista.filter((x) => semAcento(x.p.plataforma).includes(plat));
   if (args.so_liberados_google !== false) lista = lista.filter((x) => !x.r.proibe_google);
@@ -94,7 +98,7 @@ export function radar(produtos: any[], args: any, rg: Regua) {
   lista.sort((a, b) => chave(b) - chave(a));
   return {
     total: lista.length,
-    regua: `Vale testar = ${rg.g}+ buscas por anunciante; Com cautela = ${rg.y}+; procura mínima ${rg.m}/mês no país.`,
+    regua: `Vale testar = ${rg.g}+ buscas por anunciante; Com cautela = ${rg.y}+; procura mínima ${rg.m}/mês no país; procura que caiu 20%+ vira Com cautela.`,
     produtos: lista.slice(0, lim).map((x) => (cc && x.a ? { ...x.r, selo: x.a.selo, pais: NOME_PAIS[cc], buscas_por_anunciante: x.a.buscas_por_anunciante } : x.r)),
   };
 }
