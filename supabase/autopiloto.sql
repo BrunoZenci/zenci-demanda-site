@@ -1,4 +1,4 @@
--- ZenSpy: Piloto automático do Google Ads (modo sugestão). NÃO RODOU: espera o sim do Bruno.
+-- ZenSpy: Piloto automático do Google Ads (modo sugestão). Rodou em produção em 15/12/2026 com o sim do Bruno (conferido: travas e permissões ok).
 -- Precisa antes: schema.sql v23 do robô (ads_conexoes, ads_campanhas) e supabase/comunidade.sql (contrib_atual).
 -- Pode rodar mais de uma vez.
 
