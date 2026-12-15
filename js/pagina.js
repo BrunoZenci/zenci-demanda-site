@@ -9,8 +9,9 @@
 import {$,esc,load,save,toast} from './util.js';
 import {S} from './state.js';
 import {scriptPresell} from './conversoes.js?v=1';
-import {radar,htmlRadar} from './radar.js?v=1';
+import {radar,htmlRadar} from './radar.js?v=2';
 import {nichoDe} from './nicho.js';
+import {TX,NIL,INGL,IDIOMAS,idiomaDoPais,idiomaOk,dataLonga,mesAno,dinheiro,lerDose,doseFrase,dicaFrase,porcaoFrase,seloL,alergL} from './pagina-texto.js?v=1';
 
 if(!S.pgLink){const v=load('zs_pglink',{});S.pgLink=v&&typeof v==='object'&&!Array.isArray(v)?v:{}}
 
@@ -195,119 +196,95 @@ export function faltam(d){const D=limparDados(d),f=[];if(!D.img)f.push('foto');i
 // código de rastreamento do assinante (tag do Google Ads, GA4, pixel): entra no <head> do jeito que ele colou
 export const limparRastreio=c=>String(c||'').replace(/<\/head>|<\/?html[^>]*>|<\/?body[^>]*>/gi,'').trim().slice(0,20000);
 
-export function htmlPagina({nome,link,site,tipo,campo,ano,mes,nicho,dados,rastreio}){
+export function htmlPagina({nome,link,site,tipo,campo,ano,mes,nicho,dados,rastreio,idioma}){
+  const l=idiomaOk(idioma),X=TX[l],en=l==='en';
   const nm=String(nome||'').trim()||'Product',n=esc(nm);
   const L=String(link||'').trim(),href=esc(L||'#where-to-buy');
-  const y=ano||new Date().getFullYear(),mi=mes!=null?mes:new Date().getMonth(),mz=MESES[mi];
+  const y=ano||new Date().getFullYear(),mi=mes!=null?mes:new Date().getMonth(),mz=mesAno(l,y,mi);
   const st=String(site||'').trim()?esc(String(site).trim()):'';
   const nutra=tipo!=='ecommerce';
   const k=nicho||(nutra?nichoDe(nm,(S.meta||{})[nm]||{}):'ecom');
-  const T=NI[k]||NI.outros,cor=T.cor,D=limparDados(dados||{});
+  const T0=NI[k]||NI.outros,TL=en?null:(NIL[k]||NIL.outros)[l],cor=T0.cor,D=limparDados(dados||{});
+  const T=en?T0:{...T0,tema:TL[0],lead:TL[1],foco:T0.foco.map((f,i)=>[f[0],...TL[2][i]])};
   let host='';try{host=new URL(L).hostname}catch(e){}
   const script=host?scriptPresell(campoRede(L,campo),host):'';
   const rast=limparRastreio(rastreio);
   const a=(t,cls='btn')=>`<a class="${cls}" href="${href}" rel="nofollow sponsored noopener" target="_blank">${t}</a>`;
   const lead=esc(T.lead).replace(/\{n\}/g,n),tema=esc(T.tema);
   const P=D.pacotes,menor=P.length?P.reduce((m,x)=>x.pg<m.pg?x:m):null,mini=P.length?P[0]:null;
-  const unid=nutra?'bottle':'unit',unids=nutra?'bottles':'units',U=q=>q===1?unid:unids;
+  const [unid,unids]=X.unidade(nutra),U=q=>q===1?unid:unids;
   const caps=(D.porcao.match(/^(\d+)\s+(capsules|tablets|softgels|gummies|pills|veggie caps|strips)/i)||[]);
   const porDia=/\b(one|1|a single)\b[^.]{0,25}(capsule|tablet|softgel|gumm|pill)[^.]{0,30}(daily|a day|per day|each day)|once[- ]daily/i.test(D.dose)?1:/\b(two|2)\b[^.]{0,25}(capsule|tablet|softgel|gumm|pill)/i.test(D.dose)?2:null;
   const diasFr=caps[1]&&porDia?Math.round(+caps[1]/porDia):null;   // dias que um frasco dura
   const fretes=P.filter(p=>p.frete).map(p=>p.q);
-  const marca=st||`${n} Review`,autor=st?`${st} Editorial Team`:'Our Editorial Team';
-  const visto=D.em?(()=>{const[yy,mm,dd]=D.em.split('-').map(Number);return`${MESES[mm-1]} ${dd}, ${yy}`})():`${mz} ${y}`;
-  const fonte=`the manufacturer's website`;
-  const sel=D.selos.map(s=>esc(s));
-  const {cartoes,resto}=explicar(D.ingr,k);
-  const biotina=D.ingr.some(x=>/biotin/i.test(x)),soja=D.contem.includes('soy');
-  const doseCap=D.dose?esc(D.dose[0].toUpperCase()+D.dose.slice(1)):'';
+  const visto=D.em?(()=>{const[yy,mm,dd]=D.em.split('-').map(Number);return dataLonga(l,yy,mm-1,dd)})():mz;
+  const {cartoes:cart0,resto:resto0}=explicar(D.ingr,k);
+  const biotina=D.ingr.some(x=>/biotin/i.test(x));
+  // fora do inglês, o que veio da página do produtor (em inglês) passa pelos padrões traduzíveis; o que não casa sai
+  const dl=en?null:lerDose(D.dose);
+  const dose=en?D.dose:doseFrase(l,dl),dica=en?D.dica:dicaFrase(l,D.dica),porcao=en?D.porcao:porcaoFrase(l,D.porcao);
+  const contem=en?D.contem:[...new Set(D.contem.map(x=>alergL(l,x)))],selos=en?D.selos:D.selos.map(s=>seloL(l,s));
+  const ingL=x=>{if(en)return x;const m=ING.find(([rx])=>rx.test(x));return m&&INGL[m[1]]?INGL[m[1]][l][0]:x};
+  const cartoes=en?cart0:cart0.map(c=>[c[0],(INGL[c[1]]||{})[l]?INGL[c[1]][l][0]:c[1],(INGL[c[1]]||{})[l]?INGL[c[1]][l][1]:c[2],c[3],c[1]]);
+  const resto=resto0,ingr=en?D.ingr:D.ingr.map(ingL);
+  const forma1=en?(caps[2]?caps[2].replace(/s$/,''):''):(dl?X.forma(dl.forma,1):''),formaN=en?(caps[2]||''):(dl?X.forma(dl.forma,2):'');
+  const c={l,n,nm,y,mz,visto,nutra,unid,unids,U,din:en?din:v=>dinheiro(l,v),D,menor,mini,P,fretes,diasFr,porDia:en?porDia:(dl?dl.q*dl.vezes:null),
+    forma1,formaN,formaEsc:en?(caps[2]?esc(caps[2].replace(/s$/,'')):''):esc(forma1),st,temaRaw:T.tema,tema,um:en?um(T.tema):'',
+    dose,doseEsc:esc(dose),doseCap:dose?esc(Cap(dose)):'',dica:esc(dica),dicaRaw:dica,porcao:esc(porcao),porcaoRaw:porcao,
+    contem,contemTxt:esc(contem.join(', ')),contemOu:esc(contem.join(en?' or ':' '+X.ou+' ')),ingr,biotina,nCart:cartoes.length,
+    selosPro:selos.filter((s,i)=>/usa|vegetarian|vegan|gmp|non-gmo|gluten|third/i.test(D.selos[i])).slice(0,2).map(s=>esc(s))};
+  c.autor=esc(X.autor(st));
+  if(!en){c.porDia=dl?dl.q*dl.vezes:null;c.porDiaTxt=dl?X.num(dl.forma,c.porDia):''}
+  const sel=selos.map(s=>esc(s));
 
-  const checks=[
-    D.dose?`${doseCap.replace(/\.$/,'')}${D.porcao?` · ${esc(D.porcao)} per ${unid}`:''}`:nutra?'Label, serving and ingredients reviewed':'Product page and specs reviewed',
-    menor?`From ${din(menor.pg)} per ${unid} on the ${menor.q}-${unid} package${fretes.includes(menor.q)?', free shipping in the US':''}`:'Packages and checkout total explained',
-    D.dias?`${D.dias}-day money-back guarantee, per the manufacturer`:'Refund terms explained before you order'];
+  const checks=[X.check1(c),X.check2(c),X.check3(c)];
   if(sel.length)checks.push(sel.slice(0,4).join(' · '));
-  const verdict=`${n} is ${nutra?`${um(T.tema)} ${T.tema.toLowerCase()}`:'a product'}${D.porcao&&porDia?` taken as ${porDia===1?'one':'two'} ${porDia===1?caps[2].replace(/s$/,''):caps[2]} a day`:''}${D.ingr.length?`, with ${D.ingr.length} ingredients listed on the label`:''}, sold online by its manufacturer${menor?` from ${din(menor.pg)} per ${unid}`:''}. It may suit adults who want a simple ${nutra?'daily wellness':'everyday'} habit and who read the ${nutra?'label':'product details'} first${D.dias?`, and the ${D.dias}-day refund window lowers the cost of trying it`:''}. Results vary from person to person.`;
-  const cards=[
-    [nutra?'fa-capsules':'fa-box-open',nutra?'Daily use':'How it is used',D.dose?doseCap:'As the label directs'],
-    [nutra?'fa-prescription-bottle':'fa-box',nutra?'Per bottle':'In the box',D.porcao?`${esc(D.porcao)}${diasFr?`, about a ${diasFr}-day supply`:''}`:'See the product page'],
-    ['fa-flask',nutra?'Ingredients':'Specs',D.ingr.length?`${D.ingr.length} on the label${D.contem.length?`, contains ${esc(D.contem.join(', '))}`:''}`:'Listed on the seller page'],
-    ['fa-rotate-left','Refund policy',D.dias?`${D.dias} days, per the manufacturer`:'Stated at checkout']];
-  const oQue=D.desc.length
-    ?`<p>Here is how the manufacturer describes it: <q>${esc(D.desc[0])}</q>${D.desc[1]&&D.desc[1].slice(0,50)!==D.desc[0].slice(0,50)?` It also says: <q>${esc(D.desc[1])}</q>`:''}</p>`
-    :`<p>${n} is ${nutra?`a dietary supplement sold online by its manufacturer and positioned as ${um(T.tema)} ${tema.toLowerCase()}`:'a product sold online by its seller'}.${D.dose?` The label suggests ${esc(D.dose.replace(/\.$/,''))}.`:''}</p>`;
+  const verdict=X.vered(c);
+  const ics=[[nutra?'fa-capsules':'fa-box-open'],[nutra?'fa-prescription-bottle':'fa-box'],['fa-flask'],['fa-rotate-left']];
+  const cards=X.card(c).map((x,i)=>[ics[i][0],...x]);
+  const oQue=en&&D.desc.length
+    ?X.oQueDesc(c,esc(D.desc[0]),D.desc[1]&&D.desc[1].slice(0,50)!==D.desc[0].slice(0,50)?esc(D.desc[1]):'')
+    :X.oQue(c);
   const naoVi=(o)=>`<p class="small muted"><i class="fa-solid fa-circle-info"></i> ${o}</p>`;
   const ingrH=D.ingr.length
-    ?`<div class="chips">${D.ingr.map(x=>`<span><i class="fa-solid fa-check"></i>${esc(x)}</span>`).join('')}</div><p class="small muted">From the ${nutra?'Supplement Facts label':'product page'} on ${fonte}, checked ${visto}. Amounts per serving are on the label.${D.contem.length?` <b>Contains ${esc(D.contem.join(', '))}.</b>`:''}</p>`
-    :naoVi(`The manufacturer's page did not list the ingredients when we checked (${visto}). Ask the seller for the full label before you order.`);
+    ?`<div class="chips">${ingr.map(x=>`<span><i class="fa-solid fa-check"></i>${esc(x)}</span>`).join('')}</div><p class="small muted">${X.rotFonte(c)}</p>`
+    :naoVi(X.rotFalta(c));
   const apoio=cartoes.length
-    ?`<p class="center muted narrow">${n} does not publish a single secret mechanism. What it offers is a daily mix of ingredients with known roles in the body. Here is what the main ones are known for.</p>
+    ?`<p class="center muted narrow">${X.apoioP(c)}</p>
 <div class="cards${Math.min(4,Math.max(2,cartoes.slice(0,4).length))===3?'3':'4'}">${cartoes.slice(0,4).map(([,t,s])=>`<div class="card"><div class="ico"><i class="fa-solid fa-leaf"></i></div><p class="ti">${esc(t)}</p><p class="sm">${esc(s)}</p></div>`).join('')}</div>
-${cartoes.length>4||resto.length?`<p class="small muted center" style="margin-top:14px">Also on the label: ${esc([...cartoes.slice(4).map(c=>c[1]),...resto].slice(0,14).join(', '))}.</p>`:''}`
-    :`<p class="center muted narrow">These are the points most buyers in this category compare. They describe what the product is positioned for, not a promised result.</p>
+${cartoes.length>4||resto.length?`<p class="small muted center" style="margin-top:14px">${X.tambem(esc([...cartoes.slice(4).map(c=>c[1]),...resto].slice(0,14).join(', ')))}</p>`:''}`
+    :`<p class="center muted narrow">${X.apoioFoco}</p>
 <div class="cards4">${T.foco.map(([ic,t,s])=>`<div class="card"><div class="ico"><i class="fa-solid ${ic}"></i></div><p class="ti">${esc(t)}</p><p class="sm">${esc(s)}</p></div>`).join('')}</div>`;
-  const pros=[
-    D.dose&&`Easy routine: ${esc(D.dose.replace(/\.$/,''))}`,
-    D.ingr.length&&`Full ingredient list shown on the manufacturer's website (${D.ingr.length} items)`,
-    ...D.selos.filter(s=>/usa|vegetarian|vegan|gmp|non-gmo|gluten|third/i.test(s)).slice(0,2).map(s=>esc(s)),
-    menor&&P.length>1&&`Price drops to ${din(menor.pg)} per ${unid} on the ${menor.q}-${unid} package`,
-    fretes.length&&`Free shipping in the US on the ${fretes.join(' and ')}-${unid} package${fretes.length>1?'s':''}`,
-    D.dias&&`${D.dias}-day refund window, per the manufacturer`,
-    'The checkout shows the full total before you pay'].filter(Boolean);
-  const contras=[
-    'Sold online through the manufacturer\'s website',
-    mini&&mini.q>1&&`Smallest package is ${mini.q} ${unids}`,
-    D.contem.length&&`Contains ${esc(D.contem.join(', '))}`,
-    biotina&&'High biotin doses can affect some lab tests',
-    'Results vary and take consistent daily use',
-    D.dias&&'Read the return conditions: return shipping is not always refunded'].filter(Boolean);
-  const suit=[
-    nutra?`Adults looking for ${um(T.tema)} ${tema.toLowerCase()} that fits into a simple daily routine`:'People who want to check the specs before they order',
-    porDia===1?`People who prefer one ${caps[2]?esc(caps[2].replace(/s$/,'')):'capsule'} a day over several products`:'People who like to read the label before they try something new',
-    D.dias?`Anyone who wants to try it with a ${D.dias}-day refund window`:'Anyone who reads the refund terms before ordering'];
-  const medico=[
-    'You are pregnant or nursing','You are under 18','You have a medical condition or take prescription medication',
-    D.contem.length&&`You have an allergy to ${esc(D.contem.join(' or '))}`,
-    biotina&&'You have blood tests coming up (biotin can affect some results)'].filter(Boolean);
-  const passos=[
-    [D.dose?esc(Cap(D.dose.replace(/^take\s+/i,'').replace(/\.$/,'')).split(/ with | before | after /i)[0]):nutra?'Follow the label':'Read the instructions',
-      D.dose?doseCap:nutra?'Take the serving printed on the label and do not go beyond it.':'Set it up as the seller describes.'],
-    D.dica?['Timing',esc(D.dica)]:['Make it a routine',nutra?'Supplements are meant to be used consistently, at about the same time each day.':'Use it as described for a fair trial.'],
-    ['Stay consistent',nutra?'Daily use over several weeks gives you a fair picture. Do not exceed the suggested use. Keep out of reach of children.':'Keep your order details if you need the return policy.']];
+  const pros=X.pros(c).filter(Boolean);
+  const contras=X.contras(c).filter(Boolean);
+  const suit=X.para(c);
+  const medico=X.medico(c).filter(Boolean);
+  c.passo1=dose?esc(X.passo1(dose)):'';
+  const passos=X.passos(c);
   const precoH=P.length
-    ?`<p class="small muted center">Prices as shown on the manufacturer's order page on ${visto}. They can change, so confirm the total at checkout.</p>
-<div class="prices">${P.map(p=>{const best=menor&&p.q===menor.q&&P.length>1;const sup=diasFr?`${p.q*diasFr}-day supply`:'';
-  return`<div class="price-card${best?' top':''}">${best?'<span class="tag">Lowest price per '+unid+'</span>':''}<p class="q">${p.q} ${U(p.q)}${sup?` · ${sup}`:''}</p>${D.cheio?`<p class="was">${din(D.cheio)}</p>`:''}<div class="big">${din(p.pg)}<small>/${unid}</small></div><p class="tot">${din(p.total)} total${p.frete?' · free shipping in the US':' + shipping'}</p>${a(`Choose ${p.q} ${Cap(U(p.q))}`,'btn w')}</div>`}).join('')}</div>`
-    :naoVi(`The manufacturer's order page did not show the package prices when we checked (${visto}). The checkout shows the packages and the final total before you pay.`)+`<p class="center">${a(`See Today's ${n} Packages`)}</p>`;
-  const refundH=D.dias
-    ?`<p>According to the manufacturer, ${n} comes with a ${D.dias}-day money-back guarantee. That gives you time to see whether it fits your routine. Read the terms before you order: some sellers ask you to send back the ${unids}, even empty ones, and return shipping is not always refunded.</p>`
-    :`<p>Read the refund terms on the checkout page before you order: some sellers ask you to send back the ${unids}, even empty ones, and return shipping is not always refunded.</p>`;
-  const faq=[
-    [`What is ${nm}?`,`${nm} is ${nutra?`a dietary supplement positioned as ${um(T.tema)} ${T.tema.toLowerCase()}`:'a product'} sold online through the manufacturer's website.${D.porcao?` Each ${unid} has ${D.porcao}.`:''}`],
-    [`What ingredients are in ${nm}?`,D.ingr.length?`According to the label: ${D.ingr.join(', ')}.${D.contem.length?` It contains ${D.contem.join(', ')}.`:''} Check the label for the amount of each one.`:`The full list is on the ${nutra?'Supplement Facts label':'product page'}. Check it before you order, especially if you have allergies.`],
-    [`How do I take ${nm}?`,D.dose?`${Cap(D.dose.replace(/\.$/,''))}.${D.dica?' '+D.dica:''}`:'Follow the directions on the label and do not go beyond the suggested use.'],
-    [`How much does ${nm} cost?`,P.length?`On the manufacturer's order page (${visto}): ${P.map(p=>`${p.q} ${U(p.q)} at ${din(p.pg)} each (${din(p.total)} total${p.frete?', free shipping in the US':''})`).join('; ')}. Prices can change, so check the checkout total before you pay.`:"The current packages are on the manufacturer's order page. The checkout shows the final total before you pay."],
-    [`How long until I notice anything?`,'It varies from person to person, and no review can tell you how it will work for you. Most people give a daily supplement several weeks of consistent use before they judge it.'],
-    [`Does ${nm} have side effects?`,nutra?`Talk to your doctor before you start any new supplement, especially if you are pregnant or nursing, take medication or have a medical condition.${D.contem.length?` ${nm} contains ${D.contem.join(', ')}.`:''}${biotina?' Biotin can affect some lab test results.':''}`:'Read the safety notes and instructions that come with the product.'],
-    [`Can I get a refund?`,D.dias?`The manufacturer states a ${D.dias}-day money-back guarantee. Read the return terms before you order.`:'The seller states its refund policy on the checkout page. Read the terms before you order.'],
-    [`Where can I buy ${nm}?`,"Through the manufacturer's website. Buying there means the seller's refund policy applies to your order. Listings on other marketplaces may come from third parties."]];
-  const refs=[...cartoes.filter(c=>c[3]).slice(0,4).map(c=>`<li>NIH Office of Dietary Supplements. ${esc(c[1].replace(/ \(.*\)/,''))}, Fact Sheet for Health Professionals. <a href="${ODS(c[3])}" rel="nofollow noopener" target="_blank">ods.od.nih.gov</a></li>`),
-    `<li>${n} ${nutra?'label (Supplement Facts), ':''}order page and refund policy on the manufacturer's website, viewed ${visto}.</li>`];
+    ?`<p class="small muted center">${X.precoP(c)}</p>
+<div class="prices">${P.map(p=>{const best=menor&&p.q===menor.q&&P.length>1;const sup=diasFr?X.supri(c,p.q*diasFr):'';
+  return`<div class="price-card${best?' top':''}">${best?'<span class="tag">'+X.menorTag(c)+'</span>':''}<p class="q">${X.pacote(c,p)}${sup?` · ${sup}`:''}</p>${D.cheio?`<p class="was">${c.din(D.cheio)}</p>`:''}<div class="big">${c.din(p.pg)}<small>${X.porUn(c)}</small></div><p class="tot">${X.total(c,p)}</p>${a(X.escolher(c,p),'btn w')}</div>`}).join('')}</div>`
+    :naoVi(X.precoFalta(c))+`<p class="center">${a(X.verPacotes(c))}</p>`;
+  const refundH=X.reemb(c);
+  const faq=X.faq(c);
+  const refs=[...cartoes.filter(c=>c[3]).slice(0,4).map(c=>`<li>${X.refOds(esc((en?c[1]:c[4]).replace(/ \(.*\)/,'')))} <a href="${ODS(c[3])}" rel="nofollow noopener" target="_blank">ods.od.nih.gov</a></li>`),
+    `<li>${X.refRot(c)}</li>`];
   const ld={'@context':'https://schema.org','@graph':[
-    {'@type':'Article',headline:`${nm} Review ${y}: What's Really Inside This ${T.tema}?`,datePublished:D.em||`${y}-${String(mi+1).padStart(2,'0')}-01`,dateModified:D.em||undefined,author:{'@type':'Organization',name:st?String(site).trim()+' Editorial Team':'Editorial Team'},...(D.img?{image:D.img}:{})},
+    {'@type':'Article',headline:X.h1({...c,n:nm},T.tema),...(en?{}:{inLanguage:l}),datePublished:D.em||`${y}-${String(mi+1).padStart(2,'0')}-01`,dateModified:D.em||undefined,author:{'@type':'Organization',name:X.autorLd(st?String(site).trim():'')},...(D.img?{image:D.img}:{})},
     {'@type':'FAQPage',mainEntity:faq.map(([q,r])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:r}}))}]};
-  const toc=[['what-is','What is '+n+'?'],['ingredients',nutra?"What's on the label":"What's in the box"],['how-it-works',cartoes.length?'What the ingredients are known for':'What people look for'],['pros-cons','Pros and cons'],['who','Who it may suit'],['how-to-use','How to use it'],['price','Price and packages'],['refund','Refund policy'],['faq','FAQ']];
+  const toc=X.toc(c);
   const falta=faltam(dados||{});
   return`<!DOCTYPE html>
-<html lang="en">
+<html lang="${l}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${n} Review ${y}: Ingredients, Price &amp; What to Know Before You Buy</title>
-<meta name="description" content="An honest ${n} review: what is on the label, how to use it, package prices, the refund policy and who it may suit.">
+<title>${X.titulo(c)}</title>
+<meta name="description" content="${X.desc(c)}">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta property="og:type" content="article">
-<meta property="og:title" content="${n} Review ${y}: What's Really Inside This ${tema}?">
+<meta property="og:title" content="${X.h1(c,tema)}">
 ${D.img?`<meta property="og:image" content="${esc(D.img)}">\n`:''}<meta name="theme-color" content="${cor}">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
 <!-- Made with ZenSpy from the manufacturer's public page${D.em?` (read ${D.em})`:''}.${falta.length?` Not found there: ${falta.map(x=>({foto:'photo','preços':'prices',garantia:'guarantee',ingredientes:'ingredients','modo de uso':'directions'}[x]||x)).join(', ')}.`:''} -->
@@ -367,84 +344,84 @@ footer details{border-top:1px solid #23384a;padding:.7rem 0}footer summary{curso
 </style>
 ${rast?rast+'\n':''}</head>
 <body>
-<nav class="nav"><div class="wrap"><a class="brand" href="#top">${n} <span>Review</span></a>${a('Check Price','btn sm')}</div></nav>
+<nav class="nav"><div class="wrap"><a class="brand" href="#top">${n} <span>${X.review}</span></a>${a(X.verPreco,'btn sm')}</div></nav>
 <header class="hero" id="top"><div class="wrap">
 <div class="grid"><div>
-<p class="eyebrow"><i class="fa-solid ${T.ic}"></i> Independent Product Review · Updated ${mz} ${y}</p>
-<h1>${n} Review ${y}: What's Really Inside This ${tema}?</h1>
-<p class="by">By ${esc(autor)} · Facts checked on the manufacturer's website on ${visto} · 7 min read</p>
-<p class="lead">${lead} We read the ${nutra?'label':'product page'}, the order page and the refund policy so you can decide with the facts in front of you.</p>
+<p class="eyebrow"><i class="fa-solid ${T.ic}"></i> ${X.eyebrow(c)}</p>
+<h1>${X.h1(c,tema)}</h1>
+<p class="by">${X.by(c)}</p>
+<p class="lead">${lead}${X.leadFim(c)}</p>
 <ul class="checks">${checks.map(c=>`<li><i class="fa-solid fa-circle-check"></i>${c}</li>`).join('')}</ul>
-${a(`Check Today's Price on the Manufacturer's Website <i class="fa-solid fa-arrow-right"></i>`,'btn lg')}
-</div><div class="photo">${D.img?`<img src="${esc(D.img)}" alt="${n} ${nutra?'bottle':'product photo'}" width="420" height="420" fetchpriority="high">`:`<div class="ph"><i class="fa-solid ${nutra?'fa-prescription-bottle':'fa-box-open'}"></i><b>${n}</b><br><span class="small">${tema}</span></div>`}</div></div>
-<div class="verdict"><p class="t">Quick verdict</p><p>${verdict}</p></div>
+${a(`${X.btnTopo} <i class="fa-solid fa-arrow-right"></i>`,'btn lg')}
+</div><div class="photo">${D.img?`<img src="${esc(D.img)}" alt="${X.alt(c)}" width="420" height="420" fetchpriority="high">`:`<div class="ph"><i class="fa-solid ${nutra?'fa-prescription-bottle':'fa-box-open'}"></i><b>${n}</b><br><span class="small">${tema}</span></div>`}</div></div>
+<div class="verdict"><p class="t">${X.veredT}</p><p>${verdict}</p></div>
 </div></header>
-<section class="toc"><div class="wrap"><div class="narrow"><p><b><i class="fa-solid fa-list" style="color:var(--c)"></i> In this review</b></p>${toc.map(([id,t])=>`<a href="#${id}">${t}</a>`).join('')}</div></div></section>
+<section class="toc"><div class="wrap"><div class="narrow"><p><b><i class="fa-solid fa-list" style="color:var(--c)"></i> ${X.tocH}</b></p>${toc.map(([id,t])=>`<a href="#${id}">${t}</a>`).join('')}</div></div></section>
 <section class="alt" id="what-is"><div class="wrap"><div class="two"><div>
-<h2><i class="fa-solid ${T.ic}"></i>What is ${n}?</h2>
+<h2><i class="fa-solid ${T.ic}"></i>${X.oQueH(c)}</h2>
 ${oQue}
-<p>It is meant for adults who want to add it to their daily routine${nutra?', alongside balanced meals, movement, sleep and regular checkups, not as a replacement for medical care':''}. Experiences vary from person to person.</p>
-<p>This site is not run by the maker of ${n}. We only describe what we could check on the ${nutra?'label':'product page'} and the order page.</p>
+${X.oQue2(c)}
+${X.oQue3(c)}
 </div><div class="cards">${cards.map(([ic,t,s])=>`<div class="card"><div class="ico"><i class="fa-solid ${ic}"></i></div><p class="ti">${esc(t)}</p><p class="sm">${s}</p></div>`).join('')}</div></div></div></section>
 <section id="ingredients"><div class="wrap"><div class="narrow">
-<h2><i class="fa-solid fa-flask"></i>${nutra?`What's on the ${n} Label`:`What You Get With ${n}`}</h2>
-<p>${nutra?'Here is what the manufacturer lists on the Supplement Facts label.':'Here is what the seller lists on the product page.'}</p>
+<h2><i class="fa-solid fa-flask"></i>${X.rotH(c)}</h2>
+<p>${X.rotP(c)}</p>
 ${ingrH}
-<div class="note"><i class="fa-solid fa-circle-info"></i> ${nutra?'Read the full label before you buy, especially if you take medication, are pregnant or nursing, or have allergies.':'Check the size, materials and what comes in the box before you buy.'}</div>
+<div class="note"><i class="fa-solid fa-circle-info"></i> ${X.rotNota(c)}</div>
 </div></div></section>
 <section class="alt" id="how-it-works"><div class="wrap">
-<h2 class="center"><i class="fa-solid fa-magnifying-glass"></i>${cartoes.length?`What the ${n} Ingredients Are Known For`:`What People Look For in ${um(T.tema)} ${tema}`}</h2>
+<h2 class="center"><i class="fa-solid fa-magnifying-glass"></i>${X.apoioH(c)}</h2>
 ${apoio}
-<p class="center" style="margin-top:26px">${a(`Learn More About ${n}`)}</p>
+<p class="center" style="margin-top:26px">${a(X.saibaMais(c))}</p>
 </div></section>
 <section id="pros-cons"><div class="wrap">
-<h2 class="center"><i class="fa-solid fa-scale-balanced"></i>${n} Pros and Cons</h2>
+<h2 class="center"><i class="fa-solid fa-scale-balanced"></i>${X.pcH(c)}</h2>
 <div class="pc">
-<div class="card pro"><p class="ti" style="color:#1a9a5b">What we like</p><ul>${pros.map(x=>`<li>${x}</li>`).join('')}</ul></div>
-<div class="card con"><p class="ti" style="color:#c0392b">What to keep in mind</p><ul>${contras.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+<div class="card pro"><p class="ti" style="color:#1a9a5b">${X.gosta}</p><ul>${pros.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+<div class="card con"><p class="ti" style="color:#c0392b">${X.atencao}</p><ul>${contras.map(x=>`<li>${x}</li>`).join('')}</ul></div>
 </div></div></section>
 <section class="alt" id="who"><div class="wrap"><div class="pc">
-<div class="card pro"><p class="ti">Who it may suit</p><ul>${suit.map(x=>`<li>${x}</li>`).join('')}</ul></div>
-<div class="card doc"><p class="ti">Talk to your doctor first if</p><ul>${medico.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+<div class="card pro"><p class="ti">${X.paraH}</p><ul>${suit.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+<div class="card doc"><p class="ti">${X.medicoH}</p><ul>${medico.map(x=>`<li>${x}</li>`).join('')}</ul></div>
 </div></div></section>
 <section id="how-to-use"><div class="wrap">
-<h2 class="center"><i class="fa-solid fa-list-check"></i>How to Use ${n}</h2>
+<h2 class="center"><i class="fa-solid fa-list-check"></i>${X.usoH(c)}</h2>
 <div class="cards3">${passos.map(([t,s],i)=>`<div class="card"><div class="ico">${i+1}</div><p class="ti">${t}</p><p class="sm">${s}</p></div>`).join('')}</div>
 </div></section>
 <section class="alt" id="price"><div class="wrap">
-<h2 class="center"><i class="fa-solid fa-tags"></i>${n} Price and Packages</h2>
+<h2 class="center"><i class="fa-solid fa-tags"></i>${X.precoH(c)}</h2>
 ${precoH}
 </div></section>
 <section id="refund"><div class="wrap"><div class="ref">
-<div class="badge">${D.dias?`<span class="n">${D.dias}</span><span>DAY</span><span class="small">money-back</span>`:'<i class="fa-solid fa-rotate-left" style="font-size:2.6rem"></i><span class="small" style="margin-top:.4rem">refund policy</span>'}</div>
-<div><h2>${D.dias?`The ${D.dias}-Day Refund Policy`:`${n} Refund Policy`}</h2>${refundH}${a(D.dias?`Try ${n} With the ${D.dias}-Day Policy`:`See the Refund Terms`)}</div>
+<div class="badge">${X.selo(c)}</div>
+<div><h2>${X.reembH(c)}</h2>${refundH}${a(X.reembBtn(c))}</div>
 </div></div></section>
 <section class="alt" id="where-to-buy"><div class="wrap"><div class="narrow center">
-<h2><i class="fa-solid fa-cart-shopping"></i>Where to Buy ${n}</h2>
-<p>${n} is sold through the manufacturer's website. Buying there means the seller's refund policy applies to your order, and you see the current packages and the final total before you pay. Listings on other marketplaces may come from third parties.</p>
-${a(`Go to the ${n} Website <i class="fa-solid fa-arrow-right"></i>`,'btn lg')}
+<h2><i class="fa-solid fa-cart-shopping"></i>${X.ondeH(c)}</h2>
+<p>${X.onde(c)}</p>
+${a(`${X.ondeBtn(c)} <i class="fa-solid fa-arrow-right"></i>`,'btn lg')}
 </div></div></section>
 <section id="faq"><div class="wrap"><div class="narrow">
-<h2 class="center"><i class="fa-solid fa-circle-question"></i>${n} FAQ</h2>
+<h2 class="center"><i class="fa-solid fa-circle-question"></i>${X.faqH(c)}</h2>
 ${faq.map(([q,r])=>`<details class="q"><summary>${esc(q)}</summary><p>${esc(r)}</p></details>`).join('\n')}
 </div></div></section>
 <section class="alt"><div class="wrap"><div class="narrow">
-<h2 class="center">Final Verdict</h2>
-<p>${n} is ${nutra?`a daily ${tema.toLowerCase()}`:'a product'}${D.ingr.length?` with a published label`:''}${menor?`, priced from ${din(menor.pg)} per ${unid}`:''}${D.dias?` and backed by a ${D.dias}-day refund window`:''}. If you have read the label and the price fits your budget, the manufacturer's website shows today's packages and the final total before you pay. ${nutra?'If you take medication or have a health condition, check with your doctor first.':''}</p>
-<p class="center">${a(`Check the ${n} Price <i class="fa-solid fa-arrow-right"></i>`,'btn lg')}</p>
-<h3 style="margin-top:2rem">References</h3><ul class="refs">${refs.join('')}</ul>
+<h2 class="center">${X.fimH}</h2>
+<p>${X.fim(c)}</p>
+<p class="center">${a(`${X.fimBtn(c)} <i class="fa-solid fa-arrow-right"></i>`,'btn lg')}</p>
+<h3 style="margin-top:2rem">${X.refsH}</h3><ul class="refs">${refs.join('')}</ul>
 </div></div></section>
 <footer><div class="wrap"><div class="narrow">
-<h3>Affiliate Disclosure</h3>
-<p>${st||'This site'} is an independent review site and is not run by the maker of ${n}. When you buy through links on this page we may earn a commission from the seller. This does not change the price you pay.</p>
-${nutra?`<h3>Health Disclaimer</h3><p>These statements have not been evaluated by the Food and Drug Administration. This product is not intended to diagnose, treat, cure or prevent any disease. The information on this page is for general education and is not medical advice. Consult your doctor before using any supplement. Individual results vary.</p>`:`<h3>Disclaimer</h3><p>The information on this page is for general education. Check the product details and the return policy on the seller's website before you buy.</p>`}
-<details id="privacy"><summary><a href="#privacy">Privacy Policy</a></summary><p>This site does not ask you for personal information. Links to the seller may carry a tracking code so the seller can credit this site for a purchase, and this page may use analytics or advertising tags to measure visits. On the seller's website, its own privacy policy applies.</p></details>
-<details id="terms"><summary><a href="#terms">Terms of Use</a></summary><p>The content on this site is provided as is, for information only. Prices, offers and policies belong to the seller and may change. We are not responsible for orders placed on third-party websites.</p></details>
-<details id="contact"><summary><a href="#contact">Contact</a></summary><p>Questions or corrections about this review: use the contact details of the site that publishes this page.</p></details>
-<p style="margin-top:1.2rem">© ${y} ${marca}</p>
+<h3>${X.afilH}</h3>
+<p>${X.afil(c)}</p>
+${nutra?`<h3>${X.saudeH}</h3><p>${X.saude}</p>`:`<h3>${X.avisoH}</h3><p>${X.aviso}</p>`}
+<details id="privacy"><summary><a href="#privacy">${X.privH}</a></summary><p>${X.priv}</p></details>
+<details id="terms"><summary><a href="#terms">${X.termH}</a></summary><p>${X.term}</p></details>
+<details id="contact"><summary><a href="#contact">${X.contH}</a></summary><p>${X.cont}</p></details>
+<p style="margin-top:1.2rem">© ${y} ${X.marca(c)}</p>
 </div></div></footer>
-<p class="disc">Advertising disclosure: independent review. We may earn a commission if you buy through links on this page, at no extra cost to you.</p>
-<div class="mbar">${a(`Check ${n} Price`,'btn w')}</div>
+<p class="disc">${X.publi}</p>
+<div class="mbar">${a(X.barra(c),'btn w')}</div>
 ${script}
 </body>
 </html>
@@ -507,12 +484,18 @@ export function baixarPagina(n,html){
 }
 export const avisoFalta=d=>{const f=faltam(d);return f.length?`Página baixada. Não estava na página do produtor: ${f.join(', ')}. O texto contorna sem deixar buraco.`:'Página baixada e completa. É só subir na tua hospedagem.'};
 
-export function caixaPagina(n){
+// idioma da página: o que o assinante já escolheu pra esse produto, ou o do país (Tier 1 e a maior parte da Europa medida ficam em inglês)
+export const idiomaInicial=(n,cc)=>idiomaOk(((S.pgLink||{})[n]||{}).idioma||idiomaDoPais(cc));
+export function seletorIdioma(id,val){
+  return`<p class="pgidi"><label>Idioma da página <select id="${id}">${IDIOMAS.map(([c,nm])=>`<option value="${c}"${c===val?' selected':''}>${esc(nm)}</option>`).join('')}</select></label><small>Texto, avisos (afiliado, FDA, privacidade, termos) e botões no idioma escolhido, e o radar confere nele. O anúncio do kit sai em inglês: em outro idioma, escreve o anúncio no mesmo idioma da página.</small></p>`;
+}
+export function caixaPagina(n,cc){
   const v=S.pgLink&&S.pgLink[n]||{};
   return`<div class="kbox"><h4>Página de review pronta (.html)</h4>
-   <p>Presell de review em inglês no formato das que aprovam e convertem em saúde, já preenchida com o que o robô do ZenSpy leu na página do produtor: foto, pacotes e preços, rótulo, modo de uso, garantia e selos. Texto no tema do produto e dentro das regras do Google Ads (aviso de afiliado, aviso da FDA, privacidade, termos, sem promessa e sem contador), com o script da ponte de conversões.</p>
+   <p>Presell de review no formato das que aprovam e convertem em saúde, já preenchida com o que o robô do ZenSpy leu na página do produtor: foto, pacotes e preços, rótulo, modo de uso, garantia e selos. Texto no tema do produto e dentro das regras do Google Ads (aviso de afiliado, aviso da FDA, privacidade, termos, sem promessa e sem contador), com o script da ponte de conversões.</p>
    <div id="kPgF">${resumoFicha((S.ficha||{})[n])}</div>
    <div class="convg"><label>Link de afiliado<input id="kPgL" type="url" inputmode="url" placeholder="https://..." autocomplete="off" spellcheck="false" value="${esc(v.link||'')}"></label><label>Nome do teu site <small>(opcional)</small><input id="kPgS" autocomplete="off" value="${esc(v.site||'')}"></label></div>
+   ${seletorIdioma('kPgI',idiomaInicial(n,cc))}
    ${campoRastreio('kPg')}
    ${camposPagina('kPg',v)}
    <p class="kcsv"><button type="button" class="kbtn" id="kPgB">⬇ baixar página (.html)</button></p>
@@ -526,10 +509,10 @@ export function ligarPagina(n,tipo){
   b.onclick=async()=>{
     const link=(($('kPgL')||{}).value||'').trim(),site=(($('kPgS')||{}).value||'').trim().slice(0,60);
     if(!linkOk(link)){toast('Cola o teu link de afiliado começando com https://.');return}
-    const ajuste=lerCampos('kPg'),rastreio=lerRastreio('kPg');
-    S.pgLink=S.pgLink||{};S.pgLink[n]={link,site,...ajuste};save('zs_pglink',S.pgLink);
+    const ajuste=lerCampos('kPg'),rastreio=lerRastreio('kPg'),idioma=idiomaOk(($('kPgI')||{}).value);
+    S.pgLink=S.pgLink||{};S.pgLink[n]={link,site,...ajuste,idioma};save('zs_pglink',S.pgLink);
     const dados=dadosDe(await carregarFicha(n),ajuste);
-    const html=htmlPagina({nome:n,link,site,tipo,campo:($('kCvP')||{}).value,dados,rastreio});
+    const html=htmlPagina({nome:n,link,site,tipo,campo:($('kCvP')||{}).value,dados,rastreio,idioma});
     const out=$('kPgR');if(out)out.innerHTML=`<p class="cnote">A página baixada passou pelo radar de política do ZenSpy:</p>`+htmlRadar(radar(html,n));
     baixarPagina(n,html);toast(avisoFalta(dados));
   };
