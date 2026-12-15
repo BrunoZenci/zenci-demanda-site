@@ -272,9 +272,9 @@ function fimH(c,K,ped,seg){
     <p class="frseg">Campanha de <b>${esc(c.n)}</b> ${esc(emPais(c.cc))} montada em <b>${esc(seg)} s</b>.</p>
     <div class="convg"><label>Teu link de afiliado <small>(pra página)</small><input id="frLink" type="url" inputmode="url" placeholder="https://..." spellcheck="false"></label>
       <label>URL da tua página de review <small>(pro anúncio, opcional)</small><input id="frUrl" type="url" inputmode="url" placeholder="https://teusite.com/review" spellcheck="false"></label></div>
-    <p class="frbtns"><button type="button" class="btn sig" id="frCsv"><b>⬇ Campanha pro Google Ads Editor</b></button><button type="button" class="btn ghost" id="frPg"><b>⬇ Página de review (.html)</b></button></p>
+    <p class="frbtns"><button type="button" class="btn sig" id="frPg"><b>1 ⬇ Página de review (.html)</b></button><button type="button" class="btn ghost" id="frCsv"><b>2 ⬇ Campanha pro Google Ads Editor</b></button></p>
     <p class="frbtns"><button type="button" class="kbtn" id="frAbre">abrir ${esc(c.n)} no ZenSpy</button><button type="button" class="kbtn" id="frNova">montar outra</button></p>
-    <p class="cnote">No Editor: Conta → Importar → Do arquivo. A campanha entra pausada, com ${esc(cname(c.cc))}, inglês e US$ ${esc(usd(ped.orc||S.orc||10))}/dia: nada roda antes de você ativar. Depois que rodar, o Piloto do teste, no produto, lê o relatório e diz o que escalar e o que pausar. O ZenSpy escolhe pelos dados da coleta; não é garantia de venda.</p></div>`;
+    <p class="cnote">Primeiro a página: sobe ela na tua hospedagem e cola o endereço acima, que a campanha sai com ele no anúncio. No Editor: Conta → Importar → Do arquivo. A campanha entra pausada, com ${esc(cname(c.cc))}, inglês e US$ ${esc(usd(ped.orc||S.orc||10))}/dia: nada roda antes de você ativar. Depois que rodar, o Piloto do teste, no produto, lê o relatório e diz o que escalar e o que pausar. O ZenSpy escolhe pelos dados da coleta; não é garantia de venda.</p></div>`;
 }
 
 function ligar(){
