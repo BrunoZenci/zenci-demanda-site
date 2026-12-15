@@ -8,9 +8,10 @@ import {$,esc,fmt,usd,cname,emPais,fmtData,selo,toast,save} from './util.js';
 import {stats,sinalPais,perTxt,restricaoBruta,proibeGoogle,quedaDe,tend3m,pctTxt} from './stats.js?v=14';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js';
-import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio} from './pagina.js?v=6';
-import {htmlPrevia} from './previa.js?v=2';
-import {recursos} from './recursos.js?v=2';
+import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio} from './pagina.js?v=7';
+import {htmlPrevia} from './previa.js?v=3';
+import {IDIOMA_ADS} from './idioma/anuncio.js?v=1';
+import {recursos} from './recursos.js?v=3';
 
 /* ---------- leitura da frase (sem IA) ---------- */
 export const normaliza=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
@@ -135,8 +136,8 @@ export function palavras(n,pal=[],cc){
 }
 export function montar(c,{pal=[],orc,ano,idioma}={}){
   const{L,medidas}=palavras(c.n,pal,c.cc);
-  const{t:T,d:D}=titulos(c.n);
-  const R=recursos(ano);
+  const{t:T,d:D}=titulos(c.n,idioma);
+  const R=recursos(ano,idioma);
   const m=S.meta[c.n]||{};
   const pagina=htmlPagina({nome:c.n,link:'',site:'',tipo:m.tipo,ano,dados:(S.ficha||{})[c.n]||{},idioma});
   const csv=url=>planilhaEditor({nome:c.n,pais:c.cc,kws:L,negs:NEGATIVAS,titulos:T,descricoes:D,url,orc:orc||S.orc||10,cpc:c.cpc,sitelinks:R.sl,frases:R.co});
@@ -251,15 +252,15 @@ async function rodar(txt){
     let pal=[];try{const{dadosExtra}=await import('./api.js?v=9');pal=(await dadosExtra(c.n)).pal||[]}catch(e){console.error(e)}
     await carregarFicha(c.n);   // o que o robô leu na página do produtor: a página sai preenchida
     ctx.idioma=idiomaInicial(c.n,ped.europa||c.cc);
-    const K=montar(c,{pal,orc:ped.orc,idioma:ctx.idioma});ctx.K=K;
+    const K=montar(c,{pal,orc:ped.orc,idioma:ctx.idioma});ctx.K=K;ctx.pal=pal;ctx.orc=ped.orc;
     const m=S.meta[c.n]||{};
     const radarH=await radarTxt(K.pagina,c.n);
     await passo('pagina',`<div class="frpg"><iframe id="frPgV" title="Prévia da página de review de ${esc(c.n)}" sandbox="" loading="lazy" srcdoc="${esc(K.pagina)}"></iframe></div><div id="frRad">${radarH}</div>
       <p class="cnote">Presell de review <span id="frIdN">${esc(NOME_IDI[ctx.idioma]||'em inglês')}</span> (o idioma troca no fim), pronta pra subir na tua hospedagem. No formato das reviews que aprovam em saúde, no tema do produto, já com foto, preços, rótulo e garantia lidos na página do produtor.</p>${resumoFicha((S.ficha||{})[c.n])}`,1300,r);prog(3);
     await passo('palavras',`<p>${fmt(K.kws.length)} palavras pra ${esc(cname(c.cc))}${K.medidas?`, ${fmt(Math.min(K.medidas,K.kws.length))} delas medidas na coleta`:''}, em [exata] e "frase", e ${fmt(K.negs.length)} negativas (loja, quem já comprou, quem não compra).</p>
       <ul class="frkw">${K.kws.map((k,i)=>`<li style="--d:${i*60}ms">${esc(k)}</li>`).join('')}</ul>`,1100,r);prog(4);
-    await passo('anuncio',`<p>${fmt(K.T.length)} títulos (até 30 letras) e ${fmt(K.D.length)} descrições (até 90), dentro das regras de saúde do Google Ads, mais ${fmt(K.R.sl.length)} sitelinks e ${fmt(K.R.co.length)} frases de destaque.</p>
-      <ul class="frads">${K.T.slice(0,6).map((x,i)=>`<li style="--d:${i*90}ms">${esc(x)}</li>`).join('')}</ul>`,1100,r);prog(5);
+    await passo('anuncio',`<p>${fmt(K.T.length)} títulos (até 30 letras) e ${fmt(K.D.length)} descrições (até 90) <span id="frIdA">${esc(NOME_IDI[ctx.idioma]||'em inglês')}</span>, no idioma da página, dentro das regras de saúde do Google Ads, mais ${fmt(K.R.sl.length)} sitelinks e ${fmt(K.R.co.length)} frases de destaque.</p>
+      <ul class="frads" id="frAds">${K.T.slice(0,6).map((x,i)=>`<li style="--d:${i*90}ms">${esc(x)}</li>`).join('')}</ul>`,1100,r);prog(5);
     ctx.ci=0;
     await passo('previa',`<div id="frPrev">${htmlPrevia(K.T,K.D,'',0,K.R)}</div><p><button type="button" class="kbtn" id="frOutra">↻ outra combinação</button></p>`,1300,r);prog(6);
     const seg=((performance.now()-t0)/1000).toFixed(1).replace('.',',');
@@ -270,7 +271,7 @@ async function rodar(txt){
 
 const NOME_IDI={en:'em inglês',es:'em espanhol',pt:'em português',de:'em alemão',fr:'em francês',it:'em italiano'};
 async function radarTxt(html,n){
-  try{const{radar}=await import('./radar.js?v=2');const rd=radar(html,n);const rr=(rd.achados||[]).filter(a=>a.nivel==='r').length;
+  try{const{radar}=await import('./radar.js?v=3');const rd=radar(html,n);const rr=(rd.achados||[]).filter(a=>a.nivel==='r').length;
     return rr?`<p class="chk a">${rr} ponto pra revisar na régua de política.</p>`:`<p class="chk ok">Passou no radar de política do ZenSpy: sem promessa de cura, com aviso de afiliado, da FDA, privacidade e termos.</p>`}catch(e){console.error(e);return''}
 }
 function fimH(c,K,ped,seg){
@@ -283,7 +284,7 @@ function fimH(c,K,ped,seg){
     ${camposPagina('frD',(S.pgLink||{})[c.n]||{})}
     <p class="frbtns"><button type="button" class="btn sig" id="frPg"><b>1 ⬇ Página de review (.html)</b></button><button type="button" class="btn ghost" id="frCsv"><b>2 ⬇ Campanha pro Google Ads Editor</b></button></p>
     <p class="frbtns"><button type="button" class="kbtn" id="frAbre">abrir ${esc(c.n)} no ZenSpy</button><button type="button" class="kbtn" id="frNova">montar outra</button></p>
-    <p class="cnote">Primeiro a página: sobe ela na tua hospedagem e cola o endereço acima, que a campanha sai com ele no anúncio. No Editor: Conta → Importar → Do arquivo. A campanha entra pausada, com ${esc(cname(c.cc))}, inglês e US$ ${esc(usd(ped.orc||S.orc||10))}/dia: nada roda antes de você ativar. Depois que rodar, o Piloto do teste, no produto, lê o relatório e diz o que escalar e o que pausar. O ZenSpy escolhe pelos dados da coleta; não é garantia de venda.</p></div>`;
+    <p class="cnote">Primeiro a página: sobe ela na tua hospedagem e cola o endereço acima, que a campanha sai com ele no anúncio. No Editor: Conta → Importar → Do arquivo. A campanha entra pausada, com ${esc(cname(c.cc))} e US$ ${esc(usd(ped.orc||S.orc||10))}/dia: nada roda antes de você ativar. No Editor, confere o idioma da campanha: <b id="frIdE">${esc(IDIOMA_ADS[ctx.idioma]||'inglês')}</b>, o mesmo do anúncio e da página. Depois que rodar, o Piloto do teste, no produto, lê o relatório e diz o que escalar e o que pausar. O ZenSpy escolhe pelos dados da coleta; não é garantia de venda.</p></div>`;
 }
 
 function ligar(){
@@ -311,8 +312,12 @@ function ligar(){
   });
   d.addEventListener('change',async e=>{if(e.target.id!=='frI'||!ctx.c)return;
     const n=ctx.c.n;ctx.idioma=e.target.value;S.pgLink=S.pgLink||{};S.pgLink[n]={...(S.pgLink[n]||{}),idioma:ctx.idioma};save('zs_pglink',S.pgLink);
-    const h=htmlPagina({nome:n,link:'',site:'',tipo:(S.meta[n]||{}).tipo,dados:(S.ficha||{})[n]||{},idioma:ctx.idioma});
-    const v=$('frPgV');if(v)v.srcdoc=h;const nm=$('frIdN');if(nm)nm.textContent=NOME_IDI[ctx.idioma]||'em inglês';const rd=$('frRad');if(rd)rd.innerHTML=await radarTxt(h,n)});
+    const K=montar(ctx.c,{pal:ctx.pal||[],orc:ctx.orc,idioma:ctx.idioma});ctx.K=K;const h=K.pagina;
+    const v=$('frPgV');if(v)v.srcdoc=h;
+    for(const id of['frIdN','frIdA']){const el=$(id);if(el)el.textContent=NOME_IDI[ctx.idioma]||'em inglês'}
+    const ie=$('frIdE');if(ie)ie.textContent=IDIOMA_ADS[ctx.idioma]||'inglês';
+    const ul=$('frAds');if(ul)ul.innerHTML=K.T.slice(0,6).map(x=>`<li>${esc(x)}</li>`).join('');
+    const pv=$('frPrev');if(pv)pv.innerHTML=htmlPrevia(K.T,K.D,($('frUrl')||{}).value||'',ctx.ci||0,K.R);const rd=$('frRad');if(rd)rd.innerHTML=await radarTxt(h,n)});
   d.addEventListener('input',e=>{if(e.target.id==='frUrl'&&ctx.K){const b=$('frPrev');if(b)b.innerHTML=htmlPrevia(ctx.K.T,ctx.K.D,e.target.value,ctx.ci||0,ctx.K.R)}});
   d.addEventListener('close',()=>{rodada++});
 }

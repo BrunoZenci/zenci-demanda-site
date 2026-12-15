@@ -59,9 +59,11 @@ export function caixaPrevia(T,D,url,R){
     <div id="kPrev" aria-live="polite">${htmlPrevia(T,D,url,0,R)}</div></div>`;
 }
 
+// o kit pode trocar os textos (idioma da página): a prévia sempre pinta com os últimos
+let cur=null;
+const pinta=()=>{const box=$('kPrev');if(box&&cur)box.innerHTML=htmlPrevia(cur.T,cur.D,($('kUrl')||{}).value,cur.i,cur.R)};
 export function ligarPrevia(T,D,R){
-  let i=0;
-  const pinta=()=>{const box=$('kPrev');if(box)box.innerHTML=htmlPrevia(T,D,($('kUrl')||{}).value,i,R)};
-  const b=$('kPrevOutra');if(b)b.onclick=()=>{i++;pinta()};
-  const inp=$('kUrl');if(inp)inp.addEventListener('input',pinta);
+  cur={T,D,R,i:0};
+  const b=$('kPrevOutra');if(b)b.onclick=()=>{cur.i++;pinta()};
+  const inp=$('kUrl');if(inp&&!inp.dataset.prev){inp.dataset.prev='1';inp.addEventListener('input',pinta)}
 }

@@ -5,11 +5,15 @@
 // Os textos não levam o nome do produto (cabem em qualquer um) e ficam dentro das regras de saúde:
 // sem cura, sem resultado garantido, sem "site oficial" e sem urgência falsa.
 import {esc} from './util.js';
+import {ANUNCIO} from './idioma/anuncio.js?v=1';
 
 export const LIM_REC={sl:25,d:35,co:25};
 
-export function recursos(ano){
+export function recursos(ano,idioma='en'){
   const y=ano||new Date().getFullYear();
+  const A=ANUNCIO[idioma];
+  if(A)return{sl:A.sl.map(([t,a,d1,d2])=>({t,a,d1,d2})).filter(s=>s.t.length<=LIM_REC.sl&&s.d1.length<=LIM_REC.d&&s.d2.length<=LIM_REC.d),
+    co:A.co(y).filter(x=>x.length<=LIM_REC.co)};
   const sl=[
     {t:'Ingredients Explained',a:'ingredients',d1:'What is inside each bottle',d2:'and what each one is for'},
     {t:'Price and Bundles',a:'price',d1:'Compare the bottle packages',d2:'and the cost per bottle'},

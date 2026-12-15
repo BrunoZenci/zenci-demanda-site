@@ -9,7 +9,7 @@
 import {$,esc,load,save,toast} from './util.js';
 import {S} from './state.js';
 import {scriptPresell} from './conversoes.js?v=1';
-import {radar,htmlRadar} from './radar.js?v=2';
+import {radar,htmlRadar} from './radar.js?v=3';
 import {nichoDe} from './nicho.js';
 import {TX,NIL,INGL,IDIOMAS,idiomaDoPais,idiomaOk,dataLonga,mesAno,dinheiro,lerDose,doseFrase,dicaFrase,porcaoFrase,seloL,alergL} from './pagina-texto.js?v=1';
 
@@ -487,7 +487,7 @@ export const avisoFalta=d=>{const f=faltam(d);return f.length?`Página baixada. 
 // idioma da página: o que o assinante já escolheu pra esse produto, ou o do país (Tier 1 e a maior parte da Europa medida ficam em inglês)
 export const idiomaInicial=(n,cc)=>idiomaOk(((S.pgLink||{})[n]||{}).idioma||idiomaDoPais(cc));
 export function seletorIdioma(id,val){
-  return`<p class="pgidi"><label>Idioma da página <select id="${id}">${IDIOMAS.map(([c,nm])=>`<option value="${c}"${c===val?' selected':''}>${esc(nm)}</option>`).join('')}</select></label><small>Texto, avisos (afiliado, FDA, privacidade, termos) e botões no idioma escolhido, e o radar confere nele. O anúncio do kit sai em inglês: em outro idioma, escreve o anúncio no mesmo idioma da página.</small></p>`;
+  return`<p class="pgidi"><label>Idioma da página <select id="${id}">${IDIOMAS.map(([c,nm])=>`<option value="${c}"${c===val?' selected':''}>${esc(nm)}</option>`).join('')}</select></label><small>Texto, avisos (afiliado, FDA, privacidade, termos) e botões no idioma escolhido, e o radar confere nele. Os títulos, descrições, sitelinks e frases de destaque do anúncio seguem o mesmo idioma. As palavras-chave continuam as medidas na coleta.</small></p>`;
 }
 export function caixaPagina(n,cc){
   const v=S.pgLink&&S.pgLink[n]||{};
