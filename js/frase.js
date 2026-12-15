@@ -8,7 +8,7 @@ import {$,esc,fmt,usd,cname,emPais,fmtData,selo,toast} from './util.js';
 import {stats,sinalPais,perTxt,restricaoBruta,proibeGoogle,quedaDe,tend3m,pctTxt} from './stats.js?v=14';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js';
-import {htmlPagina,linkOk} from './pagina.js?v=2';
+import {htmlPagina,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio} from './pagina.js?v=4';
 import {htmlPrevia} from './previa.js?v=2';
 import {recursos} from './recursos.js?v=2';
 
@@ -138,7 +138,7 @@ export function montar(c,{pal=[],orc,ano}={}){
   const{t:T,d:D}=titulos(c.n);
   const R=recursos(ano);
   const m=S.meta[c.n]||{};
-  const pagina=htmlPagina({nome:c.n,link:'',site:'',tipo:m.tipo,ano});
+  const pagina=htmlPagina({nome:c.n,link:'',site:'',tipo:m.tipo,ano,dados:(S.ficha||{})[c.n]||{}});
   const csv=url=>planilhaEditor({nome:c.n,pais:c.cc,kws:L,negs:NEGATIVAS,titulos:T,descricoes:D,url,orc:orc||S.orc||10,cpc:c.cpc,sitelinks:R.sl,frases:R.co});
   return{kws:L,medidas,negs:NEGATIVAS,T,D,R,pagina,csv};
 }
@@ -249,12 +249,13 @@ async function rodar(txt){
     await passo('produto',barrasH(esc1.top,esc1.total,esc1.medidos,ped,esc1.trocouPais),1300,r);prog(2);
     // palavras medidas da coleta (o mesmo que o produto aberto mostra); sem conexão, só as de fundo de funil
     let pal=[];try{const{dadosExtra}=await import('./api.js?v=9');pal=(await dadosExtra(c.n)).pal||[]}catch(e){console.error(e)}
+    await carregarFicha(c.n);   // o que o robô leu na página do produtor: a página sai preenchida
     const K=montar(c,{pal,orc:ped.orc});ctx.K=K;
     const m=S.meta[c.n]||{};
     let radarH='';try{const{radar}=await import('./radar.js?v=1');const rd=radar(K.pagina,c.n);const rr=(rd.achados||[]).filter(a=>a.nivel==='r').length;
       radarH=rr?`<p class="chk a">${rr} ponto pra revisar na régua de política.</p>`:`<p class="chk ok">Passou no radar de política do ZenSpy: sem promessa de cura, com aviso de afiliado, da FDA, privacidade e termos.</p>`}catch(e){console.error(e)}
     await passo('pagina',`<div class="frpg"><iframe title="Prévia da página de review de ${esc(c.n)}" sandbox="" loading="lazy" srcdoc="${esc(K.pagina)}"></iframe></div>${radarH}
-      <p class="cnote">Presell de review em inglês, pronta pra subir na tua hospedagem. O que só você sabe (preço, ingredientes, garantia) vem marcado em amarelo pra preencher com a página do produtor.</p>`,1300,r);prog(3);
+      <p class="cnote">Presell de review em inglês, pronta pra subir na tua hospedagem. No formato das reviews que aprovam em saúde, no tema do produto, já com foto, preços, rótulo e garantia lidos na página do produtor.</p>${resumoFicha((S.ficha||{})[c.n])}`,1300,r);prog(3);
     await passo('palavras',`<p>${fmt(K.kws.length)} palavras pra ${esc(cname(c.cc))}${K.medidas?`, ${fmt(Math.min(K.medidas,K.kws.length))} delas medidas na coleta`:''}, em [exata] e "frase", e ${fmt(K.negs.length)} negativas (loja, quem já comprou, quem não compra).</p>
       <ul class="frkw">${K.kws.map((k,i)=>`<li style="--d:${i*60}ms">${esc(k)}</li>`).join('')}</ul>`,1100,r);prog(4);
     await passo('anuncio',`<p>${fmt(K.T.length)} títulos (até 30 letras) e ${fmt(K.D.length)} descrições (até 90), dentro das regras de saúde do Google Ads, mais ${fmt(K.R.sl.length)} sitelinks e ${fmt(K.R.co.length)} frases de destaque.</p>
@@ -272,6 +273,8 @@ function fimH(c,K,ped,seg){
     <p class="frseg">Campanha de <b>${esc(c.n)}</b> ${esc(emPais(c.cc))} montada em <b>${esc(seg)} s</b>.</p>
     <div class="convg"><label>Teu link de afiliado <small>(pra página)</small><input id="frLink" type="url" inputmode="url" placeholder="https://..." spellcheck="false"></label>
       <label>URL da tua página de review <small>(pro anúncio, opcional)</small><input id="frUrl" type="url" inputmode="url" placeholder="https://teusite.com/review" spellcheck="false"></label></div>
+    ${campoRastreio('frD')}
+    ${camposPagina('frD',(S.pgLink||{})[c.n]||{})}
     <p class="frbtns"><button type="button" class="btn sig" id="frPg"><b>1 ⬇ Página de review (.html)</b></button><button type="button" class="btn ghost" id="frCsv"><b>2 ⬇ Campanha pro Google Ads Editor</b></button></p>
     <p class="frbtns"><button type="button" class="kbtn" id="frAbre">abrir ${esc(c.n)} no ZenSpy</button><button type="button" class="kbtn" id="frNova">montar outra</button></p>
     <p class="cnote">Primeiro a página: sobe ela na tua hospedagem e cola o endereço acima, que a campanha sai com ele no anúncio. No Editor: Conta → Importar → Do arquivo. A campanha entra pausada, com ${esc(cname(c.cc))}, inglês e US$ ${esc(usd(ped.orc||S.orc||10))}/dia: nada roda antes de você ativar. Depois que rodar, o Piloto do teste, no produto, lê o relatório e diz o que escalar e o que pausar. O ZenSpy escolhe pelos dados da coleta; não é garantia de venda.</p></div>`;
@@ -296,9 +299,9 @@ function ligar(){
     if(e.target.closest('#frPg')&&ctx.c){
       const link=(($('frLink')||{}).value||'').trim();
       if(!linkOk(link)){toast('Cola o teu link de afiliado começando com https://.');$('frLink').focus();return}
-      const html=htmlPagina({nome:ctx.c.n,link,site:'',tipo:(S.meta[ctx.c.n]||{}).tipo,campo:''});
-      baixar(new Blob([html],{type:'text/html;charset=utf-8'}),`${slug(ctx.c.n)}-review.html`);
-      toast('Página baixada. Preenche o que está em amarelo e sobe na tua hospedagem.');return}
+      const n=ctx.c.n,ajuste=lerCampos('frD'),rastreio=lerRastreio('frD');
+      carregarFicha(n).then(f=>{const dados=dadosDe(f,ajuste);
+        baixarPagina(n,htmlPagina({nome:n,link,site:'',tipo:(S.meta[n]||{}).tipo,campo:'',dados,rastreio}));toast(avisoFalta(dados))});return}
   });
   d.addEventListener('input',e=>{if(e.target.id==='frUrl'&&ctx.K){const b=$('frPrev');if(b)b.innerHTML=htmlPrevia(ctx.K.T,ctx.K.D,e.target.value,ctx.ci||0,ctx.K.R)}});
   d.addEventListener('close',()=>{rodada++});
