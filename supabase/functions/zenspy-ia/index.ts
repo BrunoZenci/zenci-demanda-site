@@ -14,7 +14,7 @@
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
 // o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
 import {
-  detalhe, erroRpc, FERRAMENTAS, INSTRUCOES, radar, reguaDe, resultadoFerramenta, VERSOES,
+  detalhe, erroRpc, escolherAnunciar, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
 import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
@@ -123,6 +123,14 @@ async function chamar(nome: string, args: any, email: string) {
     ]);
     return detalhe(p, pal || [], ads || [], rg, (cm || []).filter((r: any) => +r.produto_id === +p.id));
   }
+  if (nome === "o_que_anunciar") {
+    const r = escolherAnunciar(await produtos(), await comunidade(), args || {}, rg);
+    const ids = r.top.map((x: any) => +x.p.id).filter((n: number) => Number.isFinite(n));
+    const pal = ids.length ? await rest(`palavras?produto_id=in.(${ids.join(",")})&select=produto_id,palavra,pais,volume&order=volume.desc.nullslast&limit=600`) : [];
+    const palDe: Record<string, any[]> = {};
+    for (const k of pal || []) (palDe[k.produto_id] ||= []).push(k);
+    return respostaAnunciar(r, palDe, args || {});
+  }
   throw new Error(`Ferramenta desconhecida: ${nome}`);
 }
 
@@ -168,7 +176,7 @@ Deno.serve(async (req) => {
       return json({ jsonrpc: "2.0", id, result: {
         protocolVersion: VERSOES.includes(pedida) ? pedida : VERSOES[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "zenspy", title: "ZenSpy", version: "1.0.0" },
+        serverInfo: { name: "zenspy", title: "ZenSpy", version: "1.1.0" },
         instructions: INSTRUCOES,
       } });
     }
