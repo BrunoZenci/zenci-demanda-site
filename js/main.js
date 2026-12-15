@@ -2,6 +2,7 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,pl,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=14';
+import {renderAgora,ligarAgora} from './agora.js?v=1';
 import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=38';
 import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos,renderProd} from './views/dossie.js?v=41';
 import {ligarPiloto} from './piloto.js?v=2';
@@ -66,11 +67,11 @@ function renderTudo(){
   $('greetS').textContent=L.length?`${fmt(L.length)} produtos no radar${medidos?` · ${fmt(medidos)} já medidos`:''}${S.ultima?` · última coleta ${fmtData(S.ultima)}`:''}${S.demo?'':` · próxima ${proxColeta()}`}`:'';
   $('fraseBtn').hidden=!L.length;
   calcMudou(L);renderMudou();renderBarra();
-  renderPodio(L);renderHighs(L);renderPanorama(L,S.nicho?linhas(true):L);renderLista();renderBuscas();conferirFavs();
+  renderAgora();renderPodio(L);renderHighs(L);renderPanorama(L,S.nicho?linhas(true):L);renderLista();renderBuscas();conferirFavs();
   // alerta de saturacao: busca as coletas dos produtos com selo bom e redesenha o Top 3 e a lista quando chegam
-  atualizarSaturacao(linhas(true)).then(novo=>{if(novo){renderPodio(linhas());renderLista()}}).catch(e=>console.error(e));
+  atualizarSaturacao(linhas(true)).then(novo=>{if(novo){renderAgora();renderPodio(linhas());renderLista()}}).catch(e=>console.error(e));
   // monitor do produtor: paginas de vendas vigiadas (js/produtor.js); chip no card e paragrafo na ficha aberta
-  atualizarProdutor(linhas(true)).then(novo=>{if(novo){renderLista();if(S.aberto)renderProd(S.aberto)}}).catch(e=>console.error(e));   // +N nas buscas salvas; foto dos favoritos sem foto
+  atualizarProdutor(linhas(true)).then(novo=>{if(novo){renderAgora();renderLista();if(S.aberto)renderProd(S.aberto)}}).catch(e=>console.error(e));   // +N nas buscas salvas; foto dos favoritos sem foto
   // sugestoes embaixo da busca: procura firme e estavel, fora do Top 3 (firme.js).
   // Enquanto confere os nomes no banco (1a vez da coleta), a linha fica guardada: o Top 3 nao pula quando ela chega.
   const dica=$('hint');if(!dica.innerHTML)dica.classList.add('reserva');
@@ -280,6 +281,7 @@ function ligarEventos(){
   // da frase a campanha (js/frase.js): carrega so quando abre
   const abreFrase=t=>import('./frase.js?v=1').then(m=>m.abrirFrase({abrir:abrirComFoco},t||'')).catch(e=>{console.error(e);toast('Não deu pra abrir agora. Recarrega a página.')});
   $('fraseBtn').addEventListener('click',()=>abreFrase(''));
+  ligarAgora({abreDe,frase:t=>abreFrase(t)});
   $('entendi').addEventListener('click',e=>{if(e.target.closest('#entendiFrase'))abreFrase($('q').value.trim())});
   ligarTestes(()=>renderLista());ligarCasos();ligarIA();ligarMapa();ligarPrints();ligarResumo();ligarVisoes({aplicar:aplicarFiltros,produtos:produtosDaBusca,abrir:n=>abrirComFoco(n)});
   ligarAv(rolar=>{S.limite=24;renderLista();if(rolar)irPraLista()});
