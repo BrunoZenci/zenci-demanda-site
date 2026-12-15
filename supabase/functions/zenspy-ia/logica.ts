@@ -1,3 +1,4 @@
+import { riscoNome } from "./nomes.ts";
 // Logica do acesso por IA (MCP) do ZenSpy, sem nada de rede: da pra testar fora do Supabase.
 // Mesma regua do painel (js/stats.js): buscas por anunciante = volume / (anunciantes + 1) no melhor pais Tier 1
 // com procura minima; 1.000+ = Vale testar, 300+ = Com cautela, abaixo = Saturado. Busca de afiliado (BR, IN, PH)
@@ -175,15 +176,15 @@ export const contaClique = (cpc: number, pay: number) =>
   cpc > 0 && pay > 0 ? { cliques: Math.floor(pay / cpc), empate: (cpc / pay) * 100 } : null;
 const nomeKw = (n: any) => ok(n).toLowerCase().replace(/[^a-z0-9'&\- ]+/g, " ").split(/\s+/).filter(Boolean).slice(0, 10).join(" ");
 const JA_COMPROU = /\b(login|log in|my account|cancel|cancellation|customer service|phone number|contact|track order|tracking|unsubscribe|refund request|get (?:a |my )?refund|return label)\b/;
-export function palavrasPlano(nome: any, pal: any[], cc: string) {
-  const puro = nomeKw(nome), soma = new Map<string, number>();
+export function palavrasPlano(nome: any, pal: any[], cc: string, tipo: any = null) {
+  const puro = nomeKw(nome), soma = new Map<string, number>(), ecom = tipo === "ecommerce"; // gadget não tem ingrediente
   for (const r of pal || []) {
     if (cc && r.pais !== cc) continue;
     const k = ok(r.palavra).toLowerCase().trim();
     if (k) soma.set(k, (soma.get(k) || 0) + (+r.volume || 0));
   }
-  const medidas = [...soma].sort((a, b) => b[1] - a[1]).map(([k]) => k).filter((k) => !JA_COMPROU.test(k));
-  const base = [`${puro} review`, `${puro} reviews`, `is ${puro} legit`, `does ${puro} work`, `${puro} price`, `buy ${puro}`, `${puro} where to buy`, `${puro} ingredients`];
+  const medidas = [...soma].sort((a, b) => b[1] - a[1]).map(([k]) => k).filter((k) => !JA_COMPROU.test(k) && !(ecom && /\bingredients?\b/.test(k)));
+  const base = [`${puro} review`, `${puro} reviews`, `is ${puro} legit`, `does ${puro} work`, `${puro} price`, `buy ${puro}`, `${puro} where to buy`, ...(ecom ? [] : [`${puro} ingredients`])];
   const L = [...new Set([...medidas, ...base])].slice(0, 14);
   if (!L.some((k) => k.includes("review"))) L.unshift(`${puro} review`);
   return L;
@@ -210,7 +211,8 @@ export function escolherAnunciar(produtos: any[], comunidade: any[], args: any, 
       return { cc: k, vol: +vol || 0, ads: ads == null ? null : +ads, cpc: +cpc || 0 };
     }).filter((l: any) => l && l.ads != null) as any[];
     if (linhas.length) medidos++;
-    if (p.nome_confuso || /google/i.test(restr) || /brand/i.test(restr)) continue;
+    // fora: nome confundido, nome de categoria ou parecido com outra coisa (nomes.ts), rede que proíbe Google ou anunciar no nome
+    if (p.nome_confuso || riscoNome(p.nome) || /google/i.test(restr) || /brand/i.test(restr)) continue;
     const cand = linhas.filter((l) => l.vol >= rg.m).map((l) => ({ ...l, per: l.vol / (l.ads + 1) })).sort((a, b) => b.per - a.per);
     const l = cand[0];
     if (!l) continue;
@@ -263,7 +265,7 @@ export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any
     const meta = x.pay > 0 ? Math.round(x.pay * CPA_PCT) : null;
     const teto = x.cpc > 0 ? r2(x.cpc * 1.2) : null;
     const semana = r2(orc * DIAS_TESTE);
-    const kws = palavrasPlano(x.p.nome, palDe[x.p.id] || [], x.cc);
+    const kws = palavrasPlano(x.p.nome, palDe[x.p.id] || [], x.cc, x.p.tipo);
     return {
       ordem: i + 1, produto: x.p.nome, plataforma: x.p.plataforma, nicho: x.p.categoria || null, pais, selo: x.selo,
       comissao_usd: x.pay || null, por_que: porque, atencao, dado_fino: fino,
