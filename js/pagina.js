@@ -323,8 +323,8 @@ a{color:var(--c)}img{max-width:100%;height:auto}q{font-style:italic}
 .brand{font-weight:800;color:var(--ink);text-decoration:none;font-size:1.15rem}.brand span{color:var(--c)}
 .btn{display:inline-block;background:var(--c);color:#fff;font-weight:700;text-decoration:none;border-radius:50px;padding:.8rem 1.6rem;box-shadow:0 6px 18px rgba(11,27,38,.18);text-align:center}
 .btn:hover{filter:brightness(1.08)}.btn.sm{padding:.45rem 1rem;font-size:.9rem;box-shadow:none}.btn.lg{font-size:1.1rem;padding:1rem 2rem}.btn.w{display:block;width:100%}
-.disc{background:#f3f4f6;color:#4b5563;font-size:.8rem;text-align:center;padding:6px 12px;margin-top:60px}
-.hero{background:linear-gradient(160deg,#fff 0%,var(--ice) 55%,color-mix(in srgb,var(--c) 22%,#fff) 100%);padding:40px 0 56px}
+.disc{background:#f3f4f6;color:#4b5563;font-size:.8rem;text-align:center;padding:10px 12px;margin:0}
+.hero{margin-top:60px;background:linear-gradient(160deg,#fff 0%,var(--ice) 55%,color-mix(in srgb,var(--c) 22%,#fff) 100%);padding:40px 0 56px}
 .hero .grid{display:grid;grid-template-columns:7fr 5fr;gap:32px;align-items:center}
 .eyebrow{color:var(--c);font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:.4px;margin:0 0 .5rem}
 h1{font-weight:800;font-size:clamp(1.8rem,4vw,2.7rem);line-height:1.2;margin:0 0 .6rem}
@@ -360,15 +360,14 @@ h2{font-weight:800;font-size:clamp(1.5rem,3vw,2rem);line-height:1.25;margin:0 0 
 details.q{background:#fff;border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:0 1.1rem}
 details.q summary{cursor:pointer;font-weight:700;padding:.9rem 0;list-style:none}details.q summary::after{content:"+";float:right;color:var(--c);font-weight:800}details.q[open] summary::after{content:"\u2212"}
 details.q p{margin:0 0 1rem}.refs{font-size:.9rem;color:var(--gray)}.refs li{margin:.3rem 0}
-footer{background:var(--ink);color:#c9d6de;font-size:.88rem;padding:44px 0 96px}footer a{color:#fff}footer h3{font-size:1rem;color:#fff;margin:1.2rem 0 .3rem}
+footer{background:var(--ink);color:#c9d6de;font-size:.88rem;padding:44px 0 32px}footer a{color:#fff}footer h3{font-size:1rem;color:#fff;margin:1.2rem 0 .3rem}
 footer details{border-top:1px solid #23384a;padding:.7rem 0}footer summary{cursor:pointer;color:#fff;font-weight:600}
 .mbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;box-shadow:0 -4px 16px rgba(11,27,38,.15);padding:.6rem .8rem;display:none}
-@media (max-width:820px){.hero .grid,.two,.ref,.pc{grid-template-columns:1fr}.cards4{grid-template-columns:1fr 1fr}.cards3{grid-template-columns:1fr}.prices{grid-template-columns:1fr}.mbar{display:block}.photo{order:-1}.photo img{max-height:280px}.nav .btn{display:none}}
+@media (max-width:820px){.hero .grid,.two,.ref,.pc{grid-template-columns:1fr}.cards4{grid-template-columns:1fr 1fr}.cards3{grid-template-columns:1fr}.prices{grid-template-columns:1fr}.mbar{display:block}.disc{padding-bottom:84px}.photo{order:-1}.photo img{max-height:280px}.nav .btn{display:none}}
 </style>
 ${rast?rast+'\n':''}</head>
 <body>
 <nav class="nav"><div class="wrap"><a class="brand" href="#top">${n} <span>Review</span></a>${a('Check Price','btn sm')}</div></nav>
-<p class="disc">Advertising disclosure: independent review. We may earn a commission if you buy through links on this page, at no extra cost to you.</p>
 <header class="hero" id="top"><div class="wrap">
 <div class="grid"><div>
 <p class="eyebrow"><i class="fa-solid ${T.ic}"></i> Independent Product Review · Updated ${mz} ${y}</p>
@@ -444,6 +443,7 @@ ${nutra?`<h3>Health Disclaimer</h3><p>These statements have not been evaluated b
 <details id="contact"><summary><a href="#contact">Contact</a></summary><p>Questions or corrections about this review: use the contact details of the site that publishes this page.</p></details>
 <p style="margin-top:1.2rem">© ${y} ${marca}</p>
 </div></div></footer>
+<p class="disc">Advertising disclosure: independent review. We may earn a commission if you buy through links on this page, at no extra cost to you.</p>
 <div class="mbar">${a(`Check ${n} Price`,'btn w')}</div>
 ${script}
 </body>
