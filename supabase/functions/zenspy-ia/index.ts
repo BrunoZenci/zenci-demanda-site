@@ -1,7 +1,10 @@
 // Acesso por IA do ZenSpy: servidor MCP (Model Context Protocol) pra o assinante consultar o radar
 // direto do Claude, do ChatGPT ou de outro app de IA que aceite conector MCP.
 //
-// Endereco que o assinante cola no app:  https://<projeto>.supabase.co/functions/v1/zenspy-ia/<chave>
+// Dois jeitos de entrar:
+//  1) Login do ZenSpy (OAuth, oauth.ts): o assinante cola https://<projeto>.supabase.co/functions/v1/zenspy-ia
+//     e o app abre a tela de login do ZenSpy. Precisa do "OAuth Server" ligado no Supabase.
+//  2) Chave (apps sem login): https://<projeto>.supabase.co/functions/v1/zenspy-ia/<chave>
 // A chave (zs_...) e criada pelo proprio assinante no site (supabase/ia.sql, funcao criar_chave_ia);
 // no banco fica so o sha256 dela. Cada chamada confere: chave existe + cliente ativo + nao vencido.
 // So le o que o assinante ja ve no painel: produtos ativos, palavras e anuncios. Nada de outros clientes.
@@ -13,9 +16,11 @@
 import {
   detalhe, erroRpc, FERRAMENTAS, INSTRUCOES, radar, reguaDe, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
+import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const ANON = Deno.env.get("SUPABASE_ANON_KEY") || "";
 const COLS = "id,nome,plataforma,categoria,sinal_venda,sinal_nome,conversao,payout,nome_confuso,ofertas,tipo,paises,coleta,mensal";
 const CHAVE_OK = /^zs_[0-9a-f]{48}$/;
 
@@ -41,11 +46,34 @@ async function quemE(chave: string): Promise<string | null> {
   const ks = await rest(`chaves_ia?hash=eq.${h}&select=id,email`);
   const k = ks && ks[0];
   if (!k) return null;
-  const cs = await rest(`clientes?email=ilike.${enc(k.email.replace(/[\\%_*]/g, (c: string) => "\\" + c))}&select=ativo,expira_em&limit=1`);
-  const c = cs && cs[0];
-  if (!c || c.ativo !== true || (c.expira_em && new Date(c.expira_em) <= new Date())) return null;
+  if (!(await clienteAtivo(k.email))) return null;
   rest(`chaves_ia?id=eq.${k.id}`, { method: "PATCH", body: JSON.stringify({ usado_em: new Date().toISOString() }) }).catch(() => {});
   return k.email;
+}
+
+async function clienteAtivo(email: string) {
+  const cs = await rest(`clientes?email=ilike.${enc(email.replace(/[\\%_*]/g, (c: string) => "\\" + c))}&select=ativo,expira_em&limit=1`);
+  return ativo(cs && cs[0]);
+}
+
+// Login do ZenSpy: o Supabase Auth confere o token (assinatura, validade e se a sessao nao foi revogada)
+// e devolve o e-mail; depois confere a assinatura. 1 min de memoria pra nao bater no Auth a cada pergunta.
+const tokens = new Map<string, { email: string | null; ate: number }>();
+async function quemPeloToken(token: string): Promise<string | null> {
+  const h = await sha256(token);
+  const m = tokens.get(h);
+  if (m && m.ate > Date.now()) return m.email;
+  const r = await fetch(`${URL_SB}/auth/v1/user`, { headers: { apikey: ANON || SERVICE, Authorization: `Bearer ${token}` } });
+  let email: string | null = null;
+  if (r.ok) {
+    const u = await r.json();
+    email = u && u.email && (await clienteAtivo(u.email)) ? String(u.email) : null;
+  } else if (r.status !== 401 && r.status !== 403) {
+    throw new Error(`auth ${r.status}`);
+  } else { await r.body?.cancel(); }
+  if (tokens.size > 500) tokens.clear();
+  tokens.set(h, { email, ate: Date.now() + 60_000 });
+  return email;
 }
 
 async function reguaDo(email: string) {
@@ -100,19 +128,33 @@ async function chamar(nome: string, args: any, email: string) {
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "content-type, accept, mcp-session-id, mcp-protocol-version, authorization",
+  "Access-Control-Expose-Headers": "WWW-Authenticate, Mcp-Session-Id",
 };
 const json = (corpo: any, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
-  if (req.method !== "POST") return new Response("Use POST (MCP).", { status: 405, headers: { ...CORS, Allow: "POST, OPTIONS" } });
-  const u = new URL(req.url); // chave no fim do endereco (padrao) ou em ?chave= (apps que nao aceitam caminho)
+  const u = new URL(req.url);
+  if (req.method === "GET" && ehMetadados(u.pathname)) return json(metadados(URL_SB)); // RFC 9728
+  if (req.method !== "POST") return new Response("Use POST (MCP).", { status: 405, headers: { ...CORS, Allow: "GET, POST, OPTIONS" } });
+  // chave no fim do endereco (padrao) ou em ?chave= (apps que nao aceitam caminho); sem chave = login do ZenSpy
   const chave = u.searchParams.get("chave") || u.pathname.split("/").filter(Boolean).pop() || "";
+  const temChave = CHAVE_OK.test(chave);
+  const token = temChave ? null : tokenDe(req.headers.get("authorization"), ANON);
   let email: string | null = null;
-  try { email = await quemE(chave); } catch { return json(erroRpc(null, -32603, "Banco indisponível, tenta de novo daqui a pouco."), 503); }
-  if (!email) return json(erroRpc(null, -32001, "Chave inválida ou assinatura sem acesso. Cria uma chave nova no ZenSpy."), 401);
+  try { email = temChave ? await quemE(chave) : token ? await quemPeloToken(token) : null; }
+  catch { return json(erroRpc(null, -32603, "Banco indisponível, tenta de novo daqui a pouco."), 503); }
+  if (!email && temChave) return json(erroRpc(null, -32001, "Chave inválida ou assinatura sem acesso. Cria uma chave nova no ZenSpy."), 401);
+  if (!email) {
+    return new Response(JSON.stringify(erroRpc(null, -32001, token
+      ? "Login vencido ou assinatura sem acesso. Entra de novo com a conta do ZenSpy."
+      : "Entra com a conta do ZenSpy pra usar.")), {
+      status: 401,
+      headers: { ...CORS, "Content-Type": "application/json", "WWW-Authenticate": desafio(URL_SB, !!token) },
+    });
+  }
 
   let msg: any;
   try { msg = await req.json(); } catch { return json(erroRpc(null, -32700, "JSON inválido."), 400); }

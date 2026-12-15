@@ -1522,3 +1522,4 @@ html[data-tema=claro] .hist p.hsat.y{background:#fff8e6;border-color:#f0cf8a}
 #iaD .ialist small{display:block;color:var(--mute);font-size:12.5px}
 #iaNovaBox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 12px}#iaNovaBox[hidden]{display:none}#iaNovaBox label{flex-basis:100%}
 #iaUrl{flex:1;min-width:0;font:inherit;font-size:13px;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink)}
+#iaLoginUrl{display:block;width:100%;box-sizing:border-box;margin:6px 0;font:inherit;font-size:13px;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink)}
