@@ -13,6 +13,7 @@ import {chaveColeta} from './mudou.js?v=7';
 export const HORIZ=14;      // dias à frente que o alerta olha
 const JANELA=42;            // dias de coleta usados na reta (as ~12 últimas coletas, como o dossiê)
 const LOTE=60;              // produtos por consulta ao banco
+const JANELA_AR=63;         // dias de coleta olhados pro "no ar há N semanas" (filtro da lista)
 
 // reta dos mínimos quadrados em P=[{data,ads}]: inclinação por dia e R². null sem coletas suficientes.
 export function reta(P){
@@ -45,6 +46,30 @@ export function inclinacoes(rows){
   }
   return B;
 }
+
+// "No ar há N semanas", como o "days running" dos espiões gringos, no nível do produto: quantas coletas
+// seguidas (da última pra trás) o produto teve anunciante pagando clique em algum país Tier 1. Aqui só importa
+// se tinha anunciante (0 ou mais), então vale também a coleta contada só no computador, antes de 08/12/2026.
+// Coleta em que o robô não contou o produto (rodízio) não quebra a sequência. null sem anunciante na última coleta.
+export function noAr(rows){
+  const por=new Map();
+  for(const r of rows||[]){
+    if(r.anunciantes==null||!ALVOS.includes(r.pais)||!/^\d{4}-\d{2}-\d{2}$/.test(String(r.data||'')))continue;
+    const k=chaveColeta(r.data),o=por.get(k)||{data:r.data,pais:new Map()};
+    if(r.data>o.data)o.data=r.data;
+    const q=o.pais.get(r.pais);if(!q||r.data>q.data)o.pais.set(r.pais,{data:r.data,ads:+r.anunciantes||0});   // medição extra atualiza a mesma coleta
+    por.set(k,o);
+  }
+  const C=[...por.keys()].sort();if(!C.length)return null;
+  const tem=k=>[...por.get(k).pais.values()].some(x=>x.ads>0);
+  let i=C.length-1;if(!tem(C[i]))return null;
+  while(i>0&&tem(C[i-1]))i--;
+  const desde=por.get(C[i]).data,ult=por.get(C[C.length-1]).data;
+  return{coletas:C.length-i,desde,dias:Math.max(0,Math.round((Date.parse(ult+'T12:00:00Z')-Date.parse(desde+'T12:00:00Z'))/864e5))};
+}
+// filtro da lista: anunciado sem parar há 2 semanas ou mais (2+ coletas, 14+ dias entre a primeira e a última)
+export const AR_DIAS=14;
+export const firmeNoAr=n=>{const a=S.noAr&&S.noAr.get(n);return!!a&&a.coletas>=2&&a.dias>=AR_DIAS};
 
 // dias até o selo do produto cair abaixo de `lim` buscas por anunciante, no ritmo de B. null = não cai nesse ritmo
 // (ou não dá pra saber). Mesmos países que o stats() usa pro "melhor país": contado, sem ruído, procura mínima.
@@ -91,20 +116,21 @@ let chave='',feitos=new Set(),correndo=null;
 export async function atualizarSaturacao(L){
   if(correndo)await correndo.catch(()=>{});
   const k=String(S.ultima||'')+(S.demo?'·demo':'');
-  if(k!==chave){chave=k;feitos=new Set();S.satB=new Map()}
+  if(k!==chave){chave=k;feitos=new Set();S.satB=new Map();S.noAr=new Map()}
   const pedir=L.filter(x=>(x.v[0]==='g'||x.v[0]==='y')&&x.s.best&&!feitos.has(x.n));
   if(!pedir.length)return false;
   correndo=(async()=>{
     if(S.demo){
       const d=await import('./demo.js?v=10');
-      for(const x of pedir){feitos.add(x.n);S.satB.set(x.n,inclinacoes(d.demoHistorico?d.demoHistorico(x.n):[]))}
+      for(const x of pedir){feitos.add(x.n);const h=d.demoHistorico?d.demoHistorico(x.n):[];S.satB.set(x.n,inclinacoes(h));S.noAr.set(x.n,noAr(h))}
       return;
     }
     if(!S.sb)return;
     const porId=new Map();for(const x of pedir){const id=(S.meta[x.n]||{}).id;if(id!=null)porId.set(id,x.n);else feitos.add(x.n)}
     const ids=[...porId.keys()];
     const fim=Date.parse((S.ultima||'')+'T12:00:00Z');
-    const desde=[CELULAR_DESDE,Number.isFinite(fim)?new Date(fim-JANELA*864e5).toISOString().slice(0,10):''].sort().pop();
+    // a janela do "no ar há N semanas" é maior que a da reta: a reta (inclinacoes) recorta a dela sozinha
+    const desde=Number.isFinite(fim)?new Date(fim-JANELA_AR*864e5).toISOString().slice(0,10):'2000-01-01';
     for(let i=0;i<ids.length;i+=LOTE){
       const lote=ids.slice(i,i+LOTE),rows=[];
       for(let pg=0;pg<20;pg++){
@@ -114,7 +140,7 @@ export async function atualizarSaturacao(L){
         rows.push(...(data||[]));if(!data||data.length<1000)break;
       }
       const por=new Map();for(const r of rows){const a=por.get(r.produto_id)||[];a.push(r);por.set(r.produto_id,a)}
-      for(const id of lote){const n=porId.get(id);feitos.add(n);S.satB.set(n,inclinacoes(por.get(id)||[]))}
+      for(const id of lote){const n=porId.get(id),h=por.get(id)||[];feitos.add(n);S.satB.set(n,inclinacoes(h));S.noAr.set(n,noAr(h))}
     }
   })();
   try{await correndo}finally{correndo=null}

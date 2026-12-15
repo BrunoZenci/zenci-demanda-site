@@ -9,7 +9,7 @@ import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,cname,emPais,fmtData,load,save} from './util.js';
 import {candidatos,palavras} from './frase.js?v=3';
 import {pctTxt} from './stats.js?v=14';
-import {satDe} from './saturacao.js?v=1';
+import {satDe} from './saturacao.js?v=2';
 import {prodDe,fraseMud} from './produtor.js?v=1';
 import {provaDe} from './testes.js?v=2';
 import {resultadosDe,carregarComunidade} from './comunidade.js?v=1';
