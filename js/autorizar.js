@@ -4,6 +4,8 @@
 import {$,emailValido} from './util.js';
 import {idOk,destinoSeguro,hostDe,escoposPt,detalhes,decidir} from './loginia.js?v=1';
 
+// O Supabase junta Site URL (com barra no fim) e o caminho, e o endereco chega como //autorizar.html: arruma a barra.
+if(String(location.pathname||'').startsWith('//'))history.replaceState(null,'',location.pathname.replace(/^\/+/,'/')+location.search+location.hash);
 const CFG=window.ZENCI_CONFIG||{};
 const sb=(window.supabase&&CFG.url&&CFG.anonKey)?window.supabase.createClient(CFG.url,CFG.anonKey):null;
 const ID=new URLSearchParams(location.search).get('authorization_id')||'';
