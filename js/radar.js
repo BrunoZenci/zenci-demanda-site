@@ -12,8 +12,9 @@ import {R} from './checador.js?v=2';
 const MAX=3e6; // 3 MB de HTML é muito mais que uma presell
 const BLOCO='p,h1,h2,h3,h4,h5,h6,li,td,th,blockquote,figcaption,button,a,label,summary,dt,dd,div,section,article,header,footer,main,aside,form,body';
 // aviso de suplemento ("not intended to diagnose, treat, cure…") cita "cure" e não é promessa
-const AVISO_SAUDE=/not (?:been )?(?:intended|meant) to (?:diagnose|treat|cure|prevent)|ha(?:s|ve) not been evaluated by the (?:fda|food and drug)|n[aã]o (?:se destina|substitui|foi avaliad)|consult (?:your|a) (?:doctor|physician|healthcare)/i;
-const DIVULGA=/\b(affiliate|commission|compensat(?:ed|ion)|we (?:may )?earn|paid (?:link|partnership)|advertorial|sponsored|this is an advertisement|afiliad[oa]|comiss[aã]o|publicidade)\b/i;
+// também nas línguas da página de review do ZenSpy: espanhol, alemão, francês e italiano
+const AVISO_SAUDE=/not (?:been )?(?:intended|meant) to (?:diagnose|treat|cure|prevent)|ha(?:s|ve) not been evaluated by the (?:fda|food and drug)|n[aã]o (?:se destina|substitui|foi avaliad|foram avaliad)|consult (?:your|a) (?:doctor|physician|healthcare)|consulte (?:o |a )?seu m[eé]dico|no est[aá] destinad[oa] a|no (?:han|ha) sido evaluad|consulte a su m[eé]dico|nicht dazu bestimmt|nicht von der .{0,60}gepr[uü]ft|fragen sie (?:vorher )?ihre[nm]? arzt|n['’]est pas destin[eé]|n['’]ont pas [eé]t[eé] [eé]valu|consultez votre m[eé]decin|non [eè] destinat[oa]|non sono state valutat|consulta(?:re)? il (?:tuo |proprio )?medico/i;
+const DIVULGA=/\b(affiliate|commission|compensat(?:ed|ion)|we (?:may )?earn|paid (?:link|partnership)|advertorial|sponsored|this is an advertisement|afiliad[oa]|comiss[aã]o|publicidade|comisi[oó]n|publicidad|provision|werbung|commissione|publicit[eé]|pubblicit[aà])(?![a-zà-ú])/i;
 
 const corta=(t,n=150)=>t.length>n?t.slice(0,n-1).trimEnd()+'…':t;
 const oculto=el=>{for(let e=el;e&&e.nodeType===1;e=e.parentElement){
