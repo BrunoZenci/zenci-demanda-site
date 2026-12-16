@@ -121,7 +121,7 @@ export async function atualizarSaturacao(L){
   if(!pedir.length)return false;
   correndo=(async()=>{
     if(S.demo){
-      const d=await import('./demo.js?v=17');
+      const d=await import('./demo.js?v=18');
       for(const x of pedir){feitos.add(x.n);const h=d.demoHistorico?d.demoHistorico(x.n):[];S.satB.set(x.n,inclinacoes(h));S.noAr.set(x.n,noAr(h))}
       return;
     }
