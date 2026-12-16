@@ -1699,3 +1699,21 @@ html[data-tema=claro] .socin{background:#fff}
 .soc .radf:focus-within{outline:2px solid var(--teal);outline-offset:2px}
 .soc .kcsv{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .soc #socRasc{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+/* selo "pode usar a marca?" (js/marca.js): no dossiê embaixo de Onde promover e no kit */
+.marca{margin-top:12px;border:1px dashed rgba(255,196,87,.5);border-radius:12px;padding:12px 14px}
+.marca b{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.marca .mi{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:13px;background:rgba(255,196,87,.18);color:#ffd27a}
+.marca .mst{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(255,196,87,.16);color:#ffd27a}
+.marca p{margin:6px 0 0}
+.marca .oflk{display:inline-block;margin-top:8px}
+.marca.m-proibido{border-color:rgba(255,122,179,.55)}
+.marca.m-proibido .mi,.marca.m-proibido .mst{background:rgba(255,122,179,.16);color:#ff7ab3}
+.marca.m-permitido{border-style:solid;border-color:rgba(64,214,140,.45)}
+.marca.m-permitido .mi,.marca.m-permitido .mst{background:rgba(64,214,140,.16);color:#5fe3a1}
+.kbox.marca{border-width:1px}
+html[data-tema=claro] .marca{border-color:#c98a1a}
+html[data-tema=claro] .marca .mi,html[data-tema=claro] .marca .mst{color:#8a5a00}
+html[data-tema=claro] .marca.m-proibido{border-color:#c4105f}
+html[data-tema=claro] .marca.m-proibido .mi,html[data-tema=claro] .marca.m-proibido .mst{color:#c4105f}
+html[data-tema=claro] .marca.m-permitido{border-color:#1a8a55}
+html[data-tema=claro] .marca.m-permitido .mi,html[data-tema=claro] .marca.m-permitido .mst{color:#14703f}
