@@ -535,7 +535,7 @@ export function resumoFicha(f){
   if(D.img)tem.push('foto');if(D.pacotes.length)tem.push(`${D.pacotes.length} pacotes com preço`);if(D.ingr.length)tem.push(`${D.ingr.length} ingredientes`);
   if(D.dose)tem.push('modo de uso');if(D.dias)tem.push(`garantia de ${D.dias} dias`);if(D.selos.length)tem.push('selos');
   const fl=faltam(f),quando=D.em?D.em.split('-').reverse().slice(0,2).join('/'):'';
-  return`<p class="cnote">✅ Lido na página do produtor${quando?` em ${quando}`:''}: ${tem.join(', ')||'pouca coisa'}.${fl.length?` Não estava lá: ${fl.join(', ')} (a página não inventa, o texto contorna).`:''}</p>`;
+  return`<p class="cnote">✅ Lido na página do produtor${quando?` em ${quando}`:''}: ${tem.join(', ')||'pouca coisa'}.${fl.length?` Não estava lá: ${fl.join(', ')} (a página não inventa, o texto contorna).`:''}${D.img?'':' No lugar da foto entra um frasco desenhado com o nome do produto; a foto do produtor vai em Ajustar dados.'}</p>`;
 }
 
 // Ajuste opcional: só se o assinante quiser trocar algo que o robô leu. Vazio = vale a ficha.
