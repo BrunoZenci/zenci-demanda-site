@@ -11,7 +11,7 @@ export function forcaAnuncio(n,T,D){
     ['tit',dT>=15,dT>=15?'15 títulos diferentes, o máximo que o anúncio aceita.':`${dT} títulos diferentes. O Google costuma pedir mais: o anúncio aceita até 15.${nm.length>18?' Nome comprido deixa menos títulos caberem nos 30 caracteres.':''}`],
     ['desc',dD>=4,dD>=4?'4 descrições diferentes.':`${dD} descrições diferentes. O anúncio aceita até 4.`],
     ['nome',comNome>=3,comNome>=3?`O nome do produto aparece em ${comNome} títulos.`:`O nome do produto aparece em só ${comNome} título${comNome===1?'':'s'}. Põe em pelo menos 3: é a palavra que a pessoa buscou.`],
-    ['var',semNome>=3,semNome>=3?`${semNome} títulos falam de outra coisa (preço, reembolso, prós e contras), o que dá variedade.`:'Quase todos os títulos repetem o nome. Põe uns 3 sobre preço, reembolso ou prós e contras, pra variar.']];
+    ['var',semNome>=3,semNome>=3?`${semNome} títulos falam de outra coisa (preço, reembolso, prós e contras), o que dá variedade.`:`${semNome?`Só ${semNome} título${semNome===1?' fala':'s falam'} de outra coisa.`:'Todos os títulos repetem o nome.'} Põe uns 3 sobre preço, reembolso ou prós e contras, pra variar.`]];
   const ok=P.filter(p=>p[1]).length;
   return {ok,tot:P.length,P,nivel:ok===P.length?'boa':ok>=P.length-1?'quase':'fraca'};
 }
