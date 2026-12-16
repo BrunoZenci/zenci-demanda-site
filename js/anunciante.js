@@ -1,11 +1,12 @@
 // Seguir anunciante (como o "follow advertiser" do AdPlexity e do PowerAdSpy, e o "escala x testa" do GetHookd):
 // a ficha de um site que anuncia no radar mostra em quais produtos e países ele aparece nas coletas, desde quando,
 // e se está escalando (2+ semanas no ar, em mais de um produto ou país) ou foi teste curto (sumiu em menos de 1 semana).
-// O assinante pode seguir o site: o painel avisa quando ele aparece anunciando um produto novo.
+// O assinante pode seguir o site: o painel avisa quando ele aparece anunciando um produto novo, ou com título de
+// anúncio que ainda não tinha aparecido num produto que ele já anunciava (como o aviso de "updated creatives" do AdSpyder).
 // Só usa o que o robô já guarda (tabela anuncios); seguir fica salvo neste aparelho.
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,pl,cname,listPt,load,save,toast} from './util.js';
-import {carregarConc} from './concorrentes.js?v=5';
+import {carregarConc} from './concorrentes.js?v=6';
 import {chaveColeta} from './mudou.js?v=7';
 import {tempoNoAr} from './vida.js?v=6';
 
@@ -15,13 +16,18 @@ const MAX_SEG=30;
 const chave=()=>S.demo?'zs_seg_demo':'zs_seguindo';
 const limpaDom=d=>String(d||'').trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/[/?#].*$/,'');
 
-/* ---------- quem você segue: {dominio: {desde, vistos:[produtos já vistos]}} ---------- */
+/* ---------- quem você segue: {dominio: {desde, vistos:[produtos já vistos], tit:{produto:[títulos já vistos]}}} ---------- */
+const normT=t=>String(t||'').toLowerCase().replace(/\s+/g,' ').trim();
+// títulos da última coleta do site, por produto, já normalizados
+const titAgora=d=>{const x=S.dom&&S.dom.get(d),o={};if(x&&x.tit)for(const n in x.tit)o[n]=[...new Set(x.tit[n].map(normT).filter(Boolean))];return o};
 export function seguidos(){
   const v=load(chave(),null);
   if(v&&typeof v==='object'&&!Array.isArray(v))return v;
   if(S.demo){   // demonstração: já segue um site que entrou em 2 produtos novos desde então
     const todos=Object.keys(S.products||{});
-    return{'supplementfacts.net':{desde:Date.now()-9*DIA,vistos:todos.filter(n=>!['Exemplo Vision','Exemplo Lung'].includes(n))}};
+    // e já tinha visto os títulos antigos dele (na última coleta ele trocou pra "Read Before Buying")
+    const vistos=todos.filter(n=>!['Exemplo Vision','Exemplo Lung'].includes(n));
+    return{'supplementfacts.net':{desde:Date.now()-9*DIA,vistos,tit:Object.fromEntries(vistos.map(n=>[n,[normT(`${n} Review - Is It Legit?`)]]))}};
   }
   return{};
 }
@@ -32,7 +38,7 @@ export function seguir(d,on){
   const o=seguidos();
   if(on){
     if(!o[d]&&Object.keys(o).length>=MAX_SEG){toast(`Dá pra seguir até ${MAX_SEG} anunciantes. Deixa de seguir algum antes.`);return false}
-    const x=S.dom&&S.dom.get(d);o[d]={desde:Date.now(),vistos:x?[...x.prods]:[]};
+    const x=S.dom&&S.dom.get(d);o[d]={desde:Date.now(),vistos:x?[...x.prods]:[],tit:titAgora(d)};
   }else delete o[d];
   gravar(o);return true;
 }
@@ -146,26 +152,45 @@ export function novidades(){
   for(const[d,x]of Object.entries(o)){
     const agora=S.dom.get(d);if(!agora)continue;
     const vistos=new Set(x.vistos||[]),novos=[...agora.prods].filter(n=>!vistos.has(n)&&S.products[n]);
-    if(novos.length)out.push({d,novos});
+    // título novo: só em produto que ele já anunciava e cujos títulos já tinham sido guardados (sem base, não avisa)
+    const base=x.tit&&typeof x.tit==='object'?x.tit:null,ta=(agora.tit)||{},trocou=[];
+    if(base)for(const n of agora.prods){
+      if(!vistos.has(n)||!S.products[n]||!Array.isArray(base[n]))continue;
+      const ja=new Set(base[n]),t=(ta[n]||[]).find(v=>normT(v)&&!ja.has(normT(v)));
+      if(t)trocou.push({n,t});
+    }
+    if(novos.length||trocou.length)out.push({d,novos,trocou});
   }
-  return out.sort((a,b)=>b.novos.length-a.novos.length||a.d.localeCompare(b.d));
+  return out.sort((a,b)=>b.novos.length-a.novos.length||b.trocou.length-a.trocou.length||a.d.localeCompare(b.d));
 }
 export function marcarVisto(){
   const o=seguidos();if(!S.dom)return;
-  for(const d of Object.keys(o)){const a=S.dom.get(d);if(a)o[d].vistos=[...new Set([...(o[d].vistos||[]),...a.prods])]}
+  for(const d of Object.keys(o)){const a=S.dom.get(d);if(!a)continue;o[d].vistos=[...new Set([...(o[d].vistos||[]),...a.prods])];
+    const b=o[d].tit&&typeof o[d].tit==='object'?o[d].tit:{},ag=titAgora(d);for(const n in ag)b[n]=[...new Set([...(b[n]||[]),...ag[n]])].slice(-20);o[d].tit=b}
   gravar(o);
 }
 export async function renderSeguidos(){
   const box=$('seguidos');if(!box)return;
   if(!Object.keys(seguidos()).length){box.hidden=true;return}
   await carregarConc();
+  // quem já seguia antes do aviso de título novo: guarda os títulos de agora como base, sem avisar
+  const o=seguidos();let mudou=false;
+  if(S.dom&&!S.demo)for(const d of Object.keys(o))if(!o[d].tit&&S.dom.get(d)){o[d].tit=titAgora(d);mudou=true}
+  if(mudou)gravar(o);
   const N=novidades();
   if(!N.length){box.hidden=true;return}
-  const tot=N.length;
-  const linha=({d,novos})=>`<div class="segl"><button type="button" data-anu="${esc(d)}"><b>${esc(d)}</b></button> <span>entrou em</span> ${novos.slice(0,4).map(n=>`<button type="button" class="segp" data-p="${esc(n)}">${esc(n)}</button>`).join(' ')}${novos.length>4?` <span>+${novos.length-4}</span>`:''}</div>`;
+  const tot=N.length,nNovo=N.filter(x=>x.novos.length).length,nTit=N.filter(x=>x.trocou.length).length;
+  const pb=n=>`<button type="button" class="segp" data-p="${esc(n)}">${esc(n)}</button>`;
+  const site=d=>`<button type="button" data-anu="${esc(d)}"><b>${esc(d)}</b></button>`;
+  const linha=({d,novos,trocou})=>(novos.length?`<div class="segl">${site(d)} <span>entrou em</span> ${novos.slice(0,4).map(pb).join(' ')}${novos.length>4?` <span>+${novos.length-4}</span>`:''}</div>`:'')
+    +(trocou.length?`<div class="segl">${site(d)} <span>apareceu com título novo em</span> ${pb(trocou[0].n)} <q class="segq">${esc(trocou[0].t)}</q>${trocou.length>1?` <span>e em mais ${trocou.length-1} ${pl(trocou.length-1,'produto')}</span>`:''}</div>`:'');
+  const titulo=nTit&&!nNovo?(tot===1?'Um anunciante que você segue apareceu com título novo':`${fmt(tot)} anunciantes que você segue apareceram com título novo`)
+    :nTit?'Novidade nos anunciantes que você segue'
+    :(tot===1?'Um anunciante que você segue entrou em produto novo':`${fmt(tot)} anunciantes que você segue entraram em produto novo`);
+  const dica=nTit?' Título novo é sinal de teste de ângulo: abre o produto pra ver o texto inteiro e se o antigo saiu.':'';
   box.hidden=false;
   box.innerHTML=`<div class="wrap"><div class="mbox seg"><span class="mic" aria-hidden="true">👁</span>
-    <div class="mt"><b>${tot===1?'Um anunciante que você segue entrou em produto novo':`${fmt(tot)} anunciantes que você segue entraram em produto novo`}</b><small>Na última coleta (${esc(fmtData(S.ultima))}). Toca no produto pra ver o espaço que sobra, ou no site pra ver a ficha dele.</small></div>
+    <div class="mt"><b>${titulo}</b><small>Na última coleta (${esc(fmtData(S.ultima))}). Toca no produto pra ver o espaço que sobra, ou no site pra ver a ficha dele.${dica}</small></div>
     <button type="button" class="mx" data-segx aria-label="Já vi, esconder">×</button>
     <div class="mtop segt">${N.slice(0,5).map(linha).join('')}</div></div></div>`;
 }

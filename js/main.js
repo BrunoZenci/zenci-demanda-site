@@ -3,8 +3,8 @@ import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,pl,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=14';
 import {renderAgora,ligarAgora} from './agora.js?v=19';
-import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=43';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos,renderProd} from './views/dossie.js?v=59';
+import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=44';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos,renderProd} from './views/dossie.js?v=60';
 import {ligarPiloto} from './piloto.js?v=15';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou,chaveColeta} from './mudou.js?v=7';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=7';
@@ -172,7 +172,7 @@ async function abrePaleta(inicial){
 
 // lista so com os produtos que um anunciante (dominio) esta anunciando
 // anunciantes seguidos (js/anunciante.js): só carrega quando o assinante segue alguém (ou na demonstração)
-const anu=()=>import('./anunciante.js?v=5');
+const anu=()=>import('./anunciante.js?v=6');
 function avisoSeguidos(){if(S.demo||load('zs_seguindo',null))anu().then(m=>m.renderSeguidos()).catch(e=>console.error(e))}
 function verDominio(d){
   if(S.aberto)fecharNav();

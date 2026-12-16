@@ -10,7 +10,7 @@ import {renderPraVc} from '../pravc.js';
 import {chipTeste,temTeste,provaTxt,PROVA_TIT,ondeSalva} from '../testes.js?v=2';
 import {mapaH} from '../mapa.js';
 import {notaDe,anel} from '../nota.js';
-import {produtosDoDominio} from '../concorrentes.js?v=5';
+import {produtosDoDominio} from '../concorrentes.js?v=6';
 import {passaAvCom,partesAv} from '../avancado.js';
 import {sparkSvg,fase} from '../spark.js';
 import {nichosH} from '../nichos.js';
