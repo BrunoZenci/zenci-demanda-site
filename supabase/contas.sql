@@ -1,6 +1,6 @@
 -- ZenSpy: "Minhas contas" na conta do assinante (hoje fica so no navegador; com esta tabela sincroniza entre aparelhos).
--- AINDA NAO APLICADO: espera o sim do Bruno pra rodar no banco de producao.
--- O site ja tenta ler esta tabela; sem ela, segue so no navegador (js/contas.js).
+-- APLICADO em producao em 16/12/2026 com o sim do Bruno (RLS ligado, 4 politicas, conferido).
+-- O site le esta tabela (js/contas.js); se ela falhar, segue so no navegador.
 -- Cada assinante ve e mexe so nas proprias linhas, como na mesa de testes (public.testes).
 -- Guarda so anotacoes: apelido, ID do Google Ads, status, motivo do aviso, produto, gasto e resultado.
 -- Nunca guarda senha, e-mail de login, cartao, proxy ou perfil de navegador: o site recusa e o banco tambem
