@@ -1,0 +1,68 @@
+// Gestor de tráfego automático do ZenSpy: recebe o resumo diário que o Script do Google Ads do assinante
+// manda (só leitura da conta dele: palavra/termo, campanha, dia, cliques, custo, conversões) e grava em
+// public.gestor_dias (supabase/gestor.sql). O Piloto lê de lá e dá a ordem do dia sem subir relatório.
+// Endereço: https://<projeto>.supabase.co/functions/v1/zenspy-gestor/<chave zs_...> (a mesma do Acesso por IA).
+// Cada chamada confere: chave existe + assinante ativo e não vencido. Apaga as linhas dele com mais de 60 dias.
+//
+// Publicar (SÓ COM O SIM DO BRUNO): rodar supabase/gestor.sql no SQL Editor e criar a função zenspy-gestor com
+// "Verify JWT" DESLIGADO (o Script do Google Ads não tem JWT do Supabase; a chave no endereço é a senha).
+// Sem segredo novo e sem custo (plano grátis: 500 mil chamadas por mês; 1 chamada por assinante por dia).
+import { linhas, moedaOk } from "./logica.ts";
+
+const URL_SB = Deno.env.get("SUPABASE_URL")!;
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const CHAVE_OK = /^zs_[0-9a-f]{48}$/;
+const MAX_BYTES = 3_000_000;
+
+async function rest(caminho: string, init: RequestInit = {}) {
+  const r = await fetch(`${URL_SB}/rest/v1/${caminho}`, {
+    ...init,
+    headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Content-Type": "application/json", ...(init.headers || {}) },
+  });
+  if (!r.ok) throw new Error(`banco ${r.status}`);
+  return r.status === 204 || r.status === 201 ? null : r.json();
+}
+const enc = encodeURIComponent;
+async function sha256(t: string) {
+  const b = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
+  return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+function ativo(c: any) {
+  if (!c || !c.ativo) return false;
+  return !c.expira_em || new Date(c.expira_em).getTime() > Date.now();
+}
+async function quemE(chave: string): Promise<string | null> {
+  if (!CHAVE_OK.test(chave)) return null;
+  const ks = await rest(`chaves_ia?hash=eq.${await sha256(chave)}&select=id,email`);
+  const k = ks && ks[0];
+  if (!k) return null;
+  const cs = await rest(`clientes?email=ilike.${enc(String(k.email).replace(/[\\%_*]/g, (c: string) => "\\" + c))}&select=ativo,expira_em&limit=1`);
+  if (!ativo(cs && cs[0])) return null;
+  rest(`chaves_ia?id=eq.${k.id}`, { method: "PATCH", body: JSON.stringify({ usado_em: new Date().toISOString() }) }).catch(() => {});
+  return String(k.email).toLowerCase();
+}
+const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return new Response("Use POST (Script do Google Ads).", { status: 405, headers: { Allow: "POST" } });
+  const chave = new URL(req.url).pathname.split("/").filter(Boolean).pop() || "";
+  let email: string | null = null;
+  try { email = await quemE(chave); } catch { return json({ ok: false, erro: "Banco indisponível, o Script tenta de novo amanhã." }, 503); }
+  if (!email) return json({ ok: false, erro: "Chave inválida ou assinatura sem acesso. Cria uma chave nova no ZenSpy (Acesso por IA)." }, 401);
+  const tam = Number(req.headers.get("content-length") || 0);
+  if (tam > MAX_BYTES) return json({ ok: false, erro: "Resumo grande demais." }, 413);
+  let b: any;
+  try { b = await req.json(); } catch { return json({ ok: false, erro: "JSON inválido." }, 400); }
+  const moeda = moedaOk(b && b.moeda);
+  const L = [...linhas("kw", b && b.kw, email, moeda), ...linhas("termo", b && b.termo, email, moeda)];
+  try {
+    for (let i = 0; i < L.length; i += 1000) {
+      await rest("gestor_dias?on_conflict=email,rel,dia,campanha,txt,corresp", {
+        method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(L.slice(i, i + 1000)),
+      });
+    }
+    const corte = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+    await rest(`gestor_dias?email=eq.${enc(email)}&dia=lt.${corte}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+  } catch { return json({ ok: false, erro: "Não consegui gravar agora, o Script tenta de novo amanhã." }, 503); }
+  return json({ ok: true, linhas: L.length });
+});
