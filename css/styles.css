@@ -1675,3 +1675,27 @@ html[data-tema=claro] .mrank em.dn{color:#c4105f}
 .pgidi{display:flex;flex-direction:column;gap:4px;margin:10px 0}.pgidi label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}.pgidi select{font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink)}.pgidi small{font-size:12px;color:var(--mute)}html[data-tema=claro] .pgidi select{background:#fff}.pgidi select option{color:#111}
 .pgvid{margin:10px 0}.pgvid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}.pgvid input{font:inherit;font-size:14px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink)}.pgvid input:focus{outline:2px solid var(--teal);outline-offset:1px}html[data-tema=claro] .pgvid input{background:#fff}.pgvid .kcsv{margin:8px 0}.pgvid a.kbtn{display:inline-block;text-decoration:none}.pgvidok{display:flex;align-items:center;gap:10px}.pgvidok img{border-radius:6px;flex:none}
 .pgrast{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}.pgrast small{font-size:12px}.pgrast textarea{width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);resize:vertical}html[data-tema=claro] .pgrast textarea{background:#fff}
+
+/* socorro de conta suspensa (js/socorro.js) */
+.soc .kbox{margin-top:12px}
+.soc .kbox h4 small,.socmot small{font-weight:500;color:var(--mute);font-size:12px}
+.soc ul{margin:6px 0 0;padding-left:20px}
+.soc li{margin:3px 0}
+.socl{margin:10px 0 0;font-weight:800;font-size:13px}
+.socchk,.socmot{display:grid;gap:6px;margin-top:8px}
+.socchk label,.socmot label{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.35;cursor:pointer}
+.socchk input,.socmot input,.socrad input{margin-top:3px;accent-color:var(--teal);flex:none}
+.socrad{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0 0;font-size:14px}
+.socrad label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.socesc,.socpd{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.socesc summary,.socpd summary{cursor:pointer;font-weight:800}
+.socpassos{margin:8px 0 0;padding-left:20px;font-size:14px}
+.socpassos li{margin:5px 0}
+.socin{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);flex:1 1 220px;max-width:100%;box-sizing:border-box}
+.socin:focus{outline:2px solid var(--teal);outline-offset:1px}
+html[data-tema=claro] .socin{background:#fff}
+.soc .radf{display:inline-flex;align-items:center;gap:6px;cursor:pointer;position:relative}
+.soc .radf input{position:absolute;width:1px;height:1px;opacity:0}
+.soc .radf:focus-within{outline:2px solid var(--teal);outline-offset:2px}
+.soc .kcsv{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.soc #socRasc{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
