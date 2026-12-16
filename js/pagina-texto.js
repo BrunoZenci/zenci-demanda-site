@@ -229,3 +229,81 @@ for(const[l,M]of Object.entries(LS)){
   for(const[k,v]of Object.entries(M.ni))(NIL[k]=NIL[k]||{})[l]=v;
   for(const[k,v]of Object.entries(M.ing))(INGL[k]=INGL[k]||{})[l]=v;
 }
+
+// ---------- peças de conversão (resumo no topo, faixa de confiança, economia nos pacotes, cartão final) ----------
+// Só fato da ficha: nada de "mais vendido", estrelas, depoimento, contador ou "site oficial".
+const pct=(c,p)=>c.mini&&p.q>c.mini.q&&p.pg<c.mini.pg?Math.round((1-p.pg/c.mini.pg)*100):0;
+const EXTRA={
+  en:{
+    confia:c=>[['fa-rotate-left',c.D.dias?`${c.D.dias}-day refund policy`:'Refund terms shown before you pay'],['fa-store',"Sold on the manufacturer's website"],['fa-receipt','Final total shown before you pay']],
+    rapidoH:'At a glance',
+    rapido:c=>[['Type',c.nutra?Cap(c.temaRaw.toLowerCase()):'Product'],c.dose&&['Daily use',c.doseCap],c.porcao&&[`Per ${c.unid}`,`${c.porcao}${c.diasFr?`, about ${c.diasFr} days`:''}`],
+      c.D.ingr.length&&['Ingredients',`${c.D.ingr.length} listed on the label`],c.menor&&['Price',`From ${c.din(c.menor.pg)} per ${c.unid}`],c.D.dias&&['Refund policy',`${c.D.dias} days, per the manufacturer`],['Where to buy',"The manufacturer's website"]].filter(Boolean),
+    poupa:(c,p)=>{const x=pct(c,p);return x>=5?`${x}% less per ${c.unid} than the ${c.mini.q}-${c.unid} package`:''},
+    aPartir:c=>c.menor?`From ${c.din(c.menor.pg)} per ${c.unid}`:'',
+    micro:'You see the final total before you pay.',
+    garLinha:c=>c.D.dias?`Every package is covered by the ${c.D.dias}-day money-back guarantee, per the manufacturer.`:'The refund terms are shown at checkout, before you pay.',
+    fimCardH:c=>`Ready to try ${c.n}?`,
+    fimCardP:c=>`Read the label, pick the package that fits your routine and check the total at checkout.${c.D.dias?` The ${c.D.dias}-day refund policy applies to your order.`:''}`,
+  },
+  es:{
+    confia:c=>[['fa-rotate-left',c.D.dias?`Política de reembolso de ${c.D.dias} días`:'Reembolso explicado antes de pagar'],['fa-store','Se vende en el sitio del fabricante'],['fa-receipt','Ve el total final antes de pagar']],
+    rapidoH:'En resumen',
+    rapido:c=>[['Tipo',c.nutra?Cap(c.temaRaw):'Producto'],c.dose&&['Uso diario',c.doseCap],c.porcao&&[`Por ${c.unid}`,`${c.porcao}${c.diasFr?`, unos ${c.diasFr} días`:''}`],
+      c.D.ingr.length&&['Ingredientes',`${c.D.ingr.length} en la etiqueta`],c.menor&&['Precio',`Desde ${c.din(c.menor.pg)} por ${c.unid}`],c.D.dias&&['Reembolso',`${c.D.dias} días, según el fabricante`],['Dónde comprar','El sitio del fabricante']].filter(Boolean),
+    poupa:(c,p)=>{const x=pct(c,p);return x>=5?`${x}% menos por ${c.unid} que el paquete de ${c.mini.q}`:''},
+    aPartir:c=>c.menor?`Desde ${c.din(c.menor.pg)} por ${c.unid}`:'',
+    micro:'Ve el total final antes de pagar.',
+    garLinha:c=>c.D.dias?`Todos los paquetes tienen la garantía de reembolso de ${c.D.dias} días, según el fabricante.`:'Las condiciones de reembolso aparecen al pagar, antes de confirmar.',
+    fimCardH:c=>`¿Quiere probar ${c.n}?`,
+    fimCardP:c=>`Lea la etiqueta, elija el paquete que encaja con su rutina y revise el total al pagar.${c.D.dias?` La política de reembolso de ${c.D.dias} días cubre su pedido.`:''}`,
+  },
+  pt:{
+    confia:c=>[['fa-rotate-left',c.D.dias?`Política de reembolso de ${c.D.dias} dias`:'Reembolso explicado antes de pagar'],['fa-store','Vendido no site do fabricante'],['fa-receipt','Você vê o total final antes de pagar']],
+    rapidoH:'Em resumo',
+    rapido:c=>[['Tipo',c.nutra?Cap(c.temaRaw):'Produto'],c.dose&&['Uso diário',c.doseCap],c.porcao&&[`Por ${c.unid}`,`${c.porcao}${c.diasFr?`, cerca de ${c.diasFr} dias`:''}`],
+      c.D.ingr.length&&['Ingredientes',`${c.D.ingr.length} no rótulo`],c.menor&&['Preço',`A partir de ${c.din(c.menor.pg)} por ${c.unid}`],c.D.dias&&['Reembolso',`${c.D.dias} dias, segundo o fabricante`],['Onde comprar','No site do fabricante']].filter(Boolean),
+    poupa:(c,p)=>{const x=pct(c,p);return x>=5?`${x}% a menos por ${c.unid} que no pacote de ${c.mini.q}`:''},
+    aPartir:c=>c.menor?`A partir de ${c.din(c.menor.pg)} por ${c.unid}`:'',
+    micro:'Você vê o total final antes de pagar.',
+    garLinha:c=>c.D.dias?`Todos os pacotes têm a garantia de reembolso de ${c.D.dias} dias, segundo o fabricante.`:'As condições de reembolso aparecem no pagamento, antes de confirmar.',
+    fimCardH:c=>`Quer experimentar ${c.n}?`,
+    fimCardP:c=>`Leia o rótulo, escolha o pacote que combina com a sua rotina e confira o total no pagamento.${c.D.dias?` A política de reembolso de ${c.D.dias} dias vale para o seu pedido.`:''}`,
+  },
+  de:{
+    confia:c=>[['fa-rotate-left',c.D.dias?`${c.D.dias} Tage Rückerstattung`:'Rückerstattung vor dem Bezahlen erklärt'],['fa-store','Verkauf über die Website des Herstellers'],['fa-receipt','Sie sehen den Endbetrag vor dem Bezahlen']],
+    rapidoH:'Auf einen Blick',
+    rapido:c=>[['Art',c.nutra?Cap(c.temaRaw):'Produkt'],c.dose&&['Tägliche Einnahme',c.doseCap],c.porcao&&[`Pro ${c.unid}`,`${c.porcao}${c.diasFr?`, etwa ${c.diasFr} Tage`:''}`],
+      c.D.ingr.length&&['Zutaten',`${c.D.ingr.length} auf dem Etikett`],c.menor&&['Preis',`Ab ${c.din(c.menor.pg)} pro ${c.unid}`],c.D.dias&&['Rückerstattung',`${c.D.dias} Tage laut Hersteller`],['Wo kaufen','Website des Herstellers']].filter(Boolean),
+    poupa:(c,p)=>{const x=pct(c,p);return x>=5?`${x} % weniger pro ${c.unid} als im ${c.mini.q}er-Paket`:''},
+    aPartir:c=>c.menor?`Ab ${c.din(c.menor.pg)} pro ${c.unid}`:'',
+    micro:'Sie sehen den Endbetrag vor dem Bezahlen.',
+    garLinha:c=>c.D.dias?`Für jedes Paket gilt laut Hersteller die ${c.D.dias}-Tage-Geld-zurück-Garantie.`:'Die Rückerstattungsbedingungen stehen an der Kasse, vor dem Bezahlen.',
+    fimCardH:c=>`${c.n} ausprobieren?`,
+    fimCardP:c=>`Lesen Sie das Etikett, wählen Sie das Paket, das zu Ihrer Routine passt, und prüfen Sie den Betrag an der Kasse.${c.D.dias?` Die ${c.D.dias}-Tage-Rückerstattung gilt für Ihre Bestellung.`:''}`,
+  },
+  fr:{
+    confia:c=>[['fa-rotate-left',c.D.dias?`Remboursement sous ${c.D.dias} jours`:'Remboursement expliqué avant de payer'],['fa-store','Vendu sur le site du fabricant'],['fa-receipt','Vous voyez le total final avant de payer']],
+    rapidoH:'En bref',
+    rapido:c=>[['Type',c.nutra?Cap(c.temaRaw):'Produit'],c.dose&&['Usage quotidien',c.doseCap],c.porcao&&[`Par ${c.unid}`,`${c.porcao}${c.diasFr?`, environ ${c.diasFr} jours`:''}`],
+      c.D.ingr.length&&['Ingrédients',`${c.D.ingr.length} sur l’étiquette`],c.menor&&['Prix',`À partir de ${c.din(c.menor.pg)} le ${c.unid}`],c.D.dias&&['Remboursement',`${c.D.dias} jours, selon le fabricant`],['Où acheter','Le site du fabricant']].filter(Boolean),
+    poupa:(c,p)=>{const x=pct(c,p);return x>=5?`${x} % de moins par ${c.unid} qu’avec la formule de ${c.mini.q}`:''},
+    aPartir:c=>c.menor?`À partir de ${c.din(c.menor.pg)} le ${c.unid}`:'',
+    micro:'Vous voyez le total final avant de payer.',
+    garLinha:c=>c.D.dias?`Chaque formule est couverte par la garantie satisfait ou remboursé de ${c.D.dias} jours, selon le fabricant.`:'Les conditions de remboursement s’affichent au paiement, avant de valider.',
+    fimCardH:c=>`Envie d’essayer ${c.n} ?`,
+    fimCardP:c=>`Lisez l’étiquette, choisissez la formule qui convient à votre routine et vérifiez le total au paiement.${c.D.dias?` Le remboursement sous ${c.D.dias} jours s’applique à votre commande.`:''}`,
+  },
+  it:{
+    confia:c=>[['fa-rotate-left',c.D.dias?`Rimborso entro ${c.D.dias} giorni`:'Rimborso spiegato prima di pagare'],['fa-store','In vendita sul sito del produttore'],['fa-receipt','Vede il totale finale prima di pagare']],
+    rapidoH:'In breve',
+    rapido:c=>[['Tipo',c.nutra?Cap(c.temaRaw):'Prodotto'],c.dose&&['Uso quotidiano',c.doseCap],c.porcao&&[`Per ${c.unid}`,`${c.porcao}${c.diasFr?`, circa ${c.diasFr} giorni`:''}`],
+      c.D.ingr.length&&['Ingredienti',`${c.D.ingr.length} in etichetta`],c.menor&&['Prezzo',`Da ${c.din(c.menor.pg)} a ${c.unid}`],c.D.dias&&['Rimborso',`${c.D.dias} giorni, secondo il produttore`],['Dove comprare','Il sito del produttore']].filter(Boolean),
+    poupa:(c,p)=>{const x=pct(c,p);return x>=5?`${x}% in meno a ${c.unid} rispetto alla confezione da ${c.mini.q}`:''},
+    aPartir:c=>c.menor?`Da ${c.din(c.menor.pg)} a ${c.unid}`:'',
+    micro:'Vede il totale finale prima di pagare.',
+    garLinha:c=>c.D.dias?`Ogni confezione è coperta dalla garanzia di rimborso di ${c.D.dias} giorni, secondo il produttore.`:'Le condizioni di rimborso compaiono al pagamento, prima di confermare.',
+    fimCardH:c=>`Vuole provare ${c.n}?`,
+    fimCardP:c=>`Legga l’etichetta, scelga la confezione adatta alla sua routine e controlli il totale al pagamento.${c.D.dias?` Il rimborso entro ${c.D.dias} giorni vale per il suo ordine.`:''}`,
+  }};
+for(const[l,v]of Object.entries(EXTRA))Object.assign(TX[l],v);

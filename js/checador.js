@@ -17,7 +17,7 @@ export const R=[
   ['a',/\b(diabetes|cancer|c[aâ]ncer|alzheimer'?s?|dementia|dem[eê]ncia|covid|tinnitus|zumbido|neuropathy|neuropatia|hypertension|hipertens[aã]o|arthritis|artrite)\b/i,'Nome de doença: sozinho pode passar, mas junto de promessa vira reprovação, e a conta entra em revisão mais fácil.','Prefira o nicho sem a doença ("blood sugar support" no lugar de "diabetes").'],
   ['a',/\b(only today|today only|last chance|hurry|act now|limited time|ends (?:today|tonight)|só hoje|última chance|corra|acaba hoje)\b/i,'Urgência que pode ser falsa: se não for verdade na página do produtor, o Google trata como enganosa.','Só use com a data real da promoção na página.'],
   ['a',/(?:^|\s)(?:#1|no\.? ?1|number one|best|melhor|n[uú]mero 1)\b/i,'Superlativo ("best", "#1"): o Google pede que a página comprove a comparação.','Troque por "honest review" ou "pros and cons", ou mostre na página de onde vem o "#1".'],
-  ['a',/(?<!(?:env[ií]o|frete|entrega)\s+)\b(free|gr[aá]tis|de gra[cç]a)\b(?!\s+shipping|\s+frete)/i,'"Free" sem dizer o que é grátis: o Google exige que a oferta grátis esteja clara na página.','Diga o que é grátis ("free shipping") ou tire.'],
+  ['a',/(?<!(?:env[ií]o|frete|entrega)\s+|(?:gluten|sugar|dairy|soy|gmo|lactose|caffeine|stimulant|cruelty|allergen|bpa)[- ]?)\b(free|gr[aá]tis|de gra[cç]a)\b(?!\s+shipping|\s+frete)/i,'"Free" sem dizer o que é grátis: o Google exige que a oferta grátis esteja clara na página.','Diga o que é grátis ("free shipping") ou tire.'],
 ];
 // As mesmas regras pros idiomas da página (es, de, fr, it; o português já está acima). Com o flag u e
 // limite de palavra por letra (\p{L}), porque \b não enxerga letra acentuada.

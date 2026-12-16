@@ -7,7 +7,7 @@
 // "mais chance", com os motivos, a data da coleta e o aviso quando o dado é fino.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,cname,emPais,fmtData,load,save} from './util.js';
-import {candidatos,palavras} from './frase.js?v=9';
+import {candidatos,palavras} from './frase.js?v=10';
 import {pctTxt} from './stats.js?v=14';
 import {satDe} from './saturacao.js?v=2';
 import {prodDe,fraseMud} from './produtor.js?v=1';
