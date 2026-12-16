@@ -16,6 +16,7 @@ import {resultadosDe,carregarComunidade} from './comunidade.js?v=1';
 import {convRede} from './carrinho.js?v=1';
 import {temAprov,aprovEm} from './oculto.js?v=2';
 import {marcaDe} from './marca.js?v=3';
+import {caixaGerenteH} from './gerente.js?v=1';
 
 export const CPA_PCT=.6;          // meta do CPA desejado: 60% da comissão (o mesmo do kit, do planejador e do Piloto)
 export const PAUSA=3,REVISA=2;    // régua do Piloto do teste: múltiplos da meta gastos sem venda
@@ -142,6 +143,7 @@ function cardH(c,i,orc){
       <dt>Verba do teste</dt><dd>${us(P.orc)} por dia por ${DIAS_TESTE} dias (${us(P.semana)}). Dá pra mudar o valor na Conta do teste, dentro do produto.</dd>
       <dt>Régua de pausa</dt><dd>${esc(regua)}</dd>
       <dt>Página e campanha</dt><dd>O botão abaixo monta a página de review e a campanha pausada pro Google Ads Editor.</dd>
+      <dt>Gerente</dt><dd>${caixaGerenteH(c.n,c.cc)}</dd>
     </dl></details>
     <div class="agbtns"><button type="button" class="agmonta" data-agmonta="${esc(c.n)}" data-cc="${esc(c.cc)}">⚡ Montar página e campanha</button><button type="button" class="agver" data-p="${esc(c.n)}">Ver o produto</button></div>
   </article>`;
