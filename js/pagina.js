@@ -9,9 +9,9 @@
 import {$,esc,load,save,toast} from './util.js';
 import {S} from './state.js';
 import {scriptPresell} from './conversoes.js?v=1';
-import {radar,htmlRadar} from './radar.js?v=4';
+import {radar,htmlRadar} from './radar.js?v=5';
 import {nichoDe} from './nicho.js';
-import {TX,NIL,INGL,IDIOMAS,idiomaDoPais,idiomaOk,dataLonga,mesAno,dinheiro,lerDose,doseFrase,dicaFrase,porcaoFrase,seloL,alergL} from './pagina-texto.js?v=1';
+import {TX,NIL,INGL,IDIOMAS,idiomaDoPais,idiomaOk,dataLonga,mesAno,dinheiro,lerDose,doseFrase,dicaFrase,porcaoFrase,seloL,alergL} from './pagina-texto.js?v=2';
 
 if(!S.pgLink){const v=load('zs_pglink',{});S.pgLink=v&&typeof v==='object'&&!Array.isArray(v)?v:{}}
 
@@ -138,7 +138,7 @@ const ING=[
   [/bilberry/i,'Bilberry','A berry related to the blueberry, rich in plant pigments called anthocyanins.',''],
   [/saffron/i,'Saffron','A spice from the crocus flower, studied for several uses.',''],
   [/spirulina/i,'Spirulina','A blue-green algae that provides protein, vitamins and pigments such as phycocyanin.',''],
-  [/turmeric|curcumin/i,'Turmeric','A spice from the ginger family; curcumin is its best-known compound.',''],
+  [/turmeric|curcumin/i,'Turmeric','A spice from the ginger family; curcumin is the compound it is known for.',''],
   [/ginger/i,'Ginger','A common kitchen root, used for centuries in traditional practice.',''],
   [/ginkgo/i,'Ginkgo biloba','Leaf extract from one of the oldest tree species. Talk to your doctor if you take blood thinners.',''],
   [/green tea|egcg/i,'Green tea extract','Contains catechins and a small amount of caffeine.',''],
@@ -283,8 +283,9 @@ ${cartoes.length>4||resto.length?`<p class="small muted center" style="margin-to
   const passos=X.passos(c);
   const precoH=P.length
     ?`<p class="small muted center">${X.precoP(c)}</p>
-<div class="prices">${P.map(p=>{const best=menor&&p.q===menor.q&&P.length>1;const sup=diasFr?X.supri(c,p.q*diasFr):'';
-  return`<div class="price-card${best?' top':''}">${best?'<span class="tag">'+X.menorTag(c)+'</span>':''}<p class="q">${X.pacote(c,p)}${sup?` · ${sup}`:''}</p>${D.cheio?`<p class="was">${c.din(D.cheio)}</p>`:''}<div class="big">${c.din(p.pg)}<small>${X.porUn(c)}</small></div><p class="tot">${X.total(c,p)}</p>${a(X.escolher(c,p),'btn w')}</div>`}).join('')}</div>`
+<div class="prices">${ordemPrecos(P,menor).map(p=>{const best=menor&&p.q===menor.q&&P.length>1;const sup=diasFr?X.supri(c,p.q*diasFr):'',sv=X.poupa(c,p);
+  return`<div class="price-card${best?' top':''}">${best?'<span class="tag">'+X.menorTag(c)+'</span>':''}<div class="pk">${pacoteIco(p.q,nutra)}</div><p class="q">${X.pacote(c,p)}${sup?` · ${sup}`:''}</p>${D.cheio?`<p class="was">${c.din(D.cheio)}</p>`:''}<div class="big">${c.din(p.pg)}<small>${X.porUn(c)}</small></div>${sv?`<p class="save"><i class="fa-solid fa-tag"></i> ${sv}</p>`:''}<p class="tot">${X.total(c,p)}</p>${a(X.escolher(c,p),'btn w')}</div>`}).join('')}</div>
+<p class="gar"><i class="fa-solid fa-shield-halved"></i> ${X.garLinha(c)} ${X.micro}</p>`
     :naoVi(X.precoFalta(c))+`<p class="center">${a(X.verPacotes(c))}</p>`;
   const refundH=X.reemb(c);
   const faq=X.faq(c);
@@ -292,7 +293,11 @@ ${cartoes.length>4||resto.length?`<p class="small muted center" style="margin-to
     `<li>${X.refRot(c)}</li>`];
   const ld={'@context':'https://schema.org','@graph':[
     {'@type':'Article',headline:X.h1({...c,n:nm},T.tema),...(en?{}:{inLanguage:l}),datePublished:D.em||`${y}-${String(mi+1).padStart(2,'0')}-01`,dateModified:D.em||undefined,author:{'@type':'Organization',name:X.autorLd(st?String(site).trim():'')},...(D.img?{image:D.img}:{})},
-    {'@type':'FAQPage',mainEntity:faq.map(([q,r])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:r}}))}]};
+    {'@type':'FAQPage',mainEntity:faq.map(([q,r])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:r}}))},
+    ...(P.length?[{'@type':'Product',name:nm,...(D.img?{image:D.img}:{}),offers:{'@type':'AggregateOffer',priceCurrency:'USD',lowPrice:Math.min(...P.map(p=>p.pg)),highPrice:Math.max(...P.map(p=>p.pg)),offerCount:P.length,...(linkOk(L)?{url:L}:{})}}]:[])]};
+  const foto=(cls='')=>D.img?`<img src="${esc(D.img)}" alt="${X.alt(c)}" width="420" height="420"${cls?'':' fetchpriority="high"'}>`
+    :`<div class="mock${nutra?'':' box'}${cls}" role="img" aria-label="${X.alt(c)}">${nutra?'<div class="cap"></div>':''}<div class="bot"><div class="lab"><i class="fa-solid ${T.ic}"></i><b>${n}</b><span>${tema}</span></div>${porcao?`<small>${esc(porcao)}</small>`:''}</div></div>`;
+  const glance=X.rapido(c);
   const vid=videoId(video),[vidH,vidN]=VID[l]||VID.en;
   const toc0=X.toc(c),toc=vid?toc0.flatMap(t=>t[0]==='pros-cons'?[t,['video',vidH]]:[t]):toc0;
   const vidB=vid?`<div class="narrow vid" id="video"><h3><i class="fa-brands fa-youtube"></i> ${esc(vidH)}</h3><div class="fr"><iframe src="https://www.youtube-nocookie.com/embed/${vid}" title="${esc(vidH)}: ${n}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="small muted">${esc(vidN)}</p></div>`:'';
@@ -307,6 +312,8 @@ ${cartoes.length>4||resto.length?`<p class="small muted center" style="margin-to
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta property="og:type" content="article">
 <meta property="og:title" content="${X.h1(c,tema)}">
+<meta property="og:description" content="${X.desc(c)}">
+<meta name="twitter:card" content="${D.img?'summary_large_image':'summary'}">
 ${D.img?`<meta property="og:image" content="${esc(D.img)}">\n`:''}<meta name="theme-color" content="${cor}">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
 <!-- Made with ZenSpy from the manufacturer's public page${D.em?` (read ${D.em})`:''}.${falta.length?` Not found there: ${falta.map(x=>({foto:'photo','preços':'prices',garantia:'guarantee',ingredientes:'ingredients','modo de uso':'directions'}[x]||x)).join(', ')}.`:''} -->
@@ -330,9 +337,31 @@ h1{font-weight:800;font-size:clamp(1.8rem,4vw,2.7rem);line-height:1.2;margin:0 0
 .by{color:var(--gray);font-size:.92rem;margin:0 0 1rem}.lead{font-size:1.15rem}
 .checks{list-style:none;padding:0;margin:0 0 1.4rem}.checks li{margin:.35rem 0}.checks i{color:var(--c);margin-right:.5rem}
 .photo{text-align:center}.photo img{max-height:420px}
-.ph{border-radius:22px;padding:56px 20px;color:#fff;background:linear-gradient(150deg,var(--c),color-mix(in srgb,var(--c) 55%,#0b1b26));box-shadow:0 14px 36px rgba(11,27,38,.18)}.ph i{font-size:4rem;display:block;margin-bottom:.8rem;opacity:.9}.ph b{font-size:1.5rem}
-.verdict{background:#fff;border-left:6px solid var(--c);border-radius:12px;padding:1.2rem 1.5rem;box-shadow:0 6px 24px rgba(11,27,38,.08);margin-top:36px}
-.verdict p{margin:0}.verdict .t{font-weight:800;margin-bottom:.3rem}
+.stage{position:relative;padding:18px 0}.stage::before{content:"";position:absolute;inset:4% 10%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c) 32%,#fff) 0%,color-mix(in srgb,var(--c) 10%,#fff) 55%,transparent 72%)}.stage>*{position:relative}
+.photo img{filter:drop-shadow(0 18px 28px rgba(11,27,38,.22))}
+.mock{width:210px;margin:0 auto;filter:drop-shadow(0 22px 30px rgba(11,27,38,.25))}
+.mock .cap{width:118px;height:42px;margin:0 auto;border-radius:12px 12px 4px 4px;background:linear-gradient(90deg,#16232d,#3b4d5b 45%,#16232d);border-bottom:4px solid #0d161c}
+.mock .bot{position:relative;height:290px;border-radius:30px 30px 24px 24px;background:linear-gradient(90deg,#dfe6ec 0%,#fff 38%,#f3f6f9 62%,#d3dce4 100%);padding:54px 0 0;overflow:hidden}
+.mock .bot::after{content:"";position:absolute;top:0;bottom:0;left:22%;width:14px;background:rgba(255,255,255,.7);filter:blur(4px)}
+.mock .lab{background:linear-gradient(160deg,var(--c),color-mix(in srgb,var(--c) 60%,#0b1b26));color:#fff;padding:22px 12px;text-align:center;line-height:1.25}
+.mock .lab i{font-size:1.7rem;display:block;margin-bottom:.5rem;opacity:.9}.mock .lab b{display:block;font-size:1.35rem;letter-spacing:.3px}.mock .lab span{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.6px;margin-top:.35rem;opacity:.92}
+.mock .bot small{display:block;text-align:center;color:var(--gray);font-size:.78rem;margin-top:.8rem;font-weight:600}
+.mock.box .bot{height:250px;border-radius:14px;padding-top:44px;background:linear-gradient(135deg,#fff,#e8eef3)}
+.mock.sm{width:130px}.mock.sm .cap{width:74px;height:26px}.mock.sm .bot{height:180px;padding-top:30px;border-radius:20px 20px 16px 16px}.mock.sm .lab{padding:12px 6px}.mock.sm .lab b{font-size:.92rem}.mock.sm .lab i{font-size:1.1rem}.mock.sm .lab span,.mock.sm .bot small{display:none}
+.micro{font-size:.88rem;color:var(--gray);margin:.7rem 0 0}.micro i{color:#1a9a5b;margin-right:.35rem}
+.trust{list-style:none;padding:0;margin:1.2rem 0 0;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.88rem;font-weight:600;color:var(--ink)}.trust i{color:var(--c);margin-right:.4rem}
+.verdict{display:grid;grid-template-columns:7fr 5fr;gap:24px;align-items:start;background:#fff;border-top:5px solid var(--c);border-radius:16px;padding:1.4rem 1.6rem;box-shadow:0 10px 32px rgba(11,27,38,.10);margin-top:36px}
+.verdict p{margin:0}.verdict .t{font-weight:800;margin-bottom:.4rem;font-size:1.1rem}.verdict .t i{color:var(--c);margin-right:.3rem}
+.glance{width:100%;border-collapse:collapse;font-size:.92rem;background:var(--ice);border-radius:12px;overflow:hidden}.glance caption{text-align:left;font-weight:800;padding:0 0 .4rem;font-size:.8rem;text-transform:uppercase;letter-spacing:.4px;color:var(--c)}
+.glance th,.glance td{padding:.5rem .8rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.glance th{color:var(--gray);font-weight:600;white-space:nowrap}.glance td{font-weight:600}.glance tr:last-child th,.glance tr:last-child td{border-bottom:0}
+.prog{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--c);transform-origin:0 50%;transform:scaleX(0)}
+@supports (animation-timeline:scroll()){.prog{animation:prog linear both;animation-timeline:scroll(root)}@keyframes prog{to{transform:scaleX(1)}}}
+.final{display:grid;grid-template-columns:3fr 7fr;gap:26px;align-items:center;background:#fff;border:2px solid var(--c);border-radius:20px;padding:1.6rem;margin:1.6rem 0 0;box-shadow:0 14px 40px rgba(11,27,38,.12)}
+.final p{margin:0 0 .7rem}.final .fh{font-weight:800;font-size:1.35rem;margin-bottom:.4rem}.final .fph{text-align:center}.final .fph img{max-height:220px}
+.from{font-weight:800;font-size:1.15rem;color:var(--c)}
+.save{margin:.1rem 0 .4rem;font-size:.86rem;font-weight:700;color:#1a7a4b}.save i{margin-right:.3rem}
+.pk{color:var(--c);font-size:1.25rem;letter-spacing:2px;margin-bottom:.4rem;opacity:.85}
+.gar{text-align:center;margin:22px auto 0;max-width:640px;font-size:.92rem;color:var(--gray)}.gar i{color:var(--c);margin-right:.35rem}
 section{padding:56px 0}section.alt{background:var(--ice)}
 h2{font-weight:800;font-size:clamp(1.5rem,3vw,2rem);line-height:1.25;margin:0 0 1rem}h2 i{color:var(--c);margin-right:.45rem}.center{text-align:center}
 .toc{padding:28px 0}.toc a{display:block;padding:.35rem 0;text-decoration:none;color:var(--ink);border-bottom:1px dashed #d7e6ef}.toc a:hover{color:var(--c)}
@@ -351,7 +380,8 @@ h2{font-weight:800;font-size:clamp(1.5rem,3vw,2rem);line-height:1.25;margin:0 0 
 .pc .doc li::before{content:"\\f0f0";font-family:"Font Awesome 6 Free";font-weight:900;color:var(--c);position:absolute;left:0}
 .prices{display:grid;grid-template-columns:repeat(${Math.max(1,P.length)},minmax(0,300px));gap:22px;justify-content:center;align-items:stretch;margin-top:18px}
 .price-card{background:#fff;border:2px solid var(--line);border-radius:18px;padding:1.6rem 1.2rem;text-align:center;position:relative}
-.price-card.top{border-color:var(--c);box-shadow:0 14px 36px rgba(11,27,38,.16)}
+.price-card.top{border-color:var(--c);box-shadow:0 18px 44px rgba(11,27,38,.18);transform:scale(1.04);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 7%,#fff),#fff 40%)}
+.price-card{transition:transform .15s}.card{transition:transform .15s,box-shadow .15s}.card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(11,27,38,.09)}
 .price-card .tag{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--c);color:#fff;font-weight:700;font-size:.78rem;padding:.3rem .9rem;border-radius:50px;white-space:nowrap}
 .price-card .q{font-weight:700;margin:0}.was{margin:.4rem 0 0;color:var(--gray);text-decoration:line-through}.big{font-size:2.6rem;font-weight:800;line-height:1.1;margin:.2rem 0 .4rem}.big small{font-size:1rem;color:var(--gray);font-weight:600}.tot{font-size:.9rem;color:var(--gray)}
 .badge{width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c) 75%,#fff),var(--c));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;text-align:center;margin:auto;box-shadow:0 10px 30px rgba(11,27,38,.2)}
@@ -361,12 +391,12 @@ details.q summary{cursor:pointer;font-weight:700;padding:.9rem 0;list-style:none
 details.q p{margin:0 0 1rem}.refs{font-size:.9rem;color:var(--gray)}.refs li{margin:.3rem 0}
 footer{background:var(--ink);color:#c9d6de;font-size:.88rem;padding:44px 0 32px}footer a{color:#fff}footer h3{font-size:1rem;color:#fff;margin:1.2rem 0 .3rem}
 footer details{border-top:1px solid #23384a;padding:.7rem 0}footer summary{cursor:pointer;color:#fff;font-weight:600}
-.mbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;box-shadow:0 -4px 16px rgba(11,27,38,.15);padding:.6rem .8rem;display:none}
-@media (max-width:820px){.hero .grid,.two,.ref,.pc{grid-template-columns:1fr}.cards4{grid-template-columns:1fr 1fr}.cards3{grid-template-columns:1fr}.prices{grid-template-columns:1fr}.mbar{display:block}.disc{padding-bottom:84px}.photo{order:-1}.photo img{max-height:280px}.nav .btn{display:none}}
+.mbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;box-shadow:0 -4px 16px rgba(11,27,38,.15);padding:.6rem .8rem;display:none;align-items:center;gap:10px}.mbar .from{font-size:.82rem;line-height:1.2;flex:0 1 40%}.mbar .btn{flex:1;padding:.75rem 1rem}
+@media (max-width:820px){.hero .grid,.two,.ref,.pc,.verdict,.final{grid-template-columns:1fr}.cards4{grid-template-columns:1fr 1fr}.cards3{grid-template-columns:1fr}.prices{grid-template-columns:1fr}.price-card.top{order:-1;transform:none}.mbar{display:flex}.mock{width:160px}.mock .cap{width:90px;height:32px}.mock .bot{height:210px;padding-top:36px}.mock .lab{padding:14px 8px}.mock .lab b{font-size:1.1rem}.hero{padding-top:24px}.final{text-align:center}.disc{padding-bottom:84px}.photo{order:-1}.photo img{max-height:280px}.nav .btn{display:none}}
 </style>
 ${rast?rast+'\n':''}</head>
 <body>
-<nav class="nav"><div class="wrap"><a class="brand" href="#top">${n} <span>${X.review}</span></a>${a(X.verPreco,'btn sm')}</div></nav>
+<nav class="nav"><div class="prog"></div><div class="wrap"><a class="brand" href="#top">${n} <span>${X.review}</span></a>${a(X.verPreco,'btn sm')}</div></nav>
 <header class="hero" id="top"><div class="wrap">
 <div class="grid"><div>
 <p class="eyebrow"><i class="fa-solid ${T.ic}"></i> ${X.eyebrow(c)}</p>
@@ -375,8 +405,11 @@ ${rast?rast+'\n':''}</head>
 <p class="lead">${lead}${X.leadFim(c)}</p>
 <ul class="checks">${checks.map(c=>`<li><i class="fa-solid fa-circle-check"></i>${c}</li>`).join('')}</ul>
 ${a(`${X.btnTopo} <i class="fa-solid fa-arrow-right"></i>`,'btn lg')}
-</div><div class="photo">${D.img?`<img src="${esc(D.img)}" alt="${X.alt(c)}" width="420" height="420" fetchpriority="high">`:`<div class="ph"><i class="fa-solid ${nutra?'fa-prescription-bottle':'fa-box-open'}"></i><b>${n}</b><br><span class="small">${tema}</span></div>`}</div></div>
-<div class="verdict"><p class="t">${X.veredT}</p><p>${verdict}</p></div>
+<p class="micro"><i class="fa-solid fa-circle-check"></i> ${X.micro}</p>
+<ul class="trust">${X.confia(c).map(([ic,t])=>`<li><i class="fa-solid ${ic}"></i>${t}</li>`).join('')}</ul>
+</div><div class="photo"><div class="stage">${foto()}</div></div></div>
+<div class="verdict"><div><p class="t"><i class="fa-solid fa-clipboard-check"></i> ${X.veredT}</p><p>${verdict}</p></div>
+<table class="glance"><caption>${X.rapidoH}</caption><tbody>${glance.map(([k,v])=>`<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}</tbody></table></div>
 </div></header>
 <section class="toc"><div class="wrap"><div class="narrow"><p><b><i class="fa-solid fa-list" style="color:var(--c)"></i> ${X.tocH}</b></p>${toc.map(([id,t])=>`<a href="#${id}">${t}</a>`).join('')}</div></div></section>
 <section class="alt" id="what-is"><div class="wrap"><div class="two"><div>
@@ -430,7 +463,11 @@ ${faq.map(([q,r])=>`<details class="q"><summary>${esc(q)}</summary><p>${esc(r)}<
 <section class="alt"><div class="wrap"><div class="narrow">
 <h2 class="center">${X.fimH}</h2>
 <p>${X.fim(c)}</p>
-<p class="center">${a(`${X.fimBtn(c)} <i class="fa-solid fa-arrow-right"></i>`,'btn lg')}</p>
+<div class="final"><div class="fph">${foto(' sm')}</div><div>
+<p class="fh">${X.fimCardH(c)}</p><p>${X.fimCardP(c)}</p>
+${menor?`<p class="from">${X.aPartir(c)}</p>`:''}
+${a(`${X.fimBtn(c)} <i class="fa-solid fa-arrow-right"></i>`,'btn lg')}
+<p class="micro"><i class="fa-solid fa-circle-check"></i> ${X.micro}</p></div></div>
 <h3 style="margin-top:2rem">${X.refsH}</h3><ul class="refs">${refs.join('')}</ul>
 </div></div></section>
 <footer><div class="wrap"><div class="narrow">
@@ -443,20 +480,41 @@ ${nutra?`<h3>${X.saudeH}</h3><p>${X.saude}</p>`:`<h3>${X.avisoH}</h3><p>${X.avis
 <p style="margin-top:1.2rem">© ${y} ${X.marca(c)}</p>
 </div></div></footer>
 <p class="disc">${X.publi}</p>
-<div class="mbar">${a(X.barra(c),'btn w')}</div>
+<div class="mbar">${menor?`<span class="from">${X.aPartir(c)}</span>`:''}${a(X.barra(c),'btn')}</div>
 ${script}
 </body>
 </html>
 `;
 }
 const Cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+// 3 pacotes: o de menor preço por unidade vai pro meio (no celular ele sobe pro topo pelo CSS)
+function ordemPrecos(P,menor){
+  if(P.length!==3||!menor)return P;
+  const i=P.findIndex(p=>p.q===menor.q);if(i!==2)return P;
+  return[P[0],P[2],P[1]];
+}
+// frascos desenhados no cartão do pacote (até 6), só ícone
+const pacoteIco=(q,nutra)=>`<span aria-hidden="true">${`<i class="fa-solid ${nutra?'fa-prescription-bottle':'fa-box'}"></i>`.repeat(Math.min(6,q))}</span>`;
 const um=t=>/^[aeiou]/i.test(t)?'an':'a';
 
 // Ficha que o robô leu na página pública do produtor (paginas_produtor.sinais.ficha). Uma por produto, em cache.
 // Fica com a mais completa das páginas do produto (a oferta principal e a segunda).
-const DEMO_FICHA={'Exemplo Vision':{imagem:'',pacotes:[{q:1,pg:69,total:69},{q:3,pg:59,total:177,frete_gratis:true},{q:6,pg:49,total:294,frete_gratis:true}],
-  garantia_dias:60,dose:'take one capsule daily with water.',porcao:'30 capsules',ingredientes:['Vitamin A','Vitamin C','Zinc','Lutein','Bilberry'],
-  selos:['Made in USA','Non-GMO'],descricao:['Exemplo Vision is a fictional product used in the ZenSpy demo to show how the review page is filled.'],em:'2026-12-14'}};
+// Fichas inventadas pra demo: mostram a página como ela sai quando o robô leu a página do produtor. Produtos fictícios.
+const fic=(dose,porcao,ingr,selos,precos,dias,dica='')=>({imagem:'',dose,dose_dica:dica,porcao,ingredientes:ingr,selos,garantia_dias:dias,em:'2026-12-14',
+  pacotes:precos.map(([q,pg])=>({q,pg,total:q*pg,frete_gratis:q>=3})),
+  descricao:['This is a fictional product used in the ZenSpy demo to show how the review page looks once the manufacturer page has been read.']});
+const DEMO_FICHA={
+  'Exemplo Vision':{imagem:'',pacotes:[{q:1,pg:69,total:69},{q:3,pg:59,total:177,frete_gratis:true},{q:6,pg:49,total:294,frete_gratis:true}],
+    garantia_dias:60,dose:'take one capsule daily with water.',porcao:'30 capsules',ingredientes:['Vitamin A','Vitamin C','Zinc','Lutein','Bilberry'],
+    selos:['Made in USA','Non-GMO'],descricao:['Exemplo Vision is a fictional product used in the ZenSpy demo to show how the review page is filled.'],em:'2026-12-14'},
+  'Exemplo Gluco':fic('take two capsules daily with water.','60 capsules',['Chromium','Berberine','Cinnamon bark extract','Magnesium','Zinc','Biotin'],['Made in USA','GMP certified facility','Non-GMO'],[[1,69],[3,59],[6,49]],60,'Take them 20 to 30 minutes before a meal.'),
+  'Exemplo Slim':fic('take one capsule daily with water.','30 capsules',['Green tea extract','Chromium','Apple cider vinegar','Psyllium fiber','Vitamin B12'],['Made in USA','Gluten free'],[[2,79],[3,69],[6,49]],90,'Many people take it in the morning.'),
+  'Exemplo Dental':fic('take one capsule daily with water.','30 capsules',['Lactobacillus paracasei','Lactobacillus reuteri','Vitamin C','Vitamin D3','Zinc'],['Made in USA','Non-GMO','Gluten free'],[[1,69],[3,59],[6,49]],60),
+  'Exemplo Nerve':fic('take two capsules daily with water.','60 capsules',['Vitamin B12','Vitamin B6','Thiamin','Magnesium','Turmeric'],['GMP certified facility','Vegetarian capsule'],[[1,69],[3,59],[6,49]],60),
+  'Exemplo Sleep':fic('take two capsules daily with water.','60 capsules',['Magnesium','L-theanine','Chamomile','Lemon balm','Valerian root','Melatonin'],['Made in USA','Non-GMO'],[[1,59],[3,49],[6,39]],60,'Take them in the evening, before bed.'),
+  'Exemplo Joint':fic('take two capsules daily with water.','60 capsules',['Glucosamine','Chondroitin','MSM','Turmeric','Collagen'],['Made in USA','GMP certified facility'],[[1,69],[3,59],[6,49]],180),
+  'Exemplo Man':fic('take two capsules daily with water.','60 capsules',['Zinc','Tongkat ali','L-arginine','Maca root','Fenugreek'],['Made in USA','Third-party tested'],[[1,69],[3,59],[6,49]],60),
+  'Exemplo Prost':fic('take one capsule daily with water.','30 capsules',['Saw palmetto','Stinging nettle','Zinc','Selenium','Vitamin D3'],['Made in USA','Non-GMO'],[[1,69],[3,59],[6,49]],60)};
 const pontos=f=>f?Object.keys(f).filter(k=>Array.isArray(f[k])?f[k].length:f[k]).length:0;
 export async function carregarFicha(n){
   S.ficha=S.ficha||{};

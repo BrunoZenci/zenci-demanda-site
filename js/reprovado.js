@@ -5,7 +5,7 @@
 // Roda só no navegador e não envia nada: ele copia, troca no Google Ads e o anúncio volta pra revisão.
 // É uma régua de cautela, não a palavra do Google. Fontes: support.google.com/adspolicy/answer/6021546 (Editorial),
 // /6368661 (destino), /15936857 (afirmações não confiáveis), /6020955 (deturpação), /15595718 (saúde).
-import {checar} from './checador.js?v=3';
+import {checar} from './checador.js?v=4';
 import {titulos} from './kit.js';
 import {recursos} from './recursos.js?v=3';
 

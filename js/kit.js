@@ -2,12 +2,12 @@
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,cname,listPt,load,save,toast} from './util.js';
 import {sinalPais,perTxt,ofertas} from './stats.js?v=14';
-import {checar,htmlChecagem} from './checador.js?v=3';
-import {caixaRadar,ligarRadar} from './radar.js?v=4';
+import {checar,htmlChecagem} from './checador.js?v=4';
+import {caixaRadar,ligarRadar} from './radar.js?v=5';
 import {caixaConversoes,ligarConversoes} from './conversoes.js?v=1';
 import {caixaPrevia,ligarPrevia} from './previa.js?v=3';
 import {recursos,caixaRecursos,textoRecursos,linhasRecursos} from './recursos.js?v=3';
-import {caixaPagina,ligarPagina,idiomaInicial} from './pagina.js?v=8';
+import {caixaPagina,ligarPagina,idiomaInicial} from './pagina.js?v=9';
 import {ANUNCIO,IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {riscoNome} from './nomes.js?v=1';
 import {caixaKit as caixaMarca,linhaKit as linhaMarca} from './marca.js?v=3';
