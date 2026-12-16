@@ -12,8 +12,8 @@ import {renderTeste} from '../testes.js?v=2';
 import {renderNota,notaDe,anel} from '../nota.js';
 import {faltaTxt,renderAlternativas} from '../alternativas.js?v=4';
 import {renderHistorico,coletasDe} from '../historico.js?v=3';
-import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js?v=5';
-import {refDossieH} from '../referencia.js?v=5';
+import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida,versoesTexto} from '../vida.js?v=6';
+import {refDossieH} from '../referencia.js?v=6';
 import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js?v=4';
 import {desdeFav} from '../favdesde.js';
 import {textoProd} from '../produtor.js?v=1';
@@ -250,6 +250,7 @@ function renderAds(n,X,C){
   const txv=x=>vale?V.texto(x.dominio,x.titulo):null;
   const camp=vale?rel.map(x=>({x,t:txv(x),v:vd(x)})).filter(o=>o.t&&o.t.seg>=2&&o.t.dias>=14&&firme(o.v)).sort((a,b)=>b.t.dias-a.t.dias)[0]:null;
   const rx=rel.length>=2?raioX(n,rel,camp):'';
+  const vers=vale&&rel.length?versoesH(n,X.hist,C):'';
   // copy de referencia do robo (a mesma do card): vem primeiro na lista e ganha a etiqueta (se ja nao for o texto firme)
   const ref=(S.meta[n]||{}).campeao,refDom=ref&&ref.dom?String(ref.dom).toLowerCase():'';
   const eRef=x=>!!refDom&&String(x.dominio||'').toLowerCase()===refDom;
@@ -262,9 +263,18 @@ function renderAds(n,X,C){
     $('dAds').innerHTML=`<div class="kbox"><p>${livre}</p></div><details class="adx"><summary>Quem anunciava na coleta de ${esc(fmtData(V.ult))} (${L.length} ${pl(L.length,'anúncio')})</summary>${L.map(adH).join('')}</details>`;return}
   const vres=vale&&rel.length?resumoVida(rel.map(x=>semIdade(x)?null:vd(x)),rel.filter(semIdade).length):'';
   const ncel=rel.filter(x=>x.cel).length;
-  $('dAds').innerHTML=(rel.length&&ref?refDossieH(n,ref,(S.meta[n]||{}).prints):'')+(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy", ${comCelular(n)?'no computador e no celular':'só no computador'})${ncel?`. 📱 <b>${ncel}</b> ${pl(ncel,'só aparece','só aparecem')} no celular: ${pl(ncel,'desligou','desligaram')} o computador pro produtor não ver`:''}.</p>`+vres+rx+`<p class="count espd">${esc(ESPIAO_DICA)}</p>`+rel.map(adH).join('')
+  $('dAds').innerHTML=(rel.length&&ref?refDossieH(n,ref,(S.meta[n]||{}).prints):'')+(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy", ${comCelular(n)?'no computador e no celular':'só no computador'})${ncel?`. 📱 <b>${ncel}</b> ${pl(ncel,'só aparece','só aparecem')} no celular: ${pl(ncel,'desligou','desligaram')} o computador pro produtor não ver`:''}.</p>`+vres+rx+vers+`<p class="count espd">${esc(ESPIAO_DICA)}</p>`+rel.map(adH).join('')
      :`<div class="kbox"><p>Nenhum anúncio cita ${esc(n)} pelo nome. Quem aparece nessa busca são lojas genéricas: espaço pra um anúncio focado no produto.</p></div>`)
    +(out.length?`<details class="adx"${rel.length?'':' open'}><summary>${out.length} ${pl(out.length,'outro')} ${pl(out.length,'anúncio')} na mesma busca (lojas genéricas)</summary>${out.map(adH).join('')}</details>`:'')+tambemH(n);
+}
+
+// ranking das versoes de titulo (como o "Top Ads" do SpyFu): qual chamada apareceu em mais coletas, de quem, e se segue no ar
+function versoesH(n,hist,C){
+  const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,''),al=norm(n);
+  const L=versoesTexto(hist,C,t=>al.length>2&&norm(t).includes(al));
+  if(L.length<2)return'';
+  const li=v=>`<li><b>“${esc(v.titulo)}”</b><span>${esc(v.dom)}${v.doms.length>1?` <em class="vrep" title="O mesmo título aparece em sites diferentes nas coletas">mesmo texto em ${v.doms.length} sites</em>`:''} · em ${v.vezes} de ${v.total} ${pl(v.total,'coleta')}${v.deDom>=2&&v.deDom<v.total?` · ${v.pct}% das ${v.deDom} coletas em que ${esc(v.dom)} apareceu`:''} · desde ${esc(fmtData(v.desde))} · ${v.agora?'<b class="vno">no ar agora</b>':`saiu depois de ${esc(fmtData(v.ate))}`}</span></li>`;
+  return `<details class="vers"><summary>📊 Versões de título que mais rodaram (${L.length})</summary><p class="count">Contadas coleta a coleta, só as que citam ${esc(n)}. Título que volta em muitas coletas é o que o anunciante mantém pagando: serve de referência pro ângulo, sem copiar.</p><ol>${L.map(li).join('')}</ol></details>`;
 }
 
 // outros produtos dos mesmos anunciantes (descoberta: o que os sites que rodam esse produto também rodam)

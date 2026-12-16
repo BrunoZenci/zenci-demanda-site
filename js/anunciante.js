@@ -7,7 +7,7 @@ import {S} from './state.js';
 import {$,esc,fmt,fmtData,pl,cname,listPt,load,save,toast} from './util.js';
 import {carregarConc} from './concorrentes.js?v=4';
 import {chaveColeta} from './mudou.js?v=7';
-import {tempoNoAr} from './vida.js?v=5';
+import {tempoNoAr} from './vida.js?v=6';
 
 const DIA=864e5;
 const dias=(a,b)=>Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/DIA);
