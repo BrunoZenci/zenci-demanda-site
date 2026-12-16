@@ -24,7 +24,7 @@ import {renderNumeros,ligarNumeros,contaComunidade} from '../numeros.js?v=1';
 import {linkTransp,ESPIAO_TIT,ESPIAO_DICA} from '../espiao.js?v=1';
 import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=1';
 import {renderPiloto} from '../piloto.js?v=10';
-import {seloMarcaH} from '../marca.js?v=1';
+import {seloMarcaH,carregarMarca} from '../marca.js?v=2';
 ligarSazonal();ligarRelatorio();
 ligarNumeros(()=>contaCalc());
 
@@ -114,7 +114,7 @@ export function abrir(n){
     <div class="vb"><i style="width:${Math.max((r.vol||0)/emax*100,1)}%"></i></div>
     <div class="l2"><span><b>${fmt(r.vol)}</b> buscas/mês</span>${r.cpc?`<span>CPC US$ <b>${esc(usd(r.cpc))}</b></span>`:''}</div></div>`).join(''):'<p class="count">A Europa entra na próxima coleta desse produto.</p>';
   renderAlternativas(n);renderHistorico(n);
-  renderOfertas(n,m);
+  renderOfertas(n,m);carregarMarca(n,esc);
   renderConta(n,s,m);
   renderToc();
   extras(n,s);
