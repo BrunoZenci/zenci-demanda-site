@@ -1717,3 +1717,4 @@ html[data-tema=claro] .marca.m-proibido{border-color:#c4105f}
 html[data-tema=claro] .marca.m-proibido .mi,html[data-tema=claro] .marca.m-proibido .mst{color:#c4105f}
 html[data-tema=claro] .marca.m-permitido{border-color:#1a8a55}
 html[data-tema=claro] .marca.m-permitido .mi,html[data-tema=claro] .marca.m-permitido .mst{color:#14703f}
+.marca .mem{display:block;margin-top:4px;font-size:12px;opacity:.7}

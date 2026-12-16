@@ -6,6 +6,8 @@
 //  confirmar : ninguém disse nada. O ZenSpy não sabe, então lembra de conferir antes de subir a campanha.
 // Nunca diz "liberado" sem fonte: sem dado, é sempre "confirmar".
 import {restricaoBruta,proibeGoogle} from './stats.js?v=14';
+import {S} from './state.js';
+import {urlSegura} from './util.js';
 
 const PROIBE_MARCA=/brand|trademark|\bmarca\b/i;
 
@@ -22,6 +24,7 @@ export function marcaDe(m){
 // busca no Google pela regra de afiliados do produtor (abre numa aba; o ZenSpy não lê nada disso)
 export const buscaRegra=n=>`https://www.google.com/search?q=${encodeURIComponent(`"${n}" affiliate program brand bidding OR trademark OR PPC`)}`;
 
+const dataBr=d=>{const t=Date.parse(d);return isNaN(t)?'':new Date(t).toLocaleDateString('pt-BR',{day:'numeric',month:'short'})};
 const ICONE={proibido:'⛔',permitido:'✓',confirmar:'?'};
 const COMO='Procura na página de afiliados do produtor (costuma ser "Affiliates", "JV" ou "Partners", no rodapé do site) por "brand bidding", "trademark" ou "PPC", ou pergunta pro gerente da rede.';
 
@@ -33,7 +36,9 @@ export function seloMarcaH(n,m,esc){
     :k.st==='permitido'
     ?`<p>${esc(k.txt)} Guarda um print da regra: ela pode mudar.</p>`
     :`<p>${esc(k.txt)} Usa palavras do nicho e confirma com o gerente antes de subir.</p>`;
-  return`<div class="marca m-${k.st}"><b><span class="mi" aria-hidden="true">${ICONE[k.st]}</span>Pode usar a marca? <span class="mst">${esc(k.rot)}</span></b>${corpo}${k.st!=='proibido'?`<a class="oflk" href="${esc(buscaRegra(n))}" target="_blank" rel="noopener nofollow noreferrer">Procurar a regra de afiliados do produtor ↗</a>`:''}</div>`;
+  const fonte=k.por==='produtor'&&urlSegura(m.marca_url)?`<a class="oflk" href="${esc(urlSegura(m.marca_url))}" target="_blank" rel="noopener nofollow noreferrer">Ver a página de afiliados do produtor ↗</a>${m.marca_em?`<small class="mem">Lida pelo robô do ZenSpy em ${esc(dataBr(m.marca_em))}.</small>`:''}`:'';
+  const busca=k.st!=='proibido'&&!fonte?`<a class="oflk" href="${esc(buscaRegra(n))}" target="_blank" rel="noopener nofollow noreferrer">Procurar a regra de afiliados do produtor ↗</a>`:'';
+  return`<div class="marca m-${k.st}" data-marca="${esc(n)}"><b><span class="mi" aria-hidden="true">${ICONE[k.st]}</span>Pode usar a marca? <span class="mst">${esc(k.rot)}</span></b>${corpo}${fonte}${busca}</div>`;
 }
 
 // linha pro texto do kit completo
@@ -48,4 +53,34 @@ export function caixaKit(n,m,esc){
   const k=marcaDe(m);
   if(/brand/i.test(restricaoBruta(m)))return'';   // o kit já mostra "⚠ Sem brand bidding"
   return seloMarcaH(n,m,esc).replace('class="marca','class="kbox marca');
+}
+
+// Regra que o robô leu na página de afiliados do produtor (paginas_produtor.sinais.marca, robo/marca.py).
+// Só "permitido" ou "proibido" mudam o selo; "confirmar" (achou a página, sem regra) segue como sem dado.
+// Depois de carregar, redesenha os selos abertos desse produto.
+const DEMO_MARCA={'Exemplo Nerve':{st:'permitido',url:'https://example.com/exemplo-nerve/affiliates',em:'2026-12-14T10:41:00+00:00'}};
+const feitos=new Set();
+export async function carregarMarca(n,esc){
+  const m=S.meta[n];if(!m||feitos.has(n))return;
+  feitos.add(n);
+  let r=null;
+  if(S.demo)r=DEMO_MARCA[n]||null;
+  else if(S.sb&&m.id){
+    try{
+      const{data,error}=await S.sb.from('paginas_produtor').select('marca:sinais->marca').eq('produto_id',m.id);
+      if(error)throw error;
+      const L=(data||[]).map(x=>x.marca).filter(x=>x&&typeof x==='object');
+      r=L.find(x=>x.st==='proibido')||L.find(x=>x.st==='permitido')||null;   // proibido vence
+    }catch(e){feitos.delete(n);return}
+  }
+  if(!r||(r.st!=='permitido'&&r.st!=='proibido'))return;
+  m.marca=r.st;m.marca_url=r.url||'';m.marca_em=r.em||'';
+  if(typeof document==='undefined')return;
+  document.querySelectorAll('.marca[data-marca]').forEach(el=>{
+    if(el.dataset.marca!==n)return;
+    const kit=el.classList.contains('kbox');
+    const h=kit?caixaKit(n,m,esc):seloMarcaH(n,m,esc);
+    if(!h){el.remove();return}
+    el.outerHTML=h;
+  });
 }

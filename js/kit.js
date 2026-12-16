@@ -10,7 +10,7 @@ import {recursos,caixaRecursos,textoRecursos,linhasRecursos} from './recursos.js
 import {caixaPagina,ligarPagina,idiomaInicial} from './pagina.js?v=8';
 import {ANUNCIO,IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {riscoNome} from './nomes.js?v=1';
-import {caixaKit as caixaMarca,linhaKit as linhaMarca} from './marca.js?v=1';
+import {caixaKit as caixaMarca,linhaKit as linhaMarca} from './marca.js?v=2';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
