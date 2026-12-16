@@ -27,6 +27,7 @@ import {linkTransp,ESPIAO_TIT,ESPIAO_DICA} from '../espiao.js?v=1';
 import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=9';
 import {renderPiloto} from '../piloto.js?v=27';
 import {seloMarcaH,carregarMarca} from '../marca.js?v=3';
+import {caixaGerenteH} from '../gerente.js?v=1';
 ligarSazonal();ligarRelatorio();
 ligarNumeros(()=>contaCalc());
 
@@ -116,7 +117,7 @@ export function abrir(n){
     <div class="vb"><i style="width:${Math.max((r.vol||0)/emax*100,1)}%"></i></div>
     <div class="l2"><span><b>${fmt(r.vol)}</b> buscas/mês</span>${r.cpc?`<span>CPC US$ <b>${esc(usd(r.cpc))}</b></span>`:''}</div></div>`).join(''):'<p class="count">A Europa entra na próxima coleta desse produto.</p>';
   renderAlternativas(n);renderHistorico(n);
-  renderOfertas(n,m);carregarMarca(n,esc);
+  renderOfertas(n,m,s.best?s.best.cc:'US');carregarMarca(n,esc);
   renderConta(n,s,m);
   renderToc();
   extras(n,s);
@@ -158,7 +159,7 @@ function sinalVendaH(n,m){
   if(pv)L.push(`<li><b>${esc(pv)}</b> entre os clientes do ZenSpy.</li>`);
   return`<div class="sinalv" title="${esc(cv?convTit(cv):'')}"><b class="sinalt">Sinal de venda</b><ul>${L.join('')}</ul><small>${cv?'Conversão publicada pela rede'+(pv?' e marcações dos clientes, sem dizer quem':'')+'.':'Marcações dos clientes, sem dizer quem.'} Quantas pessoas chegam no carrinho só o produtor vê.</small></div>`;
 }
-function renderOfertas(n,m){
+function renderOfertas(n,m,cc){
   let O=ofertas(m).filter(o=>o&&o.plataforma&&!SEM_DADO.test(o.plataforma));
   if(!O.length&&m.plataforma&&!SEM_DADO.test(m.plataforma))O=[{plataforma:m.plataforma,payout:m.payout,sinal_nome:m.sinal_nome,sinal_venda:m.sinal_venda,trending:m.trending,conversao:m.conversao}];
   if(!O.length){$('dOfertas').innerHTML=foraCat(n)?`<h3>Onde promover</h3><div class="fora"><b>🗝 Fora dos catálogos</b><p>Tem ${fmt(ads(n))} ${ads(n)===1?'anunciante rodando':'anunciantes rodando'} esse nome no Google, mas o ZenSpy não achou o produto em nenhuma plataforma aberta. Costuma ser oferta privada, que só sai a pedido.</p><p>Pede pro gerente da tua rede, ou procura o produtor pelo site do produto e pergunta se tem programa de afiliados. Confirma a comissão e se libera Google Ads antes de montar a campanha.</p></div>`:'';return}
@@ -170,7 +171,7 @@ function renderOfertas(n,m){
     const hop=cb?`<div class="hop"><span class="hopt">Teu hoplink <button type="button" class="kbtn" data-hopcp="${esc(o.id_plataforma)}">copiar</button></span><code data-hop="${esc(o.id_plataforma)}">${esc(hoplink(o.id_plataforma))}</code>
       <label>Teu apelido na ClickBank <input type="text" class="cbnick" value="${esc(S.cbNick)}" placeholder="ex.: zenci01" maxlength="15" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>`:'';
     return `<div class="of${multi&&i===0?' of1':''}"><div><b>${esc(o.plataforma)}</b>${multi&&i===0?'<span class="tag1">melhor oferta</span>':''}<small>${esc(ex)}</small>${pedeAprov(o)?'<small class="ofa">🔒 Pede aprovação do gerente: a rede só libera o link depois que ele aprovar. Pede acesso antes de montar a campanha.</small>':''}${o.restricoes?`<small class="ofr">⚠ ${esc(o.restricoes)}. Confirme com o gerente antes de rodar no Google Ads.</small>`:''}${o.obs?`<small class="ofo">${esc(o.obs)}</small>`:''}${href?`<a class="oflk" href="${esc(href)}" target="_blank" rel="noopener nofollow noreferrer">Ver a página da oferta ↗</a>`:''}${hop}</div><strong>${o.payout?'US$ '+nf(o.payout,0)+'<em>por venda</em>':'—'}</strong></div>`};
-  $('dOfertas').innerHTML=`<h3>Onde promover</h3><p class="count" style="margin:-4px 0 10px">${multi?`Esse produto está em ${O.length} plataformas. A melhor é a que libera Google Ads e paga mais comissão por venda.`:`Comissão e sinais de venda na ${esc(O[0].plataforma)}. Pra pegar o link de afiliado, entra na tua conta da plataforma.`}</p>${sinalVendaH(n,m)}<div class="ofs">${O.map(linha).join('')}</div>${seloMarcaH(n,m,esc)}`;
+  $('dOfertas').innerHTML=`<h3>Onde promover</h3><p class="count" style="margin:-4px 0 10px">${multi?`Esse produto está em ${O.length} plataformas. A melhor é a que libera Google Ads e paga mais comissão por venda.`:`Comissão e sinais de venda na ${esc(O[0].plataforma)}. Pra pegar o link de afiliado, entra na tua conta da plataforma.`}</p>${sinalVendaH(n,m)}<div class="ofs">${O.map(linha).join('')}</div>${seloMarcaH(n,m,esc)}${caixaGerenteH(n,cc)}`;
 }
 // apelido digitado: atualiza todos os hoplinks abertos sem redesenhar o campo
 export function trocarApelido(v){
