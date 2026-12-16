@@ -13,8 +13,8 @@
 import {S} from './state.js';
 import {$,esc,fmt,usd,load,save,toast} from './util.js';  // copiar: o clique em data-cp é tratado no main.js
 import {lerCsv,numero} from './conversoes.js?v=1';
-import {linkOk} from './pagina.js?v=11';
-import {nomeKw,intencao} from './kit.js?v=4';
+import {linkOk} from './pagina.js?v=12';
+import {nomeKw,intencao} from './kit.js?v=5';
 import {CPA_PCT} from './plano.js?v=13';
 import {stats,veredito,proibeGoogle} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
