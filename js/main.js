@@ -3,8 +3,8 @@ import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,pl,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=14';
 import {renderAgora,ligarAgora} from './agora.js?v=16';
-import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=39';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos,renderProd} from './views/dossie.js?v=54';
+import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=40';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos,renderProd} from './views/dossie.js?v=55';
 import {ligarPiloto} from './piloto.js?v=12';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou,chaveColeta} from './mudou.js?v=7';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=7';
@@ -67,7 +67,7 @@ function renderTudo(){
   const medidos=L.filter(x=>x.s.tot).length;
   $('greetS').textContent=L.length?`${fmt(L.length)} produtos no radar${medidos?` · ${fmt(medidos)} já medidos`:''}${S.ultima?` · última coleta ${fmtData(S.ultima)}`:''}${S.demo?'':` · próxima ${proxColeta()}`}`:'';
   $('fraseBtn').hidden=!L.length;
-  calcMudou(L);renderMudou();renderBarra();
+  calcMudou(L);renderMudou();renderBarra();avisoSeguidos();
   renderAgora();renderPodio(L);renderHighs(L);renderPanorama(L,S.nicho?linhas(true):L);renderMundo(L);renderLista();renderBuscas();conferirFavs();
   // alerta de saturacao: busca as coletas dos produtos com selo bom e redesenha o Top 3 e a lista quando chegam
   atualizarSaturacao(linhas(true)).then(novo=>{if(novo){renderAgora();renderPodio(linhas());renderLista()}}).catch(e=>console.error(e));
@@ -171,6 +171,9 @@ async function abrePaleta(inicial){
 }
 
 // lista so com os produtos que um anunciante (dominio) esta anunciando
+// anunciantes seguidos (js/anunciante.js): só carrega quando o assinante segue alguém (ou na demonstração)
+const anu=()=>import('./anunciante.js?v=2');
+function avisoSeguidos(){if(S.demo||load('zs_seguindo',null))anu().then(m=>m.renderSeguidos()).catch(e=>console.error(e))}
 function verDominio(d){
   if(S.aberto)fecharNav();
   S.filtro='dom:'+d;S.limite=24;renderLista();irPraLista();toast(`Produtos em que ${d} aparece anunciando.`);
@@ -274,6 +277,10 @@ function ligarEventos(){
   });
   // copiar e trocar formato das palavras-chave (botoes gerados dentro do dossie)
   document.addEventListener('click',e=>{
+    const an=e.target.closest('[data-anu]');if(an){anu().then(m=>m.abrirAnunciante(an.dataset.anu)).catch(err=>{console.error(err);toast('Não deu pra abrir agora. Recarrega a página.')});return}
+    const ad=e.target.closest('#anuD [data-anudom]');if(ad){verDominio(ad.dataset.anudom);return}
+    const ap=e.target.closest('#anuD [data-p], #seguidos [data-p]');if(ap){abrirComFoco(ap.dataset.p);return}
+    if(e.target.closest('#seguidos [data-segx]')){anu().then(m=>{m.marcarVisto();$('seguidos').hidden=true}).catch(err=>console.error(err));return}
     const dm=e.target.closest('[data-dom]');if(dm){verDominio(dm.dataset.dom);return}
     const c=e.target.closest('[data-cp]');if(c){copiar(c.dataset.cp);if(c.closest('#dossie'))passoPrimeiro('kit');return}
     const f=e.target.closest('[data-kf]');if(f&&S.aberto){S.fmtKw=f.dataset.kf;extras(S.aberto,stats(S.products[S.aberto]))}

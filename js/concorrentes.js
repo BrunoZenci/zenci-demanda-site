@@ -4,6 +4,7 @@ import {S} from './state.js';
 import {esc,fmt,pl,cname} from './util.js';
 
 S.dom=S.dom||null;   // dominio -> {d, prods:Set(nome), paises:Set}
+S.ultAd=S.ultAd||null;   // produto -> data da última coleta com anúncio guardado
 let pedido=null;
 
 export function carregarConc(){
@@ -11,12 +12,13 @@ export function carregarConc(){
   if(pedido)return pedido;
   pedido=(async()=>{
     let rows=[];
-    if(S.demo){const d=await import('./demo.js?v=10');rows=Object.keys(S.products).flatMap(n=>d.demoExtra(n).ads.map(a=>({n,pais:a.pais,dominio:a.dominio,data:'x'})))}
+    if(S.demo){const d=await import('./demo.js?v=10');S.ultAd={};Object.keys(S.products).forEach(n=>{S.ultAd[n]=S.ultima});rows=Object.keys(S.products).flatMap(n=>d.demoExtra(n).ads.map(a=>({n,pais:a.pais,dominio:a.dominio,data:'x'})))}
     else if(S.sb){
       const porId={};for(const n in S.meta)porId[S.meta[n].id]=n;
       const{data,error}=await S.sb.from('anuncios').select('produto_id,pais,dominio,data').order('data',{ascending:false}).limit(5000);
       if(error)throw error;
       const ult={};for(const r of data||[]){if(!(r.produto_id in ult))ult[r.produto_id]=r.data}
+      S.ultAd={};for(const id in ult)if(porId[id])S.ultAd[porId[id]]=String(ult[id]);
       rows=(data||[]).filter(r=>r.data===ult[r.produto_id]&&porId[r.produto_id]).map(r=>({n:porId[r.produto_id],pais:r.pais,dominio:String(r.dominio||'').toLowerCase()}));
     }
     const M=new Map();

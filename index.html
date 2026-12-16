@@ -32,17 +32,17 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://ixyjsyuyheyjpumkllrf.supabase.co https://i.ytimg.com; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800;1,900&family=Familjen+Grotesk:wght@400;500;600;700&family=Mr+Dafoe&display=swap">
-<link rel="stylesheet" href="css/styles.css?v=87">
+<link rel="stylesheet" href="css/styles.css?v=88">
 <script src="js/tema-init.js?v=2"></script>
 <!-- modulos do app pedidos todos de uma vez (sem isso vinham em 3 levas: main.js, depois os imports, depois o kit) -->
-<link rel="modulepreload" href="js/main.js?v=104">
+<link rel="modulepreload" href="js/main.js?v=105">
 <link rel="modulepreload" href="js/state.js">
 <link rel="modulepreload" href="js/util.js">
 <link rel="modulepreload" href="js/stats.js?v=14">
 <link rel="modulepreload" href="js/api.js?v=9">
 <link rel="modulepreload" href="js/auth.js?v=9">
-<link rel="modulepreload" href="js/views/lista.js?v=39">
-<link rel="modulepreload" href="js/views/dossie.js?v=54">
+<link rel="modulepreload" href="js/views/lista.js?v=40">
+<link rel="modulepreload" href="js/views/dossie.js?v=55">
 <link rel="modulepreload" href="js/espiao.js?v=1">
 <link rel="modulepreload" href="js/previa.js?v=3">
 <link rel="modulepreload" href="js/recursos.js?v=3">
@@ -70,7 +70,7 @@
 <link rel="modulepreload" href="js/favdesde.js">
 <link rel="modulepreload" href="js/pravc.js">
 <link rel="modulepreload" href="js/panorama.js?v=7">
-<link rel="modulepreload" href="js/concorrentes.js">
+<link rel="modulepreload" href="js/concorrentes.js?v=3">
 <link rel="modulepreload" href="js/nicho.js">
 <link rel="modulepreload" href="js/kit.js">
 <link rel="modulepreload" href="js/checador.js?v=4">
@@ -297,6 +297,7 @@
 </div></header>
 
 <section class="mudou" id="mudou" hidden aria-label="O que mudou desde a tua última visita"></section>
+<section class="mudou" id="seguidos" hidden aria-label="Anunciantes que você segue"></section>
 <section class="highs"><div class="wrap"><div class="hgrid" id="highs"></div></div></section>
 <section class="pano" id="pano" hidden aria-label="Panorama do mercado"></section>
 <section class="pano mundo" id="mundo" hidden aria-label="A procura no mundo"></section>
@@ -434,6 +435,7 @@
   <p class="count">Confere o print antes de aprovar. Aprovado, o caso aparece no produto e (sem o nome do produto) na tela de entrada, do jeito que o assinante escolheu.</p>
   <div id="revLista"></div></dialog>
 <dialog class="guia frasedlg" id="fraseD" aria-labelledby="fraseT"><button class="x" type="button" data-frasex aria-label="Fechar">×</button><div id="fraseC"></div></dialog>
+<dialog class="guia frasedlg" id="anuD" aria-labelledby="anuT"><button class="x" type="button" data-anux aria-label="Fechar">×</button><div id="anuC"></div></dialog>
 <dialog class="guia frasedlg" id="contasD" aria-labelledby="contasT"><button class="x" type="button" data-contasx aria-label="Fechar">×</button><div id="contasC"></div></dialog>
 <dialog class="guia frasedlg" id="socD" aria-labelledby="socT"><button class="x" type="button" data-socx aria-label="Fechar">×</button><div id="socC"></div></dialog>
 <dialog class="guia" id="iaD" aria-labelledby="iaT"><button class="x" type="button" data-iax aria-label="Fechar">×</button>
@@ -502,7 +504,7 @@
 </div>
 <script src="js/vendor/supabase.js"></script>
 <script src="config.js?v=10"></script>
-<script type="module" src="js/main.js?v=104"></script>
+<script type="module" src="js/main.js?v=105"></script>
 <a class="zap" href="https://wa.me/5547988356496?text=Oi!%20Vim%20pelo%20ZenSpy%20e%20preciso%20de%20ajuda." target="_blank" rel="noopener" aria-label="Suporte no WhatsApp: (47) 98835-6496"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.2 20.8l4.5-1.2A8.8 8.8 0 1 0 12 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.9 8.2c.2-.4.5-.4.7-.4h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.6c-.1.1-.1.3 0 .5.4.8 1.4 1.9 2.4 2.4.2.1.4.1.5 0l.6-.6c.2-.2.4-.2.6-.1l1.6.7c.2.1.4.3.3.5 0 .9-.6 1.8-1.6 1.9-2.6.4-6.3-3.3-6-5.9 0-.5.4-1.1.8-1.3z" fill="currentColor"/></svg><span>Suporte</span></a>
 <div class="radio" id="radio" hidden>
   <button type="button" class="rbtn" id="radioBtn" aria-pressed="false" aria-label="Ligar o rádio ZenSpy: synthwave dos anos 80"><span class="req" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="rtxt"><b id="radioNome">Rádio ZenSpy</b><small id="radioSub">liga o som</small></span></button>
