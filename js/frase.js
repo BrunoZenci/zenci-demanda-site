@@ -13,6 +13,7 @@ import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,bai
 import {htmlPrevia} from './previa.js?v=3';
 import {IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {recursos} from './recursos.js?v=3';
+import {linhaForca} from './forca.js?v=2';
 
 /* ---------- leitura da frase (sem IA) ---------- */
 export const normaliza=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
@@ -261,7 +262,7 @@ async function rodar(txt){
     await passo('palavras',`<p>${fmt(K.kws.length)} palavras pra ${esc(cname(c.cc))}${K.medidas?`, ${fmt(Math.min(K.medidas,K.kws.length))} delas medidas na coleta`:''}, em [exata] e "frase", e ${fmt(K.negs.length)} negativas (loja, quem já comprou, quem não compra).</p>
       <ul class="frkw">${K.kws.map((k,i)=>`<li style="--d:${i*60}ms">${esc(k)}</li>`).join('')}</ul>`,1100,r);prog(4);
     await passo('anuncio',`<p>${fmt(K.T.length)} títulos (até 30 letras) e ${fmt(K.D.length)} descrições (até 90) <span id="frIdA">${esc(NOME_IDI[ctx.idioma]||'em inglês')}</span>, no idioma da página, dentro das regras de saúde do Google Ads, mais ${fmt(K.R.sl.length)} sitelinks e ${fmt(K.R.co.length)} frases de destaque.</p>
-      <ul class="frads" id="frAds">${K.T.slice(0,6).map((x,i)=>`<li style="--d:${i*90}ms">${esc(x)}</li>`).join('')}</ul>`,1100,r);prog(5);
+      <ul class="frads" id="frAds">${K.T.slice(0,6).map((x,i)=>`<li style="--d:${i*90}ms">${esc(x)}</li>`).join('')}</ul><div id="frForB">${linhaForca(c.n,K.T,K.D,esc)}</div>`,1100,r);prog(5);
     ctx.ci=0;
     await passo('previa',`<div id="frPrev">${htmlPrevia(K.T,K.D,'',0,K.R)}</div><p><button type="button" class="kbtn" id="frOutra">↻ outra combinação</button></p>`,1300,r);prog(6);
     const seg=((performance.now()-t0)/1000).toFixed(1).replace('.',',');
@@ -321,6 +322,7 @@ function ligar(){
     for(const id of['frIdN','frIdA']){const el=$(id);if(el)el.textContent=NOME_IDI[ctx.idioma]||'em inglês'}
     const ie=$('frIdE');if(ie)ie.textContent=IDIOMA_ADS[ctx.idioma]||'inglês';
     const ul=$('frAds');if(ul)ul.innerHTML=K.T.slice(0,6).map(x=>`<li>${esc(x)}</li>`).join('');
+    const fb=$('frForB');if(fb)fb.innerHTML=linhaForca(n,K.T,K.D,esc);
     const pv=$('frPrev');if(pv)pv.innerHTML=htmlPrevia(K.T,K.D,($('frUrl')||{}).value||'',ctx.ci||0,K.R);const rd=$('frRad');if(rd)rd.innerHTML=await radarTxt(h,n)});
   d.addEventListener('input',e=>{if(e.target.id==='frDVid'){const o=$('frDVidOk');if(o)o.innerHTML=previaVideo(e.target.value);return}
     if(e.target.id==='frUrl'&&ctx.K){const b=$('frPrev');if(b)b.innerHTML=htmlPrevia(ctx.K.T,ctx.K.D,e.target.value,ctx.ci||0,ctx.K.R)}});

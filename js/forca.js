@@ -23,3 +23,9 @@ export function caixaForca(n,T,D,esc){
    <ul class="fchk">${F.P.map(([k,b,txt])=>`<li class="${b?'ok':'falta'}" data-f="${k}">${b?'✓':'⚠'} ${esc(txt)}</li>`).join('')}</ul>
    <p class="cnote">Deixa os títulos soltos (sem fixar em posição) pra o Google testar as combinações. Fixar um título derruba a nota.</p></div>`;
 }
+// uma linha pra "Da frase à campanha": a nota e só o que falta (o que passou fica de fora)
+export function linhaForca(n,T,D,esc){
+  const F=forcaAnuncio(n,T,D),falta=F.P.filter(p=>!p[1]);
+  return `<p class="frfor ${F.nivel}" id="frFor">💪 Força do anúncio: ${F.ok} de ${F.tot} · ${ROT[F.nivel]}${falta.length?'':', na conferência do ZenSpy (a nota de verdade aparece na tua conta)'}.</p>`
+   +(falta.length?`<ul class="frforf">${falta.map(p=>`<li>⚠ ${esc(p[2])}</li>`).join('')}</ul>`:'');
+}
