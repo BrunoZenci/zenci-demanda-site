@@ -15,6 +15,7 @@ import {provaDe} from './testes.js?v=2';
 import {resultadosDe,carregarComunidade} from './comunidade.js?v=1';
 import {convRede} from './carrinho.js?v=1';
 import {temAprov,aprovEm} from './oculto.js?v=2';
+import {marcaDe} from './marca.js?v=1';
 
 export const CPA_PCT=.6;          // meta do CPA desejado: 60% da comissão (o mesmo do kit, do planejador e do Piloto)
 export const PAUSA=3,REVISA=2;    // régua do Piloto do teste: múltiplos da meta gastos sem venda
@@ -87,6 +88,9 @@ export function porque(c){
   if(c.aprov)out.push(['a',`Pede aprovação do gerente na ${c.aprov.join(', ')}: pede o acesso antes de montar a campanha.`]);
   if(c.queda)out.push(['a','A procura vem caindo: vale um teste curto e sem esticar a verba.']);
   if(m.restricoes||(m.ofertas||[]).some(o=>o.restricoes))out.push(['i','A rede tem regras de anúncio pra essa oferta: lê antes de subir.']);
+  const mk=marcaDe(m);   // selo "pode usar a marca?" (js/marca.js)
+  if(mk.st==='proibido')out.push(['a',`${mk.txt} Vai de palavras do nicho.`]);
+  else if(mk.st==='confirmar')out.push(['i','Pode usar a marca? Confere na página de afiliados do produtor se ele deixa anunciar no nome do produto: muitos proíbem e cortam a comissão.']);
   return out;
 }
 

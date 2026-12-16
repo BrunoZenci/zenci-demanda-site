@@ -10,6 +10,7 @@ import {recursos,caixaRecursos,textoRecursos,linhasRecursos} from './recursos.js
 import {caixaPagina,ligarPagina,idiomaInicial} from './pagina.js?v=8';
 import {ANUNCIO,IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {riscoNome} from './nomes.js?v=1';
+import {caixaKit as caixaMarca,linhaKit as linhaMarca} from './marca.js?v=1';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
@@ -130,7 +131,7 @@ export function renderKit(n,s,X){
     ['Palavras','as da lista, em [exata] e "frase", mais as negativas.'],
     ['AI Max para Pesquisa','desligado. É opcional, mas o Google costuma sugerir ligar: ele abre a campanha pra buscas largas, fora de quem procura o produto pelo nome.'],
     ['Anúncio','os títulos e descrições daqui, com a tua página de review como URL final.']];
-  const kitTxtDe=cfg=>[`ZenSpy · ${n}`,paises.length?`Países pra começar: ${listPt(paises)}`:'',risco?`Risco do nome: ${risco[1]}`:'','',`Palavras-chave:`,todas,'',`Palavras negativas:`,NEGATIVAS.join('\n'),'',`Títulos:`,T.join('\n'),'',`Descrições:`,D.join('\n'),'',textoRecursos(R),'',`Configuração sugerida:`,cfg.map(([k,v])=>`${k}: ${v}`).join('\n')].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n');
+  const kitTxtDe=cfg=>[`ZenSpy · ${n}`,paises.length?`Países pra começar: ${listPt(paises)}`:'',risco?`Risco do nome: ${risco[1]}`:'',linhaMarca(m),'',`Palavras-chave:`,todas,'',`Palavras negativas:`,NEGATIVAS.join('\n'),'',`Títulos:`,T.join('\n'),'',`Descrições:`,D.join('\n'),'',textoRecursos(R),'',`Configuração sugerida:`,cfg.map(([k,v])=>`${k}: ${v}`).join('\n')].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n');
   const btnCp=(txt,rot)=>`<button type="button" class="kbtn" data-cp="${esc(txt)}">${rot}</button>`;
   const li=(x,max)=>`<li><span>${esc(x)}</span><small>${x.length}/${max} ${btnCp(x,'copiar')}</small></li>`;
   const caixa=(h,corpo)=>`<div class="kbox"><h4>${h}</h4>${corpo}</div>`;
@@ -149,7 +150,7 @@ export function renderKit(n,s,X){
    +caixaRecursos(R)
    +(semBrand?'':caixaPrevia(T,D,S.kitUrl&&S.kitUrl[n]||'',R))
    +caixa('Configuração sugerida pra começar',`<ul class="cfg">${cfg.map(([k,v])=>`<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>`);};
-  $('dKit').innerHTML=avisoBrand+(X.pal.length||s.tot?'':`<div class="kbox"><p>As palavras e o CPC aparecem depois que o robô medir esse produto.</p></div>`)
+  $('dKit').innerHTML=avisoBrand+caixaMarca(n,m,esc)+(X.pal.length||s.tot?'':`<div class="kbox"><p>As palavras e o CPC aparecem depois que o robô medir esse produto.</p></div>`)
    +(risco?caixa('Risco do nome confundir',`<p><span class="risk ${risco[0]}">${risco[1]}</span>${esc(risco[2])}</p>`):'')
    +(paises.length?caixa('Países pra começar',`<p>${esc(listPt(paises))}.</p>`):'')
    +(X.pal.length?caixa(`Palavras-chave <span><button type="button" class="kbtn" data-kf="exata" aria-pressed="${S.fmtKw==='exata'}">[exata]</button> <button type="button" class="kbtn" data-kf="frase" aria-pressed="${S.fmtKw==='frase'}">"frase"</button> ${btnCp(todas,'copiar todas')}</span>`,
