@@ -72,7 +72,7 @@ async function carregar(){
   if(carregando)return carregando;
   carregando=(async()=>{
     const out=new Map();
-    if(S.demo){const d=await import('./demo.js?v=14');for(const n of Object.keys(S.products)){const r=d.demoMensalPaises&&d.demoMensalPaises(n);if(r)out.set(n,r)}}
+    if(S.demo){const d=await import('./demo.js?v=15');for(const n of Object.keys(S.products)){const r=d.demoMensalPaises&&d.demoMensalPaises(n);if(r)out.set(n,r)}}
     else if(S.sb){
       const porId=new Map(Object.entries(S.meta).filter(([,m])=>m&&m.id!=null).map(([n,m])=>[+m.id,n]));
       for(let i=0;i<20;i++){

@@ -3,7 +3,7 @@ import {S} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save,fmtData} from '../util.js';
 import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,ofertas,cpcRef,tend3m,pctTxt,saiaLongo,soCelular,comCelular,CELULAR_DESDE,quedaDe} from '../stats.js?v=14';
 import {nichoDe,rotuloNicho} from '../nicho.js';
-import {dadosExtra} from '../api.js?v=13';
+import {dadosExtra} from '../api.js?v=14';
 import {renderKit} from '../kit.js';
 import {fraseMudou,chaveColeta} from '../mudou.js?v=7';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
@@ -11,11 +11,11 @@ import {cmpBtn} from '../comparar.js?v=7';
 import {renderTeste} from '../testes.js?v=2';
 import {renderNota,notaDe,anel} from '../nota.js';
 import {faltaTxt,renderAlternativas} from '../alternativas.js?v=4';
-import {renderHistorico,coletasDe} from '../historico.js?v=6';
+import {renderHistorico,coletasDe} from '../historico.js?v=7';
 import {chamadasH} from '../cta.js?v=1';
 import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida,versoesTexto} from '../vida.js?v=6';
-import {refDossieH} from '../referencia.js?v=9';
-import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js?v=8';
+import {refDossieH,pacoteDifTxt} from '../referencia.js?v=10';
+import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js?v=9';
 import {desdeFav} from '../favdesde.js';
 import {textoProd,checkoutTroca,precoTroca} from '../produtor.js?v=3';
 import {pedeAprov,temAprov,foraCat} from '../oculto.js?v=2';
@@ -23,8 +23,8 @@ import {sinalTxt,ehCarrinho,sinalOferta,convRede,convTit} from '../carrinho.js?v
 import {provaTxt} from '../testes.js?v=2';
 import {renderNumeros,ligarNumeros,contaComunidade} from '../numeros.js?v=1';
 import {linkTransp,ESPIAO_TIT,ESPIAO_DICA} from '../espiao.js?v=1';
-import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=5';
-import {renderPiloto} from '../piloto.js?v=17';
+import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=6';
+import {renderPiloto} from '../piloto.js?v=18';
 import {seloMarcaH,carregarMarca} from '../marca.js?v=3';
 ligarSazonal();ligarRelatorio();
 ligarNumeros(()=>contaCalc());
@@ -268,6 +268,12 @@ function renderAds(n,X,C){
   $('dAds').innerHTML=(rel.length&&ref?refDossieH(n,ref,(S.meta[n]||{}).prints,checkoutTroca(n),precoTroca(n)):'')+(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy", ${comCelular(n)?'no computador e no celular':'só no computador'})${ncel?`. 📱 <b>${ncel}</b> ${pl(ncel,'só aparece','só aparecem')} no celular: ${pl(ncel,'desligou','desligaram')} o computador pro produtor não ver`:''}.</p>`+vres+rx+vers+`<p class="count espd">${esc(ESPIAO_DICA)}</p>`+rel.map(adH).join('')
      :`<div class="kbox"><p>Nenhum anúncio cita ${esc(n)} pelo nome. Quem aparece nessa busca são lojas genéricas: espaço pra um anúncio focado no produto.</p></div>`)
    +(out.length?`<details class="adx"${rel.length?'':' open'}><summary>${out.length} ${pl(out.length,'outro')} ${pl(out.length,'anúncio')} na mesma busca (lojas genéricas)</summary>${out.map(adH).join('')}</details>`:'')+tambemH(n);
+  // pacotes da referencia x ficha do produtor (a ficha chega depois, do banco; na demo, na hora)
+  if(document.getElementById('refPac'))import('../pagina.js?v=11').then(m=>m.carregarFicha(n)).then(f=>{
+    const el=document.getElementById('refPac');if(!el||S.aberto!==n)return;
+    const pgs=[ref,...(Array.isArray(ref.pg)?ref.pg:[])].filter(x=>x&&x.dom),t=pacoteDifTxt((S.meta[n]||{}).prints,pgs,f);
+    if(t){el.textContent=t;el.hidden=false}
+  }).catch(()=>{});
 }
 
 // ranking das versoes de titulo (como o "Top Ads" do SpyFu): qual chamada apareceu em mais coletas, de quem, e se segue no ar
