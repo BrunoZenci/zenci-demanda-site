@@ -61,7 +61,9 @@ export function demoExtra(n){
   const titDe=(a,i)=>a.dominio==='supplementfacts.net'&&i<5?`${n} Review - Is It Legit?`:a.titulo;
   // na demo, o site seguido (supplementfacts) entrou em Vision e Lung so na ultima coleta
   const novoSeg=a=>a.dominio==='supplementfacts.net'&&['Exemplo Vision','Exemplo Lung'].includes(n);
-  const hist=ads.flatMap(a=>(novoSeg(a)?[5]:vez[a.dominio]||[5]).map(i=>({pais:a.pais,dominio:a.dominio,data:dt(i),titulo:titDe(a,i)})));
+  // posicao no topo: a loja generica ficava em 1o antes do healthline chegar; depois o healthline lidera nos EUA
+  const posDe=(a,i)=>({'healthline-reviews.com':i<2?2:1,'supplementfacts.net':2,'vitaminshop.com':i<2?1:3,'bestbuyreviews.co.uk':1})[a.dominio]||3;
+  const hist=ads.flatMap(a=>(novoSeg(a)?[5]:vez[a.dominio]||[5]).map(i=>({pais:a.pais,dominio:a.dominio,data:dt(i),titulo:titDe(a,i),posicao:posDe(a,i)})));
   return {pal,ads,hist};
 }
 
