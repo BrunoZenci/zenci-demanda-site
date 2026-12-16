@@ -36,7 +36,22 @@ const RX={
   conv:/^(conversions|conversões|conv\.)$/,
   moeda:/^(currency code|currency|código da moeda|moeda)$/,
   camp:/^(campaign|campanha)$/,
+  // Índice de qualidade e os 3 componentes (colunas que o anunciante liga na tela Palavras-chave; "(hist.)" é a versão histórica)
+  qs:/^(quality score|qual\. score|índice de qualidade|índ\. de qualidade)( \(hist\.\))?$/,
+  ctr:/^(exp\. ctr|expected ctr|ctr esperada|ctr esperado)( \(hist\.\))?$/,
+  rel:/^(ad relevance|ad relev\.|relevância do anúncio|relev\. do anúncio)( \(hist\.\))?$/,
+  pag:/^(landing page exp\.|landing page experience|experiência na página de destino|exp\. na página de destino|experiência da página de destino)( \(hist\.\))?$/,
 };
+// "Below average"/"Abaixo da média" -> 1, "Average"/"Média" -> 2, "Above average"/"Acima da média" -> 3, "--" -> 0
+export function nivelQs(v){
+  const t=tira(v);
+  if(/below|abaixo/.test(t))return 1;
+  if(/above|acima/.test(t))return 3;
+  if(/^(average|média|media|na média)$/.test(t))return 2;
+  return 0;
+}
+// "7/10", "7" ou "--" -> 7 ou 0
+export function notaQs(v){const m=String(v||'').match(/^\s*(10|[1-9])(\s*\/\s*10)?\s*$/);return m?+m[1]:0}
 const tira=s=>String(s||'').toLowerCase().replace(/^﻿/,'').replace(/\s+/g,' ').trim();
 export function decodificar(buf){
   const b=new Uint8Array(buf);
@@ -58,7 +73,7 @@ export function lerRelatorio(txt){
   if(h<0)return{erro:'Não achei as colunas de palavra-chave e cliques. Baixa o relatório na tela Palavras-chave (ou Termos de pesquisa) do Google Ads, em .csv.'};
   const L=lerCsv(L0.slice(h).join('\n'));
   const cab=L[0].map(tira),ix=re=>cab.findIndex(x=>re.test(x));
-  const c={termo:ix(RX.termo),kw:ix(RX.kw),tipo:ix(RX.tipo),cliques:ix(RX.cliques),custo:ix(RX.custo),conv:ix(RX.conv),moeda:ix(RX.moeda),camp:ix(RX.camp)};
+  const c={termo:ix(RX.termo),kw:ix(RX.kw),tipo:ix(RX.tipo),cliques:ix(RX.cliques),custo:ix(RX.custo),conv:ix(RX.conv),moeda:ix(RX.moeda),camp:ix(RX.camp),qs:ix(RX.qs),ctr:ix(RX.ctr),rel:ix(RX.rel),pag:ix(RX.pag)};
   const tipo=c.termo>=0?'termo':'kw',col=tipo==='termo'?c.termo:c.kw;
   if(c.custo<0)return{erro:'Não achei a coluna Custo no relatório. Confere se ela está visível na tabela antes de baixar.'};
   const n0=v=>{const x=numero(v);return Number.isFinite(x)?x:0};
@@ -67,11 +82,12 @@ export function lerRelatorio(txt){
     const t=String(r[col]||'').trim();
     if(!t||/^(total|--)/i.test(t)||/^total/i.test(String(r[0]||'')))continue;   // linhas de total do Google
     const m=c.moeda>=0?String(r[c.moeda]||'').trim().toUpperCase():'';if(m)moedas.set(m,(moedas.get(m)||0)+1);
-    linhas.push({txt:t,tipo:c.tipo>=0?String(r[c.tipo]||'').trim():'',cliques:n0(r[c.cliques]),custo:n0(r[c.custo]),vendas:c.conv>=0?n0(r[c.conv]):0,camp:c.camp>=0?String(r[c.camp]||'').trim():''});
+    const q={qs:c.qs>=0?notaQs(r[c.qs]):0,ctr:c.ctr>=0?nivelQs(r[c.ctr]):0,rel:c.rel>=0?nivelQs(r[c.rel]):0,pag:c.pag>=0?nivelQs(r[c.pag]):0};
+    linhas.push({txt:t,tipo:c.tipo>=0?String(r[c.tipo]||'').trim():'',cliques:n0(r[c.cliques]),custo:n0(r[c.custo]),vendas:c.conv>=0?n0(r[c.conv]):0,camp:c.camp>=0?String(r[c.camp]||'').trim():'',...q});
   }
   if(!linhas.length)return{erro:'O relatório não tem linhas com palavra e custo. Confere o período escolhido no Google Ads.'};
   const moeda=[...moedas].sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
-  return{tipo,linhas,moeda,temConv:c.conv>=0};
+  return{tipo,linhas,moeda,temConv:c.conv>=0,temQs:tipo==='kw'&&[c.qs,c.ctr,c.rel,c.pag].some(x=>x>=0)};
 }
 
 // junta a mesma palavra (ou termo) que aparece em mais de uma campanha ou linha
@@ -80,8 +96,10 @@ export function juntar(linhas,cot=1){
   const M=new Map();
   for(const r of linhas){
     const k=chave(r.txt)+'|'+tira(r.tipo);let a=M.get(k);
-    if(!a){a={txt:chave(r.txt),tipo:r.tipo,cliques:0,custo:0,vendas:0};M.set(k,a)}
+    if(!a){a={txt:chave(r.txt),tipo:r.tipo,cliques:0,custo:0,vendas:0,qs:0,ctr:0,rel:0,pag:0};M.set(k,a)}
     a.cliques+=r.cliques;a.custo+=r.custo/cot;a.vendas+=r.vendas;
+    // a mesma palavra em mais de uma campanha: fica a pior nota (o que mais pede conserto)
+    for(const f of ['qs','ctr','rel','pag'])if(r[f])a[f]=a[f]?Math.min(a[f],r[f]):r[f];
   }
   return[...M.values()].sort((a,b)=>b.custo-a.custo||b.cliques-a.cliques);
 }
@@ -123,6 +141,25 @@ export function negativasDe(termos,n){
 export const ehAiMax=t=>/\bai\s*max\b/i.test(String(t||''));
 export function aiMax(termos){
   return termos.filter(t=>ehAiMax(t.tipo)).reduce((a,t)=>({n:a.n+1,custo:a.custo+t.custo,vendas:a.vendas+t.vendas,cliques:a.cliques+t.cliques}),{n:0,custo:0,vendas:0,cliques:0});
+}
+
+// Índice de qualidade (ajuda do Google Ads, answer/6167118): nota de 1 a 10 por palavra, feita de 3 partes,
+// cada uma "abaixo da média", "na média" ou "acima da média". -> palavras que pedem conserto, com o que fazer.
+const DICA_QS={
+  rel:'Relevância do anúncio abaixo da média: põe essa palavra, do jeito que a pessoa busca, em 2 ou 3 títulos e numa descrição. Se o grupo tem palavras de assuntos diferentes, separa essa num grupo só dela.',
+  ctr:'CTR esperada abaixo da média: os anúncios parecem pouco clicáveis pra essa busca. Abre com o nome do produto + Review num título e usa outro com preço, reembolso ou prós e contras.',
+  pag:'Experiência na página abaixo da média: a página precisa falar dessa busca logo no topo, abrir rápido no celular e ter política, contato e aviso de afiliado. Confere ela no radar do ZenSpy.',
+  qs:'Nota baixa sem as 3 partes no relatório: liga as colunas CTR esperada, Relevância do anúncio e Experiência na página de destino pra saber qual delas puxa pra baixo.',
+};
+export function qualidade(kws){
+  const com=kws.filter(k=>k.qs||k.ctr||k.rel||k.pag);
+  const ruins=com.map(k=>{
+    const d=['rel','ctr','pag'].filter(f=>k[f]===1).map(f=>DICA_QS[f]);
+    if(!d.length&&k.qs&&k.qs<=5&&!k.ctr&&!k.rel&&!k.pag)d.push(DICA_QS.qs);
+    return d.length?{...k,dicas:d}:null;
+  }).filter(Boolean);
+  const notas=com.filter(k=>k.qs).map(k=>k.qs);
+  return{n:com.length,ruins,min:notas.length?Math.min(...notas):0};
 }
 
 /* ---------- próximos parecidos ---------- */
@@ -198,6 +235,17 @@ export function renderPiloto(n){
 const comAtual=()=>{const x=parseFloat(String(($('pCom')||{}).value||'').replace(',','.'));return Number.isFinite(x)&&x>0?x:0};
 const cotAtual=()=>{const x=parseFloat(String(($('pCot')||{}).value||'').replace(',','.'));return Number.isFinite(x)&&x>0?x:0};
 
+const ROTQ=['','abaixo','na média','acima'];
+function blocoQs(kws,rel){
+  if(!kws.length||!rel)return'';
+  if(!rel.temQs)return'<p class="cnote">📈 Liga as colunas Índice de qualidade, CTR esperada, Relevância do anúncio e Experiência na página de destino antes de baixar o relatório de palavras: o ZenSpy diz o que melhorar em cada palavra.</p>';
+  const Q=qualidade(kws);
+  if(!Q.n)return'<p class="cnote">📈 O Google ainda não deu Índice de qualidade pra essas palavras (aparece "--" até ter buscas suficientes).</p>';
+  if(!Q.ruins.length)return`<p class="cnote">📈 <b>Índice de qualidade sem alerta</b>: ${fmt(Q.n)} ${Q.n===1?'palavra tem':'palavras têm'} nota, nenhuma parte abaixo da média${Q.min?` e a menor nota é ${Q.min}/10`:''}.</p>`;
+  const it=Q.ruins.slice(0,8).map(k=>`<li><b>${esc(k.txt)}</b>${k.qs?` <small>nota ${k.qs}/10</small>`:''}<small>${['ctr','rel','pag'].filter(f=>k[f]).map(f=>`${{ctr:'CTR esperada',rel:'relevância',pag:'página'}[f]} ${ROTQ[k[f]]}`).join(' · ')}</small><ul>${k.dicas.map(d=>`<li>${esc(d)}</li>`).join('')}</ul></li>`).join('');
+  return`<div class="pqs"><p><b>📈 Índice de qualidade: ${fmt(Q.ruins.length)} ${Q.ruins.length===1?'palavra pede':'palavras pedem'} ajuste</b></p><ul>${it}</ul>${Q.ruins.length>8?`<p class="cnote">Mostrando as 8 que mais gastaram de ${fmt(Q.ruins.length)}.</p>`:''}<p class="cnote">Nota mais alta costuma baixar o custo por clique. É o Google que calcula, e ela muda com o tempo: confere de novo depois de uns dias.</p></div>`;
+}
+
 function mostrar(n){
   const out=$('pRes');if(!out||!ult)return;
   const com=comAtual();
@@ -227,6 +275,7 @@ function mostrar(n){
    ${stAlvo&&stAgora!==stAlvo[0]?`<p class="kcsv"><button type="button" class="kbtn" data-pst="${stAlvo[0]}">marcar ${stAlvo[1]} no Meu teste</button></p>`:''}
    ${lista.length?`<table class="pdec"><tr><th>${kws.length?'Palavra':'Termo'}</th><th>cliques</th><th>custo</th><th>vendas</th><th>o que fazer</th></tr>${linhas}</table>${lista.length>60?`<p class="cnote">Mostrando as 60 que mais gastaram de ${fmt(lista.length)}.</p>`:''}`:''}
    <p class="kcsv">${pausar.length?`<button type="button" class="kbtn" data-cp="${esc(pausar.join('\n'))}">${pausar.length>1?`copiar as ${fmt(pausar.length)} pra pausar`:'copiar a palavra pra pausar'}</button> `:''}${escalar.length?`<button type="button" class="kbtn" data-cp="${esc(escalar.join('\n'))}">${escalar.length>1?`copiar as ${fmt(escalar.length)} pra escalar`:'copiar a palavra pra escalar'}</button>`:''}</p>
+   ${blocoQs(kws,ult.kw)}
    ${amB}
    ${ter.length?(neg.length?`<p><b>Negativas pelos termos de pesquisa</b> ${`<button type="button" class="kbtn" data-cp="${esc(neg.map(t=>`[${t.txt}]`).join('\n'))}">copiar ${fmt(neg.length)}</button>`}</p><ul class="negs">${neg.slice(0,20).map(t=>`<li>[${esc(t.txt)}] <small>${esc(t.por)} · ${us(t.custo)}</small></li>`).join('')}</ul><p class="cnote">Em correspondência exata, pra não bloquear busca boa. Confere antes de pôr na campanha.</p>`:'<p class="cnote">Nenhum termo de pesquisa com cara de negativa: nada de quem já comprou nem de busca que não cita o produto.</p>'):(kws.length?'<p class="cnote">Escolhe também o relatório de Termos de pesquisa pra ver as negativas sugeridas.</p>':'')}
    ${blocoCompartilhar(n,tot,!!ult.ex)}
@@ -242,14 +291,14 @@ function exemplo(n,com){
   // números inventados, na proporção da comissão, pra cada decisão aparecer pelo menos uma vez
   const puro=nomeKw(n)||'produto',d=new Date(),f=x=>x.toISOString().slice(0,10),ini=new Date(d-7*864e5);
   const c=x=>(x*(com||100)).toFixed(2);
-  const kw=[['Search keyword report'],[`${f(ini)} - ${f(d)}`],['Keyword','Match type','Campaign','Clicks','Impr.','Currency code','Cost','Conversions'],
-    [`${puro} review`,'Exact','ZenSpy · teste','64','910','USD',c(.9),'3'],
-    [`${puro} review`,'Phrase','ZenSpy · teste','22','400','USD',c(.3),'0'],
-    [`${puro}`,'Phrase','ZenSpy · teste','120','2300','USD',c(2),'0'],
-    [`${puro} price`,'Exact','ZenSpy · teste','38','520','USD',c(.28),'1'],
-    [`does ${puro} work`,'Exact','ZenSpy · teste','45','610','USD',c(1.3),'1'],
-    [`${puro} where to buy`,'Exact','ZenSpy · teste','9','140','USD',c(.07),'0'],
-    ['Total: Search','','','298','4880','USD',c(4.85),'5']];
+  const kw=[['Search keyword report'],[`${f(ini)} - ${f(d)}`],['Keyword','Match type','Campaign','Clicks','Impr.','Currency code','Cost','Conversions','Quality Score','Exp. CTR','Ad relevance','Landing page exp.'],
+    [`${puro} review`,'Exact','ZenSpy · teste','64','910','USD',c(.9),'3','8','Above average','Above average','Average'],
+    [`${puro} review`,'Phrase','ZenSpy · teste','22','400','USD',c(.3),'0','7','Average','Above average','Average'],
+    [`${puro}`,'Phrase','ZenSpy · teste','120','2300','USD',c(2),'0','5','Average','Below average','Average'],
+    [`${puro} price`,'Exact','ZenSpy · teste','38','520','USD',c(.28),'1','6','Below average','Average','Average'],
+    [`does ${puro} work`,'Exact','ZenSpy · teste','45','610','USD',c(1.3),'1','4','Average','Average','Below average'],
+    [`${puro} where to buy`,'Exact','ZenSpy · teste','9','140','USD',c(.07),'0','--','--','--','--'],
+    ['Total: Search','','','298','4880','USD',c(4.85),'5','','','','']];
   const te=[['Search terms report'],[`${f(ini)} - ${f(d)}`],['Search term','Match type','Campaign','Keyword','Clicks','Currency code','Cost','Conversions'],
     [`${puro} review`,'Exact','ZenSpy · teste',`${puro} review`,'60','USD',c(.85),'3'],
     [`${puro} login`,'Phrase','ZenSpy · teste',`${puro}`,'14','USD',c(.2),'0'],
