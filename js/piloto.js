@@ -15,7 +15,7 @@ import {$,esc,fmt,usd,load,save,toast} from './util.js';  // copiar: o clique em
 import {lerCsv,numero} from './conversoes.js?v=1';
 import {linkOk} from './pagina.js?v=10';
 import {nomeKw,intencao} from './kit.js';
-import {CPA_PCT} from './plano.js?v=5';
+import {CPA_PCT} from './plano.js?v=6';
 import {stats,veredito,proibeGoogle} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
