@@ -10,16 +10,16 @@ import {renderPraVc} from '../pravc.js';
 import {chipTeste,temTeste,provaTxt,PROVA_TIT,ondeSalva} from '../testes.js?v=2';
 import {mapaH} from '../mapa.js';
 import {notaDe,anel} from '../nota.js';
-import {produtosDoDominio} from '../concorrentes.js?v=7';
+import {produtosDoDominio} from '../concorrentes.js?v=8';
 import {passaAvCom,partesAv} from '../avancado.js';
 import {sparkSvg,fase} from '../spark.js';
 import {nichosH} from '../nichos.js';
-import {refCardH} from '../referencia.js?v=8';
+import {refCardH} from '../referencia.js?v=9';
 import {conferirPrimeiro} from '../primeiro.js?v=2';
 import {temAprov,aprovEm,APROV_TIT,foraCat,FORA_TIT} from '../oculto.js?v=2';
 import {sinalTxt,ehCarrinho,convRede,convTxt,convTit,convForte} from '../carrinho.js?v=1';
-import {satDe,satChip,satTit,firmeNoAr} from '../saturacao.js?v=5';
-import {prodDe,prodChip,prodTit} from '../produtor.js?v=2';
+import {satDe,satChip,satTit,firmeNoAr} from '../saturacao.js?v=6';
+import {prodDe,prodChip,prodTit} from '../produtor.js?v=3';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
 // stats e selo de cada produto ficam guardados ate mudar a coleta, a regua ou os paises de afiliado

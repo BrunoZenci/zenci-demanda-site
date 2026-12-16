@@ -60,16 +60,18 @@ function ultima(n,janela){
   }
   return best;
 }
-// troca de checkout mais nova (30 dias): {em:'AAAA-MM-DD', de:[hosts], para:[hosts]} ou null.
-// O dossiê cruza com o checkout das páginas de referência (robo/tecnologia.py)
-export function checkoutTroca(n){
+// troca mais nova de um tipo (30 dias): {em:'AAAA-MM-DD', de:[...], para:[...]} ou null. c = 'checkout' ou 'preco'.
+// O dossiê cruza com o que as páginas de referência mostravam quando o robô tirou o print
+function troca(n,c){
   const R=(S.prod&&S.prod.get(n))||[];let best=null;
   for(const r of R)for(const h of r.mudancas||[])for(const o of h.o||[]){
-    if(o.c!=='checkout'||dias(h.em)>FICHA||(best&&Date.parse(h.em)<=best.t))continue;
+    if(o.c!==c||dias(h.em)>FICHA||(best&&Date.parse(h.em)<=best.t))continue;
     best={t:Date.parse(h.em),em:dl(h.em),de:Array.isArray(o.de)?o.de:[],para:Array.isArray(o.para)?o.para:[]};
   }
   return best;
 }
+export const checkoutTroca=n=>troca(n,'checkout');
+export const precoTroca=n=>troca(n,'preco');
 export const prodDe=n=>ultima(n,RECENTE);
 export const prodChip=p=>`🔔 produtor mexeu ${p.dias===0?'hoje':p.dias===1?'ontem':`há ${p.dias} dias`}`;
 export const prodTit=p=>`A página de vendas mudou em ${fmtData(dl(p.em))}: ${p.o.map(fraseMud).join('; ')}. Visto pelo robô do ZenSpy, que visita a página pública uma vez por dia.`;

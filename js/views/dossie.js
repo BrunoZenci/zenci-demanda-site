@@ -3,7 +3,7 @@ import {S} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save,fmtData} from '../util.js';
 import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,ofertas,cpcRef,tend3m,pctTxt,saiaLongo,soCelular,comCelular,CELULAR_DESDE,quedaDe} from '../stats.js?v=14';
 import {nichoDe,rotuloNicho} from '../nicho.js';
-import {dadosExtra} from '../api.js?v=12';
+import {dadosExtra} from '../api.js?v=13';
 import {renderKit} from '../kit.js';
 import {fraseMudou,chaveColeta} from '../mudou.js?v=7';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
@@ -11,20 +11,20 @@ import {cmpBtn} from '../comparar.js?v=7';
 import {renderTeste} from '../testes.js?v=2';
 import {renderNota,notaDe,anel} from '../nota.js';
 import {faltaTxt,renderAlternativas} from '../alternativas.js?v=4';
-import {renderHistorico,coletasDe} from '../historico.js?v=5';
+import {renderHistorico,coletasDe} from '../historico.js?v=6';
 import {chamadasH} from '../cta.js?v=1';
 import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida,versoesTexto} from '../vida.js?v=6';
-import {refDossieH} from '../referencia.js?v=8';
-import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js?v=7';
+import {refDossieH} from '../referencia.js?v=9';
+import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js?v=8';
 import {desdeFav} from '../favdesde.js';
-import {textoProd,checkoutTroca} from '../produtor.js?v=2';
+import {textoProd,checkoutTroca,precoTroca} from '../produtor.js?v=3';
 import {pedeAprov,temAprov,foraCat} from '../oculto.js?v=2';
 import {sinalTxt,ehCarrinho,sinalOferta,convRede,convTit} from '../carrinho.js?v=1';
 import {provaTxt} from '../testes.js?v=2';
 import {renderNumeros,ligarNumeros,contaComunidade} from '../numeros.js?v=1';
 import {linkTransp,ESPIAO_TIT,ESPIAO_DICA} from '../espiao.js?v=1';
-import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=4';
-import {renderPiloto} from '../piloto.js?v=16';
+import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=5';
+import {renderPiloto} from '../piloto.js?v=17';
 import {seloMarcaH,carregarMarca} from '../marca.js?v=3';
 ligarSazonal();ligarRelatorio();
 ligarNumeros(()=>contaCalc());
@@ -265,7 +265,7 @@ function renderAds(n,X,C){
     $('dAds').innerHTML=`<div class="kbox"><p>${livre}</p></div><details class="adx"><summary>Quem anunciava na coleta de ${esc(fmtData(V.ult))} (${L.length} ${pl(L.length,'anúncio')})</summary>${L.map(adH).join('')}</details>`;return}
   const vres=vale&&rel.length?resumoVida(rel.map(x=>semIdade(x)?null:vd(x)),rel.filter(semIdade).length):'';
   const ncel=rel.filter(x=>x.cel).length;
-  $('dAds').innerHTML=(rel.length&&ref?refDossieH(n,ref,(S.meta[n]||{}).prints,checkoutTroca(n)):'')+(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy", ${comCelular(n)?'no computador e no celular':'só no computador'})${ncel?`. 📱 <b>${ncel}</b> ${pl(ncel,'só aparece','só aparecem')} no celular: ${pl(ncel,'desligou','desligaram')} o computador pro produtor não ver`:''}.</p>`+vres+rx+vers+`<p class="count espd">${esc(ESPIAO_DICA)}</p>`+rel.map(adH).join('')
+  $('dAds').innerHTML=(rel.length&&ref?refDossieH(n,ref,(S.meta[n]||{}).prints,checkoutTroca(n),precoTroca(n)):'')+(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy", ${comCelular(n)?'no computador e no celular':'só no computador'})${ncel?`. 📱 <b>${ncel}</b> ${pl(ncel,'só aparece','só aparecem')} no celular: ${pl(ncel,'desligou','desligaram')} o computador pro produtor não ver`:''}.</p>`+vres+rx+vers+`<p class="count espd">${esc(ESPIAO_DICA)}</p>`+rel.map(adH).join('')
      :`<div class="kbox"><p>Nenhum anúncio cita ${esc(n)} pelo nome. Quem aparece nessa busca são lojas genéricas: espaço pra um anúncio focado no produto.</p></div>`)
    +(out.length?`<details class="adx"${rel.length?'':' open'}><summary>${out.length} ${pl(out.length,'outro')} ${pl(out.length,'anúncio')} na mesma busca (lojas genéricas)</summary>${out.map(adH).join('')}</details>`:'')+tambemH(n);
 }
