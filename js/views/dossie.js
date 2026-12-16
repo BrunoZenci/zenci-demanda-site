@@ -14,7 +14,7 @@ import {faltaTxt,renderAlternativas} from '../alternativas.js?v=4';
 import {renderHistorico,coletasDe} from '../historico.js?v=7';
 import {chamadasH} from '../cta.js?v=1';
 import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida,versoesTexto} from '../vida.js?v=6';
-import {refDossieH,pacoteDifTxt} from '../referencia.js?v=10';
+import {refDossieH,pacoteDifTxt} from '../referencia.js?v=11';
 import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js?v=9';
 import {desdeFav} from '../favdesde.js';
 import {textoProd,checkoutTroca,precoTroca} from '../produtor.js?v=3';

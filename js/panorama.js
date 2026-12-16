@@ -6,7 +6,7 @@ import {S,ALVOS} from './state.js';
 import {$,esc,fmt,short,usd,cname,pl} from './util.js';
 import {pctTxt,tend3m} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
-import {porqueRef} from './referencia.js?v=10';
+import {porqueRef,tecObj} from './referencia.js?v=11';
 
 const idx=a=>{const m=/^(\d{4})-(\d{2})$/.exec(a||'');return m?(+m[1])*12+(+m[2])-1:null};
 const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
@@ -63,6 +63,25 @@ function referencias(L){
 }
 const SELO={g:'Vale testar',y:'Com cautela',r:'Saturado'};
 
+// O que as paginas de referencia usam (robo/tecnologia.py, lido no print): por grupo, as ferramentas que mais
+// aparecem nas paginas de referencia dos produtos do recorte. Conta pagina por produto (o mesmo site em 2 produtos conta 2).
+const GRUPOS=[['pagina','Construtor da página'],['video','Player de vídeo'],['checkout','Checkout'],['rastreio','Rastreio']];
+export function ferramentas(L){
+  let tot=0;const C={};
+  for(const x of L){
+    const c=x.m&&x.m.campeao;if(!c||!c.dom)continue;
+    const vistos=new Set();
+    for(const pg of [c,...(Array.isArray(c.pg)?c.pg:[])]){
+      if(!pg||!pg.dom||vistos.has(pg.dom))continue;vistos.add(pg.dom);
+      const t=tecObj(x.m.prints,pg);if(!t)continue;tot++;
+      for(const g in t)for(const f of t[g]){C[g]=C[g]||new Map();C[g].set(f,(C[g].get(f)||0)+1)}
+    }
+  }
+  if(tot<3)return null;
+  const linhas=GRUPOS.map(([g,rot])=>({g,rot,top:[...(C[g]||new Map())].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,3)})).filter(r=>r.top.length);
+  return linhas.length?{tot,linhas}:null;
+}
+
 // dois quadros por coluna, sem buraco: o mais alto vai pra coluna mais baixa (altura estimada pelas linhas)
 // e a coluna do quadro de nichos fica na esquerda
 function colunas(cards){
@@ -93,8 +112,11 @@ export function renderPanorama(L,Ltipo){
   const R=referencias(L);
   const cardR=R.length?`<div class="pcard r"><h3>Copies de <span class="grad">referência</span></h3><p>O anúncio de quem segue pagando clique${S.nicho?` em ${esc(rotuloNicho(S.nicho))}`:''}: mesmo texto há mais tempo, em mais países, mais no topo. Sem “site oficial”, urgência falsa ou promessa. Toca pra ver a página e montar a tua.</p>
     <ol>${R.map(x=>{const c=x.m.campeao,pq=porqueRef(c);return`<li><button type="button" data-pn="ref:${esc(x.n)}"><span class="pnm">${esc(x.n)}<small class="pq">“${esc(c.t)}”</small><small>${esc(c.dom)}${pq?` · ${esc(pq)}`:''}</small></span><em class="s${esc(x.v[0])}">${esc(SELO[x.v[0]]||'')}</em></button></li>`}).join('')}</ol></div>`:'';
+  const T=ferramentas(L);
+  const cardT=T?`<div class="pcard t"><h3>O que as páginas <span class="grad">que rodam</span> usam</h3><p>Ferramentas que o robô viu nas ${fmt(T.tot)} páginas de referência${S.nicho?` de ${esc(rotuloNicho(S.nicho))}`:''} quando tirou o print. Norte pra montar a tua, não regra: o que vende é a oferta e a página.</p>
+    <ol>${T.linhas.map(r=>`<li><div class="prow"><span class="pnm">${esc(r.rot)}<small>${r.top.map(([f,n])=>`${esc(f)} em ${fmt(n)} de ${fmt(T.tot)}`).join(' · ')}</small></span></div></li>`).join('')}</ol></div>`:'';
   const nN=N?N.sobe.length+N.cai.length:0;
   const grade=colunas([{k:'n',o:0,html:cardN,h:120+nN*66+(N&&N.cai.length?32:0)},{k:'p',o:1,html:cardP,h:130+P.length*56},
-    {k:'f',o:2,html:cardF,h:110+F.length*64},{k:'r',o:3,html:cardR,h:140+R.length*84}]);
+    {k:'f',o:2,html:cardF,h:110+F.length*64},{k:'r',o:3,html:cardR,h:140+R.length*84},{k:'t',o:4,html:cardT,h:T?120+T.linhas.length*60:0}]);
   box.innerHTML=`<div class="wrap"><div class="phead"><h2>Panorama <span class="grad">do mercado</span></h2><p>O radar inteiro num olhar. Toca numa linha pra filtrar a lista ou abrir o produto.</p></div><div class="pngrid">${grade}</div></div>`;
 }

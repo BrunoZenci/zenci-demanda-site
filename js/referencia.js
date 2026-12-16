@@ -31,6 +31,13 @@ export function printDe(prints,url){
 }
 // o que a pagina usa (robo/tecnologia.py, lido junto com o print): {pagina, rastreio, video, checkout} com nomes
 const GT=[['pagina',''],['rastreio','rastreio: '],['video','vídeo: '],['checkout','leva pra ']];
+// o mesmo, como objeto limpo ({pagina:[...], ...}), pra somar entre produtos (panorama)
+export function tecObj(prints,x){
+  const t=(prints&&x&&x.url&&prints[x.url]&&prints[x.url].tec)||(x&&x.tec);
+  if(!t||typeof t!=='object')return null;
+  const o={};for(const[g]of GT){const l=(Array.isArray(t[g])?t[g]:[]).filter(v=>typeof v==='string'&&v&&v.length<40).slice(0,6);if(l.length)o[g]=[...new Set(l)]}
+  return Object.keys(o).length?o:null;
+}
 export function tecDe(prints,x){
   const t=(prints&&x&&x.url&&prints[x.url]&&prints[x.url].tec)||(x&&x.tec);
   if(!t||typeof t!=='object')return null;
