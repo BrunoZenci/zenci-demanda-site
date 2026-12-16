@@ -10,7 +10,7 @@ import {$,esc,fmt,nf,usd,cname,emPais,fmtData,load,save} from './util.js';
 import {candidatos,palavras} from './frase.js?v=15';
 import {pctTxt} from './stats.js?v=14';
 import {satDe} from './saturacao.js?v=5';
-import {prodDe,fraseMud} from './produtor.js?v=1';
+import {prodDe,fraseMud} from './produtor.js?v=2';
 import {provaDe} from './testes.js?v=2';
 import {resultadosDe,carregarComunidade} from './comunidade.js?v=1';
 import {convRede} from './carrinho.js?v=1';
