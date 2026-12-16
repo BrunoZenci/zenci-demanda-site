@@ -1829,3 +1829,10 @@ html[data-tema=claro] .vidl li{background:#fff}
 /* força do anúncio na frase à campanha (js/forca.js linhaForca) */
 .frfor{margin:8px 0 0;font-weight:600}.frfor.boa{color:#2e9e5b}.frfor.quase,.frfor.fraca{color:#d9902f}
 .frforf{margin:4px 0 0;padding-left:18px;color:#d9902f;font-size:.92em}
+/* Piloto: índice de qualidade por palavra */
+.pqs{margin:14px 0;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.pqs>ul{margin:6px 0 0;padding:0;list-style:none}
+.pqs>ul>li{margin:0 0 10px}
+.pqs>ul>li small{display:block;opacity:.75;font-size:12px}
+.pqs>ul>li ul{margin:4px 0 0;padding-left:18px;font-size:13px}
+html[data-tema=claro] .pqs{background:#fff8f2;border-color:#f1dccb}
