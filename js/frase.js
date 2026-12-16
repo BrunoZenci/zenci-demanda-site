@@ -9,7 +9,7 @@ import {$,esc,fmt,usd,cname,emPais,fmtData,selo,toast,save} from './util.js';
 import {stats,sinalPais,perTxt,restricaoBruta,proibeGoogle,quedaDe,tend3m,pctTxt} from './stats.js?v=14';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js';
-import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio,campoVideo,lerVideo,previaVideo,avisoVideoRuim} from './pagina.js?v=8';
+import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio,campoVideo,lerVideo,previaVideo,avisoVideoRuim} from './pagina.js?v=10';
 import {htmlPrevia} from './previa.js?v=3';
 import {IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {recursos} from './recursos.js?v=3';
@@ -272,7 +272,7 @@ async function rodar(txt){
 
 const NOME_IDI={en:'em inglês',es:'em espanhol',pt:'em português',de:'em alemão',fr:'em francês',it:'em italiano'};
 async function radarTxt(html,n){
-  try{const{radar}=await import('./radar.js?v=4');const rd=radar(html,n);const rr=(rd.achados||[]).filter(a=>a.nivel==='r').length;
+  try{const{radar}=await import('./radar.js?v=5');const rd=radar(html,n);const rr=(rd.achados||[]).filter(a=>a.nivel==='r').length;
     return rr?`<p class="chk a">${rr} ponto pra revisar na régua de política.</p>`:`<p class="chk ok">Passou no radar de política do ZenSpy: sem promessa de cura, com aviso de afiliado, da FDA, privacidade e termos.</p>`}catch(e){console.error(e);return''}
 }
 function fimH(c,K,ped,seg){

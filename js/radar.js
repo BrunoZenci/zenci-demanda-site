@@ -7,7 +7,7 @@
 // Tudo roda no navegador: o código é lido com DOMParser, que não executa script nem carrega imagem,
 // e nada sai daqui. É uma régua de cautela, não a palavra do Google.
 import {$,esc,fmt} from './util.js';
-import {R} from './checador.js?v=3';
+import {R} from './checador.js?v=4';
 
 const MAX=3e6; // 3 MB de HTML é muito mais que uma presell
 const BLOCO='p,h1,h2,h3,h4,h5,h6,li,td,th,blockquote,figcaption,button,a,label,summary,dt,dd,div,section,article,header,footer,main,aside,form,body';
