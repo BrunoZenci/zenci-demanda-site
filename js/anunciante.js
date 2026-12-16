@@ -5,7 +5,7 @@
 // Só usa o que o robô já guarda (tabela anuncios); seguir fica salvo neste aparelho.
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,pl,cname,listPt,load,save,toast} from './util.js';
-import {carregarConc} from './concorrentes.js?v=3';
+import {carregarConc} from './concorrentes.js?v=4';
 import {chaveColeta} from './mudou.js?v=7';
 import {tempoNoAr} from './vida.js?v=5';
 
@@ -42,7 +42,7 @@ export function seguir(d,on){
 export async function histDoDominio(d){
   d=limpaDom(d);if(!d)return[];
   if(S.demo){
-    const m=await import('./demo.js?v=10');
+    const m=await import('./demo.js?v=11');
     return Object.keys(S.products).flatMap(n=>m.demoExtra(n).hist.filter(r=>r.dominio===d).map(r=>({n,pais:r.pais,data:r.data,titulo:r.titulo})));
   }
   if(!S.sb)return[];
@@ -118,7 +118,7 @@ function desenhar(d,F){
   if(!F){$('anuC').innerHTML=`<h2 id="anuT">${esc(d)}</h2><p>Esse site não aparece nos anúncios guardados das coletas. O robô guarda os anúncios das buscas "produto review" e "produto buy" de cada produto do radar.</p>${btn}`;return}
   const t=TIPO[F.tipo],P=F.prods;
   const resumo=F.ativos
-    ?`Anunciando ${fmt(F.ativos)} ${pl(F.ativos,'produto')} do radar na última coleta${F.paisesAtivos.length?` (${esc(listPt(F.paisesAtivos.map(cname)))})`:''}. Visto pela primeira vez em ${esc(fmtData(F.prim))}.`
+    ?`Anunciando ${fmt(F.ativos)} ${pl(F.ativos,'produto')} do radar na última coleta${F.paisesAtivos.length?` (${esc(listPt(F.paisesAtivos.map(cname)))})`:''}. Visto pela primeira vez em ${esc(fmtData(F.prim).replace(/\.$/,''))}.`
     :`Não aparece na última coleta. Anunciou ${fmt(P.length)} ${pl(P.length,'produto')} do radar entre ${esc(fmtData(F.prim))} e ${esc(fmtData(F.ult))}.`;
   const linha=p=>`<li class="${p.ativo?'':'off'}"><button type="button" data-p="${esc(p.n)}"><b>${esc(p.n)}</b><small>${esc(estTxt(p))}</small>${p.titulo?`<small class="atit">Último anúncio: “${esc(p.titulo)}”</small>`:''}</button></li>`;
   $('anuC').innerHTML=`<p class="anuk">Anunciante</p><h2 id="anuT">${esc(d)}</h2>

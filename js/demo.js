@@ -59,7 +59,9 @@ export function demoExtra(n){
   const vez={'healthline-reviews.com':[0,1,2,3,4,5],'supplementfacts.net':[3,4,5],'bestbuyreviews.co.uk':[5],'vitaminshop.com':[0,1,5]};
   // supplementfacts trocou o texto nesta coleta; os outros mantem o mesmo
   const titDe=(a,i)=>a.dominio==='supplementfacts.net'&&i<5?`${n} Review - Is It Legit?`:a.titulo;
-  const hist=ads.flatMap(a=>(vez[a.dominio]||[5]).map(i=>({pais:a.pais,dominio:a.dominio,data:dt(i),titulo:titDe(a,i)})));
+  // na demo, o site seguido (supplementfacts) entrou em Vision e Lung so na ultima coleta
+  const novoSeg=a=>a.dominio==='supplementfacts.net'&&['Exemplo Vision','Exemplo Lung'].includes(n);
+  const hist=ads.flatMap(a=>(novoSeg(a)?[5]:vez[a.dominio]||[5]).map(i=>({pais:a.pais,dominio:a.dominio,data:dt(i),titulo:titDe(a,i)})));
   return {pal,ads,hist};
 }
 
