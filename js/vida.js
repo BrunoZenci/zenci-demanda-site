@@ -11,8 +11,9 @@ const DIA=864e5;
 const nt=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();   // texto comparável
 const dias=(a,b)=>Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/DIA);
 
-// hist: [{pais,dominio,data}] do produto. coletas: datas em que os anunciantes do produto foram contados.
+// hist: [{pais,dominio,data,titulo}] do produto. coletas: datas em que os anunciantes do produto foram contados.
 // Devolve null sem histórico; senão {ult, ultColeta, antigo, por: Map(dominio -> {seg, desde, dias, prim, voltou}),
+// sairam: [{dominio, seg, desde, ate, dias, titulo}] (anunciavam na coleta anterior e sumiram nesta),
 // texto(dominio, titulo) -> {seg, desde, dias} do mesmo título (só quando o histórico traz o título)}.
 // "seg" conta coletas seguidas do PRÓPRIO produto (nem todo produto tem anúncio contado em toda coleta: o robô
 // faz rodízio), e "dias" vai da primeira coleta dessa sequência até a última.
@@ -37,6 +38,26 @@ export function vidaDosAnuncios(hist,coletas){
     const seg=i0-k,desde=dia.get(W[k+1]+'|'+d)||ult,p=prim.get(d);
     por.set(d,{seg,desde,dias:Math.max(0,dias(desde,ult)),prim:p,voltou:seg===1&&chaveColeta(p)<wa});
   }
+  // quem saiu: anunciava na coleta anterior do produto e não apareceu nesta (sumiu da busca). seg e dias contam
+  // a sequência que terminou na coleta anterior; titulo = o último texto visto (pra saber se falava do produto)
+  const sairam=[],wp=i0>0?W[i0-1]:null;
+  if(wp&&sem.has(wp)){
+    // o robô faz rodízio de países: só conta como saída quem anunciava num país que também foi coletado agora
+    const ultTit=new Map(),ultDia=new Map(),paisAgora=new Set(),paisAntes=new Map();
+    for(const r of hist||[]){const d=String(r.dominio||'').toLowerCase(),dt=String(r.data||''),p=String(r.pais||'').toUpperCase();
+      if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(dt))continue;const w=chaveColeta(dt);
+      if(w===wa){paisAgora.add(p);continue}
+      if(w!==wp||sem.get(wa).has(d))continue;
+      if(!paisAntes.has(d))paisAntes.set(d,new Set());paisAntes.get(d).add(p);
+      if(!ultDia.has(d)||dt>=ultDia.get(d)){ultDia.set(d,dt);if(r.titulo!=null)ultTit.set(d,String(r.titulo))}}
+    for(const d of sem.get(wp)){
+      if(sem.get(wa).has(d)||![...(paisAntes.get(d)||[])].some(p=>paisAgora.has(p)))continue;
+      let k=i0-1;while(k>=0&&sem.has(W[k])&&sem.get(W[k]).has(d))k--;
+      const desde=dia.get(W[k+1]+'|'+d)||ultDia.get(d),ate=ultDia.get(d)||desde;
+      sairam.push({dominio:d,seg:i0-1-k,desde,ate,dias:Math.max(0,dias(desde,ate)),titulo:ultTit.get(d)||''});
+    }
+    sairam.sort((a,b)=>b.seg-a.seg||b.dias-a.dias||a.dominio.localeCompare(b.dominio));
+  }
   const ultColeta=[...(coletas||[])].filter(Boolean).sort().pop()||ult;
   // mesmo título em coletas seguidas (qualquer país), contando da última pra trás
   const texto=(dom,titulo)=>{
@@ -48,7 +69,7 @@ export function vidaDosAnuncios(hist,coletas){
     return{seg:i0-k,desde,dias:Math.max(0,dias(desde,ult))};
   };
   // a última contagem achou zero anúncio: os guardados são de uma coleta anterior
-  return{ult,ultColeta,antigo:chaveColeta(ultColeta)>wa,por,texto};
+  return{ult,ultColeta,antigo:chaveColeta(ultColeta)>wa,por,texto,sairam};
 }
 
 // "3 dias", "2 semanas": com coleta na segunda e na quinta, duas coletas seguidas podem ter só 3 dias entre elas

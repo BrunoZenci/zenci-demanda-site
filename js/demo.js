@@ -60,6 +60,8 @@ export function demoExtra(n){
   // supplementfacts trocou o texto nesta coleta; os outros mantem o mesmo
   const titDe=(a,i)=>a.dominio==='supplementfacts.net'&&i<5?`${n} Review - Is It Legit?`:a.titulo;
   const hist=ads.flatMap(a=>(vez[a.dominio]||[5]).map(i=>({pais:a.pais,dominio:a.dominio,data:dt(i),titulo:titDe(a,i)})));
+  // um anunciante que rodou 4 coletas e sumiu nesta (só no histórico), pra demo mostrar "saiu desde a coleta anterior"
+  for(const i of[1,2,3,4])hist.push({pais:'US',dominio:'topsupplementguide.com',data:dt(i),titulo:`${n} Review 2026 - Does It Work?`});
   return {pal,ads,hist};
 }
 
