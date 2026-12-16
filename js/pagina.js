@@ -561,18 +561,77 @@ export function lerRastreio(p){const v=limparRastreio((($(p+'Rast')||{}).value||
 export function campoVideo(p,n,val=''){
   const q=encodeURIComponent(String(n||'').trim()+' review');
   return`<div class="pgvid"><label>Vídeo review do YouTube <small>(opcional: entra na página depois dos prós e contras)</small><input id="${p}Vid" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" spellcheck="false" value="${esc(val||'')}"></label>
-   <p class="kcsv"><a class="kbtn" id="${p}VidB" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">🔎 procurar vídeo review no YouTube</a></p>
-   <div id="${p}VidOk" aria-live="polite">${previaVideo(val)}</div>
+   <p class="kcsv">${videoAutoLigado()?`<button type="button" class="kbtn kbtnv" data-vauto="${p}" data-n="${esc(n)}">🤖 achar vídeo sozinho</button> `:''}<a class="kbtn" id="${p}VidB" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">🔎 procurar vídeo review no YouTube</a></p>
+   <div id="${p}VidOk" aria-live="polite">${previaVideo(val)}</div><div id="${p}VidR" class="vidr" aria-live="polite"></div>
    <p class="cnote">O vídeo toca do YouTube, pelo player oficial: nada é baixado nem copiado. Escolhe review de alguém que usou ou analisou o produto. O radar confere o texto da página, não o que é falado no vídeo: assiste antes e evita vídeo que promete cura, mostra antes e depois ou garante resultado.</p></div>`;
 }
 export function previaVideo(v){
   const t=String(v||'').trim();if(!t)return'';const id=videoId(t);
-  return id?`<p class="cnote pgvidok"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" width="120" height="68" loading="lazy"> ✅ Esse vídeo entra na página.</p>`
+  return id?`<p class="cnote pgvidok">${miniVideo(id)} ✅ Esse vídeo entra na página.</p>`
     :`<p class="cnote">⚠️ Esse link não é de um vídeo do YouTube. Cola o link do vídeo (youtube.com/watch?v=… ou youtu.be/…).</p>`;
 }
 // lê o campo: '' sem vídeo, null se o link não é de vídeo do YouTube (aí não baixa)
 export function lerVideo(p){const t=(($(p+'Vid')||{}).value||'').trim();if(!t)return'';return videoId(t)?t:null}
 export function ligarVideo(p){const i=$(p+'Vid');if(!i||i.dataset.vid)return;i.dataset.vid='1';i.addEventListener('input',()=>{const o=$(p+'VidOk');if(o)o.innerHTML=previaVideo(i.value)})}
+// ---------- busca automática do vídeo review (função zenspy-video, API oficial do YouTube) ----------
+// ligada com config videoAuto:true (depois da chave do YouTube no Supabase); na demo sempre, com vídeos fictícios
+export const videoAutoLigado=()=>!!(S.demo||((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{}).videoAuto);
+const DEMO_VID=/^zsDemoVid\d\d$/;
+function miniVideo(id){
+  return DEMO_VID.test(id)?`<span class="vidmini" aria-hidden="true">▶</span>`
+    :`<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" width="120" height="68" loading="lazy">`;
+}
+const durTxt=s=>{const m=Math.floor(s/60),x=s%60;return`${m}:${String(x).padStart(2,'0')}`};
+const viewsTxt=v=>v>=1e6?`${(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})} mi`:v>=1e3?`${Math.round(v/1e3).toLocaleString('pt-BR')} mil`:String(v);
+export function demoVideos(n){
+  const a=new Date(Date.now()-40*864e5).toISOString().slice(0,10),b=new Date(Date.now()-150*864e5).toISOString().slice(0,10),c=new Date(Date.now()-420*864e5).toISOString().slice(0,10);
+  return{produto:n,videos:[
+    {id:'zsDemoVid01',titulo:`${n} Review: My Honest Opinion After 60 Days`,canal:'Canal fictício da demo',seg:552,views:128000,data:a,por:['review no título','128.000 visualizações','do último ano']},
+    {id:'zsDemoVid02',titulo:`${n} Reviews: Ingredients, Price and Refund`,canal:'Outro canal da demo',seg:741,views:36500,data:b,por:['review no título','36.500 visualizações','do último ano']},
+    {id:'zsDemoVid03',titulo:`What I Learned Testing ${n}`,canal:'Terceiro canal da demo',seg:487,views:9200,data:c,por:['9.200 visualizações']}]};
+}
+const ERRO_VID={
+  sem_chave:'A busca automática ainda não está ligada. Usa o botão de procurar no YouTube e cola o link.',
+  cota:'A busca automática chegou no limite grátis de hoje do YouTube. Tenta amanhã ou usa o botão de procurar no YouTube.',
+  limite:'Muitas buscas automáticas nesta hora. Tenta daqui a pouco ou usa o botão de procurar no YouTube.',
+  login:'Entra de novo no ZenSpy pra usar a busca automática.'};
+export function htmlAchados(p,res){
+  const vs=res&&Array.isArray(res.videos)?res.videos.filter(v=>v&&videoId(v.id||'')):null;
+  if(!vs)return`<p class="cnote">⚠️ ${esc(ERRO_VID[res&&res.erro]||'A busca automática falhou agora. Usa o botão de procurar no YouTube.')}</p>`;
+  if(!vs.length)return`<p class="cnote">Não achei vídeo review desse produto que passe nos filtros: nome do produto no título, de 2 a 30 minutos, sem promessa de cura, alarme de golpe nem antes e depois. Usa o botão de procurar no YouTube.</p>`;
+  return`<p class="cnote">${vs.length>1?`Escolhi o primeiro e deixei ${vs.length-1} ${vs.length>2?'opções':'opção'} pra trocar`:'Achei este'}. O ZenSpy escolhe pelo título, duração, visualizações e data, não pelo que é falado: assiste antes de publicar.${S.demo?' Na demo os vídeos são fictícios.':''}</p>
+   <ul class="vidl">${vs.map((v,i)=>`<li${i?'':' class="on"'} data-vid="${v.id}">${miniVideo(v.id)}<div><b>${esc(v.titulo||'')}</b><small>${esc(v.canal||'')} · ${durTxt(+v.seg||0)} · ${viewsTxt(+v.views||0)} visualizações${v.data?` · ${esc(dataBr(v.data))}`:''}</small>${(v.por||[]).length?`<small class="vidpor">${esc(v.por.join(' · '))}</small>`:''}</div><button type="button" class="kbtn" data-vusar="${p}" data-id="${v.id}"${i?'':' aria-pressed="true"'}>${i?'Usar este':'✓ na página'}</button></li>`).join('')}</ul>`;
+}
+const dataBr=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+export function usarVideo(p,id){
+  const i=$(p+'Vid');if(!i||!videoId(id))return;
+  i.value=`https://www.youtube.com/watch?v=${id}`;i.dispatchEvent(new Event('input',{bubbles:true}));
+  const o=$(p+'VidOk');if(o)o.innerHTML=previaVideo(i.value);
+  const R=$(p+'VidR');if(R)R.querySelectorAll('[data-vusar]').forEach(b=>{const on=b.dataset.id===id;b.setAttribute('aria-pressed',on?'true':'false');b.textContent=on?'✓ na página':'Usar este';const li=b.closest('li');if(li)li.classList.toggle('on',on)});
+}
+export async function acharVideo(p,n){
+  const R=$(p+'VidR');if(!R)return null;
+  const idioma=idiomaOk(($(p+'I')||{}).value||((S.pgLink||{})[n]||{}).idioma||'en');
+  R.innerHTML='<p class="cnote">🤖 Procurando vídeo review no YouTube...</p>';
+  let res;
+  try{
+    if(S.demo)res=demoVideos(n);
+    else if(!S.sb||!S.sb.functions)res={erro:'falha'};
+    else{
+      const{data,error}=await S.sb.functions.invoke('zenspy-video',{body:{produto:n,idioma}});
+      if(error){let e={};try{e=await error.context.json()}catch(_){}res={erro:(e&&e.erro)||'falha'}}else res=data;
+    }
+  }catch(e){res={erro:'falha'}}
+  R.innerHTML=htmlAchados(p,res);
+  const v=res&&Array.isArray(res.videos)&&res.videos.find(x=>x&&videoId(x.id||''));
+  if(v)usarVideo(p,v.id);
+  return res;
+}
+if(typeof document!=='undefined'&&!globalThis.__zsVidAuto){globalThis.__zsVidAuto=1;
+  document.addEventListener('click',e=>{const el=e.target&&e.target.closest?e.target:null;if(!el)return;
+    const a=el.closest('[data-vauto]');if(a){e.preventDefault();a.disabled=true;acharVideo(a.dataset.vauto,a.dataset.n).finally(()=>{a.disabled=false});return}
+    const u=el.closest('[data-vusar]');if(u){e.preventDefault();usarVideo(u.dataset.vusar,u.dataset.id)}});
+}
 export const avisoVideoRuim='Esse link não é de um vídeo do YouTube. Cola o link do vídeo ou apaga o campo.';
 export function baixarPagina(n,html){
   const slug=String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'produto';

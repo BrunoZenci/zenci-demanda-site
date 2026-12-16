@@ -27,6 +27,9 @@ window.ZENCI_CONFIG = {
   // Login do ZenSpy no app de IA (sem chave). true SO depois de ligar o OAuth Server no Supabase
   // (Authorization Path /autorizar.html, registro dinamico ligado) e publicar a funcao zenspy-ia nova.
   iaLogin: true,
+  // Busca automatica do video review (funcao zenspy-video). true SO depois de publicar a funcao e por a
+  // YOUTUBE_API_KEY nos segredos do Supabase. false = so o botao de procurar no YouTube (na demo aparece sempre).
+  videoAuto: false,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,
   // true = toca sozinho no primeiro toque na pagina, ate pra quem nunca ligou. false = so quando a pessoa liga.
