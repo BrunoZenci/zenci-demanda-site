@@ -50,6 +50,22 @@ export function checkoutVelho(prints,x,tr){
   const v=t.checkout.filter(k=>typeof k==='string'&&CKD[k]&&(tr.de||[]).some(h=>casa(h,CKD[k]))&&!(tr.para||[]).some(h=>casa(h,CKD[k])));
   return v.length?v:null;
 }
+// precos que a pagina mostrava no print (robo/tecnologia.py precos): numeros de 1 a 2000, no maximo 6
+export function precosDe(prints,x){
+  const p=(prints&&x&&x.url&&prints[x.url]&&prints[x.url].precos)||(x&&x.precos);
+  if(!Array.isArray(p))return null;
+  const v=[...new Set(p.filter(n=>typeof n==='number'&&isFinite(n)&&n>=1&&n<=2000))].sort((a,b)=>a-b).slice(0,6);
+  return v.length?v:null;
+}
+// precos da pagina que o produtor tirou da pagina dele (estavam no "de" e nao estao no "para")
+export function precoVelho(prints,x,tr){
+  const p=precosDe(prints,x);if(!p||!tr||!Array.isArray(tr.de)||!Array.isArray(tr.para)||!tr.para.length)return null;
+  const v=p.filter(n=>tr.de.includes(n)&&!tr.para.includes(n));
+  return v.length?v:null;
+}
+const usd=v=>`US$ ${v.toLocaleString('pt-BR',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})}`;
+const ylista=a=>a.length<2?a.join(''):`${a.slice(0,-1).join(', ')} e ${a[a.length-1]}`;
+const precoH=p=>p?`<small class="prc"><span aria-hidden="true">💲</span> ${p.length>1?'preços na página':'preço na página'}: ${esc(ylista(p.map(usd)))}</small>`:'';
 const tecH=t=>t?`<small class="tec"><span aria-hidden="true">🧰</span> ${t.map(esc).join(' · ')}</small>`:'';
 const botaoPrint=(p,dom,url,dentro)=>`<button type="button" class="${dentro?'rpr':'crp'}" data-print="${esc(p.g)}" data-pdom="${esc(dom)}" data-pem="${esc(p.em||'')}" data-purl="${esc(urlSegura(url)||'')}" aria-label="${esc(`Ver o print da página de ${dom}`)}">${dentro?`<img src="${esc(p.m)}" width="120" height="200" loading="lazy" alt=""><span>${esc(dom)}</span>`:'📸 print'}</button>`;
 
@@ -63,21 +79,24 @@ export function refCardH(n,c,prints){
 }
 
 // bloco do dossiê: a copy inteira (título e descrição) e até 3 páginas de referência
-export function refDossieH(n,c,prints,tr){
+export function refDossieH(n,c,prints,tr,trp){
   if(!c||!c.t||!c.dom)return'';
   const por=porqueRef(c);
-  const pgs=[{dom:c.dom,url:c.url,ddias:c.ddias,p:c.p,pos:c.pos,tec:c.tec},...(Array.isArray(c.pg)?c.pg:[])].filter(x=>x&&x.dom);
+  const pgs=[{dom:c.dom,url:c.url,ddias:c.ddias,p:c.p,pos:c.pos,tec:c.tec,precos:c.precos},...(Array.isArray(c.pg)?c.pg:[])].filter(x=>x&&x.dom);
   const fotos=pgs.map(x=>({x,p:printDe(prints,x.url)})).filter(f=>f.p);
   const em=fotos.length?fotos.map(f=>f.p.em).sort().pop():'';
   const temTec=pgs.some(x=>tecDe(prints,x));
   const velhos=tr&&tr.para&&tr.para.length?pgs.map(x=>({dom:x.dom,v:checkoutVelho(prints,x,tr)})).filter(o=>o.v):[];
   const nomesV=[...new Set(velhos.flatMap(o=>o.v))];
+  const pv=trp?pgs.map(x=>({dom:x.dom,v:precoVelho(prints,x,trp)})).filter(o=>o.v):[];
+  const pvH=pv.length?(()=>{const tir=[...new Set(trp.de.filter(n=>!trp.para.includes(n)))].sort((a,b)=>a-b),mos=[...new Set(pv.flatMap(o=>o.v))].sort((a,b)=>a-b);
+    return`<p class="rxd ckv">⚠ O produtor tirou ${esc(ylista(tir.map(usd)))} da página dele em ${esc(fmtData(trp.em))}, e ${pv.length>1?`as páginas ${esc(pv.map(o=>o.dom).join(', '))} ainda mostravam`:`a página ${esc(pv[0].dom)} ainda mostrava`} ${esc(ylista(mos.map(usd)))} quando o robô abriu. Se a tua página ou o teu anúncio cita preço, confere o de agora antes de subir: preço diferente do checkout derruba a confiança e pode esbarrar nas regras do Google.</p>`})():'';
   const ckH=velhos.length?`<p class="rxd ckv">⚠ O produtor trocou o checkout pra ${esc(tr.para.join(', '))} em ${esc(fmtData(tr.em))}, e ${velhos.length>1?`as páginas ${esc(velhos.map(o=>o.dom).join(', '))} ainda mandavam`:`a página ${esc(velhos[0].dom)} ainda mandava`} pra ${esc(nomesV.join(', '))} quando o robô abriu. Se o teu link de afiliado também é ${esc(nomesV.join(' ou '))}, confere com a rede se a venda ainda conta pra você antes de subir verba.</p>`:'';
-  const li=x=>{const h=urlSegura(x.url),pq=porqueRef(x,true);return`<li>${h?link(h,`${esc(x.dom)} ↗`,`Ver a página de ${x.dom} (abre em nova aba)`):`<b>${esc(x.dom)}</b>`}${pq?`<small>${esc(pq)}</small>`:''}${tecH(tecDe(prints,x))}</li>`};
+  const li=x=>{const h=urlSegura(x.url),pq=porqueRef(x,true);return`<li>${h?link(h,`${esc(x.dom)} ↗`,`Ver a página de ${x.dom} (abre em nova aba)`):`<b>${esc(x.dom)}</b>`}${pq?`<small>${esc(pq)}</small>`:''}${tecH(tecDe(prints,x))}${precoH(precosDe(prints,x))}</li>`};
   return`<div class="refbox"><div class="ah"><b><span aria-hidden="true">🏆</span> Copy e páginas de referência</b><small>${esc(DICA)}</small></div>
     <div class="ad refad"><div class="du"><span>Patrocinado · <b>${esc(c.dom)}</b></span>${por?`<span><span class="refpq">${esc(por)}</span></span>`:''}</div><h5>${esc(c.t)}</h5>${c.d?`<p>${esc(c.d)}</p>`:''}</div>
     ${pgs.length?`<p class="refpt">${pgs.length>1?'Páginas de referência':'Página de referência'} (veja o ângulo, a oferta e a prova que elas usam):</p><ol class="refpg">${pgs.map(li).join('')}</ol>${temTec?`<p class="rxd">🧰 O que cada página usa, visto pelo robô quando abriu a página: o construtor, o rastreio, o player de vídeo e pra onde o botão de compra leva. Serve de norte pra montar a tua com ferramentas que já rodam nesse produto.</p>`:''}`:''}
-    ${ckH}
+    ${ckH}${pvH}
     ${fotos.length?`<div class="refprints">${fotos.map(f=>botaoPrint(f.p,f.x.dom,f.x.url,true)).join('')}</div><p class="rxd">📸 ${fotos.length>1?'Prints tirados':'Print tirado'} pelo robô em ${esc(fmtData(em))}, do jeito que um celular nos EUA abre a página. Algumas páginas mostram outra versão pra quem não veio do anúncio; o link abre a de agora.</p>`:''}
     ${c.fora>0?`<p class="rxd">🚫 ${c.fora} ${pl(c.fora,'site ficou','sites ficaram')} de fora da referência por se dizer site oficial, usar urgência falsa ou prometer resultado: isso esbarra nas regras do Google Ads.</p>`:''}
     <p class="rxd">💡 Use de norte pro teu ângulo e pra tua página, sem copiar: texto e página iguais aos de outro anunciante não te diferenciam e podem esbarrar nas regras do Google e da oferta.</p></div>`;
