@@ -14,7 +14,7 @@ import {faltaTxt,renderAlternativas} from '../alternativas.js?v=4';
 import {renderHistorico,coletasDe} from '../historico.js?v=2';
 import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js?v=5';
 import {refDossieH} from '../referencia.js?v=5';
-import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js';
+import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js?v=3';
 import {desdeFav} from '../favdesde.js';
 import {textoProd} from '../produtor.js?v=1';
 import {pedeAprov,temAprov,foraCat} from '../oculto.js?v=2';
@@ -256,7 +256,7 @@ function renderAds(n,X,C){
   if(refDom)rel.sort((a,b)=>eRef(b)-eRef(a));
   const celH=x=>x.cel?`<span class="vida vc" title="${esc(semIdade(x)?'Só aparece na busca pelo celular. O ZenSpy começou a olhar o celular em 08/12, então não dá pra saber há quanto tempo ele roda.':'Só aparece na busca pelo celular: muito afiliado desliga o computador na campanha pro produtor não achar o anúncio.')}">📱 só no celular</span>`:'';
   const adH=x=>{const href=urlSegura(x.url),q=qtdDominio(String(x.dominio||'').toLowerCase()),v=vd(x),t=semIdade(x)?null:vidaTxt(v),tt=textoTxt(v,txv(x)),cp=camp&&camp.x===x,rf=eRef(x)&&!cp;
-    return `<div class="ad${cp?' camp':''}">${cp?'<div class="adc">🏆 Texto que roda há mais tempo sem mudar</div>':''}<div class="du"><span>Patrocinado · <b>${esc(x.dominio)}</b>${q>1?` <button type="button" class="kbtn" data-dom="${esc(String(x.dominio).toLowerCase())}">ver os ${q} produtos dele</button>`:''}</span><span>${rf?'<span class="refb" title="A mesma copy de referência do card (no topo dos anúncios)">🏆 referência</span>':''}${celH(x)}${t?`<span class="vida ${t.cls}" title="${esc(t.dica)}">${esc(t.txt)}</span>`:''}${tt?`<span class="vida ${tt.cls}" title="${esc(tt.dica)}">${esc(tt.txt)}</span>`:''}<em class="adp">${[...x.ps].map(cname).join(', ')}</em></span></div>
+    return `<div class="ad${cp?' camp':''}">${cp?'<div class="adc">🏆 Texto que roda há mais tempo sem mudar</div>':''}<div class="du"><span>Patrocinado · <b>${esc(x.dominio)}</b> <button type="button" class="kbtn" data-anu="${esc(String(x.dominio).toLowerCase())}" title="Em quais produtos e países esse site anuncia, desde quando, e se está escalando">👁 anunciante</button>${q>1?` <button type="button" class="kbtn" data-dom="${esc(String(x.dominio).toLowerCase())}">ver os ${q} produtos dele</button>`:''}</span><span>${rf?'<span class="refb" title="A mesma copy de referência do card (no topo dos anúncios)">🏆 referência</span>':''}${celH(x)}${t?`<span class="vida ${t.cls}" title="${esc(t.dica)}">${esc(t.txt)}</span>`:''}${tt?`<span class="vida ${tt.cls}" title="${esc(tt.dica)}">${esc(tt.txt)}</span>`:''}<em class="adp">${[...x.ps].map(cname).join(', ')}</em></span></div>
     <h5>${esc(x.titulo||'(sem título)')}</h5><p>${esc(x.descricao||'')}</p>${(()=>{const tr=linkTransp(x.dominio,x.ps);return [href?`<a href="${esc(href)}" target="_blank" rel="noopener nofollow noreferrer">ver a página ↗</a>`:'',tr?`<a href="${esc(tr)}" target="_blank" rel="noopener nofollow noreferrer" title="${esc(ESPIAO_TIT)}">todos os anúncios dele no Google ↗</a>`:''].filter(Boolean).join(' <span class="adsep">·</span> ')})()}</div>`};
   if(V&&V.antigo){   // zero anunciante na ultima contagem: os guardados sao de antes, sem etiqueta de tempo no ar
     $('dAds').innerHTML=`<div class="kbox"><p>${livre}</p></div><details class="adx"><summary>Quem anunciava na coleta de ${esc(fmtData(V.ult))} (${L.length} ${pl(L.length,'anúncio')})</summary>${L.map(adH).join('')}</details>`;return}

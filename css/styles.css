@@ -1769,3 +1769,23 @@ html[data-tema=claro] .mctot,html[data-tema=claro] .mcc{background:#fff}
 html[data-tema=claro] .mcgrid input:not([type=checkbox]),html[data-tema=claro] .mcgrid select,html[data-tema=claro] .mcgrid textarea{background:#fff}
 html[data-tema=claro] .mcaviso{color:#8a5a00}
 html[data-tema=claro] .mc .neg{color:#c4105f}html[data-tema=claro] .mc .pos{color:#14703f}
+/* anunciantes seguidos (aviso no painel) e ficha do anunciante */
+#mudou:not([hidden])+#seguidos{margin-top:12px}
+.mudou:not([hidden])+.mudou[hidden]+.highs{margin-top:18px}
+.segt{flex-direction:column;align-items:stretch}
+.segl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.segl button{padding:6px 10px}
+.segl .segp{font-weight:600;color:var(--teal)}
+.anuk{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:700}
+#anuT{margin:2px 0 10px;word-break:break-all}
+.anuh{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:8px}
+.anut{display:inline-flex;align-items:center;gap:6px;font-weight:700;border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.06)}
+.anut.escala{background:rgba(25,227,207,.16);color:var(--teal)}
+.anut.curto,.anut.parou{background:rgba(255,255,255,.05);color:var(--mute)}
+.anul{list-style:none;padding:0;margin:12px 0;display:grid;gap:6px}
+.anul button{all:unset;box-sizing:border-box;display:grid;gap:2px;width:100%;cursor:pointer;background:rgba(255,255,255,.04);border-radius:8px;padding:10px 12px}
+.anul button:hover,.anul button:focus-visible{background:rgba(255,46,136,.14);outline:2px solid transparent}
+.anul small{color:var(--mute);font-size:13px}
+.anul .atit{font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.anul li.off b{opacity:.75}
+html[data-tema=claro] .anul button,html[data-tema=claro] .anut{background:rgba(34,16,58,.05)}
