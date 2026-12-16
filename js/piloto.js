@@ -19,7 +19,7 @@ import {CPA_PCT} from './plano.js?v=13';
 import {stats,veredito,proibeGoogle} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
-import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso} from './gestor.js?v=3';
+import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso} from './gestor.js?v=4';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao} from './comunidade.js?v=1';
 
 const MAX=2e7;           // 20 MB de relatório é muito mais que o normal
