@@ -285,7 +285,8 @@ function ligarEventos(){
   const abreFrase=t=>import('./frase.js?v=9').then(m=>m.abrirFrase({abrir:abrirComFoco},t||'')).catch(e=>{console.error(e);toast('Não deu pra abrir agora. Recarrega a página.')});
   $('fraseBtn').addEventListener('click',()=>abreFrase(''));
   // socorro de conta suspensa ou anúncio reprovado (js/socorro.js): carrega so quando abre
-  $('socBtn').addEventListener('click',()=>import('./socorro.js?v=2').then(m=>m.abrirSocorro()).catch(e=>{console.error(e);toast('Não deu pra abrir agora. Recarrega a página.')}));
+  $('contasBtn').addEventListener('click',()=>import('./contas.js?v=1').then(m=>m.abrirContas()).catch(e=>{console.error(e);toast('Não deu pra abrir agora. Recarrega a página.')}));
+  $('socBtn').addEventListener('click',()=>import('./socorro.js?v=3').then(m=>m.abrirSocorro()).catch(e=>{console.error(e);toast('Não deu pra abrir agora. Recarrega a página.')}));
   ligarAgora({abreDe,frase:t=>abreFrase(t)});
   $('entendi').addEventListener('click',e=>{if(e.target.closest('#entendiFrase'))abreFrase($('q').value.trim())});
   ligarTestes(()=>renderLista());ligarCasos();ligarIA();ligarMapa();ligarPrints();ligarResumo();ligarVisoes({aplicar:aplicarFiltros,produtos:produtosDaBusca,abrir:n=>abrirComFoco(n)});

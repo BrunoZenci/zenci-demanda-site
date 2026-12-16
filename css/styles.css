@@ -1730,3 +1730,42 @@ html[data-tema=claro] .socidi select{background:#fff}
 .socbate{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,93,162,.16);color:var(--ink)}
 .socnova{margin-top:6px;padding:6px 10px;border-left:3px solid var(--teal);background:rgba(37,226,204,.08);border-radius:6px}
 .socnova small{color:var(--mute)}
+/* minhas contas (js/contas.js) */
+.mctot{display:flex;flex-wrap:wrap;gap:8px 18px;padding:12px 14px;margin:0 0 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:14px;color:var(--mute)}
+.mctot b{color:var(--ink);margin-left:4px}
+.mc .neg{color:#ff8a8a}.mc .pos{color:var(--teal)}
+.mcvazio{color:var(--mute);font-size:14px}
+.mclista{display:grid;gap:12px;margin-top:12px}
+.mcc{padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.mcc.off{opacity:.72}
+.mcc header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.mcc h4{margin:0;font-size:17px;flex:1 1 auto}
+.mcst{font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;background:rgba(37,226,204,.14);color:var(--ink)}
+.mcst.analise,.mcst.limitada{background:rgba(255,209,102,.2)}
+.mcst.suspensa{background:rgba(255,95,109,.22)}
+.mcst.encerrada{background:rgba(255,255,255,.1)}
+.mctog{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;cursor:pointer}
+.mctog input{width:18px;height:18px;accent-color:var(--teal)}
+.mcid,.mcprod,.mcmot,.mcobs{margin:6px 0 0;font-size:13px;color:var(--mute)}
+.mcprod b{color:var(--ink)}.mcmot i{font-style:normal;color:var(--ink)}
+.mcobs{white-space:pre-wrap}
+.mcnum{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px 12px;margin-top:10px;font-size:12px;color:var(--mute)}
+.mcnum b{display:block;font-size:15px;color:var(--ink)}
+.mcc .chkl{margin-top:10px}
+.mcform{padding:14px 16px;border-radius:14px;border:1px solid var(--teal);background:rgba(37,226,204,.05);margin:6px 0 4px}
+.mcform h3{margin:0 0 4px;font-size:18px}
+.mcaviso{margin:0 0 10px;font-size:13px;color:var(--gold)}
+.mcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 14px}
+.mcgrid label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}
+.mcgrid .mcl2{grid-column:1/-1}
+.mcgrid .mcchk{flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:40px}
+.mcgrid .mcchk input{width:18px;height:18px;accent-color:var(--teal)}
+.mcgrid input:not([type=checkbox]),.mcgrid select,.mcgrid textarea{font:inherit;font-size:14px;font-weight:400;min-height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);padding:6px 10px}
+.mcerro{min-height:1em;margin:8px 0 0;color:#ff8a8a;font-size:13px;font-weight:700}
+.mcerro:empty{display:none}
+.mcpe{margin:14px 0 0;font-size:13px;color:var(--mute)}
+.mcimp{display:inline-block}
+html[data-tema=claro] .mctot,html[data-tema=claro] .mcc{background:#fff}
+html[data-tema=claro] .mcgrid input:not([type=checkbox]),html[data-tema=claro] .mcgrid select,html[data-tema=claro] .mcgrid textarea{background:#fff}
+html[data-tema=claro] .mcaviso{color:#8a5a00}
+html[data-tema=claro] .mc .neg{color:#c4105f}html[data-tema=claro] .mc .pos{color:#14703f}

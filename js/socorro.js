@@ -368,11 +368,17 @@ function ligar(){
     if(id==='socUrl'||id==='socProd'){estado[id==='socUrl'?'url':'produto']=e.target.value;atualizaRasc()}});
 }
 
-export function abrirSocorro(){
+// o={texto,tipo,produto}: vem preenchido de "Minhas contas" (aviso da conta, conta ou anuncio, produto rodando)
+export function abrirSocorro(o={}){
   const d=$('socD');if(!d)return;
   estado=novo();
+  if(o.produto){estado.produto=String(o.produto);estado.ad.prod=estado.produto}
   $('socC').innerHTML=casca();
   if(!ligado){ligar();ligado=true}
   d.showModal?d.showModal():d.setAttribute('open','');
+  const txt=String(o.texto||'').trim();
+  if(txt){$('socTxt').value=txt;const r=reconhecer(txt);estado.motivos=r.motivos;estado.tipo=r.tipo||(o.tipo==='anuncio'?'anuncio':'conta');desenhar();
+    if(!r.motivos.length)toast('Não achei o nome da política no aviso da conta. Marca o motivo na lista.');return}
+  if(o.tipo==='anuncio'){estado.tipo='anuncio';desenhar()}
   $('socTxt').focus();
 }
