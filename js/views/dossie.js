@@ -3,7 +3,7 @@ import {S} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save,fmtData} from '../util.js';
 import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,ofertas,cpcRef,tend3m,pctTxt,saiaLongo,soCelular,comCelular,CELULAR_DESDE,quedaDe} from '../stats.js?v=14';
 import {nichoDe,rotuloNicho} from '../nicho.js';
-import {dadosExtra} from '../api.js?v=11';
+import {dadosExtra} from '../api.js?v=12';
 import {renderKit} from '../kit.js';
 import {fraseMudou,chaveColeta} from '../mudou.js?v=7';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
@@ -11,10 +11,11 @@ import {cmpBtn} from '../comparar.js?v=7';
 import {renderTeste} from '../testes.js?v=2';
 import {renderNota,notaDe,anel} from '../nota.js';
 import {faltaTxt,renderAlternativas} from '../alternativas.js?v=4';
-import {renderHistorico,coletasDe} from '../historico.js?v=4';
+import {renderHistorico,coletasDe} from '../historico.js?v=5';
+import {chamadasH} from '../cta.js?v=1';
 import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida,versoesTexto} from '../vida.js?v=6';
 import {refDossieH} from '../referencia.js?v=7';
-import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js?v=6';
+import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js?v=7';
 import {desdeFav} from '../favdesde.js';
 import {textoProd} from '../produtor.js?v=1';
 import {pedeAprov,temAprov,foraCat} from '../oculto.js?v=2';
@@ -22,8 +23,8 @@ import {sinalTxt,ehCarrinho,sinalOferta,convRede,convTit} from '../carrinho.js?v
 import {provaTxt} from '../testes.js?v=2';
 import {renderNumeros,ligarNumeros,contaComunidade} from '../numeros.js?v=1';
 import {linkTransp,ESPIAO_TIT,ESPIAO_DICA} from '../espiao.js?v=1';
-import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=3';
-import {renderPiloto} from '../piloto.js?v=15';
+import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=4';
+import {renderPiloto} from '../piloto.js?v=16';
 import {seloMarcaH,carregarMarca} from '../marca.js?v=3';
 ligarSazonal();ligarRelatorio();
 ligarNumeros(()=>contaCalc());
@@ -225,6 +226,7 @@ function raioX(n,rel,camp){
   const nin=usa.filter(([r,c])=>!c&&!['Ano no título','Alerta de golpe','Site oficial'].includes(r)).map(([r])=>r);
   return`<div class="raiox"><b>Raio-X dos anúncios</b><div class="rxa">${usa.filter(([,c])=>c).map(([r,c])=>`<span>${esc(r)} <i>${c}/${rel.length}</i></span>`).join('')||'<span>nenhum ângulo comum</span>'}</div>
     ${pal.length?`<p>Palavras que mais se repetem nos títulos: ${pal.map(([w,c])=>`<b>${esc(w)}</b> (${c})`).join(', ')}.</p>`:''}
+    ${chamadasH(rel,esc)}
     ${camp?`<p>🏆 Texto que roda há mais tempo sem mudar: <b>“${esc(camp.x.titulo)}”</b> (${esc(camp.x.dominio)}, ${Math.max(1,Math.round(camp.t.dias/7))} semanas). Chamada que segura tanto tempo costuma ser a que converte: serve de referência pro teu ângulo, sem copiar.</p>`:''}
     ${nin.length&&rel.length>=3?`<p class="rxd">💡 Ninguém usa ${esc(nin.slice(0,3).join(', ').replace(/, ([^,]*)$/,' nem $1').toLowerCase())}: dá pra se diferenciar por aí (dentro das regras do Google e da oferta).</p>`:''}</div>`;
 }

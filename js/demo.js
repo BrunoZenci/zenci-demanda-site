@@ -51,7 +51,7 @@ export function carregarDemo(){
 export function demoExtra(n){
   const b=n.toLowerCase();const r=(i)=>[2400,880,880,320,140,390][i];
   const pal=['','review','reviews','buy','official website','scam'].flatMap((v,i)=>ALVOS.map((cc,j)=>({pais:cc,palavra:(b+' '+v).trim(),volume:Math.round(r(i)/(j+1)),cpc_baixo:.4+i*.1,cpc_alto:1.6+i*.3})));
-  const ads=[['healthline-reviews.com','US','Honest Review','Ingredients, price and refund policy explained.'],['supplementfacts.net','US','Read Before Buying','Pros, cons and real customer feedback.'],['bestbuyreviews.co.uk','GB','2026 Review','Our full breakdown with prices in GBP.'],['vitaminshop.com','US','','']]
+  const ads=[['healthline-reviews.com','US','Honest Review','Ingredients, price and refund policy explained. Read the full review.'],['supplementfacts.net','US','Read Before Buying','Pros, cons and real customer feedback. See if it works for you.'],['bestbuyreviews.co.uk','GB','2026 Review','Our full breakdown with prices in GBP. Compare before you order.'],['vitaminshop.com','US','','']]
     .map(([d,cc,t,ds])=>({pais:cc,dominio:d,data:S.ultima,titulo:t?`${n} ${t}`:'Vitamins & Supplements - Shop Online',descricao:ds||'Free shipping on orders over $49. Trusted brands.',url:'#',
       busca:b+' review'+(d==='bestbuyreviews.co.uk'?' · celular':'')}));   // esse so aparece na busca pelo celular
   // historico das 6 coletas semanais (mesmas datas do demoHistorico): coleta 0 = mais antiga, 5 = a ultima
