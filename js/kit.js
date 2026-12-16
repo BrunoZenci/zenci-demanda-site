@@ -11,6 +11,7 @@ import {caixaPagina,ligarPagina,idiomaInicial} from './pagina.js?v=11';
 import {ANUNCIO,IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {riscoNome} from './nomes.js?v=1';
 import {caixaKit as caixaMarca,linhaKit as linhaMarca} from './marca.js?v=3';
+import {caixaForca} from './forca.js?v=1';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
@@ -19,16 +20,34 @@ export const nomeKw=n=>String(n||'').toLowerCase().replace(/[^a-z0-9'&\- ]+/g,' 
 export function titulos(n,idioma='en'){
   const y=new Date().getFullYear();
   const A=ANUNCIO[idioma];
-  if(A){const t=A.t(n,y).filter(x=>x.length<=30);return{t:[...t,...A.g].slice(0,8),d:A.d(n).filter(x=>x.length<=90).slice(0,4)}}
-  const T=[`${n} Review`,`${n} Review ${y}`,`${n} Honest Review`,`Is ${n} Worth It?`,`Is ${n} Legit?`,`${n}: Pros and Cons`,`${n} Customer Reviews`,`Before You Buy ${n}`,`${n} Ingredients & Price`,`Where to Buy ${n}`,`Compare ${n} Prices`,`${n} Reviews: Read First`];
+  // até 15 títulos distintos e 4 descrições, o máximo do anúncio responsivo (o Google mede a força por isso, js/forca.js)
+  if(A){const t=A.t(n,y).filter(x=>x.length<=30);return{t:juntar([...t,n],A.g),d:A.d(n).filter(x=>x.length<=90).slice(0,4)}}
+  const T=[`${n} Review`,`${n} Review ${y}`,`${n} Honest Review`,`Is ${n} Worth It?`,`Is ${n} Legit?`,`${n}: Pros and Cons`,`${n} Customer Reviews`,`Before You Buy ${n}`,`${n} Ingredients & Price`,`Where to Buy ${n}`,`Compare ${n} Prices`,`${n} Reviews: Read First`,n];
   const D=[`Independent ${n} review: ingredients, price, refund policy and what customers report.`,
     `Read this before you buy ${n}. Pros, cons, pricing and where to find the real product.`,
     `We looked at ${n}'s ingredients, price and refund policy. See the full breakdown here.`,
     `Thinking about ${n}? Compare prices, bundles and the refund policy in one place.`,
     `Honest ${n} review with pros and cons. No hype, just the facts before you decide.`,
-    `${n} explained: what is inside, how it is used and how much it costs. Read more.`];
-  return {t:T.filter(x=>x.length<=30).slice(0,8),d:D.filter(x=>x.length<=90).slice(0,4)};
+    `${n} explained: what is inside, how it is used and how much it costs. Read more.`,
+    // versões curtas e sem o nome: nome comprido não deixa o anúncio sem descrição (o Google pede 2 a 4)
+    `Independent ${n} review: ingredients, price and refund policy.`,
+    `Read this before you buy ${n}: pros, cons and prices.`,
+    `${n}: ingredients, price and refund policy in one place.`,
+    `Compare ${n} prices, bundles and the refund policy here.`,
+    'Independent review: ingredients, price, refund policy and what customers report.',
+    'Read this before you buy. Pros, cons, pricing and where to find the real product.',
+    'We looked at the ingredients, price and refund policy. See the full breakdown here.',
+    'Compare prices, bundles and the refund policy in one place before you decide.'];
+  const G=['Independent Review','Pros and Cons','Read Before You Buy','Prices and Refund Policy','Ingredients Explained','Where to Buy'];
+  return {t:juntar(T,G),d:D.filter(x=>x.length<=90).slice(0,4)};
 }
+// títulos com o nome primeiro, mas sempre com espaço pros gerais (preço, reembolso, prós e contras): variedade
+function juntar(com,gen){
+  const C=unicos(com.filter(x=>x.length<=30)),G=unicos(gen.filter(x=>x.length<=30)),g=G.slice(0,6);
+  return unicos([...C.slice(0,15-g.length),...g,...C.slice(15-g.length)]).slice(0,15);
+}
+// tira repetido sem olhar caixa nem espaço (o Google conta "Review" e "review" como o mesmo título)
+function unicos(L){const v=new Set();return L.filter(x=>{const k=String(x).toLowerCase().replace(/\s+/g,' ').trim();if(v.has(k))return false;v.add(k);return true})}
 // Negativas pra campanha de pesquisa de produto: quem quer loja, quem ja comprou e quem nao compra.
 export const NEGATIVAS=['amazon','walmart','ebay','costco','target','cvs','walgreens','gnc','aliexpress','free sample','pdf','reddit','youtube','tiktok','lawsuit','cancel','customer service','phone number','login','track order','affiliate','clickbank','jobs','recipe','homemade'];
 // URL da página de review que o cliente usou em cada produto (só neste navegador), pra campanha do Editor
@@ -147,6 +166,7 @@ export function renderKit(n,s,X){
    +caixa(`Títulos (até 30) ${btnCp(T.join('\n'),'copiar todos')}`,`${fora}<ul class="cp">${T.map(x=>li(x,30)).join('')}</ul>`)
    +caixa(`Descrições (até 90) ${btnCp(D.join('\n'),'copiar todas')}`,`<ul class="cp">${D.map(x=>li(x,90)).join('')}</ul>
      <p style="margin-top:10px">Sem promessa de cura, resultado garantido ou "site oficial": tudo dentro das regras de saúde do Google Ads. Use com uma página de review sua.</p>`)
+   +caixaForca(n,T,D,esc)
    +caixaRecursos(R)
    +(semBrand?'':caixaPrevia(T,D,S.kitUrl&&S.kitUrl[n]||'',R))
    +caixa('Configuração sugerida pra começar',`<ul class="cfg">${cfg.map(([k,v])=>`<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>`);};
