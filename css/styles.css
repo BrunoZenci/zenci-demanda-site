@@ -1842,3 +1842,18 @@ html[data-tema=claro] .pqs{background:#fff8f2;border-color:#f1dccb}
 .noar ol{margin:8px 0 4px;padding-left:20px;font-size:14px}
 .noar li{margin:0 0 6px}
 html[data-tema=claro] .noar{background:#fff8f2;border-color:#f1dccb}
+/* mensagem pronta pro gerente (js/gerente.js) */
+.gmsg{margin:12px 0 0;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.gmsg summary{cursor:pointer;font-weight:600}
+.gmsg summary small{font-weight:400;opacity:.75;margin-left:6px}
+.gmsg .gpq{margin:8px 0;font-size:14px}
+.gmsg .gcampos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:6px 0}
+.gmsg label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.gmsg input,.gmsg select,.gmsg textarea{font:inherit;font-size:13px;padding:7px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.25);color:inherit}
+.gmsg .gtx{margin-top:8px}
+.gmsg textarea{min-height:220px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.45}
+.gmsg .gbtns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.gmsg .gnota{font-size:12px;opacity:.8;margin:6px 0 0}
+.agplano .gmsg{margin-top:0}
+html[data-tema=claro] .gmsg{background:#fff8f2;border-color:#f1dccb}
+html[data-tema=claro] .gmsg input,html[data-tema=claro] .gmsg select,html[data-tema=claro] .gmsg textarea{background:#fff;border-color:#e6d3c2}
