@@ -14,7 +14,7 @@ import {produtosDoDominio} from '../concorrentes.js?v=4';
 import {passaAvCom,partesAv} from '../avancado.js';
 import {sparkSvg,fase} from '../spark.js';
 import {nichosH} from '../nichos.js';
-import {refCardH} from '../referencia.js?v=5';
+import {refCardH} from '../referencia.js?v=6';
 import {conferirPrimeiro} from '../primeiro.js?v=2';
 import {temAprov,aprovEm,APROV_TIT,foraCat,FORA_TIT} from '../oculto.js?v=2';
 import {sinalTxt,ehCarrinho,convRede,convTxt,convTit,convForte} from '../carrinho.js?v=1';

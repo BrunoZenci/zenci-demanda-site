@@ -74,3 +74,31 @@ export function textoTxt(v,t){
 export const firme=v=>!!v&&v.seg>=2&&v.dias>=14;
 // ordem "há mais tempo no ar primeiro": firme > no ar > voltou > novo
 export const pesoVida=v=>!v?-1:v.seg>=2?1000+v.dias:v.voltou?1:0;
+
+// Ranking das versões de título (como o painel "Top Ads" do histórico de anúncios do SpyFu): cada título que os
+// anunciantes usaram nas coletas guardadas, do que mais apareceu pro que menos. Título que volta coleta após coleta
+// é o que segura; título que sumiu rápido foi teste. alvo(titulo) diz se o título fala do produto (fica só esses).
+// Devolve [] sem 2 versões ou sem 2 coletas; senão até `max` versões
+// {titulo, dom, doms, vezes, deDom, pct, desde, ate, agora, total}:
+// vezes = coletas em que o título apareceu; deDom = coletas em que o anunciante principal dele apareceu (qualquer texto);
+// pct = vezes do anunciante principal com esse título / deDom; agora = está na última coleta com anúncio guardado.
+export function versoesTexto(hist,coletas,alvo=()=>true,max=6){
+  const V=new Map(),domW=new Map(),W=new Set((coletas||[]).filter(Boolean).map(chaveColeta));let ult='';
+  for(const r of hist||[]){
+    const d=String(r.dominio||'').toLowerCase(),dt=String(r.data||'');if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(dt))continue;
+    const w=chaveColeta(dt);W.add(w);if(dt>ult)ult=dt;
+    if(!domW.has(d))domW.set(d,new Set());domW.get(d).add(w);
+    const raw=String(r.titulo||'').trim(),k=nt(raw);if(!k||!alvo(raw))continue;
+    let v=V.get(k);if(!v)V.set(k,v={titulo:raw,dt,ws:new Set(),por:new Map(),desde:dt,ate:dt});
+    if(dt>v.dt){v.dt=dt;v.titulo=raw}       // mostra a grafia mais recente
+    v.ws.add(w);if(!v.por.has(d))v.por.set(d,new Set());v.por.get(d).add(w);
+    if(dt<v.desde)v.desde=dt;if(dt>v.ate)v.ate=dt;
+  }
+  if(V.size<2||W.size<2)return[];
+  const wa=chaveColeta(ult);
+  return[...V.values()].map(v=>{
+    const doms=[...v.por.keys()].sort((a,b)=>v.por.get(b).size-v.por.get(a).size||(a<b?-1:1)),dom=doms[0];
+    const deDom=domW.get(dom).size,n=v.por.get(dom).size;
+    return{titulo:v.titulo,dom,doms,vezes:v.ws.size,deDom,pct:Math.round(n/deDom*100),desde:v.desde,ate:v.ate,agora:v.ws.has(wa),total:W.size};
+  }).sort((a,b)=>b.vezes-a.vezes||b.agora-a.agora||b.pct-a.pct||(a.ate<b.ate?1:-1)).slice(0,max);
+}
