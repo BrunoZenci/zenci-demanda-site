@@ -87,3 +87,18 @@ export function ordemH(O,esc,ex){
   return`<div class="gordem ${O.c}"><p class="gtit"><small>📌 Ordem do dia${ex?' (exemplo)':''}</small><b>${esc(O.t)}</b></p><p>${esc(O.p)}</p>${bt?`<p class="kcsv">${bt}</p>`:''}${barra}${esc3}<p class="cnote">🧮 ${esc(O.conta)}</p></div>`;
 }
 export const nomePaisFrase=cc=>cname(cc);
+
+// faixa do painel: a última ordem do dia de cada produto em teste (o Piloto guarda em zs_piloto[n].ordem)
+const hoje=()=>new Date().toISOString().slice(0,10);
+export function ordensSalvas(D,max=5){
+  return Object.entries(D||{}).filter(([n,v])=>v&&v.ordem&&v.ordem.t&&S.products[n])
+    .map(([n,v])=>({n,t:String(v.ordem.t),c:/^[epra]$/.test(v.ordem.c)?v.ordem.c:'a',em:String(v.ordem.em||'')}))
+    .sort((a,b)=>a.em<b.em?1:-1).slice(0,max);
+}
+export function faixaOrdensH(L,esc,ex){
+  if(!L.length)return'';
+  const h=hoje();
+  const lin=L.map(o=>{const velha=o.em&&o.em<h;
+    return`<li class="gl ${o.c}"><button type="button" data-p="${esc(o.n)}" data-gopil="1"><b>${esc(o.n)}</b><span>${esc(o.t)}</span><small>${ex?'exemplo':velha?`ordem de ${esc(o.em.slice(8))}/${esc(o.em.slice(5,7))}: sobe o relatório de hoje no Piloto pra ordem nova`:'ordem de hoje'}</small></button></li>`}).join('');
+  return`<div class="gfaixa"><p class="agkick">📌 Ordem do dia dos teus testes</p><ul>${lin}</ul></div>`;
+}
