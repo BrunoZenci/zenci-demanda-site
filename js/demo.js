@@ -37,7 +37,7 @@ export function carregarDemo(){
     'Exemplo Vision':[0,0,0,300,900,2100],'Exemplo Hear':[5100,5000,5300,5200,5400,5100],'Exemplo Lung':[40,50,60,50,70,80],'Exemplo Man':[14100,14800,15900,18200,19900,21800]};
   Object.entries(MS).forEach(([n,v])=>{if(S.meta[n])S.meta[n].mensal={ate:'2026-10',v}});
   // copy de referencia (no banco vem do robo/campeao.py): o anuncio do demoExtra que roda ha 6 coletas
-  Object.keys(S.meta).forEach(n=>{if((S.products[n].c.US||{}).ads>0)S.meta[n].campeao={t:`${n} Honest Review`,d:'Ingredients, price and refund policy explained.',dom:'healthline-reviews.com',url:'',dias:35,seg:6,ddias:35,p:['US'],pos:1,pg:[{dom:'supplementfacts.net',url:'',ddias:14,p:['US'],pos:2}]}});
+  Object.keys(S.meta).forEach(n=>{if((S.products[n].c.US||{}).ads>0)S.meta[n].campeao={t:`${n} Honest Review`,d:'Ingredients, price and refund policy explained.',dom:'healthline-reviews.com',url:'',dias:35,seg:6,ddias:35,p:['US'],pos:1,tec:{pagina:['WordPress','Elementor'],rastreio:['Google Tag','Conversão do Google Ads'],video:['VTurb'],checkout:['ClickBank']},pg:[{dom:'supplementfacts.net',url:'',ddias:14,p:['US'],pos:2,tec:{pagina:['ClickFunnels'],rastreio:['Google Tag','Microsoft Clarity'],checkout:['BuyGoods']}}]}});
   // "Saia na frente": o Vision tem procura nova (mensal acima); o Lung foi lancado ha 5 semanas, procura ainda baixa
   S.meta['Exemplo Lung'].ofertas=[{plataforma:'MediaScalers',sinal_nome:'EPC',sinal_venda:2.52,payout:150,visibilidade:'require_approval',lancado_em:new Date(agora-36*dia).toISOString().slice(0,10)}];
   limparNichos();marcarNovos();marcarSaia();S.temMensal=true;
