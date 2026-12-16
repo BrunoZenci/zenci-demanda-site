@@ -1826,3 +1826,6 @@ html[data-tema=claro] .vidl li{background:#fff}
 .forca .fnv.boa{color:#2e9e5b}.forca .fnv.quase,.forca .fnv.fraca{color:#d9902f}
 .forca ul.fchk{list-style:none;padding:0;margin:8px 0}
 .forca ul.fchk li{margin:4px 0}.forca ul.fchk li.falta{color:#d9902f}
+/* força do anúncio na frase à campanha (js/forca.js linhaForca) */
+.frfor{margin:8px 0 0;font-weight:600}.frfor.boa{color:#2e9e5b}.frfor.quase,.frfor.fraca{color:#d9902f}
+.frforf{margin:4px 0 0;padding-left:18px;color:#d9902f;font-size:.92em}
