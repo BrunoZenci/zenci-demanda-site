@@ -3,7 +3,7 @@ import {S} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save,fmtData} from '../util.js';
 import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,ofertas,cpcRef,tend3m,pctTxt,saiaLongo,soCelular,comCelular,CELULAR_DESDE,quedaDe} from '../stats.js?v=14';
 import {nichoDe,rotuloNicho} from '../nicho.js';
-import {dadosExtra} from '../api.js?v=9';
+import {dadosExtra} from '../api.js?v=10';
 import {renderKit} from '../kit.js';
 import {fraseMudou,chaveColeta} from '../mudou.js?v=7';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
@@ -11,9 +11,9 @@ import {cmpBtn} from '../comparar.js?v=7';
 import {renderTeste} from '../testes.js?v=2';
 import {renderNota,notaDe,anel} from '../nota.js';
 import {faltaTxt,renderAlternativas} from '../alternativas.js?v=4';
-import {renderHistorico,coletasDe} from '../historico.js?v=2';
-import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida} from '../vida.js?v=5';
-import {refDossieH} from '../referencia.js?v=5';
+import {renderHistorico,coletasDe} from '../historico.js?v=3';
+import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida,tempoNoAr} from '../vida.js?v=6';
+import {refDossieH} from '../referencia.js?v=6';
 import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js';
 import {desdeFav} from '../favdesde.js';
 import {textoProd} from '../produtor.js?v=1';
@@ -22,8 +22,8 @@ import {sinalTxt,ehCarrinho,sinalOferta,convRede,convTit} from '../carrinho.js?v
 import {provaTxt} from '../testes.js?v=2';
 import {renderNumeros,ligarNumeros,contaComunidade} from '../numeros.js?v=1';
 import {linkTransp,ESPIAO_TIT,ESPIAO_DICA} from '../espiao.js?v=1';
-import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=1';
-import {renderPiloto} from '../piloto.js?v=12';
+import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=2';
+import {renderPiloto} from '../piloto.js?v=13';
 import {seloMarcaH,carregarMarca} from '../marca.js?v=3';
 ligarSazonal();ligarRelatorio();
 ligarNumeros(()=>contaCalc());
@@ -260,10 +260,13 @@ function renderAds(n,X,C){
     <h5>${esc(x.titulo||'(sem título)')}</h5><p>${esc(x.descricao||'')}</p>${(()=>{const tr=linkTransp(x.dominio,x.ps);return [href?`<a href="${esc(href)}" target="_blank" rel="noopener nofollow noreferrer">ver a página ↗</a>`:'',tr?`<a href="${esc(tr)}" target="_blank" rel="noopener nofollow noreferrer" title="${esc(ESPIAO_TIT)}">todos os anúncios dele no Google ↗</a>`:''].filter(Boolean).join(' <span class="adsep">·</span> ')})()}</div>`};
   if(V&&V.antigo){   // zero anunciante na ultima contagem: os guardados sao de antes, sem etiqueta de tempo no ar
     $('dAds').innerHTML=`<div class="kbox"><p>${livre}</p></div><details class="adx"><summary>Quem anunciava na coleta de ${esc(fmtData(V.ult))} (${L.length} ${pl(L.length,'anúncio')})</summary>${L.map(adH).join('')}</details>`;return}
-  const vres=vale&&rel.length?resumoVida(rel.map(x=>semIdade(x)?null:vd(x)),rel.filter(semIdade).length):'';
+  // quem falava do produto na coleta anterior e sumiu da busca nesta (país coletado nas duas)
+  const sai=vale?(V.sairam||[]).filter(o=>fala({titulo:o.titulo,dominio:o.dominio})):[];
+  const vres=vale&&rel.length?resumoVida(rel.map(x=>semIdade(x)?null:vd(x)),rel.filter(semIdade).length,sai.length):'';
   const ncel=rel.filter(x=>x.cel).length;
   $('dAds').innerHTML=(rel.length&&ref?refDossieH(n,ref,(S.meta[n]||{}).prints):'')+(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy", ${comCelular(n)?'no computador e no celular':'só no computador'})${ncel?`. 📱 <b>${ncel}</b> ${pl(ncel,'só aparece','só aparecem')} no celular: ${pl(ncel,'desligou','desligaram')} o computador pro produtor não ver`:''}.</p>`+vres+rx+`<p class="count espd">${esc(ESPIAO_DICA)}</p>`+rel.map(adH).join('')
      :`<div class="kbox"><p>Nenhum anúncio cita ${esc(n)} pelo nome. Quem aparece nessa busca são lojas genéricas: espaço pra um anúncio focado no produto.</p></div>`)
+   +saiuH(n,sai)
    +(out.length?`<details class="adx"${rel.length?'':' open'}><summary>${out.length} ${pl(out.length,'outro')} ${pl(out.length,'anúncio')} na mesma busca (lojas genéricas)</summary>${out.map(adH).join('')}</details>`:'')+tambemH(n);
 }
 
@@ -277,12 +280,23 @@ function tambemH(n){
 
 // resumo do tempo no ar dos anunciantes que falam do produto: firmes (2+ semanas), novos e os que voltaram.
 // sem: so no celular vistos pela primeira vez na primeira contagem com celular (tempo no ar desconhecido)
-function resumoVida(vs,sem=0){
+// anunciantes que falavam do produto na coleta anterior e não apareceram nesta. Sumir da busca não diz o porquê
+// (pausou, acabou a verba, perdeu o leilão ou só não apareceu na hora da coleta), então o texto não afirma nada
+function saiuH(n,sai){
+  if(!sai.length)return'';
+  const li=o=>`<li><b>${esc(o.dominio)}</b> <small>${o.seg>=2?`estava no ar há ${esc(tempoNoAr(o.dias))} (${o.seg} coletas seguidas)`:'apareceu só na coleta anterior'}${o.titulo?`: “${esc(o.titulo)}”`:''}</small></li>`;
+  return`<details class="adx saiu"><summary>↘ ${sai.length} ${pl(sai.length,'anunciante saiu','anunciantes saíram')} desde a coleta anterior</summary>
+    <p class="count">${pl(sai.length,'Falava','Falavam')} de ${esc(n)} na coleta anterior e não ${pl(sai.length,'apareceu','apareceram')} nesta, no mesmo país. Pode ter pausado, ficado sem verba ou perdido o leilão: o ZenSpy só vê que sumiu da busca. Quem rodou semanas e saiu pode ter deixado de lucrar com o produto, ou só pausou: confira na próxima coleta antes de tirar conclusão. Quem sai depois de uma coleta costuma ser teste curto.</p>
+    <ul>${sai.map(li).join('')}</ul></details>`;
+}
+
+function resumoVida(vs,sem=0,sai=0){
   const f=vs.filter(firme).length,nv=vs.filter(v=>v&&v.seg===1&&!v.voltou).length,vt=vs.filter(v=>v&&v.voltou).length,tot=vs.length;
   const p=[];
   if(f)p.push(`🕐 <b>${f} de ${tot}</b> no ar há 2 semanas ou mais: quem paga clique tanto tempo no mesmo produto costuma ter a conta fechando`);
   if(nv)p.push(`🆕 <b>${nv}</b> ${pl(nv,'entrou','entraram')} nesta coleta`);
   if(vt)p.push(`↩ <b>${vt}</b> ${pl(vt,'voltou','voltaram')} depois de sumir`);
+  if(sai)p.push(`↘ <b>${sai}</b> ${pl(sai,'saiu','saíram')} desde a coleta anterior`);
   if(sem)p.push(`📱 <b>${sem}</b> só no celular, ${pl(sem,'visto','vistos')} agora que o ZenSpy olha o celular (sem data de entrada)`);
   if(!p.length)p.push(`🕐 Todos já estavam na coleta anterior`);
   return`<p class="vres">${p.join('. ')}. <small>Ordem: há mais tempo no ar primeiro.</small></p>`;

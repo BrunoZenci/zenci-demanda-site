@@ -14,11 +14,11 @@ import {produtosDoDominio} from '../concorrentes.js';
 import {passaAvCom,partesAv} from '../avancado.js';
 import {sparkSvg,fase} from '../spark.js';
 import {nichosH} from '../nichos.js';
-import {refCardH} from '../referencia.js?v=5';
+import {refCardH} from '../referencia.js?v=6';
 import {conferirPrimeiro} from '../primeiro.js?v=2';
 import {temAprov,aprovEm,APROV_TIT,foraCat,FORA_TIT} from '../oculto.js?v=2';
 import {sinalTxt,ehCarrinho,convRede,convTxt,convTit,convForte} from '../carrinho.js?v=1';
-import {satDe,satChip,satTit,firmeNoAr} from '../saturacao.js?v=2';
+import {satDe,satChip,satTit,firmeNoAr} from '../saturacao.js?v=3';
 import {prodDe,prodChip,prodTit} from '../produtor.js?v=1';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
