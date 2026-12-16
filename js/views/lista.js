@@ -20,6 +20,7 @@ import {temAprov,aprovEm,APROV_TIT,foraCat,FORA_TIT} from '../oculto.js?v=2';
 import {sinalTxt,ehCarrinho,convRede,convTxt,convTit,convForte} from '../carrinho.js?v=1';
 import {satDe,satChip,satTit,firmeNoAr} from '../saturacao.js?v=10';
 import {prodDe,prodChip,prodTit} from '../produtor.js?v=3';
+import {recomendar} from '../agora.js?v=31';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
 // stats e selo de cada produto ficam guardados ate mudar a coleta, a regua ou os paises de afiliado
@@ -95,15 +96,25 @@ export function podio(L){
 }
 // abre o planejador (js/plano.js): divide o orçamento do dia entre até 3 produtos de nichos diferentes
 const PLBTN='<button type="button" class="kbtn plbtn" data-plano>🧪 Monta meu teste da semana</button>';
+// sem filtro de nicho, o Top 3 é o mesmo do "O que anunciar agora" (js/agora.js), no mesmo país, pra
+// tela não mostrar duas escolhas diferentes; com nicho, segue a conta própria (o "O que anunciar" não filtra nicho)
+function podioTela(L){
+  if(!S.nicho){
+    let R=[];try{R=recomendar(null,3).top}catch(e){}
+    const by=new Map(L.map(x=>[x.n,x])),C=R.map(r=>by.get(r.n)&&{...by.get(r.n),cc:r.cc,vol:r.vol,nAds:r.ads}).filter(Boolean);
+    if(C.length)return C;
+  }
+  return podio(L);
+}
 export function renderPodio(L){
-  const C=podio(L);
+  const C=podioTela(L);
   S.podio=C.map(x=>x.n);   // a busca nao sugere quem ja esta no Top 3
   const em=S.nicho?`<small>em ${esc(rotuloNicho(S.nicho))}</small>`:'<small>essa semana</small>';
   if(!C.length){$('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span>${S.nicho?em:''}</h2><p class="pvaz">${S.nicho?'Nenhum produto desse nicho com folga e procura nesta coleta. Tenta outro nicho ou olha a lista abaixo.':'Aparece depois da primeira coleta com volume e anunciantes.'}</p>`;return}
-  const why=x=>[`${short(x.s.clean)} buscas/mês`,`${fmt(ads(x.n))} ${pl(ads(x.n),'anunciante')}`,x.m.payout?`US$ ${nf(x.m.payout,0)}/venda`:null,x.d>0?`▲ ${fmt(x.d)} desde a contagem anterior`:null].filter(Boolean).map(t=>`<span class="nw">${esc(t)}</span>`).join(' · ')
+  const why=x=>(x.cc?[`${short(x.vol)} buscas/mês ${emPais(x.cc)}`,`${fmt(x.nAds)} ${pl(x.nAds,'anunciante')}`]:[`${short(x.s.clean)} buscas/mês`,`${fmt(ads(x.n))} ${pl(ads(x.n),'anunciante')}`]).concat([x.m.payout?`US$ ${nf(x.m.payout,0)}/venda`:null,x.d>0&&!x.cc?`▲ ${fmt(x.d)} desde a contagem anterior`:null]).filter(Boolean).map(t=>`<span class="nw">${esc(t)}</span>`).join(' · ')
     +(sa=>sa?` · <span class="nw psat ${sa.k}" title="${esc(satTit(sa))}">${esc(satChip(sa))}</span>`:'')(satDe(x.n,x.v));
-  $('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span>${em}</h2>`+C.map((x,i)=>`<button type="button" class="pod" data-p="${esc(x.n)}"><b class="pn">${i+1}</b><span class="pt"><strong>${esc(x.n)}${anel(notaDe(x),1)}</strong><small>${why(x)}</small><em>${esc(x.m.plataforma||'')}${restr(x.m)?' · '+restr(x.m):''} · melhor ${esc(emPais(x.s.best.cc))}</em></span></button>`).join('')
-    +`<p class="pfoot">Espaço pra anunciar + procura de comprador + comissão. Só produto liberado pro Google e sem nome confuso.</p>`+PLBTN;
+  $('podio').innerHTML=`<h2>Top 3 <span class="grad">pra apostar</span>${em}</h2>`+C.map((x,i)=>`<button type="button" class="pod" data-p="${esc(x.n)}"><b class="pn">${i+1}</b><span class="pt"><strong>${esc(x.n)}${anel(notaDe(x),1)}</strong><small>${why(x)}</small><em>${esc(x.m.plataforma||'')}${restr(x.m)?' · '+restr(x.m):''} · ${x.cc?'pra anunciar':'melhor'} ${esc(emPais(x.cc||x.s.best.cc))}</em></span></button>`).join('')
+    +`<p class="pfoot">${C[0].cc?'Os mesmos do “O que anunciar agora”, lá em cima, com o porquê e o plano.':'Espaço pra anunciar + procura de comprador + comissão. Só produto liberado pro Google e sem nome confuso.'}</p>`+PLBTN;
 }
 const item=x=>`<li><button type="button" data-p="${esc(x.n)}"><span>${esc(x.n)}</span><em>${x.t}</em></button></li>`;
 const destaque=(cls,t,sub,arr,vazio)=>`<div class="hcard ${cls}"><h3>${t}<span class="n">${arr.length}</span></h3><p>${sub}</p>${arr.length?`<ol>${arr.map(item).join('')}</ol>`:`<p style="margin:0">${vazio}</p>`}</div>`;
