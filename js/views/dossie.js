@@ -3,7 +3,7 @@ import {S} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save,fmtData} from '../util.js';
 import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,ofertas,cpcRef,tend3m,pctTxt,saiaLongo,soCelular,comCelular,CELULAR_DESDE,quedaDe} from '../stats.js?v=14';
 import {nichoDe,rotuloNicho} from '../nicho.js';
-import {dadosExtra} from '../api.js?v=14';
+import {dadosExtra} from '../api.js?v=15';
 import {renderKit} from '../kit.js';
 import {fraseMudou,chaveColeta} from '../mudou.js?v=7';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
@@ -11,11 +11,12 @@ import {cmpBtn} from '../comparar.js?v=7';
 import {renderTeste} from '../testes.js?v=2';
 import {renderNota,notaDe,anel} from '../nota.js';
 import {faltaTxt,renderAlternativas} from '../alternativas.js?v=4';
-import {renderHistorico,coletasDe} from '../historico.js?v=7';
+import {renderHistorico,coletasDe} from '../historico.js?v=8';
 import {chamadasH} from '../cta.js?v=1';
 import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida,versoesTexto} from '../vida.js?v=6';
 import {refDossieH,pacoteDifTxt} from '../referencia.js?v=11';
-import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js?v=9';
+import {leilao,leilaoLeitura} from '../leilao.js?v=1';
+import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js?v=10';
 import {desdeFav} from '../favdesde.js';
 import {textoProd,checkoutTroca,precoTroca} from '../produtor.js?v=3';
 import {pedeAprov,temAprov,foraCat} from '../oculto.js?v=2';
@@ -23,8 +24,8 @@ import {sinalTxt,ehCarrinho,sinalOferta,convRede,convTit} from '../carrinho.js?v
 import {provaTxt} from '../testes.js?v=2';
 import {renderNumeros,ligarNumeros,contaComunidade} from '../numeros.js?v=1';
 import {linkTransp,ESPIAO_TIT,ESPIAO_DICA} from '../espiao.js?v=1';
-import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=6';
-import {renderPiloto} from '../piloto.js?v=18';
+import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=7';
+import {renderPiloto} from '../piloto.js?v=19';
 import {seloMarcaH,carregarMarca} from '../marca.js?v=3';
 ligarSazonal();ligarRelatorio();
 ligarNumeros(()=>contaCalc());
@@ -253,6 +254,7 @@ function renderAds(n,X,C){
   const camp=vale?rel.map(x=>({x,t:txv(x),v:vd(x)})).filter(o=>o.t&&o.t.seg>=2&&o.t.dias>=14&&firme(o.v)).sort((a,b)=>b.t.dias-a.t.dias)[0]:null;
   const rx=rel.length>=2?raioX(n,rel,camp):'';
   const vers=vale&&rel.length?versoesH(n,X.hist,C):'';
+  const leil=vale&&rel.length?leilaoH(n,X.hist):'';
   // copy de referencia do robo (a mesma do card): vem primeiro na lista e ganha a etiqueta (se ja nao for o texto firme)
   const ref=(S.meta[n]||{}).campeao,refDom=ref&&ref.dom?String(ref.dom).toLowerCase():'';
   const eRef=x=>!!refDom&&String(x.dominio||'').toLowerCase()===refDom;
@@ -265,7 +267,7 @@ function renderAds(n,X,C){
     $('dAds').innerHTML=`<div class="kbox"><p>${livre}</p></div><details class="adx"><summary>Quem anunciava na coleta de ${esc(fmtData(V.ult))} (${L.length} ${pl(L.length,'anúncio')})</summary>${L.map(adH).join('')}</details>`;return}
   const vres=vale&&rel.length?resumoVida(rel.map(x=>semIdade(x)?null:vd(x)),rel.filter(semIdade).length):'';
   const ncel=rel.filter(x=>x.cel).length;
-  $('dAds').innerHTML=(rel.length&&ref?refDossieH(n,ref,(S.meta[n]||{}).prints,checkoutTroca(n),precoTroca(n)):'')+(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy", ${comCelular(n)?'no computador e no celular':'só no computador'})${ncel?`. 📱 <b>${ncel}</b> ${pl(ncel,'só aparece','só aparecem')} no celular: ${pl(ncel,'desligou','desligaram')} o computador pro produtor não ver`:''}.</p>`+vres+rx+vers+`<p class="count espd">${esc(ESPIAO_DICA)}</p>`+rel.map(adH).join('')
+  $('dAds').innerHTML=(rel.length&&ref?refDossieH(n,ref,(S.meta[n]||{}).prints,checkoutTroca(n),precoTroca(n)):'')+(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy", ${comCelular(n)?'no computador e no celular':'só no computador'})${ncel?`. 📱 <b>${ncel}</b> ${pl(ncel,'só aparece','só aparecem')} no celular: ${pl(ncel,'desligou','desligaram')} o computador pro produtor não ver`:''}.</p>`+vres+rx+vers+leil+`<p class="count espd">${esc(ESPIAO_DICA)}</p>`+rel.map(adH).join('')
      :`<div class="kbox"><p>Nenhum anúncio cita ${esc(n)} pelo nome. Quem aparece nessa busca são lojas genéricas: espaço pra um anúncio focado no produto.</p></div>`)
    +(out.length?`<details class="adx"${rel.length?'':' open'}><summary>${out.length} ${pl(out.length,'outro')} ${pl(out.length,'anúncio')} na mesma busca (lojas genéricas)</summary>${out.map(adH).join('')}</details>`:'')+tambemH(n);
   // pacotes da referencia x ficha do produtor (a ficha chega depois, do banco; na demo, na hora)
@@ -283,6 +285,14 @@ function versoesH(n,hist,C){
   if(L.length<2)return'';
   const li=v=>`<li><b>“${esc(v.titulo)}”</b><span>${esc(v.dom)}${v.doms.length>1?` <em class="vrep" title="O mesmo título aparece em sites diferentes nas coletas">mesmo texto em ${v.doms.length} sites</em>`:''} · em ${v.vezes} de ${v.total} ${pl(v.total,'coleta')}${v.deDom>=2&&v.deDom<v.total?` · ${v.pct}% das ${v.deDom} coletas em que ${esc(v.dom)} apareceu`:''} · desde ${esc(fmtData(v.desde))} · ${v.agora?'<b class="vno">no ar agora</b>':`saiu depois de ${esc(fmtData(v.ate))}`}</span></li>`;
   return `<details class="vers"><summary>📊 Versões de título que mais rodaram (${L.length})</summary><p class="count">Contadas coleta a coleta, só as que citam ${esc(n)}. Título que volta em muitas coletas é o que o anunciante mantém pagando: serve de referência pro ângulo, sem copiar.</p><ol>${L.map(li).join('')}</ol></details>`;
+}
+
+// quem mais aparece na busca do produto, coleta a coleta e pais a pais (o "Leilão" do Google, visto de fora)
+function leilaoH(n,hist){
+  const R=leilao(hist,5);if(!R)return'';
+  const li=x=>`<li><b>${esc(x.d)}</b> <span>aparece em ${x.ap} de ${R.tot} (${x.pct}%)${x.topo==null?'':x.topo?` · em 1º lugar em ${x.topo} delas`:' · nunca em 1º'}</span></li>`;
+  const lt=leilaoLeitura(R);
+  return `<details class="vers leil"><summary>📶 Quem mais aparece nessa busca (${R.tot} ${pl(R.tot,'olhada')})</summary><p class="count">Cada olhada é uma coleta num país, nas buscas "${esc(n)} review" e "${esc(n)} buy". Conta em quantas cada site apareceu${R.temPos?' e em quantas ficou em 1º':''}. É a leitura de fora do que o Google mostra no Leilão da tua conta: aproximação pelas coletas, não o número do Google.</p>${lt?`<p class="count"><b>${esc(lt)}</b></p>`:''}<ol>${R.L.map(li).join('')}</ol></details>`;
 }
 
 // outros produtos dos mesmos anunciantes (descoberta: o que os sites que rodam esse produto também rodam)
