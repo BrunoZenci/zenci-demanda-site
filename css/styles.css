@@ -1814,6 +1814,13 @@ html[data-tema=claro] .vidl li{background:#fff}
 .refpg .idd.novo{color:#d9902f;font-weight:600}
 .refbox .ckv{border-left:3px solid #ffb347;padding-left:8px}
 .segq{font-style:italic;color:var(--ink)}
+.antes ul.antes{list-style:none;margin:10px 0 8px;padding:0}
+.antes ul.antes li{margin:6px 0;line-height:1.4}
+.antes ul.antes label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-size:14px}
+.antes ul.antes input{margin-top:3px;flex:none;width:16px;height:16px;accent-color:var(--teal)}
+.antes ul.antes input:checked+span{color:var(--mute);text-decoration:line-through}
+.antes ul.antes small{display:block;margin:2px 0 0 24px;color:#d9902f;font-size:13px}
+.antes .kant{font-size:12px;letter-spacing:0;text-transform:none;color:var(--mute)}
 /* força do anúncio no kit (js/forca.js) */
 .forca .fnv{font-size:12px;font-weight:600;margin-left:6px;padding:2px 8px;border-radius:10px;background:rgba(127,127,127,.15)}
 .forca .fnv.boa{color:#2e9e5b}.forca .fnv.quase,.forca .fnv.fraca{color:#d9902f}
