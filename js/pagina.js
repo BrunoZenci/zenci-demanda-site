@@ -11,6 +11,7 @@ import {S} from './state.js';
 import {scriptPresell} from './conversoes.js?v=1';
 import {radar,htmlRadar} from './radar.js?v=5';
 import {nichoDe} from './nicho.js';
+import {zipar} from './zip.js?v=1';
 import {TX,NIL,INGL,IDIOMAS,idiomaDoPais,idiomaOk,dataLonga,mesAno,dinheiro,lerDose,doseFrase,dicaFrase,porcaoFrase,seloL,alergL} from './pagina-texto.js?v=2';
 
 if(!S.pgLink){const v=load('zs_pglink',{});S.pgLink=v&&typeof v==='object'&&!Array.isArray(v)?v:{}}
@@ -633,10 +634,27 @@ if(typeof document!=='undefined'&&!globalThis.__zsVidAuto){globalThis.__zsVidAut
     const u=el.closest('[data-vusar]');if(u){e.preventDefault();usarVideo(u.dataset.vusar,u.dataset.id)}});
 }
 export const avisoVideoRuim='Esse link não é de um vídeo do YouTube. Cola o link do vídeo ou apaga o campo.';
+let ultPag=null;   // a última página baixada nesta visita, pro .zip de pôr no ar
 export function baixarPagina(n,html){
   const slug=String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'produto';
+  ultPag={n,slug,html};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));a.download=`${slug}-review.html`;
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+// .zip com a página como index.html: no Cloudflare Drop é só arrastar e a página abre no endereço que ele der
+export function baixarZip(){
+  if(!ultPag){toast('Baixa a página primeiro (o botão logo acima). O .zip leva a mesma página.');return false}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([zipar([['index.html',ultPag.html]])],{type:'application/zip'}));a.download=`${ultPag.slug}-site.zip`;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  toast('.zip baixado. Arrasta ele no Cloudflare Drop e reivindica o site com a conta grátis pra ele não sumir em 1 hora.');return true;
+}
+export function guiaNoAr(){
+  return`<details class="noar"><summary>🌐 Não tem hospedagem? Põe a página no ar grátis</summary><ol>
+    <li>Baixa a página no botão acima e depois o <button type="button" class="kbtn" data-noar>⬇ .zip pronto pra subir</button> (dentro dele a página já se chama index.html).</li>
+    <li>Abre o <a href="https://cloudflare.com/drop" target="_blank" rel="noopener noreferrer">Cloudflare Drop</a> e arrasta o .zip. Em segundos a página abre num endereço da Cloudflare: confere no celular.</li>
+    <li>Esse endereço dura 1 hora. Pra página ficar, clica pra reivindicar o site e cria a conta grátis da Cloudflare com o teu e-mail.</li>
+    <li>No painel da Cloudflare, liga um domínio teu (ou um subdomínio dele) ao site e cola esse endereço em “URL da tua página”: a campanha sai com ele.</li></ol>
+   <p class="cnote">Pro anúncio, usa domínio próprio. Endereço grátis compartilhado serve pra conferir a página, mas o Google já parou campanha por causa de site de outro usuário no mesmo endereço (caso relatado no fórum da Netlify).</p></details>`;
 }
 export const avisoFalta=d=>{const f=faltam(d);return f.length?`Página baixada. Não estava na página do produtor: ${f.join(', ')}. O texto contorna sem deixar buraco.`:'Página baixada e completa. É só subir na tua hospedagem.'};
 
@@ -657,6 +675,7 @@ export function caixaPagina(n,cc){
    ${camposPagina('kPg',v)}
    <p class="kcsv"><button type="button" class="kbtn" id="kPgB">⬇ baixar página (.html)</button></p>
    <div id="kPgR" aria-live="polite"></div>
+   ${guiaNoAr()}
    <p class="cnote">Sem nota em estrelas e sem depoimento (nem os do produtor): o Google pede prova pra isso, e copiar derruba a conta. Na ClickBank o script usa o extclid; em outra rede, usa o campo que estiver na ponte de conversões.</p></div>`;
 }
 
@@ -664,6 +683,7 @@ export function ligarPagina(n,tipo){
   const b=$('kPgB');if(!b)return;
   carregarFicha(n).then(f=>{const el=$('kPgF');if(el)el.innerHTML=resumoFicha(f)});
   ligarVideo('kPg');
+  const cx=b.closest('.kbox');if(cx&&!cx.dataset.noar){cx.dataset.noar='1';cx.addEventListener('click',e=>{if(e.target.closest('[data-noar]'))baixarZip()})}
   b.onclick=async()=>{
     const link=(($('kPgL')||{}).value||'').trim(),site=(($('kPgS')||{}).value||'').trim().slice(0,60);
     if(!linkOk(link)){toast('Cola o teu link de afiliado começando com https://.');return}

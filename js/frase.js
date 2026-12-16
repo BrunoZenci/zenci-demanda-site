@@ -8,8 +8,8 @@ import {S,ALVOS,EUROPA} from './state.js';
 import {$,esc,fmt,usd,cname,emPais,fmtData,selo,toast,save} from './util.js';
 import {stats,sinalPais,perTxt,restricaoBruta,proibeGoogle,quedaDe,tend3m,pctTxt} from './stats.js?v=14';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
-import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js?v=4';
-import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio,campoVideo,lerVideo,previaVideo,avisoVideoRuim} from './pagina.js?v=11';
+import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js?v=5';
+import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio,campoVideo,lerVideo,previaVideo,avisoVideoRuim,guiaNoAr,baixarZip} from './pagina.js?v=12';
 import {htmlPrevia} from './previa.js?v=3';
 import {IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {recursos} from './recursos.js?v=3';
@@ -286,6 +286,7 @@ function fimH(c,K,ped,seg){
     ${campoRastreio('frD')}
     ${camposPagina('frD',(S.pgLink||{})[c.n]||{})}
     <p class="frbtns"><button type="button" class="btn sig" id="frPg"><b>1 ⬇ Página de review (.html)</b></button><button type="button" class="btn ghost" id="frCsv"><b>2 ⬇ Campanha pro Google Ads Editor</b></button></p>
+    ${guiaNoAr()}
     <p class="frbtns"><button type="button" class="kbtn" id="frAbre">abrir ${esc(c.n)} no ZenSpy</button><button type="button" class="kbtn" id="frNova">montar outra</button></p>
     <p class="cnote">Primeiro a página: sobe ela na tua hospedagem e cola o endereço acima, que a campanha sai com ele no anúncio. No Editor: Conta → Importar → Do arquivo. A campanha entra pausada, com ${esc(cname(c.cc))} e US$ ${esc(usd(ped.orc||S.orc||10))}/dia: nada roda antes de você ativar. No Editor, confere o idioma da campanha: <b id="frIdE">${esc(IDIOMA_ADS[ctx.idioma]||'inglês')}</b>, o mesmo do anúncio e da página. Depois que rodar, o Piloto do teste, no produto, lê o relatório e diz o que escalar e o que pausar. O ZenSpy escolhe pelos dados da coleta; não é garantia de venda.</p></div>`;
 }
@@ -299,6 +300,7 @@ function ligar(){
     if(e.target.closest('#frRefaz')){rodar(null);return}
     if(e.target.closest('#frPular')){pular=true;return}
     if(e.target.closest('#frOutra')&&ctx.K){ctx.ci++;$('frPrev').innerHTML=htmlPrevia(ctx.K.T,ctx.K.D,($('frUrl')||{}).value||'',ctx.ci,ctx.K.R);return}
+    if(e.target.closest('[data-noar]')){baixarZip();return}
     if(e.target.closest('#frNova')){rodada++;$('frSteps').innerHTML='';$('frEnt').innerHTML='';$('frBar').hidden=true;$('frIn').value='';$('frIn').focus();return}
     if(e.target.closest('#frAbre')&&ctx.c){const n=ctx.c.n;rodada++;d.close?d.close():d.removeAttribute('open');ctx.abrir&&ctx.abrir(n);return}
     if(e.target.closest('#frCsv')&&ctx.K){

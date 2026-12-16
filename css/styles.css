@@ -1836,3 +1836,9 @@ html[data-tema=claro] .vidl li{background:#fff}
 .pqs>ul>li small{display:block;opacity:.75;font-size:12px}
 .pqs>ul>li ul{margin:4px 0 0;padding-left:18px;font-size:13px}
 html[data-tema=claro] .pqs{background:#fff8f2;border-color:#f1dccb}
+/* guia: pôr a página no ar grátis */
+.noar{margin:12px 0;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.noar summary{cursor:pointer;font-weight:600}
+.noar ol{margin:8px 0 4px;padding-left:20px;font-size:14px}
+.noar li{margin:0 0 6px}
+html[data-tema=claro] .noar{background:#fff8f2;border-color:#f1dccb}
