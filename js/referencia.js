@@ -128,6 +128,28 @@ export function idadeLeitura(prints,pgs,hoje){
   const min=Math.min(...L.map(o=>o.i.dias));
   return`🌐 ${L.length>1?'As páginas de referência rodam em sites':'A página de referência roda num site'} com ${min>=365?'mais de 1 ano':`${esc(idadeTxt(min))} ou mais`} de registro. Domínio novo também pode rodar, mas quem está há mais tempo no ar nesse produto usa site antigo.`;
 }
+// paginas e avisos que a pagina de referencia leva (robo/tecnologia.py legais): [] = o robo leu e nao achou
+const LEG={privacidade:'política de privacidade',termos:'termos',contato:'contato',afiliado:'aviso de afiliado',fda:'aviso da FDA'};
+const BASE3=['privacidade','termos','contato'];
+export function legDe(prints,x){
+  const l=(prints&&x&&x.url&&prints[x.url]&&prints[x.url].leg)||(x&&x.leg);
+  return Array.isArray(l)?Object.keys(LEG).filter(k=>l.includes(k)):null;
+}
+const legH=l=>{
+  if(!l)return'';
+  const sem=BASE3.filter(k=>!l.includes(k));
+  if(!l.length)return`<small class="leg falta"><span aria-hidden="true">📄</span> o robô não achou link de política, termos nem contato</small>`;
+  return`<small class="leg${sem.length?' falta':''}"><span aria-hidden="true">📄</span> tem ${esc(ylista(l.map(k=>LEG[k])))}${sem.length?` · não achou ${esc(ylista(sem.map(k=>LEG[k])))}`:''}</small>`;
+};
+// frase de leitura: quantas paginas que rodam levam o basico. '' sem dado
+export function legLeitura(prints,pgs){
+  const L=(pgs||[]).map(x=>legDe(prints,x)).filter(Boolean);
+  if(!L.length)return'';
+  const n=L.length,tudo=L.filter(l=>BASE3.every(k=>l.includes(k))).length,af=L.filter(l=>l.includes('afiliado')).length;
+  const base=n>1?`📄 ${tudo} de ${n} páginas de referência ${tudo===1?'leva':'levam'} política de privacidade, termos e contato; ${af} de ${n} ${af===1?'tem':'têm'} aviso de afiliado`
+    :`📄 ${tudo?'A página de referência leva política de privacidade, termos e contato':'O robô não achou na página de referência todos os links de política de privacidade, termos e contato'}${af?', e ela tem aviso de afiliado':''}`;
+  return`${base}. O Google pede que a página de destino diga quem é o site e como falar com ele. A página de review do kit já sai com política, termos, contato e os avisos de afiliado e da FDA.`;
+}
 const tecH=t=>t?`<small class="tec"><span aria-hidden="true">🧰</span> ${t.map(esc).join(' · ')}</small>`:'';
 const botaoPrint=(p,dom,url,dentro)=>`<button type="button" class="${dentro?'rpr':'crp'}" data-print="${esc(p.g)}" data-pdom="${esc(dom)}" data-pem="${esc(p.em||'')}" data-purl="${esc(urlSegura(url)||'')}" aria-label="${esc(`Ver o print da página de ${dom}`)}">${dentro?`<img src="${esc(p.m)}" width="120" height="200" loading="lazy" alt=""><span>${esc(dom)}</span>`:'📸 print'}</button>`;
 
@@ -144,7 +166,7 @@ export function refCardH(n,c,prints){
 export function refDossieH(n,c,prints,tr,trp){
   if(!c||!c.t||!c.dom)return'';
   const por=porqueRef(c);
-  const pgs=[{dom:c.dom,url:c.url,ddias:c.ddias,p:c.p,pos:c.pos,tec:c.tec,reg:c.reg,precos:c.precos,pacotes:c.pacotes},...(Array.isArray(c.pg)?c.pg:[])].filter(x=>x&&x.dom);
+  const pgs=[{dom:c.dom,url:c.url,ddias:c.ddias,p:c.p,pos:c.pos,tec:c.tec,reg:c.reg,leg:c.leg,precos:c.precos,pacotes:c.pacotes},...(Array.isArray(c.pg)?c.pg:[])].filter(x=>x&&x.dom);
   const fotos=pgs.map(x=>({x,p:printDe(prints,x.url)})).filter(f=>f.p);
   const em=fotos.length?fotos.map(f=>f.p.em).sort().pop():'';
   const temTec=pgs.some(x=>tecDe(prints,x));
@@ -154,11 +176,11 @@ export function refDossieH(n,c,prints,tr,trp){
   const pvH=pv.length?(()=>{const tir=[...new Set(trp.de.filter(n=>!trp.para.includes(n)))].sort((a,b)=>a-b),mos=[...new Set(pv.flatMap(o=>o.v))].sort((a,b)=>a-b);
     return`<p class="rxd ckv">⚠ O produtor tirou ${esc(ylista(tir.map(usd)))} da página dele em ${esc(fmtData(trp.em))}, e ${pv.length>1?`as páginas ${esc(pv.map(o=>o.dom).join(', '))} ainda mostravam`:`a página ${esc(pv[0].dom)} ainda mostrava`} ${esc(ylista(mos.map(usd)))} quando o robô abriu. Se a tua página ou o teu anúncio cita preço, confere o de agora antes de subir: preço diferente do checkout derruba a confiança e pode esbarrar nas regras do Google.</p>`})():'';
   const ckH=velhos.length?`<p class="rxd ckv">⚠ O produtor trocou o checkout pra ${esc(tr.para.join(', '))} em ${esc(fmtData(tr.em))}, e ${velhos.length>1?`as páginas ${esc(velhos.map(o=>o.dom).join(', '))} ainda mandavam`:`a página ${esc(velhos[0].dom)} ainda mandava`} pra ${esc(nomesV.join(', '))} quando o robô abriu. Se o teu link de afiliado também é ${esc(nomesV.join(' ou '))}, confere com a rede se a venda ainda conta pra você antes de subir verba.</p>`:'';
-  const li=x=>{const h=urlSegura(x.url),pq=porqueRef(x,true);return`<li>${h?link(h,`${esc(x.dom)} ↗`,`Ver a página de ${x.dom} (abre em nova aba)`):`<b>${esc(x.dom)}</b>`}${pq?`<small>${esc(pq)}</small>`:''}${tecH(tecDe(prints,x))}${idadeH(idadeDe(prints,x))}${pacotesDe(prints,x)?pacH(pacotesDe(prints,x)):precoH(precosDe(prints,x))}</li>`};
+  const li=x=>{const h=urlSegura(x.url),pq=porqueRef(x,true);return`<li>${h?link(h,`${esc(x.dom)} ↗`,`Ver a página de ${x.dom} (abre em nova aba)`):`<b>${esc(x.dom)}</b>`}${pq?`<small>${esc(pq)}</small>`:''}${tecH(tecDe(prints,x))}${idadeH(idadeDe(prints,x))}${legH(legDe(prints,x))}${pacotesDe(prints,x)?pacH(pacotesDe(prints,x)):precoH(precosDe(prints,x))}</li>`};
   const temPac=pgs.some(x=>pacotesDe(prints,x));
   return`<div class="refbox"><div class="ah"><b><span aria-hidden="true">🏆</span> Copy e páginas de referência</b><small>${esc(DICA)}</small></div>
     <div class="ad refad"><div class="du"><span>Patrocinado · <b>${esc(c.dom)}</b></span>${por?`<span><span class="refpq">${esc(por)}</span></span>`:''}</div><h5>${esc(c.t)}</h5>${c.d?`<p>${esc(c.d)}</p>`:''}</div>
-    ${pgs.length?`<p class="refpt">${pgs.length>1?'Páginas de referência':'Página de referência'} (veja o ângulo, a oferta e a prova que elas usam):</p><ol class="refpg">${pgs.map(li).join('')}</ol>${temTec?`<p class="rxd">🧰 O que cada página usa, visto pelo robô quando abriu a página: o construtor, o rastreio, o player de vídeo e pra onde o botão de compra leva. Serve de norte pra montar a tua com ferramentas que já rodam nesse produto.</p>`:''}${idadeLeitura(prints,pgs)?`<p class="rxd">${idadeLeitura(prints,pgs)}</p>`:''}`:''}
+    ${pgs.length?`<p class="refpt">${pgs.length>1?'Páginas de referência':'Página de referência'} (veja o ângulo, a oferta e a prova que elas usam):</p><ol class="refpg">${pgs.map(li).join('')}</ol>${temTec?`<p class="rxd">🧰 O que cada página usa, visto pelo robô quando abriu a página: o construtor, o rastreio, o player de vídeo e pra onde o botão de compra leva. Serve de norte pra montar a tua com ferramentas que já rodam nesse produto.</p>`:''}${idadeLeitura(prints,pgs)?`<p class="rxd">${idadeLeitura(prints,pgs)}</p>`:''}${legLeitura(prints,pgs)?`<p class="rxd">${legLeitura(prints,pgs)}</p>`:''}`:''}
     ${ckH}${pvH}${temPac?'<p class="rxd ckv" id="refPac" hidden></p>':''}
     ${fotos.length?`<div class="refprints">${fotos.map(f=>botaoPrint(f.p,f.x.dom,f.x.url,true)).join('')}</div><p class="rxd">📸 ${fotos.length>1?'Prints tirados':'Print tirado'} pelo robô em ${esc(fmtData(em))}, do jeito que um celular nos EUA abre a página. Algumas páginas mostram outra versão pra quem não veio do anúncio; o link abre a de agora.</p>`:''}
     ${c.fora>0?`<p class="rxd">🚫 ${c.fora} ${pl(c.fora,'site ficou','sites ficaram')} de fora da referência por se dizer site oficial, usar urgência falsa ou prometer resultado: isso esbarra nas regras do Google Ads.</p>`:''}

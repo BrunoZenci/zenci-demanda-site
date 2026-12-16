@@ -6,7 +6,7 @@
 // Só usa o que o robô já guarda (tabela anuncios); seguir fica salvo neste aparelho.
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,pl,cname,listPt,load,save,toast} from './util.js';
-import {carregarConc} from './concorrentes.js?v=11';
+import {carregarConc} from './concorrentes.js?v=12';
 import {chaveColeta} from './mudou.js?v=7';
 import {tempoNoAr} from './vida.js?v=6';
 
@@ -48,7 +48,7 @@ export function seguir(d,on){
 export async function histDoDominio(d){
   d=limpaDom(d);if(!d)return[];
   if(S.demo){
-    const m=await import('./demo.js?v=17');
+    const m=await import('./demo.js?v=18');
     return Object.keys(S.products).flatMap(n=>m.demoExtra(n).hist.filter(r=>r.dominio===d).map(r=>({n,pais:r.pais,data:r.data,titulo:r.titulo})));
   }
   if(!S.sb)return[];

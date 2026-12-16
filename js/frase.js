@@ -250,7 +250,7 @@ async function rodar(txt){
     const c=esc1.top[0];ctx.c=c;
     await passo('produto',barrasH(esc1.top,esc1.total,esc1.medidos,ped,esc1.trocouPais),1300,r);prog(2);
     // palavras medidas da coleta (o mesmo que o produto aberto mostra); sem conexão, só as de fundo de funil
-    let pal=[];try{const{dadosExtra}=await import('./api.js?v=16');pal=(await dadosExtra(c.n)).pal||[]}catch(e){console.error(e)}
+    let pal=[];try{const{dadosExtra}=await import('./api.js?v=17');pal=(await dadosExtra(c.n)).pal||[]}catch(e){console.error(e)}
     await carregarFicha(c.n);   // o que o robô leu na página do produtor: a página sai preenchida
     ctx.idioma=idiomaInicial(c.n,ped.europa||c.cc);
     const K=montar(c,{pal,orc:ped.orc,idioma:ctx.idioma});ctx.K=K;ctx.pal=pal;ctx.orc=ped.orc;

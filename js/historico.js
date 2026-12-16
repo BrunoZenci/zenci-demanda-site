@@ -6,13 +6,13 @@ import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,fmtData,pl} from './util.js';
 import {stats,veredito,CELULAR_DESDE} from './stats.js?v=14';
 import {chaveColeta} from './mudou.js?v=7';
-import {inclinacoes,alertaDe,satFrase,satDica,SAT_NOTA} from './saturacao.js?v=9';
+import {inclinacoes,alertaDe,satFrase,satDica,SAT_NOTA} from './saturacao.js?v=10';
 
 const cache=new Map();
 async function linhas(n){
   if(cache.has(n))return cache.get(n);
   let r=[];
-  if(S.demo){const d=await import('./demo.js?v=17');r=d.demoHistorico?d.demoHistorico(n):[]}
+  if(S.demo){const d=await import('./demo.js?v=18');r=d.demoHistorico?d.demoHistorico(n):[]}
   else if(S.sb&&S.meta[n]&&S.meta[n].id!=null){
     // as mais novas primeiro (com limite, em ordem crescente viriam as mais antigas), depois em ordem de data
     const{data,error}=await S.sb.from('medicoes').select('pais,data,anunciantes,cpc,volume').eq('produto_id',S.meta[n].id).in('pais',ALVOS).not('anunciantes','is',null).order('data',{ascending:false}).limit(400);
