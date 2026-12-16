@@ -7,6 +7,7 @@
 // support.google.com/adspolicy/answer/9841640 (suspensões) e /9338593 (contestar anúncio reprovado).
 import {$,esc,copiar,toast} from './util.js';
 import {radar,htmlRadar} from './radar.js?v=4';
+import {analisarAnuncio,textoCorrigido,CAMPOS,IDIOMAS} from './reprovado.js?v=1';
 
 const G='https://support.google.com/adspolicy/answer/';
 const VISAO=G+'9841640?hl=pt-BR';
@@ -100,6 +101,15 @@ export const MOTIVOS=[
       'Pedido de verificação de pagamento que ficou sem resposta.'],
     corr:[c('titular','O cartão é meu (ou da minha empresa) e está no mesmo nome da conta.','The payment method on the account is mine (or my company\'s) and is in the same name as the account.','A forma de pagamento da conta é minha (ou da minha empresa) e está no mesmo nome da conta.'),
       c('verificou','Fiz a verificação de pagamento que o Google pediu.','I completed the payment verification that Google requested.','Fiz a verificação de pagamento que o Google pediu.')]},
+  {id:'editorial',nome:'Editorial (pontuação, maiúsculas, símbolos, telefone)',en:'Editorial',grave:false,link:G+'6021546?hl=pt-BR',
+    rx:/\beditorial\b|style and spelling|estilo e ortografia|estilo y ortograf|capitali[sz]ation|uso de mai[uú]sculas|punctuation|pontua[cç][aã]o|puntuaci[oó]n|unacceptable spacing|espa[cç]amento|phone number in ad|telefone no (?:texto do )?an[uú]ncio/i,
+    causas:['Ponto de exclamação em título, sitelink ou frase de destaque, ou mais de um na descrição.',
+      'Palavra toda em maiúscula que não é sigla ("REVIEW", "FREE").',
+      'Emoji, seta, estrela ou outro símbolo no texto.',
+      'Letra espaçada ou com ponto ("F R E E", "F.R.E.E").',
+      'Telefone escrito no texto do anúncio.',
+      '"Clique aqui" sem dizer pra onde leva.'],
+    corr:[c('editor','Corrigi pontuação, maiúsculas, símbolos e telefone no texto dos anúncios.','I corrected the punctuation, capitalization and symbols in my ad text and removed the phone number from it.','Corrigi a pontuação, as maiúsculas e os símbolos no texto dos anúncios e tirei o telefone do texto.')]},
   {id:'marca',nome:'Marcas registradas',en:'Trademarks',grave:false,link:G+'6118?hl=pt-BR',
     rx:/trademark|marcas? registradas?|marcas? comerciales?/i,
     causas:['O dono da marca reclamou do nome do produto no texto do anúncio.',
@@ -160,16 +170,17 @@ export function rascunho({motivos=[],tipo='conta',marcados=[],idioma='en',url=''
 
 /* ---------- tela ---------- */
 const EXEMPLO='Your Google Ads account has been suspended due to a violation of the Google Ads policy on Circumventing systems.';
-const novo=()=>({motivos:[],tipo:'conta',marcados:new Set(),idioma:'en',pagina:'',produto:'',url:'',radar:false});
+const novo=()=>({motivos:[],tipo:'conta',marcados:new Set(),idioma:'en',pagina:'',produto:'',url:'',radar:false,
+  ad:{t:'',d:'',s:'',f:'',url:'',prod:'',idi:'en'},adFeito:false});
 let estado=novo();
 
 function casca(){
   return`<div class="fr soc">
   <p class="frk">🛟 Socorro do afiliado</p>
   <h2 id="socT">Conta suspensa ou <span class="grad">anúncio reprovado?</span></h2>
-  <p class="frsub">Cola o aviso do Google. O ZenSpy diz o que costuma causar isso em afiliado, confere a tua página e monta um rascunho de contestação pra você mesmo mandar. Nada sai do teu navegador.</p>
+  <p class="frsub">Cola o aviso do Google. O ZenSpy diz o que costuma causar isso em afiliado, confere a tua página e monta um rascunho de contestação pra você mesmo mandar. Anúncio reprovado? Cola também o anúncio: o ZenSpy aponta o que pegou e te dá o texto corrigido. Nada sai do teu navegador.</p>
   <label class="kurl"><span class="sr">Aviso do Google</span><textarea id="socTxt" rows="3" spellcheck="false" placeholder="Ex.: Your account was suspended for Circumventing systems…"></textarea></label>
-  <p class="kcsv"><button type="button" class="btn sig" id="socLer"><b>Entender o aviso</b></button> <button type="button" class="kbtn" id="socEx">ver um exemplo</button></p>
+  <p class="kcsv"><button type="button" class="btn sig" id="socLer"><b>Entender o aviso</b></button> <button type="button" class="kbtn" id="socAd">analisar um anúncio reprovado</button> <button type="button" class="kbtn" id="socEx">ver um exemplo</button></p>
   <div id="socEsc"></div>
   <div id="socRes" aria-live="polite"></div>
   </div>`;
@@ -194,7 +205,7 @@ function comoH(){
 
 function resH(){
   const M=estado.motivos.map(porId).filter(Boolean);
-  if(!M.length)return`<p class="chk a">Marca acima o motivo que aparece no aviso do Google pra ver as causas e montar o rascunho.</p>`;
+  if(!M.length)return`<p class="chk a">Marca acima o motivo que aparece no aviso do Google pra ver as causas e montar o rascunho.${estado.tipo==='anuncio'?' Ou cola o anúncio aqui embaixo, que o ZenSpy aponta a política provável.':''}</p>`+(estado.tipo==='anuncio'?adBoxH():'');
   const grave=M.some(m=>m.grave);
   const topo=estado.tipo==='conta'
     ?`<p class="chk ${grave?'r':'a'}"><b>${grave?'Esse motivo suspende a conta sem aviso.':'Esse motivo costuma suspender só depois de avisos.'}</b> O Google só reativa quando vê que foi engano ou quando a correção convence. Não tem garantia de volta, então corrige tudo antes de contestar.</p>`
@@ -216,7 +227,64 @@ function resH(){
     <label class="kurl"><span class="sr">Rascunho</span><textarea id="socRasc" rows="11" spellcheck="false"></textarea></label>
     <p class="kcsv"><button type="button" class="btn sig" id="socCp"><b>Copiar o rascunho</b></button></p>
     <p class="cnote">Troca o que está entre colchetes e lê antes de mandar. Escreve só o que você fez de verdade: informação falsa na contestação ou na verificação é motivo de suspensão sem volta. O ZenSpy não manda nada: você copia e envia pela tua conta.</p></div>`;
-  return topo+`<details class="socpd" open><summary>Como contestar</summary>${comoH()}</details>`+motivosH+gerais+pagina+rasc;
+  return topo+(estado.tipo==='anuncio'?adBoxH():'')+`<details class="socpd"${estado.tipo==='anuncio'?'':' open'}><summary>Como contestar</summary>${comoH()}</details>`+motivosH+gerais+pagina+rasc;
+}
+
+/* ---------- anúncio reprovado (js/reprovado.js) ---------- */
+function adBoxH(){
+  const ta=(id,rot,ph,rows)=>`<label class="kurl"><span class="socl">${rot}</span><textarea id="${id}" rows="${rows}" spellcheck="false" placeholder="${esc(ph)}"></textarea></label>`;
+  return`<div class="kbox socad"><h4>O que pegou no teu anúncio</h4>
+    <p>Cola o anúncio como está no Google Ads, uma frase por linha. O ZenSpy marca o que costuma reprovar, diz a política e monta a versão corrigida.</p>
+    ${ta('socAdT','Títulos (até 30)','Exemplo Gluco Official Site\nCURES DIABETES FAST!!',3)}
+    ${ta('socAdD','Descrições (até 90)','Guaranteed results or your money back. Order today only!',2)}
+    <details class="socadx"><summary>Sitelinks e frases de destaque (opcional)</summary>
+    ${ta('socAdS','Texto dos sitelinks (até 25)','Buy Now 🔥',2)}
+    ${ta('socAdF','Frases de destaque (até 25)','FDA Approved',2)}</details>
+    <p class="kcsv"><input id="socAdU" class="socin" type="url" inputmode="url" placeholder="URL final do anúncio" aria-label="URL final do anúncio" spellcheck="false"></p>
+    <p class="kcsv"><input id="socAdP" class="socin" placeholder="Nome do produto (pra sugerir texto no lugar)" aria-label="Nome do produto" maxlength="80">
+    <label class="socidi">Idioma do anúncio <select id="socAdI">${Object.entries(IDIOMAS).map(([k,v])=>`<option value="${k}"${estado.ad.idi===k?' selected':''}>${v}</option>`).join('')}</select></label></p>
+    <p class="kcsv"><button type="button" class="btn sig" id="socAna"><b>Analisar o anúncio</b></button></p>
+    <div id="socAdR" aria-live="polite"></div></div>`;
+}
+
+const nomePol=id=>{const m=porId(id);return m?m:{nome:id,en:id,link:VISAO}};
+function adResH(R){
+  if(!R.total&&!R.url.length)return'<p class="chk a">Cola pelo menos um título ou uma descrição.</p>';
+  const ok=!R.nr&&!R.na&&!R.url.length;
+  const urlR=R.url.filter(a=>a.nivel==='r').length;
+  const topo=R.nr||urlR?`<p class="chk r"><b>${R.nr+urlR} ${R.nr+urlR===1?'ponto costuma reprovar':'pontos costumam reprovar'}.</b> Troca antes de salvar o anúncio de novo.${R.na?` E ${R.na} pra revisar.`:''}</p>`
+    :R.na||R.url.length?`<p class="chk a"><b>Nada que costuma reprovar sozinho.</b> ${R.na+R.url.length} ${R.na+R.url.length===1?'ponto pede':'pontos pedem'} uma revisada.</p>`
+    :`<p class="chk ok"><b>Nada no texto costuma reprovar pela régua do ZenSpy.</b> O motivo deve estar na página ou no destino: passa a página no radar aqui embaixo.</p>`;
+  const pols=R.politicas.length?`<p class="socl">Política que provavelmente pegou:</p><ul class="socpol">${R.politicas.map(id=>{const m=nomePol(id);
+    return`<li><a href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.nome)}</a> <small>${esc(m.en)}</small>${estado.motivos.includes(id)?' <span class="socbate">bate com o aviso</span>':''}</li>`}).join('')}</ul>`:'';
+  const fora=estado.motivos.filter(id=>!R.politicas.includes(id)).map(id=>nomePol(id).nome);
+  const foraH=fora.length&&R.total?`<p class="cnote">O texto do anúncio não mostra nada de ${esc(fora.join(', '))}. O problema deve estar na página ou no destino: passa a página no radar aqui embaixo.</p>`:'';
+  const item=a=>`<p><b>${a.nivel==='r'?'⛔':'⚠️'} “${esc(a.termo)}”</b> ${esc(a.motivo)} <i>${esc(a.troca)}</i>${a.pol&&a.pol.length?` <small class="socpl">${esc(a.pol.map(p=>nomePol(p).nome.replace(/ \(.*\)$/,'')).join(' · '))}</small>`:''}</p>`;
+  const linhas=R.linhas.filter(x=>x.achados.length).map(x=>`<li class="${x.achados.some(a=>a.nivel==='r')?'r':'a'}"><span class="chkt">${esc(x.linha)}</span><small>${CAMPOS[x.campo].nome} · ${x.linha.length}/${x.max}</small>${x.achados.map(item).join('')}
+    ${x.troca==='falta'?'<p class="socnova">Escreve o nome do produto lá em cima que o ZenSpy sugere um texto no lugar.</p>':x.nova!==x.linha?`<p class="socnova">Fica assim: <b>${esc(x.nova)}</b>${x.troca==='pronto'?' <small>(texto pronto do kit)</small>':''}</p>`:''}</li>`).join('');
+  const url=R.url.length?`<li class="${urlR?'r':'a'}"><span class="chkt">${esc(estado.ad.url)}</span><small>URL final</small>${R.url.map(item).join('')}</li>`:'';
+  const lista=linhas||url?`<ul class="chkl">${linhas}${url}</ul>`:'';
+  const txt=textoCorrigido(R);
+  const mudou=R.linhas.some(x=>x.nova!==x.linha);
+  const corr=R.total&&!ok?`<div class="kbox"><h4>Anúncio ${mudou?'corrigido':'sem troca no texto'}</h4>
+    ${mudou?`<label class="kurl"><span class="sr">Anúncio corrigido</span><textarea id="socAdOut" rows="${Math.min(14,txt.split('\n').length+1)}" spellcheck="false">${esc(txt)}</textarea></label>`:''}
+    <p class="kcsv">${mudou?'<button type="button" class="btn sig" id="socAdCp"><b>Copiar o anúncio corrigido</b></button>':''}${!estado.motivos.length&&R.politicas.length?' <button type="button" class="kbtn" id="socAdUsar">usar essas políticas na contestação</button>':''}</p>
+    <p class="cnote">Confere se cada frase é verdade na tua página antes de trocar. Editar e salvar o anúncio manda ele de novo pra revisão, sem precisar contestar. Contesta só se o texto já estava dentro das regras e você acha que o Google errou. O ZenSpy não sobe nada: você troca no Google Ads.</p></div>`:'';
+  return topo+pols+foraH+lista+corr;
+}
+
+function lerAd(){
+  const v=id=>(($(id)||{}).value||'');
+  estado.ad={t:v('socAdT'),d:v('socAdD'),s:v('socAdS'),f:v('socAdF'),url:v('socAdU').trim().slice(0,300),prod:v('socAdP').trim().slice(0,80),idi:v('socAdI')||'en'};
+}
+function rodarAd(){
+  const out=$('socAdR');if(!out)return;
+  lerAd();estado.adFeito=true;
+  const R=analisarAnuncio({t:estado.ad.t,d:estado.ad.d,s:estado.ad.s,f:estado.ad.f,url:estado.ad.url,produto:estado.ad.prod,idioma:estado.ad.idi});
+  estado.adPol=R.politicas;
+  out.innerHTML=adResH(R);
+  if(estado.ad.prod&&!estado.produto){estado.produto=estado.ad.prod;const p=$('socProd');if(p)p.value=estado.produto}
+  if(estado.ad.url&&!estado.url&&/^https:\/\//i.test(estado.ad.url)){estado.url=estado.ad.url;const u=$('socUrl');if(u)u.value=estado.url;atualizaRasc()}
 }
 
 function atualizaRasc(){
@@ -230,6 +298,10 @@ function devolve(){
   const pg=$('socPg');if(pg)pg.value=estado.pagina;
   const pr=$('socProd');if(pr)pr.value=estado.produto;
   const u=$('socUrl');if(u)u.value=estado.url;
+  const A={socAdT:'t',socAdD:'d',socAdS:'s',socAdF:'f',socAdU:'url',socAdP:'prod'};
+  for(const[id,k]of Object.entries(A)){const e=$(id);if(e)e.value=estado.ad[k]}
+  if((estado.ad.s||estado.ad.f)&&$('socAdS'))$('socAdS').closest('details').open=true;
+  if(estado.adFeito&&$('socAdR'))rodarAd();
   if(estado.radar&&estado.pagina&&pg)rodarRadar();
   atualizaRasc();
 }
@@ -254,7 +326,10 @@ function rodarRadar(){
   out.innerHTML=extra+htmlRadar(r);
 }
 
+function lerAdSeTem(){if($('socAdT'))lerAd()}
+
 function ler(txt){
+  lerAdSeTem();
   const r=reconhecer(txt);
   estado.motivos=r.motivos;if(r.tipo)estado.tipo=r.tipo;
   desenhar();
@@ -269,13 +344,18 @@ function ligar(){
     if(e.target.closest('#socLer')){ler($('socTxt').value);return}
     if(e.target.closest('#socEx')){$('socTxt').value=EXEMPLO;ler(EXEMPLO);return}
     if(e.target.closest('#socRad')){rodarRadar();return}
+    if(e.target.closest('#socAd')){lerAdSeTem();estado.tipo='anuncio';desenhar();const t=$('socAdT');if(t){t.scrollIntoView&&t.scrollIntoView({block:'center'});t.focus()}return}
+    if(e.target.closest('#socAna')){rodarAd();return}
+    if(e.target.closest('#socAdCp')){copiar(($('socAdOut')||{}).value||'');toast('Anúncio corrigido copiado. Troca no Google Ads e salva: ele volta pra revisão.');return}
+    if(e.target.closest('#socAdUsar')){lerAd();const p=estado.adPol||[];estado.motivos=MOTIVOS.map(m=>m.id).filter(x=>p.includes(x));desenhar();return}
     if(e.target.closest('#socCp')){atualizaRasc();copiar($('socRasc').value);toast('Rascunho copiado. Troca o que está entre colchetes antes de mandar.');return}
   });
   d.addEventListener('change',e=>{
     const t=e.target;
-    if(t.name==='socTipo'){estado.tipo=t.value;desenhar();return}
+    if(t.name==='socTipo'){lerAdSeTem();estado.tipo=t.value;desenhar();return}
     if(t.name==='socIdi'){estado.idioma=t.value;atualizaRasc();return}
-    if(t.dataset.socm){const id=t.dataset.socm;estado.motivos=t.checked?[...new Set([...estado.motivos,id])]:estado.motivos.filter(x=>x!==id);
+    if(t.id==='socAdI'){lerAd();if(estado.adFeito)rodarAd();return}
+    if(t.dataset.socm){lerAdSeTem();const id=t.dataset.socm;estado.motivos=t.checked?[...new Set([...estado.motivos,id])]:estado.motivos.filter(x=>x!==id);
       estado.motivos=MOTIVOS.map(m=>m.id).filter(x=>estado.motivos.includes(x));$('socRes').innerHTML=resH();devolve();return}
     if(t.dataset.socc){t.checked?estado.marcados.add(t.dataset.socc):estado.marcados.delete(t.dataset.socc);atualizaRasc();return}
     if(t.id==='socArq'){const a=t.files&&t.files[0];if(!a)return;
@@ -283,6 +363,7 @@ function ligar(){
       const rd=new FileReader();rd.onload=()=>{$('socPg').value=String(rd.result||'');rodarRadar()};rd.readAsText(a)}
   });
   d.addEventListener('input',e=>{const id=e.target.id;
+    if(/^socAd[TDSFUP]$/.test(id)){lerAd();return}
     if(id==='socPg'){estado.pagina=e.target.value;return}
     if(id==='socUrl'||id==='socProd'){estado[id==='socUrl'?'url':'produto']=e.target.value;atualizaRasc()}});
 }
