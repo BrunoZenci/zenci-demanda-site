@@ -4,8 +4,8 @@ import {$,esc,fmt,fmtData,short,usd,pl,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=14';
 import {renderAgora,ligarAgora} from './agora.js?v=32';
 import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=54';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos,renderProd} from './views/dossie.js?v=74';
-import {ligarPiloto} from './piloto.js?v=26';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos,renderProd} from './views/dossie.js?v=75';
+import {ligarPiloto} from './piloto.js?v=27';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou,chaveColeta} from './mudou.js?v=7';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=7';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=10';
@@ -239,7 +239,7 @@ function ligarEventos(){
     const nk=e.target.closest('[data-nicho]');   // vista de nichos: abre os produtos do nicho em cards, com os mesmos filtros
     if(nk){S.nicho=nk.dataset.nicho;save('zs_nicho',S.nicho);S.vista='cards';save('zs_vista','cards');S.limite=24;renderTudo();irPraLista();toast(`${rotuloNicho(S.nicho)}: ${fmt(S.listaAtual.length)} ${pl(S.listaAtual.length,'produto')} com os filtros de agora.`);return}const c=e.target.closest('[data-cmp]');if(c){e.stopPropagation();togCmp(c.dataset.cmp);return}const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();togFav(f.dataset.fav);return}abreDe(e)});
   $('grid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card,.lrow')){e.preventDefault();abrirComFoco(e.target.dataset.p)}});
-  $('highs').addEventListener('click',abreDe);$('podio').addEventListener('click',e=>{if(e.target.closest('[data-plano]')){import('./plano.js?v=13').then(m=>m.abrirPlano({abrir:abrirComFoco,linhas})).catch(err=>{console.error(err);toast('Não deu pra abrir o planejador agora. Recarrega a página.')});return}abreDe(e)});$('dAlt').addEventListener('click',abreDe);$('dPiloto').addEventListener('click',e=>{if(e.target.closest('.pnext'))abreDe(e)});ligarPiloto();$('dAds').addEventListener('click',e=>{if(e.target.closest('.tamb'))abreDe(e)});$('praVc').addEventListener('click',abreDe);
+  $('highs').addEventListener('click',abreDe);$('podio').addEventListener('click',e=>{if(e.target.closest('[data-plano]')){import('./plano.js?v=13').then(m=>m.abrirPlano({abrir:abrirComFoco,linhas})).catch(err=>{console.error(err);toast('Não deu pra abrir o planejador agora. Recarrega a página.')});return}abreDe(e)});$('dAlt').addEventListener('click',abreDe);$('dPiloto').addEventListener('click',e=>{if(e.target.closest('.pnext'))abreDe(e)});ligarPiloto({frase:t=>abreFrase(t)});$('dAds').addEventListener('click',e=>{if(e.target.closest('.tamb'))abreDe(e)});$('praVc').addEventListener('click',abreDe);
   // anterior / proximo no dossie: setas, teclado (<- ->) e deslizar o dedo no topo
   const passo=d=>{if(!S.aberto)return;const v=vizinhos(S.aberto);const n=v&&(d<0?v.ant:v.prox);if(n){abrirNav(n);$('dossie').scrollTop=0}};
   $('dToc').addEventListener('click',e=>{const a=e.target.closest('[data-toc]');if(!a)return;e.preventDefault();const el=$(a.dataset.toc);if(!el)return;

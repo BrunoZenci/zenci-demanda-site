@@ -1,0 +1,89 @@
+// Gestor de tráfego do afiliado novo: em vez de uma tabela pra interpretar, UMA ordem por dia, já com a conta
+// da comissão feita. Lê o mesmo relatório do Google Ads que o Piloto já lê (nada sai do navegador).
+// Ordem de prioridade (a primeira que valer é a ordem do dia):
+//   1. trava de prejuízo: o assinante diz quanto aceita perder; chegou nela, a ordem é parar a campanha.
+//   2. produto que não deu (régua de pausa no total): pausa e troca pro próximo parecido.
+//   3. pode escalar: custo por venda dentro da meta em 3 dias seguidos (relatório segmentado por dia):
+//      sobe 20% e leva a campanha pro próximo país, pela Da frase à campanha.
+//   4. palavra pra pausar, 5. negativa, 6. palavra pra baixar o lance, 7. palavra pra subir o lance,
+//   8. não mexer (pouco dado), dizendo quando a régua decide.
+// Conta da comissão: custo por venda de equilíbrio = comissão (acima disso cada venda dá prejuízo);
+// meta = CPA_PCT da comissão. É sinal pra decidir, não garantia de venda.
+import {S,ALVOS} from './state.js';
+import {fmt,usd,cname,emPais} from './util.js';
+import {CPA_PCT} from './plano.js?v=13';
+import {stats} from './stats.js?v=14';
+
+const us=v=>'US$ '+(v>=100||Math.abs(v-Math.round(v))<.005?fmt(v):usd(v));
+const DIA=864e5;
+
+// "2026-12-14", "14/12/2026" (pt), "12/14/2026" (en), "Dec 14, 2026" -> "2026-12-14" ou ''
+export function diaIso(v,pt){
+  const s=String(v||'').trim();if(!s)return'';
+  let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m=s.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/);
+  if(m){let[a,b]=[+m[1],+m[2]];let d=pt?a:b,mo=pt?b:a;if(mo>12&&d<=12)[d,mo]=[mo,d];if(mo<1||mo>12||d<1||d>31)return'';return`${m[3]}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
+  const t=Date.parse(s+' UTC');if(!Number.isFinite(t))return'';
+  return new Date(t).toISOString().slice(0,10);
+}
+
+// linhas do relatório (com .dia) -> [{dia,custo,vendas}] em ordem; custo já em dólar (cot)
+export function porDia(linhas,cot=1){
+  const M=new Map();
+  for(const r of linhas||[]){if(!r.dia)continue;const a=M.get(r.dia)||{dia:r.dia,custo:0,vendas:0};a.custo+=r.custo/cot;a.vendas+=r.vendas;M.set(r.dia,a)}
+  return[...M.values()].sort((a,b)=>a.dia<b.dia?-1:1);
+}
+
+// os 3 últimos dias do relatório: seguidos no calendário, com venda, e custo por venda até a meta
+export function podeEscalar(dias,com){
+  const meta=com*CPA_PCT,u=(dias||[]).slice(-3);
+  const seg=u.length===3&&u.every((d,i)=>!i||Date.parse(d.dia)-Date.parse(u[i-1].dia)===DIA);
+  const L=u.map(d=>({...d,cpa:d.vendas?d.custo/d.vendas:null,ok:d.vendas>0&&d.custo/d.vendas<=meta}));
+  return{tem:(dias||[]).length>0,dias:L,ok:seg&&L.every(d=>d.ok),seguidos:seg};
+}
+
+// próximo país pra levar a campanha: país de comprador (Tier 1) com procura mínima e mais busca por anunciante
+export function proximoPais(n,atual){
+  const p=S.products[n];if(!p||!p.c)return null;
+  const L=ALVOS.filter(cc=>cc!==atual&&p.c[cc]&&p.c[cc].ads!=null&&(p.c[cc].vol||0)>=(S.th&&S.th.m||0))
+    .map(cc=>({cc,vol:p.c[cc].vol||0,ads:p.c[cc].ads,per:(p.c[cc].vol||0)/((p.c[cc].ads||0)+1)})).sort((a,b)=>b.per-a.per);
+  return L[0]||null;
+}
+export const paisDaCampanha=n=>{const p=S.products[n];const b=p?stats(p).best:null;return b&&b.cc||'US'};
+
+// a ordem do dia. dec(k) é a régua do Piloto (decidir) já com a comissão; lista: palavras (ou termos) juntadas
+export function ordemDoDia({n,lista,neg=[],tot,com,dec,trava=0,dias=[],cc,prox=[]}){
+  const meta=com*CPA_PCT,perda=Math.max(0,tot.custo-tot.vendas*com),cpa=tot.vendas?tot.custo/tot.vendas:null;
+  const conta=`Comissão de ${us(com)} = custo por venda de equilíbrio (acima disso, cada venda dá prejuízo). Meta: ${us(meta)} por venda. Até agora: ${us(tot.custo)} gastos, ${fmt(tot.vendas)} ${tot.vendas===1?'venda':'vendas'}${cpa!=null?`, ${us(cpa)} por venda`:''}.`;
+  const tv=trava>0?{trava,perda,falta:Math.max(0,trava-perda),pct:Math.min(1,perda/trava)}:null;
+  const avisoTrava=tv&&tv.pct>=.75&&tv.pct<1?` Faltam ${us(tv.falta)} pra tua trava de prejuízo.`:'';
+  const E=podeEscalar(dias,com);
+  const o=(c,t,p,x={})=>({c,t,p:p+avisoTrava,conta,trava:tv,esc:E,...x});
+  if(tv&&perda>=trava)return o('p','⛔ Pausa a campanha hoje',`O prejuízo chegou a ${us(perda)}, a trava que você pôs é ${us(trava)}. Pausa e não põe mais dinheiro nesse produto agora.`,{prox:prox[0]||null,avisoTrava:''});
+  const dg=dec(tot);
+  if(dg[0]==='p')return o('p','⏸ Esse produto não deu: pausa a campanha',`${dg[2]}${prox[0]?` O próximo parecido pra testar é ${prox[0]}.`:''}`,{prox:prox[0]||null});
+  if(E.ok){const pp=proximoPais(n,cc);
+    return o('e','🚀 Pode escalar',`O custo por venda ficou dentro da meta de ${us(meta)} nos 3 últimos dias. Sobe o orçamento em até 20% e espera uns 3 dias antes do próximo aumento.${pp?` E já dá pra levar ${emPais(pp.cc)}: a campanha sai pronta, traduzida no idioma de lá.`:''}`,{pais:pp})}
+  const by=c=>lista.filter(k=>dec(k)[0]===c);   // a lista já vem do maior custo pro menor
+  const P=by('p');if(P.length)return o('p',`⏸ Pausa a palavra "${P[0].txt}"`,dec(P[0])[2]+(P.length>1?` Tem mais ${fmt(P.length-1)} pra pausar na tabela.`:''),{cp:P.map(k=>k.txt).join('\n'),cpRot:P.length>1?`copiar as ${fmt(P.length)}`:'copiar a palavra'});
+  if(neg.length){const g=[...neg].sort((a,b)=>b.custo-a.custo);
+    return o('r',`🚫 Põe a negativa [${g[0].txt}]`,`Gastou ${us(g[0].custo)} sem vender: ${g[0].por}. Em correspondência exata, pra não bloquear busca boa.${g.length>1?` Tem mais ${fmt(g.length-1)} na lista.`:''}`,{cp:g.map(t=>`[${t.txt}]`).join('\n'),cpRot:g.length>1?`copiar as ${fmt(g.length)}`:'copiar a negativa'})}
+  const R=by('r');if(R.length)return o('r',`⬇ Baixa o lance da palavra "${R[0].txt}" em 15 a 20%`,dec(R[0])[2],{cp:R[0].txt,cpRot:'copiar a palavra'});
+  const U=by('e');if(U.length)return o('e',`⬆ Sobe o lance da palavra "${U[0].txt}" em até 20%`,dec(U[0])[2],{cp:U[0].txt,cpRot:'copiar a palavra'});
+  const falta=Math.max(0,3*meta-(tot.vendas?0:tot.custo));
+  return o('a','⏳ Hoje não mexe em nada',tot.vendas?`As vendas estão dentro do que a régua aceita. Mexer agora atrapalha o Google a aprender: confere de novo amanhã.`:`Pouco dado ainda: o Google está aprendendo. Se o gasto sem venda chegar a ${us(3*meta)}${falta?` (faltam ${us(falta)})`:''}, a ordem vira pausar.`);
+}
+
+// html da ordem (esc vem de quem chama)
+export function ordemH(O,esc,ex){
+  const tv=O.trava;
+  const barra=tv?`<div class="gtrava"><span>Trava de prejuízo: ${us(tv.perda)} de ${us(tv.trava)}</span><i style="width:${Math.round(tv.pct*100)}%" class="${tv.pct>=1?'p':tv.pct>=.75?'r':''}"></i></div>`:'';
+  const E=O.esc;
+  const esc3=E.tem?`<p class="gesc">Pode escalar? ${E.dias.map(d=>`<span class="${d.ok?'ok':''}" title="${esc(d.dia)}">${d.ok?'✓':'·'} ${esc(d.dia.slice(8))}/${esc(d.dia.slice(5,7))}</span>`).join(' ')} <small>${E.ok?'3 dias seguidos dentro da meta':!E.seguidos&&E.dias.length===3?'os 3 últimos dias do relatório não são seguidos':'precisa de 3 dias seguidos com venda dentro da meta'}</small></p>`
+    :'<p class="gesc"><small>Pra saber quando escalar, baixa o relatório de palavras com <b>Segmento → Tempo → Dia</b>.</small></p>';
+  const bt=[O.cp?`<button type="button" class="kbtn" data-cp="${esc(O.cp)}">${esc(O.cpRot)}</button>`:'',
+    O.pais?`<button type="button" class="kbtn" data-proxpais="${esc(O.pais.cc)}">🌍 montar a campanha ${esc(emPais(O.pais.cc))}</button>`:'',
+    O.prox?`<span class="pnext"><button type="button" class="kbtn" data-p="${esc(O.prox)}">abrir ${esc(O.prox)}</button></span>`:''].filter(Boolean).join(' ');
+  return`<div class="gordem ${O.c}"><p class="gtit"><small>📌 Ordem do dia${ex?' (exemplo)':''}</small><b>${esc(O.t)}</b></p><p>${esc(O.p)}</p>${bt?`<p class="kcsv">${bt}</p>`:''}${barra}${esc3}<p class="cnote">🧮 ${esc(O.conta)}</p></div>`;
+}
+export const nomePaisFrase=cc=>cname(cc);
