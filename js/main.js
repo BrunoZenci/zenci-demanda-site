@@ -2,9 +2,9 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,pl,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=14';
-import {renderAgora,ligarAgora} from './agora.js?v=20';
-import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=45';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos,renderProd} from './views/dossie.js?v=61';
+import {renderAgora,ligarAgora} from './agora.js?v=21';
+import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=46';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos,renderProd} from './views/dossie.js?v=62';
 import {ligarPiloto} from './piloto.js?v=16';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou,chaveColeta} from './mudou.js?v=7';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=7';
@@ -15,7 +15,7 @@ import {ligarVisoes,lerDoLink,renderBuscas,sincronizarBuscas} from './visoes.js?
 import {sincronizarConta,reguaMudou,ligarResumo} from './conta.js';
 import {favFoto,conferirFavs} from './favdesde.js';
 import {ligarAv,renderAv,definirAv} from './avancado.js';
-import {renderPanorama} from './panorama.js?v=9';
+import {renderPanorama} from './panorama.js?v=10';
 import {renderMundo,ligarMundo} from './mundo.js?v=5';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
 import {carregarDados,buscarDados,favSave,salvarFav,pedir,sessaoInvalida} from './api.js?v=12';
@@ -27,9 +27,9 @@ import {iniciarEfeitos} from './efeitos.js';
 import {registrarApp,convidarApp} from './app.js';
 import {procuraFirme} from './firme.js';
 import {atualizarSaturacao} from './saturacao.js?v=5';
-import {atualizarProdutor} from './produtor.js?v=1';
+import {atualizarProdutor} from './produtor.js?v=2';
 import {iniciarPrimeiro,passoPrimeiro,reabrirPrimeiro} from './primeiro.js?v=2';
-import {ligarPrints} from './referencia.js?v=7';
+import {ligarPrints} from './referencia.js?v=8';
 import {ligarCasos,carregarCasos,casosVitrine} from './casos.js?v=1';
 import {ligarIA,mostrarIA} from './ia.js?v=2';
 
