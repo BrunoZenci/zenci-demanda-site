@@ -24,7 +24,7 @@ export function marcaDe(m){
 // busca no Google pela regra de afiliados do produtor (abre numa aba; o ZenSpy não lê nada disso)
 export const buscaRegra=n=>`https://www.google.com/search?q=${encodeURIComponent(`"${n}" affiliate program brand bidding OR trademark OR PPC`)}`;
 
-const dataBr=d=>{const t=Date.parse(d);return isNaN(t)?'':new Date(t).toLocaleDateString('pt-BR',{day:'numeric',month:'short'})};
+const dataBr=d=>{const t=Date.parse(d);return isNaN(t)?'':new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Sao_Paulo'})};
 const ICONE={proibido:'⛔',permitido:'✓',confirmar:'?'};
 const COMO='Procura na página de afiliados do produtor (costuma ser "Affiliates", "JV" ou "Partners", no rodapé do site) por "brand bidding", "trademark" ou "PPC", ou pergunta pro gerente da rede.';
 
