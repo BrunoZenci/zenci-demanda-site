@@ -10,7 +10,9 @@ import {recursos,caixaRecursos,textoRecursos,linhasRecursos} from './recursos.js
 import {caixaPagina,ligarPagina,idiomaInicial} from './pagina.js?v=11';
 import {ANUNCIO,IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {riscoNome} from './nomes.js?v=1';
-import {caixaKit as caixaMarca,linhaKit as linhaMarca} from './marca.js?v=3';
+import {caixaKit as caixaMarca,linhaKit as linhaMarca,marcaDe} from './marca.js?v=3';
+import {checkoutTroca,precoTroca} from './produtor.js?v=3';
+import {caixaAntes,ligarAntes} from './antes.js?v=1';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
@@ -168,12 +170,14 @@ export function renderKit(n,s,X){
    +caixa('Checador de política do Google Ads',`<p>Cola aqui os teus títulos, descrições ou frases da tua página de review, uma por linha. O ZenSpy marca o que costuma reprovar anúncio de saúde ou derrubar conta e sugere a troca. O texto não sai do teu navegador.</p>
      <label class="kurl"><span class="sr">Texto pra checar</span><textarea id="kChkT" rows="5" placeholder="Cures joint pain fast!&#10;Official Site - 70% Off&#10;Is ${esc(n)} Worth It?"></textarea></label>
      <p class="kcsv"><button type="button" class="kbtn" id="kChk">checar</button> <button type="button" class="kbtn" id="kChkKit">checar os textos do kit</button></p>
-     <div id="kChkR" aria-live="polite"></div>`);
+     <div id="kChkR" aria-live="polite"></div>`)
+   +caixaAntes(n,{marca:marcaDe(m),ck:checkoutTroca(n),prc:precoTroca(n),regras:m.restricoes||ofertas(m).some(o=>o&&o.restricoes)});
   const ck=$('kChk'),ckk=$('kChkKit');
   if(ck)ck.onclick=()=>{$('kChkR').innerHTML=htmlChecagem(checar(($('kChkT')||{}).value))};
   if(ckk)ckk.onclick=()=>{$('kChkT').value=[...T,...D,...linhasRecursos(R)].join('\n');$('kChkR').innerHTML=htmlChecagem(checar($('kChkT').value))};
   ligarRadar(n); ligarPagina(n,m.tipo);
   ligarConversoes();
+  ligarAntes(n);
   ligarPrevia(T,D,R);
   const sel=$('kPgI');
   if(sel)sel.addEventListener('change',()=>{
