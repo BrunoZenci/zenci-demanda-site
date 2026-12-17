@@ -14,7 +14,7 @@ import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,load,save,toast,cname} from './util.js';  // copiar: o clique em data-cp é tratado no main.js
 import {lerCsv,numero} from './conversoes.js?v=2';
 import {linkOk,campoRede} from './pagina.js?v=13';
-import {nomeKw,intencao} from './kit.js?v=8';
+import {nomeKw,intencao} from './kit.js?v=9';
 import {CPA_PCT} from './plano.js?v=14';
 import {stats,veredito,proibeGoogle} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
@@ -22,11 +22,11 @@ import {notaDe,anel} from './nota.js';
 import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance} from './gestor.js?v=9';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
-import {contaDoProduto} from './contas.js?v=10';
+import {contaDoProduto} from './contas.js?v=11';
 import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
 import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=3';
 import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=3';
-import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=5';
+import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=6';
 import {lerAnuncios,recado,recadoH,RECADO_CSS} from './recado.js?v=1';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao} from './comunidade.js?v=1';
@@ -289,7 +289,7 @@ export function renderPiloto(n){
      <div class="convg"><label>Lance da campanha agora<select id="pLance">${LANCES.map(([v,t])=>`<option value="${v}" ${v===((g.lance||{}).t||'')?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
      <label>Meta do CPA desejado, se tiver (US$)<input id="pAlvo" type="number" inputmode="decimal" min="0" step="1" placeholder="${meta?`a meta de 60% é ${fmt(meta)}`:'ex.: 40'}" value="${+(g.lance||{}).m||''}"></label></div>
      <p class="cnote">Com a trava, a ordem do dia manda parar antes do prejuízo passar desse valor. Com o lance marcado, ela diz quando trocar pro CPA desejado e com que meta. Fica salvo só neste navegador.</p>
-     <p>Deixa o <b>AI Max para Pesquisa</b> desligado nessa campanha. Ele é opcional, mas o Google costuma sugerir ligar: abre a campanha pra buscas largas e gasta fora de quem procura o produto pelo nome.</p></li>
+     <p>Deixa o <b>AI Max para Pesquisa</b> desligado nessa campanha. Ele é opcional, mas o Google costuma sugerir ligar: abre a campanha pra buscas largas e gasta fora de quem procura o produto pelo nome. Desliga também os <b>recursos criados automaticamente</b>, na campanha e no nível da conta, pra rodar só os textos que você escreveu: ligados, o Google tira frases e fotos da página e monta anúncio que pode ser reprovado.</p></li>
     <li class="${pp[3]?'ok':''}">${ch(3,'4. Ler o resultado e decidir')}
      <p>No Google Ads, abre <b>Palavras-chave</b>, escolhe o período do teste, liga <b>Segmento → Tempo → Dia</b> e baixa em <b>⬇ → .csv</b>. O ZenSpy te dá uma ordem só pro dia, com a conta da comissão feita. Se quiser as negativas, baixa também <b>Termos de pesquisa</b>. Pra saber se corta parceiros de pesquisa, aparelho ou local, baixa <b>Campanhas</b> com <b>Segmento → Rede (com parceiros de pesquisa)</b> ou <b>Segmento → Dispositivo</b>, e a tela <b>Locais → Onde estavam as pessoas</b>. Com medo de clique inválido? Baixa Campanhas com a coluna <b>Cliques inválidos</b>. Pra ver se o anúncio fala o que a pessoa buscou, baixa a tela <b>Anúncios</b>. Escolhe todos aqui de uma vez.</p>
      <div class="convg"><label>Comissão por venda (US$)<input id="pCom" type="number" inputmode="decimal" min="0" step="1" value="${com||''}"></label>

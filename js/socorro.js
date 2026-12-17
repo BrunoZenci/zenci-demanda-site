@@ -7,7 +7,7 @@
 // support.google.com/adspolicy/answer/9841640 (suspensões) e /9338593 (contestar anúncio reprovado).
 import {$,esc,copiar,toast} from './util.js';
 import {radar,htmlRadar} from './radar.js?v=5';
-import {analisarAnuncio,textoCorrigido,CAMPOS,IDIOMAS} from './reprovado.js?v=9';
+import {analisarAnuncio,textoCorrigido,CAMPOS,IDIOMAS} from './reprovado.js?v=10';
 
 const G='https://support.google.com/adspolicy/answer/';
 const VISAO=G+'9841640?hl=pt-BR';
@@ -269,6 +269,7 @@ function adResH(R){
     return`<li><a href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.nome)}</a> <small>${esc(m.en)}</small>${estado.motivos.includes(id)?' <span class="socbate">bate com o aviso</span>':''}</li>`}).join('')}</ul>`:'';
   const fora=estado.motivos.filter(id=>!R.politicas.includes(id)).map(id=>nomePol(id).nome);
   const foraH=fora.length&&R.total?`<p class="cnote">O texto do anúncio não mostra nada de ${esc(fora.join(', '))}. O problema deve estar na página ou no destino: passa a página no radar aqui embaixo.</p>`:'';
+  const autoH=R.total?'<p class="cnote">O Google mostra reprovado um texto que você não escreveu? Ele veio dos recursos criados automaticamente, que tiram frases e fotos da tua página. Desliga na campanha (Configurações → Recursos criados automaticamente → Desativado) e na conta (Recursos → Associações → ⋮ → Recursos automáticos no nível da conta → Configurações avançadas).</p>':'';
   const item=a=>`<p><b>${a.nivel==='r'?'⛔':'⚠️'} “${esc(a.termo)}”</b> ${esc(a.motivo)} <i>${esc(a.troca)}</i>${a.pol&&a.pol.length?` <small class="socpl">${esc(a.pol.map(p=>nomePol(p).nome.replace(/ \(.*\)$/,'')).join(' · '))}</small>`:''}</p>`;
   const linhas=R.linhas.filter(x=>x.achados.length).map(x=>`<li class="${x.achados.some(a=>a.nivel==='r')?'r':'a'}"><span class="chkt">${esc(x.linha)}</span><small>${CAMPOS[x.campo].nome} · ${x.linha.length}/${x.max}</small>${x.achados.map(item).join('')}
     ${x.troca==='falta'?'<p class="socnova">Escreve o nome do produto lá em cima que o ZenSpy sugere um texto no lugar.</p>':x.nova!==x.linha?`<p class="socnova">Fica assim: <b>${esc(x.nova)}</b>${x.troca==='pronto'?' <small>(texto pronto do kit)</small>':''}</p>`:''}</li>`).join('');
@@ -280,7 +281,7 @@ function adResH(R){
     ${mudou?`<label class="kurl"><span class="sr">Anúncio corrigido</span><textarea id="socAdOut" rows="${Math.min(14,txt.split('\n').length+1)}" spellcheck="false">${esc(txt)}</textarea></label>`:''}
     <p class="kcsv">${mudou?'<button type="button" class="btn sig" id="socAdCp"><b>Copiar o anúncio corrigido</b></button>':''}${!estado.motivos.length&&R.politicas.length?' <button type="button" class="kbtn" id="socAdUsar">usar essas políticas na contestação</button>':''}</p>
     <p class="cnote">Confere se cada frase é verdade na tua página antes de trocar. Editar e salvar o anúncio manda ele de novo pra revisão, sem precisar contestar. Contesta só se o texto já estava dentro das regras e você acha que o Google errou. O ZenSpy não sobe nada: você troca no Google Ads.</p></div>`:'';
-  return topo+pols+foraH+lista+corr;
+  return topo+pols+foraH+lista+corr+autoH;
 }
 
 function lerAd(){
