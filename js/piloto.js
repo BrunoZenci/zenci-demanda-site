@@ -22,6 +22,7 @@ import {notaDe,anel} from './nota.js';
 import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance} from './gestor.js?v=7';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
+import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
 import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=3';
 import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=4';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
@@ -246,6 +247,7 @@ function css(){
     +'.pil .gteto.ok{color:var(--teal)}.pil .gteto.r{color:#ffb347}.pil .gteto.p{color:#ff8a8a}'
     +'.pil .glance.e{color:var(--teal)}.pil .glance.r{color:#ffb347}.pil .glance.p{color:#ff8a8a}'
     +'.pil select{font:inherit}'
+    +'.pil .ptrinta{border:1px solid var(--line,#333);border-radius:12px;padding:8px 12px;margin:10px 0}.pil .ptrinta summary{cursor:pointer}.pil .ptl{margin:8px 0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.45}.pil .ptl>li{opacity:.7}.pil .ptl>li.ag{opacity:1}.pil .ptl>li.ok{opacity:.55}.pil .ptl ul{margin:4px 0;padding-left:18px}.pil .ptl small{opacity:.8}.pil .ptav{color:var(--amber,#f5b942)}.pil .ptrinta input[type=date]{font:inherit;min-height:36px}'
     +'.pil .gauto{border:1px dashed var(--line,#444);border-radius:12px;padding:8px 12px;margin:8px 0}.pil .gauto summary{cursor:pointer;font-weight:600}.pil .gauto ol{margin:6px 0;padding-left:20px;font-size:14px;line-height:1.5}';
   document.head.appendChild(s);
 }
@@ -261,6 +263,7 @@ export function renderPiloto(n){
   box.innerHTML=`<div class="kbox pil"><h4>🧭 Piloto do teste <span class="prog">${feitos}/4 passos</span></h4>
    <p>O caminho inteiro desse produto: monta tudo de uma vez, liga a ponte, roda e, com o relatório do Google Ads, o ZenSpy diz o que fazer com cada palavra. Fica salvo neste navegador em que passo você está.</p>
    ${blocoResultado(n)}
+   ${trintaH(faseDe({ini:g.ini,hoje:hojeIso(),p:pp,ordem:g.ordem}),g.ini,esc,hojeIso())}
    <ol class="pps">
     <li class="${pp[0]?'ok':''}">${ch(0,'1. Montar tudo de uma vez')}
      <p>Cola o teu link de afiliado e o endereço onde a página vai ficar. Sai a página de review (com o script da ponte já dentro) e a campanha pro Google Ads Editor apontando pra ela, com sitelinks e frases de destaque.</p>
@@ -381,12 +384,12 @@ function mostrar(n){
 
 function marcarPasso(n,i,on){
   const D=dados(),v=D[n]||{p:[]};v.p=[0,1,2,3].map(j=>j===i?!!on:!!(v.p||[])[j]);v.em=Date.now();
-  if(v.p.some(Boolean)||v.trava||v.cc||v.chk||v.ordem||v.lance||v.reemb||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
+  if(v.p.some(Boolean)||v.trava||v.cc||v.chk||v.ordem||v.lance||v.reemb||v.ini||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
 }
 
 function guardar(n,campo,val){
   const D=dados(),v=D[n]||{p:[]};if(val&&!(Array.isArray(val)&&!val.length))v[campo]=val;else delete v[campo];
-  if((v.p||[]).some(Boolean)||v.trava||v.cc||v.chk||v.ordem||v.lance||v.reemb||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
+  if((v.p||[]).some(Boolean)||v.trava||v.cc||v.chk||v.ordem||v.lance||v.reemb||v.ini||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
 }
 
 function exemplo(n,com,semVenda=false){
@@ -477,6 +480,7 @@ export function ligarPiloto(opts={}){
     if(e.target.id==='pTaxa'){const x=pct(e.target.value);save('zs_taxa',x?Math.round(x*10)/10:0);mostrar(n)}
     if(e.target.id==='pLance'||e.target.id==='pAlvo'){const t=(($('pLance')||{}).value)||'',x=parseFloat(String((($('pAlvo')||{}).value)||'').replace(',','.'));
       guardar(n,'lance',t||(Number.isFinite(x)&&x>0)?{t:LANCES.some(l=>l[0]===t)?t:'',m:Number.isFinite(x)&&x>0?Math.round(x):0}:0);mostrar(n)}
+    if(e.target.id==='pIni'){const x=String(e.target.value||'');guardar(n,'ini',/^\d{4}-\d{2}-\d{2}$/.test(x)&&x<=hojeIso()?x:0);renderPiloto(n);return}
     if(e.target.id==='pCc'){guardar(n,'cc',ALVOS.includes(e.target.value)?e.target.value:0);mostrar(n)}
     if(e.target.id==='cAceito'||e.target.id==='cPais')atualizarBotao();
   });
@@ -485,6 +489,7 @@ export function ligarPiloto(opts={}){
     const n=S.aberto;if(!n)return;
     if(e.target.closest('#pPack')){pacote(n);return}
     const pp=e.target.closest('[data-proxpais]');if(pp&&opts.frase){if(ALVOS.includes(pp.dataset.proxpais))opts.frase(`${n} ${cname(pp.dataset.proxpais)}`);return}
+    if(e.target.closest('#pIcs')){const t=icsDe(n,(dados()[n]||{}).ini);if(!t)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.download='zenspy-plano-30-dias.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Abre o arquivo pra pôr os 5 lembretes no teu calendário.');return}
     if(e.target.closest('#pAuto')){usarConta(n);return}
     if(e.target.closest('#pMudOk')){
       const ks=[...document.querySelectorAll('#pRes [data-mk]:checked')].map(x=>x.dataset.mk),dia=(($('pMudDia')||{}).value||'').trim(),hoje=hojeIso();
