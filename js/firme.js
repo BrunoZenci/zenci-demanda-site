@@ -6,7 +6,7 @@
 // da busca do nome sozinho, o Google esta misturando o nome com outra coisa ("Advanced", "The Coach"...).
 import {S,ALVOS} from './state.js';
 import {proibeGoogle} from './stats.js?v=14';
-import {nomeKw} from './kit.js?v=10';
+import {nomeKw} from './kit.js?v=11';
 import {nichoDe} from './nicho.js';
 
 const generico = new Map();   // id do produto -> true/false (checado uma vez por coleta)

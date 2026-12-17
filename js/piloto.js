@@ -14,7 +14,7 @@ import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,load,save,toast,cname} from './util.js';  // copiar: o clique em data-cp é tratado no main.js
 import {lerCsv,numero} from './conversoes.js?v=2';
 import {linkOk,campoRede} from './pagina.js?v=13';
-import {nomeKw,intencao} from './kit.js?v=10';
+import {nomeKw,intencao} from './kit.js?v=11';
 import {CPA_PCT} from './plano.js?v=14';
 import {stats,veredito,proibeGoogle,delta} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
@@ -22,15 +22,16 @@ import {notaDe,anel} from './nota.js';
 import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance} from './gestor.js?v=9';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
-import {contaDoProduto} from './contas.js?v=12';
+import {contaDoProduto} from './contas.js?v=13';
 import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
 import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=3';
 import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=4';
-import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=7';
+import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=8';
 import {porQueCaiu,caiuH} from './caiu.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {lerAnuncios,recado,recadoH,RECADO_CSS} from './recado.js?v=1';
 import {lerNegativas,conflitos,negativasH,NEG_CSS} from './negativas.js?v=2';
+import {lerEditor,campanhaDo,conferir,prevooH,PVOO_CSS} from './prevoo.js?v=1';
 import {lerParcela,leituraParcela,parcelaH} from './parcela.js?v=2';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao} from './comunidade.js?v=1';
@@ -235,7 +236,7 @@ let ult=null;   // último resultado lido: {n, kw, termo}
 function css(){
   if(document.getElementById('pilcss'))return;
   const s=document.createElement('style');s.id='pilcss';
-  s.textContent=RECADO_CSS+NEG_CSS+'.pil ol.pps{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}.pil .pps>li{border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px}'
+  s.textContent=RECADO_CSS+NEG_CSS+PVOO_CSS+'.pil ol.pps{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}.pil .pps>li{border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px}'
     +'.pil .pps>li.ok{border-color:var(--teal)}.pil .pph{display:flex;align-items:center;gap:8px;font-weight:600}.pil .pph input{width:18px;height:18px;accent-color:var(--teal)}'
     +'.pil .pps p{margin:6px 0 0;font-size:14px;line-height:1.45}.pil .prog{font-size:12px;opacity:.8}'
     +'.pil .pmud{border:1px solid var(--line,#333);border-radius:12px;padding:8px 12px;margin:10px 0}.pil .pmud summary{cursor:pointer;font-weight:700}.pil .pmudl{margin:8px 0;padding-left:18px;display:grid;gap:6px;font-size:14px}.pil .pmudl small{display:block;opacity:.85}.pil .pmudx{margin-top:4px;font-size:12px;padding:2px 8px}.pil .pmudk{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0;font-size:14px}.pil .pmudf input[type=date]{font:inherit;min-height:36px;margin-left:6px}.pil .pmudj{color:#ffb347}.pil .pmudw{margin-top:-4px}'
@@ -296,7 +297,10 @@ export function renderPiloto(n){
      <div class="convg"><label>Lance da campanha agora<select id="pLance">${LANCES.map(([v,t])=>`<option value="${v}" ${v===((g.lance||{}).t||'')?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
      <label>Meta do CPA desejado, se tiver (US$)<input id="pAlvo" type="number" inputmode="decimal" min="0" step="1" placeholder="${meta?`a meta de 60% é ${fmt(meta)}`:'ex.: 40'}" value="${+(g.lance||{}).m||''}"></label></div>
      <p class="cnote">Com a trava, a ordem do dia manda parar antes do prejuízo passar desse valor. Com o lance marcado, ela diz quando trocar pro CPA desejado e com que meta. Fica salvo só neste navegador.</p>
-     <p>Deixa o <b>AI Max para Pesquisa</b> desligado nessa campanha. Ele é opcional, mas o Google costuma sugerir ligar: abre a campanha pra buscas largas e gasta fora de quem procura o produto pelo nome. Desliga também os <b>recursos criados automaticamente</b>, na campanha e no nível da conta, pra rodar só os textos que você escreveu: ligados, o Google tira frases e fotos da página e monta anúncio que pode ser reprovado.</p></li>
+     <p>Deixa o <b>AI Max para Pesquisa</b> desligado nessa campanha. Ele é opcional, mas o Google costuma sugerir ligar: abre a campanha pra buscas largas e gasta fora de quem procura o produto pelo nome. Desliga também os <b>recursos criados automaticamente</b>, na campanha e no nível da conta, pra rodar só os textos que você escreveu: ligados, o Google tira frases e fotos da página e monta anúncio que pode ser reprovado.</p>
+     <p class="kcsv"><label class="kbtn convf">🛫 conferir a campanha antes de ligar (.csv do Editor)<input type="file" id="pVoo" accept=".csv,.tsv,.txt,text/csv,text/plain"></label> <button type="button" class="kbtn" id="pVooEx">ver um exemplo</button></p>
+     <p class="cnote">No Google Ads Editor, escolhe a campanha e vai em <b>Conta → Exportar → Exportar campanhas selecionadas</b>. O ZenSpy confere rede, orçamento, país, palavras, negativas, anúncio e lance antes do primeiro clique pago.</p>
+     <div id="pVooR" aria-live="polite"></div></li>
     <li class="${pp[3]?'ok':''}">${ch(3,'4. Ler o resultado e decidir')}
      <p>No Google Ads, abre <b>Palavras-chave</b>, escolhe o período do teste, liga <b>Segmento → Tempo → Dia</b> e baixa em <b>⬇ → .csv</b>. O ZenSpy te dá uma ordem só pro dia, com a conta da comissão feita. Se quiser as negativas, baixa também <b>Termos de pesquisa</b>. Pra saber se corta parceiros de pesquisa, aparelho ou local, baixa <b>Campanhas</b> com <b>Segmento → Rede (com parceiros de pesquisa)</b> ou <b>Segmento → Dispositivo</b>, e a tela <b>Locais → Onde estavam as pessoas</b>. Pra ver se algum horário ou dia só gasta, baixa Campanhas com <b>Segmento → Tempo → Hora do dia</b> ou <b>Dia da semana</b>: o ZenSpy já converte pro fuso do país. Com medo de clique inválido? Baixa Campanhas com a coluna <b>Cliques inválidos</b>. Pra ver se o anúncio fala o que a pessoa buscou, baixa a tela <b>Anúncios</b>. Pra saber se alguma negativa tua bloqueia palavra boa, baixa a tela <b>Palavras-chave negativas</b> (ou a lista de negativas). Antes de subir o orçamento, baixa Campanhas com <b>Parcela de impressões de pesquisa</b> e as duas de <b>parcela perdida</b> (orçamento e classificação): o ZenSpy diz se escala pela verba ou pelo lance. Escolhe todos aqui de uma vez.</p>
      <div class="convg"><label>Comissão por venda (US$)<input id="pCom" type="number" inputmode="decimal" min="0" step="1" value="${com||''}"></label>
@@ -540,6 +544,30 @@ async function usarConta(n){
 }
 
 let ligado=false;
+// 🛫 confere o .csv da campanha exportado do Editor antes de ligar (js/prevoo.js)
+function voo(n,txt){
+  const o=$('pVooR');if(!o)return;
+  const E=lerEditor(txt);if(E.erro){o.innerHTML=`<p>${esc(E.erro)}</p>`;return}
+  const g=dados()[n]||{},cc=ALVOS.includes(g.cc)?g.cc:paisDaCampanha(n),m=S.meta[n]||{},com=+(($('pCom')||{}).value)||+m.payout||0;
+  const x=campanhaDo(E,n),url=(($('pUrl')||{}).value||'').trim()||(S.kitUrl&&S.kitUrl[n])||'';
+  const vendas=ult&&ult.n===n&&!ult.ex&&ult.tot?ult.tot.vendas:0;
+  o.innerHTML=prevooH(conferir(x,{cc,orcPlano:+S.orc||10,meta:com?com*CPA_PCT:0,vendas,url}),{esc,nome:E.camps.length>1?x.nome:''});
+}
+function vooExemplo(n){
+  const g=dados()[n]||{},cc=ALVOS.includes(g.cc)?g.cc:paisDaCampanha(n),orc=+S.orc||10,p=String(n).toLowerCase(),c=`ZenSpy · ${n}`;
+  const outro=cc==='US'?'India':'United States';
+  const H=['Campaign','Campaign Type','Networks','Budget','Budget type','Campaign Status','Bid Strategy Type','Location','Ad Group','Keyword','Criterion Type','Ad type','Headline 1','Headline 2','Headline 3','Headline 4','Headline 5','Final URL'];
+  const r=o=>H.map(h=>o[h]||'').join('\t');
+  return[H.join('\t'),
+    r({Campaign:c,'Campaign Type':'Search',Networks:'Google search;Search Partners;Display',Budget:(orc*10).toFixed(2),'Budget type':'Daily','Campaign Status':'Paused','Bid Strategy Type':'Target CPA'}),
+    r({Campaign:c,Location:outro}),
+    r({Campaign:c,'Ad Group':`${n} review`,Keyword:`${p} review`,'Criterion Type':'Phrase'}),
+    r({Campaign:c,'Ad Group':`${n} review`,Keyword:`${p} reviews`,'Criterion Type':'Broad'}),
+    r({Campaign:c,'Ad Group':`${n} review`,Keyword:p,'Criterion Type':'Exact'}),
+    r({Campaign:c,Keyword:'reviews','Criterion Type':'Campaign negative'}),
+    r({Campaign:c,'Ad Group':`${n} review`,'Ad type':'Responsive search ad','Headline 1':`${n} Review`,'Headline 2':'Official Website','Headline 3':'Read Before You Buy','Headline 4':'See The Ingredients','Headline 5':'Honest Review','Final URL':'https://example.com/review'})
+  ].join('\r\n');
+}
 export function ligarPiloto(opts={}){
   if(ligado)return;const box=$('dPiloto');if(!box)return;ligado=true;
   ligarComunidade(()=>{if(S.aberto)renderPiloto(S.aberto)});
@@ -558,6 +586,9 @@ export function ligarPiloto(opts={}){
         }).catch(()=>{$('pRes').innerHTML='<p>Não consegui ler esse arquivo. Baixa de novo em .csv no Google Ads.</p>'});
       return;
     }
+    if(e.target.id==='pVoo'){const f=(e.target.files||[])[0];if(!f)return;
+      if(f.size>MAX){toast(`${f.name} passa de 20 MB.`);return}
+      f.arrayBuffer().then(b=>voo(n,decodificar(b))).catch(()=>{const o=$('pVooR');if(o)o.innerHTML='<p>Não consegui ler esse arquivo. Exporta de novo pelo Editor.</p>'});return}
     if(e.target.id==='pCom'||e.target.id==='pCot')mostrar(n);
     if(e.target.id==='pTrava'){const x=parseFloat(String(e.target.value||'').replace(',','.'));guardar(n,'trava',Number.isFinite(x)&&x>0?Math.round(x):0);mostrar(n)}
     if(e.target.id==='pChk'){const x=parseInt(String(e.target.value||'').replace(/\D/g,''),10);guardar(n,'chk',Number.isFinite(x)&&x>0?x:0);mostrar(n)}
@@ -589,6 +620,7 @@ export function ligarPiloto(opts={}){
       if(!/^\d{4}-\d{2}-\d{2}$/.test(dia)||dia>hoje){toast('Escolhe um dia até hoje.');return}
       guardar(n,'mud',anotar((dados()[n]||{}).mud,dia,ks));mostrar(n);toast('Anotado. Agora espera 3 dias antes de mexer de novo.');return}
     const mt=e.target.closest('[data-mtira]');if(mt){guardar(n,'mud',tirar((dados()[n]||{}).mud,mt.dataset.mtira));mostrar(n);return}
+    if(e.target.closest('#pVooEx')){voo(n,vooExemplo(n));toast('Exemplo de campanha com erros de propósito.');return}
     if(e.target.closest('#pExCa')){ult={n,ex:true,...exemplo(n,comAtual(),false,true)};mostrar(n);toast('Exemplo de produto que vendia e caiu, com números e mercado inventados.');return}
     if(e.target.closest('#pExNv')){ult={n,ex:true,...exemplo(n,comAtual(),true)};mostrar(n);toast('Exemplo sem venda, com números inventados.');return}
     if(e.target.closest('#pEx')){ult={n,ex:true,...exemplo(n,comAtual())};mostrar(n);toast('Exemplo com números inventados, só pra mostrar a leitura.');return}
