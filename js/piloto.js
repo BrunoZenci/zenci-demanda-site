@@ -12,9 +12,9 @@
 // A parte que lê e decide (lerRelatorio, juntar, decidir, negativasDe) não mexe na tela: dá pra testar fora.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,load,save,toast,cname} from './util.js';  // copiar: o clique em data-cp é tratado no main.js
-import {lerCsv,numero} from './conversoes.js?v=2';
-import {linkOk,campoRede} from './pagina.js?v=13';
-import {nomeKw,intencao} from './kit.js?v=13';
+import {lerCsv,numero} from './conversoes.js?v=4';
+import {linkOk,campoRede} from './pagina.js?v=16';
+import {nomeKw,intencao} from './kit.js?v=16';
 import {CPA_PCT} from './plano.js?v=14';
 import {stats,veredito,proibeGoogle,delta} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
@@ -22,19 +22,19 @@ import {notaDe,anel} from './nota.js';
 import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance} from './gestor.js?v=9';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
-import {contaDoProduto} from './contas.js?v=15';
+import {contaDoProduto} from './contas.js?v=18';
 import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
 import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=3';
-import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=4';
-import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=10';
+import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=6';
+import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=13';
 import {porQueCaiu,caiuH} from './caiu.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
-import {lerAnuncios,recado,recadoH,RECADO_CSS} from './recado.js?v=1';
+import {lerAnuncios,recado,recadoH,RECADO_CSS} from './recado.js?v=3';
 import {lerNegativas,conflitos,negativasH,NEG_CSS} from './negativas.js?v=2';
-import {lerEditor,campanhaDo,conferir,prevooH,PVOO_CSS} from './prevoo.js?v=2';
+import {lerEditor,campanhaDo,conferir,prevooH,PVOO_CSS} from './prevoo.js?v=5';
 import {pedacos,pedacosH,NGR_CSS} from './ngramas.js?v=1';
 import {amplas,amplasH,ONDE_DESLIGA,AUT_CSS} from './autoaplic.js?v=1';
-import {lerParcela,leituraParcela,parcelaH} from './parcela.js?v=2';
+import {lerParcela,leituraParcela,parcelaH} from './parcela.js?v=4';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao} from './comunidade.js?v=1';
 

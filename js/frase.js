@@ -8,9 +8,10 @@ import {S,ALVOS,EUROPA} from './state.js';
 import {$,esc,fmt,usd,cname,emPais,fmtData,selo,toast,save} from './util.js';
 import {stats,sinalPais,perTxt,restricaoBruta,proibeGoogle,quedaDe,tend3m,pctTxt} from './stats.js?v=14';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
-import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js?v=13';
-import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio,campoVideo,lerVideo,previaVideo,avisoVideoRuim,guiaNoAr,baixarZip,campoOrdem,lerOrdem,campoVersao,campoRede} from './pagina.js?v=13';
+import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js?v=16';
+import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio,campoVideo,lerVideo,previaVideo,avisoVideoRuim,guiaNoAr,baixarZip,campoOrdem,lerOrdem,campoVersao,campoRede} from './pagina.js?v=16';
 import {htmlPrevia} from './previa.js?v=3';
+import {campoConsent,lerConsent,ehEuropa} from './consent.js?v=2';
 import {IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {recursos} from './recursos.js?v=3';
 import {linhaForca} from './forca.js?v=3';
@@ -286,6 +287,7 @@ function fimH(c,K,ped,seg){
     ${campoRastreio('frD')}
     ${camposPagina('frD',(S.pgLink||{})[c.n]||{})}
     ${campoOrdem('frD',(S.pgLink||{})[c.n]||{})}
+    ${campoConsent('frD',((S.pgLink||{})[c.n]||{}).consent!=null?(S.pgLink||{})[c.n].consent:ehEuropa(ped.europa||c.cc))}
     <p class="frbtns"><button type="button" class="btn sig" id="frPg"><b>1 ⬇ Página de review (.html)</b></button><button type="button" class="btn ghost" id="frCsv"><b>2 ⬇ Campanha pro Google Ads Editor</b></button></p>
     ${guiaNoAr()}
     <p class="frbtns"><button type="button" class="kbtn" id="frAbre">abrir ${esc(c.n)} no ZenSpy</button><button type="button" class="kbtn" id="frNova">montar outra</button></p>
@@ -313,13 +315,13 @@ function ligar(){
       const link=(($('frLink')||{}).value||'').trim();
       if(!linkOk(link)){toast('Cola o teu link de afiliado começando com https://.');$('frLink').focus();return}
       const video=lerVideo('frD');if(video===null){toast(avisoVideoRuim);$('frDVid').focus();return}
-      const n=ctx.c.n,ajuste=lerCampos('frD'),rastreio=lerRastreio('frD'),ab=lerOrdem('frD');
+      const n=ctx.c.n,ajuste=lerCampos('frD'),rastreio=lerRastreio('frD'),ab=lerOrdem('frD'),consent=lerConsent('frD');
       if(ab.ordem==='ab'){const cv=campoVersao(link,ab.campoAB);
         if(!cv){toast('Pro teste A/B, escreve o campo da versão na rede (o subid que sai no relatório dela).');$('frDAbC').focus();return}
         if(cv===campoRede(link,'')){toast('O campo da versão não pode ser o mesmo da ponte de conversões: escolhe outro subid.');$('frDAbC').focus();return}}
-      S.pgLink=S.pgLink||{};S.pgLink[n]={...(S.pgLink[n]||{}),video,...ab};save('zs_pglink',S.pgLink);
+      S.pgLink=S.pgLink||{};S.pgLink[n]={...(S.pgLink[n]||{}),video,...ab,consent};save('zs_pglink',S.pgLink);
       carregarFicha(n).then(f=>{const dados=dadosDe(f,ajuste);
-        baixarPagina(n,htmlPagina({nome:n,link,site:'',tipo:(S.meta[n]||{}).tipo,campo:'',dados,rastreio,idioma:ctx.idioma,video,...ab}));toast(avisoFalta(dados))});return}
+        baixarPagina(n,htmlPagina({nome:n,link,site:'',tipo:(S.meta[n]||{}).tipo,campo:'',dados,rastreio,idioma:ctx.idioma,video,...ab,consent}));toast(avisoFalta(dados))});return}
   });
   d.addEventListener('change',async e=>{if(e.target.id!=='frI'||!ctx.c)return;
     const n=ctx.c.n;ctx.idioma=e.target.value;S.pgLink=S.pgLink||{};S.pgLink[n]={...(S.pgLink[n]||{}),idioma:ctx.idioma};save('zs_pglink',S.pgLink);

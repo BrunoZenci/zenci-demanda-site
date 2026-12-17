@@ -92,6 +92,8 @@ export function dataGoogle(v,ordem='mdy',tz='America/Sao_Paulo'){
 }
 
 const csvCel=v=>/[",\n\r]/.test(v)?`"${String(v).replace(/"/g,'""')}"`:String(v);
+// valores da coluna "Ad user data" no modelo de importação de cliques (support.google.com/google-ads/answer/7014069)
+export const CONS=['Granted','Denied'];
 const REEMB=/refund|chargeback|reembols|estorn|cancel|rfnd|cgbk|void|reverse/i;
 
 // monta o arquivo do Google a partir das linhas da rede
@@ -115,21 +117,31 @@ export function montar(L,o){
     if(v!==''){R.total+=v;R.moedas.add(moeda)}
     R.linhas.push([g,nome,t,v===''?'':v.toFixed(2),v===''?'':moeda]);
   }
-  R.csv=`Parameters:TimeZone=${tz}\n`+['Google Click ID','Conversion Name','Conversion Time','Conversion Value','Conversion Currency'].join(',')+'\n'
+  // mesmo clique com 2+ vendas (upsell, outro pacote): com a contagem "Uma" o Google conta só a primeira
+  const porClique={};for(const l of R.linhas)porClique[l[0]]=(porClique[l[0]]||0)+1;
+  R.multi=Object.values(porClique).filter(n=>n>1).length;
+  const ck=CONS.includes(o.consent)?o.consent:'';
+  if(ck)R.linhas.forEach(l=>l.push(ck));
+  R.consent=ck;
+  R.csv=`Parameters:TimeZone=${tz}\n`+['Google Click ID','Conversion Name','Conversion Time','Conversion Value','Conversion Currency',...(ck?['Ad user data']:[])].join(',')+'\n'
     +R.linhas.map(l=>l.map(csvCel).join(',')).join('\n')+'\n';
   return R;
 }
 
 // script da presell: põe o gclid nos links que apontam pro domínio da rede
-export function scriptPresell(param='extclid',dominio='hop.clickbank.net'){
+// esperar=true (página com consentimento): só define window.zsPonte, que a faixa chama quando a pessoa aceita
+export function scriptPresell(param='extclid',dominio='hop.clickbank.net',esperar=false){
   const p=String(param).replace(/[^A-Za-z0-9_]/g,'')||'extclid';
   const d=String(dominio).toLowerCase().replace(/[^a-z0-9.-]/g,'')||'hop.clickbank.net';
-  return`<script>
-(function(){var g=new URLSearchParams(location.search).get('gclid');
+  const corpo=`function(){var g=new URLSearchParams(location.search).get('gclid');
 if(!g||!/^[A-Za-z0-9_-]{10,256}$/.test(g))return;
 document.querySelectorAll('a[href]').forEach(function(a){try{
 var u=new URL(a.href);if((u.hostname+'').indexOf('${d}')<0)return;
-u.searchParams.set('${p}',g);a.href=u.toString();}catch(e){}});})();
+u.searchParams.set('${p}',g);a.href=u.toString();}catch(e){}});}`;
+  return esperar?`<script>
+window.zsPonte=${corpo};
+</script>`:`<script>
+(${corpo})();
 </script>`;
 }
 
@@ -141,12 +153,13 @@ ${d(5)} 10:41 PM,8XK2PL4Q,Sale,Exemplo A,148.20,USD,EAIaIQobChMI8demoZenSpyA1B2C
 ${d(4)} 3:05 AM,9QR7ZT1M,Sale,Exemplo A,74.10,USD,Cj0KCQiAdemoZenSpyK9L8M7N6O5P4Q3R2S1T0,zsB
 ${d(4)} 9:12 AM,4HG6VB8N,Refund,Exemplo A,-74.10,USD,Cj0KCQiAdemoZenSpyK9L8M7N6O5P4Q3R2S1T0,zsB
 ${d(3)} 6:30 PM,2JD5CX9W,Sale,Exemplo A,99.80,USD,,
-${d(2)} 1:17 PM,7MF3NB2K,Sale,Exemplo A,148.20,USD,EAIaIQobChMI4demoZenSpyZ9Y8X7W6V5U4T3S2R1Q0,zsB`;
+${d(2)} 1:17 PM,7MF3NB2K,Sale,Exemplo A,148.20,USD,EAIaIQobChMI4demoZenSpyZ9Y8X7W6V5U4T3S2R1Q0,zsB
+${d(2)} 1:21 PM,7MF3NB2K-1,Sale,Exemplo A (upsell),49.00,USD,EAIaIQobChMI4demoZenSpyZ9Y8X7W6V5U4T3S2R1Q0,zsB`;
 }
 
 export function caixaConversoes(){
   if(!document.getElementById('convcss')){const s=document.createElement('style');s.id='convcss';
-    s.textContent='.kbox .convg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:8px 0}.kbox .convg label{display:flex;flex-direction:column;gap:4px;font-size:12px;opacity:.85}.kbox .convg input,.kbox .convg select{font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid var(--line,#333);background:transparent;color:inherit}.kbox pre.convs{white-space:pre-wrap;word-break:break-all;font-size:11.5px;padding:10px;border-radius:8px;background:rgba(127,127,127,.12);margin:8px 0}.kbox .convres p{margin:6px 0}.kbox .convres .ok{color:var(--teal)}html[data-tema=claro] .kbox .convres .ok{color:#0b7d72}.kbox .convf{display:inline-flex;align-items:center;cursor:pointer}.kbox .convf input{position:absolute;width:1px;height:1px;opacity:0}.kbox .convf:focus-within{outline:2px solid var(--teal);outline-offset:2px}';
+    s.textContent='.kbox .convg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:8px 0}.kbox .convg label{display:flex;flex-direction:column;gap:4px;font-size:12px;opacity:.85}.kbox .convg input,.kbox .convg select{font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid var(--line,#333);background:transparent;color:inherit}.kbox pre.convs{white-space:pre-wrap;word-break:break-all;font-size:11.5px;padding:10px;border-radius:8px;background:rgba(127,127,127,.12);margin:8px 0}.kbox .convres p{margin:6px 0}.kbox .convres .ok{color:var(--teal)}html[data-tema=claro] .kbox .convres .ok{color:#0b7d72}.kbox .convf{display:inline-flex;align-items:center;cursor:pointer}.kbox .convf input{position:absolute;width:1px;height:1px;opacity:0}.kbox .convf:focus-within{outline:2px solid var(--teal);outline-offset:2px}.kbox .cvset{margin:8px 0;font-size:13px}.kbox .cvset summary{cursor:pointer;font-weight:600}.kbox .cvset ol{margin:6px 0 0 18px;padding:0}.kbox .cvset li{margin:3px 0}';
     document.head.appendChild(s)}
   return`<div class="kbox"><h4>Ponte de conversões (venda da rede → Google Ads)</h4>
    <p>A venda cai no painel da rede e o Google Ads não fica sabendo. Sem conversão, o CPA desejado não tem do que aprender e você não descobre qual palavra vende. A ponte resolve em dois passos, sem ferramenta paga.</p>
@@ -155,12 +168,22 @@ export function caixaConversoes(){
    <pre class="convs" id="kCvS">${esc(scriptPresell())}</pre>
    <p class="kcsv"><button type="button" class="kbtn" id="kCvCp">copiar script</button></p>
    <p><b>2. Depois das vendas:</b> baixa o relatório de transações da rede em .csv e escolhe aqui. O ZenSpy monta o arquivo no formato do Google Ads. No Google Ads: <b>Metas → Conversões → Uploads</b>, com uma ação de conversão do tipo importação de cliques.</p>
+   <details class="cvset"><summary>Como criar a ação de conversão (uma vez só)</summary><ol>
+    <li>No Google Ads: <b>Metas → Conversões → Nova ação de conversão → Importar → Cliques de outras fontes</b>.</li>
+    <li><b>Categoria:</b> Compra.</li>
+    <li><b>Valor:</b> usar valores diferentes pra cada conversão. O arquivo leva o valor de cada venda.</li>
+    <li><b>Contagem:</b> Todas. Upsell e outro pacote da mesma pessoa são outra venda; com “Uma”, o Google conta só a primeira e o valor fica menor. O Google indica “Todas” pra venda.</li>
+    <li><b>Janela de conversão por clique:</b> 90 dias, o máximo, pra não perder a venda que cai semanas depois do clique.</li>
+    <li><b>Ação principal:</b> é a que o lance usa. Ação de clique no botão ou de visita fica como secundária, senão o lance aprende com quem não comprou.</li>
+    <li><b>Nome:</b> o mesmo do campo abaixo, letra por letra.</li></ol></details>
    <div class="convg">
     <label>Nome da ação de conversão (igual ao Google Ads)<input id="kCvN" value="Venda afiliado" autocomplete="off"></label>
     <label>Fuso do relatório da rede<select id="kCvZ">${ZONAS.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join('')}</select></label>
     <label>Datas como 03/04<select id="kCvO"><option value="mdy">mês/dia (EUA)</option><option value="dmy">dia/mês (Brasil)</option></select></label>
     <label>Moeda se o relatório não disser<input id="kCvM" value="USD" maxlength="3" autocomplete="off"></label>
+    <label>Consentimento (venda na Europa)<select id="kCvC"><option value="">não pôr a coluna</option><option value="Granted">Granted: a página pediu e a pessoa aceitou</option><option value="Denied">Denied</option></select></label>
    </div>
+   <p class="cnote">Venda de país da Europa: o Google pede o consentimento de quem clicou, e sem ele a venda pode não ser atribuída ao anúncio. Com a página do kit e “Pedir consentimento” ligado, só quem aceitou leva o clique pro link, então toda venda com clique no relatório é <b>Granted</b>. O arquivo ganha a coluna <b>Ad user data</b>.</p>
    <p class="kcsv"><label class="kbtn convf">escolher relatório (.csv)<input type="file" id="kCvF" accept=".csv,.txt,text/csv,text/plain"></label> <button type="button" class="kbtn" id="kCvEx">ver um exemplo</button></p>
    <div id="kCvR" class="convres" aria-live="polite"></div>
    <p class="cnote">O relatório não sai do teu navegador. O Google só aceita cliques dos últimos 90 dias. Numa ação de conversão nova, espera de 4 a 6 horas antes do primeiro upload, e a conversão leva até 48 horas pra aparecer.</p></div>`;
@@ -217,7 +240,7 @@ function mostrar(txt,arquivo){
   if(falta.length){out.innerHTML=abH+(abH?'<p>Pra ponte de conversões, não achei ':'<p>Não achei ')+`${falta.map(esc).join(' nem ')}. Colunas do arquivo: ${esc(col.cab.join(', '))}.</p>`;return}
   const nome=(($('kCvN')||{}).value||'').trim();
   if(!nome){out.innerHTML=abH+'<p>Escreve o nome da ação de conversão igual ao do Google Ads. Se o nome não bater, o Google recusa a linha.</p>';return}
-  const R=montar(L,{col,nome,tz:($('kCvZ')||{}).value,ordem:($('kCvO')||{}).value,moeda:($('kCvM')||{}).value});
+  const R=montar(L,{col,nome,tz:($('kCvZ')||{}).value,ordem:($('kCvO')||{}).value,moeda:($('kCvM')||{}).value,consent:($('kCvC')||{}).value});
   ultimo={csv:R.csv,arquivo:(arquivo||'vendas').replace(/\.[^.]+$/,'').replace(/[^\w-]+/g,'-').slice(0,40)};
   const cb=col.cab;
   const fora=[R.semClique&&`${fmt(R.semClique)} sem gclid (venda de outra fonte ou de antes do script)`,R.reemb&&`${fmt(R.reemb)} reembolso${R.reemb>1?'s':''} ou estorno${R.reemb>1?'s':''}`,R.semData&&`${fmt(R.semData)} com data que não entendi`,R.dup&&`${fmt(R.dup)} repetida${R.dup>1?'s':''}`].filter(Boolean);
@@ -226,6 +249,8 @@ function mostrar(txt,arquivo){
      <p>Li o clique em <b>${esc(cb[col.clique])}</b>, a data em <b>${esc(cb[col.data])}</b>${col.valor>=0?` e o valor em <b>${esc(cb[col.valor])}</b>`:' (sem coluna de valor: a conversão sobe sem valor)'}. Se alguma estiver errada, renomeia a coluna no arquivo e escolhe de novo.</p>
      ${fora.length?`<p>Fiquei de fora: ${esc(fora.join('; '))}.</p>`:''}
      ${R.velhas?`<p>⚠ ${fmt(R.velhas)} venda${R.velhas>1?'s':''} com mais de 90 dias: o Google vai recusar essas.</p>`:''}
+     ${R.multi?`<p>⚠ ${fmt(R.multi)} clique${R.multi>1?'s':''} com mais de uma venda (upsell ou outro pacote). Confere na ação de conversão: <b>Contagem = Todas</b>. Com “Uma”, o Google conta só a primeira venda de cada clique.</p>`:''}
+     ${R.consent?`<p>Consentimento: todas as linhas vão com <b>Ad user data = ${esc(R.consent)}</b>.</p>`:''}
      <p class="kcsv"><button type="button" class="kbtn" id="kCvB">⬇ baixar arquivo do Google Ads (.csv)</button></p>
      <p class="cnote">Reembolso não sai daqui. Se quiser descontar, o Google tem os ajustes de conversão.</p>`
    :`<p>Nenhuma venda com gclid nesse arquivo.${fora.length?` Fiquei de fora: ${esc(fora.join('; '))}.`:''} O script da presell precisa estar no ar antes da venda.</p>`);

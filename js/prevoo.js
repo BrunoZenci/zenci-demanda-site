@@ -7,9 +7,10 @@
 // (support.google.com/google-ads/editor/answer/57747: cabeçalho em inglês, sem olhar caixa nem espaço; Networks com
 // "Google Search; Search Partners; Display"; "Search" liga Google e parceiros; local em linha própria, Type "Negative"
 // pra excluir). Só leitura e conta: não mexe na tela.
-import {lerCsv,numero} from './conversoes.js?v=2';
+import {lerCsv,numero} from './conversoes.js?v=4';
 import {bloqueia,tipoNeg} from './negativas.js?v=2';
 import {cname} from './util.js';
+import {ehEuropa} from './consent.js?v=2';
 
 export const PAIS_EN={US:'United States',GB:'United Kingdom',CA:'Canada',AU:'Australia',NZ:'New Zealand',IE:'Ireland'};
 // Nome em inglês (como o Editor escreve) -> sigla, só pra mostrar o país em português.
@@ -97,6 +98,7 @@ export function conferir(x,o={}){
   }
   if(/cpa|conversion|conversão|conversões|roas|value|valor/i.test(x.lance)&&!(+o.vendas>0))add('olha',`O lance está em "${x.lance}" e ainda não tem venda registrada: o lance por conversão não tem do que aprender. Começa com Maximizar cliques ou CPC manual; a ordem do dia avisa quando trocar.`);
   if(/enabled|ativ/i.test(x.status))add('olha','A campanha está ativa no arquivo: ela começa a gastar assim que você publicar no Editor.');
+  if(ehEuropa(o.cc))add('olha',`${alvoPt} é da Europa: liga "Pedir consentimento" na página de review e, na ponte de conversões, marca Granted no consentimento. Sem isso o Google pode não atribuir a venda ao anúncio.`);
   return R;
 }
 

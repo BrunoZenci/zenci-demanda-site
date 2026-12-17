@@ -8,7 +8,8 @@
 // depoimento, sem "site oficial", sem promessa e sem contador. Já vem com o script da ponte de conversões.
 import {$,esc,load,save,toast} from './util.js';
 import {S} from './state.js';
-import {scriptPresell} from './conversoes.js?v=2';
+import {scriptPresell} from './conversoes.js?v=4';
+import {headConsent,bannerConsent,campoConsent,lerConsent,ehEuropa} from './consent.js?v=2';
 import {radar,htmlRadar} from './radar.js?v=5';
 import {nichoDe} from './nicho.js';
 import {zipar} from './zip.js?v=1';
@@ -260,7 +261,7 @@ if(typeof document!=='undefined'&&!globalThis.__zsOrd){globalThis.__zsOrd=1;
   document.addEventListener('change',e=>{const el=e.target;if(!el||!el.id||!/Ord$/.test(el.id))return;
     const w=el.closest('.pgab');const c=w&&w.querySelector('.pgabc');if(c)c.hidden=el.value!=='ab'});
 }
-export function htmlPagina({nome,link,site,tipo,campo,ano,mes,nicho,dados,rastreio,idioma,video,ordem,campoAB}){
+export function htmlPagina({nome,link,site,tipo,campo,ano,mes,nicho,dados,rastreio,idioma,video,ordem,campoAB,consent}){
   const l=idiomaOk(idioma),X=TX[l],en=l==='en';
   const nm=String(nome||'').trim()||'Product',n=esc(nm);
   const L=String(link||'').trim(),href=esc(L||'#where-to-buy');
@@ -271,7 +272,8 @@ export function htmlPagina({nome,link,site,tipo,campo,ano,mes,nicho,dados,rastre
   const T0=NI[k]||NI.outros,TL=en?null:(NIL[k]||NIL.outros)[l],cor=T0.cor,D=limparDados(dados||{});
   const T=en?T0:{...T0,tema:TL[0],lead:TL[1],foco:T0.foco.map((f,i)=>[f[0],...TL[2][i]])};
   let host='';try{host=new URL(L).hostname}catch(e){}
-  const script=host?scriptPresell(campoRede(L,campo),host):'';
+  const ck=!!consent;
+  const script=host?scriptPresell(campoRede(L,campo),host,ck):'';
   const ord=ordemOk(ordem),cAB=ord==='ab'&&host?campoVersao(L,campoAB):'';
   const abHead=ord==='b'?'':ord==='ab'?scriptAB():'';
   const abFim=cAB&&cAB!==campoRede(L,campo)?scriptABlinks(cAB,host):'';
@@ -353,7 +355,7 @@ ${cartoes.length>4||resto.length?`<p class="small muted center" style="margin-to
 <html lang="${l}"${ord==='b'?' data-v="B"':''}>
 <head>
 <meta charset="UTF-8">
-${abHead}
+${ck?headConsent()+'\n':''}${abHead}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${X.titulo(c)}</title>
 <meta name="description" content="${X.desc(c)}">
@@ -529,7 +531,7 @@ ${nutra?`<h3>${X.saudeH}</h3><p>${X.saude}</p>`:`<h3>${X.avisoH}</h3><p>${X.avis
 </div></div></footer>
 <p class="disc">${X.publi}</p>
 <div class="mbar">${menor?`<span class="from">${X.aPartir(c)}</span>`:''}${a(X.barra(c),'btn')}</div>
-${script}${abFim?'\n'+abFim:''}
+${script}${abFim?'\n'+abFim:''}${ck?'\n'+bannerConsent(l):''}
 </body>
 </html>
 `;
@@ -720,6 +722,7 @@ export function caixaPagina(n,cc){
    ${campoVideo('kPg',n,v.video)}
    ${campoRastreio('kPg')}
    ${campoOrdem('kPg',v)}
+   ${campoConsent('kPg',v.consent!=null?v.consent:ehEuropa(cc))}
    ${camposPagina('kPg',v)}
    <p class="kcsv"><button type="button" class="kbtn" id="kPgB">⬇ baixar página (.html)</button></p>
    <div id="kPgR" aria-live="polite"></div>
@@ -736,13 +739,13 @@ export function ligarPagina(n,tipo){
     const link=(($('kPgL')||{}).value||'').trim(),site=(($('kPgS')||{}).value||'').trim().slice(0,60);
     if(!linkOk(link)){toast('Cola o teu link de afiliado começando com https://.');return}
     const video=lerVideo('kPg');if(video===null){toast(avisoVideoRuim);$('kPgVid').focus();return}
-    const ajuste=lerCampos('kPg'),rastreio=lerRastreio('kPg'),idioma=idiomaOk(($('kPgI')||{}).value),ab=lerOrdem('kPg');
+    const ajuste=lerCampos('kPg'),rastreio=lerRastreio('kPg'),idioma=idiomaOk(($('kPgI')||{}).value),ab=lerOrdem('kPg'),consent=lerConsent('kPg');
     if(ab.ordem==='ab'){const cv=campoVersao(link,ab.campoAB),cp=campoRede(link,($('kCvP')||{}).value);
       if(!cv){toast('Pro teste A/B, escreve o campo da versão na rede (o subid que sai no relatório dela).');$('kPgAbC').focus();return}
       if(cv===cp){toast(`O campo da versão não pode ser o mesmo da ponte (${cp}): escolhe outro subid.`);$('kPgAbC').focus();return}}
-    S.pgLink=S.pgLink||{};S.pgLink[n]={link,site,...ajuste,idioma,video,...ab};save('zs_pglink',S.pgLink);
+    S.pgLink=S.pgLink||{};S.pgLink[n]={link,site,...ajuste,idioma,video,...ab,consent};save('zs_pglink',S.pgLink);
     const dados=dadosDe(await carregarFicha(n),ajuste);
-    const html=htmlPagina({nome:n,link,site,tipo,campo:($('kCvP')||{}).value,dados,rastreio,idioma,video,...ab});
+    const html=htmlPagina({nome:n,link,site,tipo,campo:($('kCvP')||{}).value,dados,rastreio,idioma,video,...ab,consent});
     const out=$('kPgR');if(out)out.innerHTML=`<p class="cnote">A página baixada passou pelo radar de política do ZenSpy:</p>`+htmlRadar(radar(html,n));
     baixarPagina(n,html);toast(avisoFalta(dados));
   };

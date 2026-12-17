@@ -22,7 +22,7 @@ export function itensAntes(n,ctx={}){
   add('pagina','A tua página tem política de privacidade, termos, contato, aviso de afiliado e, se for suplemento, o aviso da FDA. A página do kit já sai com eles.');
   add('textos','Títulos, descrições e página sem promessa de cura, resultado garantido ou "site oficial". O radar e o checador aqui em cima conferem.');
   add('campanha','Campanha de Pesquisa, um país por campanha com o local "Presença", idioma igual ao do anúncio e da página, sem Parceiros de pesquisa, sem Display, com o AI Max desligado, os recursos criados automaticamente desligados na campanha e na conta e as recomendações aplicadas automaticamente desligadas (Recomendações → Configurações de aplicação automática).');
-  add('conversao','Ação de conversão "Venda afiliado" criada, Marcação automática ligada e o script da ponte na página, testado no passo 2 do Piloto (o botão de compra tem que levar o código de teste), pra venda contar palavra por palavra.');
+  add('conversao','Ação de conversão "Venda afiliado" criada (Compra, contagem Todas, janela de 90 dias, ação principal), Marcação automática ligada e o script da ponte na página, testado no passo 2 do Piloto (o botão de compra tem que levar o código de teste), pra venda contar palavra por palavra.');
   add('regua','Orçamento do dia e a régua de pausa anotados: quanto gastar sem venda antes de revisar e de pausar.');
   return it;
 }
