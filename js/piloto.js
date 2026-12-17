@@ -19,7 +19,8 @@ import {CPA_PCT} from './plano.js?v=13';
 import {stats,veredito,proibeGoogle} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
-import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso} from './gestor.js?v=4';
+import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso} from './gestor.js?v=5';
+import {convRede} from './carrinho.js?v=1';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao} from './comunidade.js?v=1';
 
 const MAX=2e7;           // 20 MB de relatório é muito mais que o normal
@@ -201,6 +202,7 @@ function css(){
     +'.pil .gordem p{margin:6px 0}.pil .gtit small{display:block;font-size:12px;opacity:.8}.pil .gtit b{font-size:17px;line-height:1.3}'
     +'.pil .gtrava{position:relative;margin:8px 0;height:22px;border-radius:999px;background:rgba(127,127,127,.15);overflow:hidden;font-size:12px}.pil .gtrava span{position:relative;z-index:1;padding:0 10px;line-height:22px}.pil .gtrava i{position:absolute;left:0;top:0;bottom:0;background:rgba(0,229,200,.35)}.pil .gtrava i.r{background:rgba(255,179,71,.45)}.pil .gtrava i.p{background:rgba(255,110,110,.5)}'
     +'.pil .gesc{font-size:13px}.pil .gesc span{display:inline-block;padding:1px 7px;border-radius:999px;background:rgba(127,127,127,.15);margin-right:2px}.pil .gesc span.ok{background:rgba(0,229,200,.22)}.pil .gesc small{opacity:.75}'
+    +'.pil .gteto.ok{color:var(--teal)}.pil .gteto.r{color:#ffb347}.pil .gteto.p{color:#ff8a8a}'
     +'.pil select{font:inherit}';
   document.head.appendChild(s);
 }
@@ -234,7 +236,8 @@ export function renderPiloto(n){
     <li class="${pp[3]?'ok':''}">${ch(3,'4. Ler o resultado e decidir')}
      <p>No Google Ads, abre <b>Palavras-chave</b>, escolhe o período do teste, liga <b>Segmento → Tempo → Dia</b> e baixa em <b>⬇ → .csv</b>. O ZenSpy te dá uma ordem só pro dia, com a conta da comissão feita. Se quiser as negativas, baixa também <b>Termos de pesquisa</b>. Escolhe os dois aqui de uma vez.</p>
      <div class="convg"><label>Comissão por venda (US$)<input id="pCom" type="number" inputmode="decimal" min="0" step="1" value="${com||''}"></label>
-     <label>Cotação, se a conta não for em dólar<input id="pCot" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ex.: 5,40 (R$ por US$)"></label></div>
+     <label>Cotação, se a conta não for em dólar<input id="pCot" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ex.: 5,40 (R$ por US$)"></label>
+     <label>Checkouts até agora (opcional, da rede ou do FlowSpy)<input id="pChk" type="number" inputmode="numeric" min="0" step="1" placeholder="quantos chegaram no carrinho" value="${+g.chk||''}"></label></div>
      <p class="kcsv"><label class="kbtn convf">escolher relatório(s) (.csv)<input type="file" id="pArq" multiple accept=".csv,.tsv,.txt,text/csv,text/plain"></label> <button type="button" class="kbtn" id="pEx">ver um exemplo</button></p>
      <div id="pRes" aria-live="polite"></div>
      <p class="cnote">Os relatórios não saem do teu navegador. A conta usa a comissão que você pôs: upsell e reembolso não entram. A régua é ponto de partida, não garantia: o Google precisa de alguns dias e vendas pra aprender.</p></li>
@@ -280,7 +283,8 @@ function mostrar(n){
   const stAlvo=dg[0]==='e'?['escalando','🚀 Escalando']:dg[0]==='p'?['pausado','⏸ Pausei']:null;
   const stAgora=S.testes&&S.testes[n]&&S.testes[n].st;
   const gd=dados()[n]||{},ccC=ALVOS.includes(gd.cc)?gd.cc:paisDaCampanha(n);
-  const O=ordemDoDia({n,lista,neg,tot,com,dec:k=>decidir(k,com),trava:+gd.trava||0,dias:porDia((ult.kw||ult.termo).linhas,cot),cc:ccC,prox:prox.map(p=>p.x)});
+  const cr=convRede(S.meta[n]),chk=ult.ex?Math.max(+gd.chk||0,Math.round(tot.vendas*9)):(+gd.chk||0);
+  const O=ordemDoDia({n,lista,neg,tot,com,dec:k=>decidir(k,com),trava:+gd.trava||0,dias:porDia((ult.kw||ult.termo).linhas,cot),cc:ccC,prox:prox.map(p=>p.x),chk,redePct:cr&&cr.carrinho?cr.pct:null});
   if(!ult.ex){const D=dados();D[n]={...(D[n]||{p:[]}),ordem:{t:O.t,c:O.c,em:new Date().toISOString().slice(0,10)}};save(K,D)}
   out.innerHTML=`${ordemH(O,esc,!!ult.ex)}<div class="pres"><div><b>${us(tot.custo)}</b><span>gasto${moeda&&moeda!=='USD'?` (de ${esc(moeda)})`:''}</span></div><div><b>${fmt(tot.vendas)}</b><span>${tot.vendas===1?'venda':'vendas'} no Google</span></div>
     <div><b>${lucro>=0?'':'−'}${us(Math.abs(lucro))}</b><span>${lucro>=0?'lucro':'prejuízo'} com comissão de US$ ${fmt(com)}</span></div><div><b>${fmt(tot.cliques)}</b><span>cliques</span></div></div>
@@ -298,12 +302,12 @@ function mostrar(n){
 
 function marcarPasso(n,i,on){
   const D=dados(),v=D[n]||{p:[]};v.p=[0,1,2,3].map(j=>j===i?!!on:!!(v.p||[])[j]);v.em=Date.now();
-  if(v.p.some(Boolean)||v.trava||v.cc||v.ordem)D[n]=v;else delete D[n];save(K,D);
+  if(v.p.some(Boolean)||v.trava||v.cc||v.chk||v.ordem)D[n]=v;else delete D[n];save(K,D);
 }
 
 function guardar(n,campo,val){
   const D=dados(),v=D[n]||{p:[]};if(val)v[campo]=val;else delete v[campo];
-  if((v.p||[]).some(Boolean)||v.trava||v.cc||v.ordem)D[n]=v;else delete D[n];save(K,D);
+  if((v.p||[]).some(Boolean)||v.trava||v.cc||v.chk||v.ordem)D[n]=v;else delete D[n];save(K,D);
 }
 
 function exemplo(n,com){
@@ -366,6 +370,7 @@ export function ligarPiloto(opts={}){
     }
     if(e.target.id==='pCom'||e.target.id==='pCot')mostrar(n);
     if(e.target.id==='pTrava'){const x=parseFloat(String(e.target.value||'').replace(',','.'));guardar(n,'trava',Number.isFinite(x)&&x>0?Math.round(x):0);mostrar(n)}
+    if(e.target.id==='pChk'){const x=parseInt(String(e.target.value||'').replace(/\D/g,''),10);guardar(n,'chk',Number.isFinite(x)&&x>0?x:0);mostrar(n)}
     if(e.target.id==='pCc'){guardar(n,'cc',ALVOS.includes(e.target.value)?e.target.value:0);mostrar(n)}
     if(e.target.id==='cAceito'||e.target.id==='cPais')atualizarBotao();
   });
