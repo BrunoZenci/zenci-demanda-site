@@ -313,6 +313,27 @@ const comAtual=()=>{const x=parseFloat(String(($('pCom')||{}).value||'').replace
 const cotAtual=()=>{const x=parseFloat(String(($('pCot')||{}).value||'').replace(',','.'));return Number.isFinite(x)&&x>0?x:0};
 
 const ROTQ=['','abaixo','na média','acima'];
+// Campanha picada: as palavras do produto espalhadas em várias campanhas (ou a mesma palavra em mais de uma)
+// dividem as vendas que o lance automático usa pra aprender e fazem a conta competir com ela mesma.
+// Só conta campanha com palavra que cita o produto, porque o relatório pode trazer outros produtos da conta.
+// Fonte: searchengineland.com/ppc-mistakes-hiding-ad-accounts-459538 (oversegmenting fragments conversion data).
+export function picada(linhas,n){
+  const puro=nomeKw(n),pd=puro.split(' ').filter(x=>x.length>=3);if(!pd.length)return null;
+  const C=new Map(),K=new Map();
+  for(const r of linhas||[]){if(!r.camp)continue;const t=chave(r.txt);if(!pd.some(p=>t.includes(p)))continue;
+    const c=C.get(r.camp)||{vendas:0,custo:0};c.vendas+=r.vendas;c.custo+=r.custo;C.set(r.camp,c);
+    const k=K.get(t)||new Set();k.add(r.camp);K.set(t,k)}
+  const vendas=[...C.values()].reduce((a,c)=>a+c.vendas,0);
+  const dup=[...K.entries()].filter(([,s])=>s.size>1).map(([t,s])=>({txt:t,n:s.size}));
+  const muitas=C.size>=3&&vendas<30;
+  return muitas||dup.length?{camps:C.size,vendas,dup,muitas}:null;
+}
+export function picadaH(P,esc){
+  if(!P)return'';
+  const a=P.muitas?`As palavras do produto estão em <b>${P.camps} campanhas</b>, com ${P.vendas} ${P.vendas===1?'venda':'vendas'} no total. O lance automático aprende com as vendas de cada campanha: com tão poucas, junta tudo numa campanha só antes de escalar.`:'';
+  const b=P.dup.length?`A mesma palavra está em mais de uma campanha: ${P.dup.slice(0,5).map(d=>`"${esc(d.txt)}" (${d.n})`).join(', ')}${P.dup.length>5?` e mais ${P.dup.length-5}`:''}. Elas disputam a mesma busca entre si: deixa cada palavra em uma campanha só.`:'';
+  return`<div class="pnv"><b>🧩 Campanha picada</b>${a?`<p>${a}</p>`:''}${b?`<p>${b}</p>`:''}<p class="cnote">Junta mudando uma coisa por vez: pausa a campanha menor e põe as palavras dela na maior.</p></div>`;
+}
 function blocoQs(kws,rel){
   if(!kws.length||!rel)return'';
   if(!rel.temQs)return'<p class="cnote">📈 Liga as colunas Índice de qualidade, CTR esperada, Relevância do anúncio e Experiência na página de destino antes de baixar o relatório de palavras: o ZenSpy diz o que melhorar em cada palavra.</p>';
@@ -378,6 +399,7 @@ function mostrar(n){
    ${lista.length?`<table class="pdec"><tr><th>${kws.length?'Palavra':'Termo'}</th><th>cliques</th><th>custo</th><th>vendas</th><th>o que fazer</th></tr>${linhas}</table>${lista.length>60?`<p class="cnote">Mostrando as 60 que mais gastaram de ${fmt(lista.length)}.</p>`:''}`:''}
    <p class="kcsv">${pausar.length?`<button type="button" class="kbtn" data-cp="${esc(pausar.join('\n'))}">${pausar.length>1?`copiar as ${fmt(pausar.length)} pra pausar`:'copiar a palavra pra pausar'}</button> `:''}${escalar.length?`<button type="button" class="kbtn" data-cp="${esc(escalar.join('\n'))}">${escalar.length>1?`copiar as ${fmt(escalar.length)} pra escalar`:'copiar a palavra pra escalar'}</button>`:''}</p>
    ${mudH(RM,{esc,us,ex:!!ult.ex,hoje:ult.ex&&dias.length?dias[dias.length-1].dia:hoje})}
+   ${ult.kw?picadaH(picada(ult.kw.linhas,n),esc):''}
    ${blocoQs(kws,ult.kw)}
    ${segH(SG,esc,us,fmt)}
    ${amB}
