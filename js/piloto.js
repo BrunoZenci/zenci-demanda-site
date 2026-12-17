@@ -282,6 +282,8 @@ export function renderPiloto(n){
      <p>No Google Ads, abre <b>Palavras-chave</b>, escolhe o período do teste, liga <b>Segmento → Tempo → Dia</b> e baixa em <b>⬇ → .csv</b>. O ZenSpy te dá uma ordem só pro dia, com a conta da comissão feita. Se quiser as negativas, baixa também <b>Termos de pesquisa</b>. Pra saber se corta parceiros de pesquisa, aparelho ou local, baixa <b>Campanhas</b> com <b>Segmento → Rede (com parceiros de pesquisa)</b> ou <b>Segmento → Dispositivo</b>, e a tela <b>Locais → Onde estavam as pessoas</b>. Escolhe todos aqui de uma vez.</p>
      <div class="convg"><label>Comissão por venda (US$)<input id="pCom" type="number" inputmode="decimal" min="0" step="1" value="${com||''}"></label>
      <label>Cotação, se a conta não for em dólar<input id="pCot" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ex.: 5,40 (R$ por US$)"></label>
+     <label>Reembolso esperado (%) <small>(opcional, desse produto)</small><input id="pReemb" type="number" inputmode="decimal" min="0" max="90" step="0.5" placeholder="o painel da rede mostra a tua taxa" value="${+g.reemb||''}"></label>
+     <label>Taxas e câmbio (%) <small>(opcional: IOF, spread, saque)</small><input id="pTaxa" type="number" inputmode="decimal" min="0" max="90" step="0.5" placeholder="ex.: quanto some entre a rede e a tua conta" value="${+load('zs_taxa',0)||''}"></label>
      <label>Checkouts até agora (opcional, da rede ou do FlowSpy)<input id="pChk" type="number" inputmode="numeric" min="0" step="1" placeholder="quantos chegaram no carrinho" value="${+g.chk||''}"></label></div>
      <p class="kcsv"><label class="kbtn convf">escolher relatório(s) (.csv)<input type="file" id="pArq" multiple accept=".csv,.tsv,.txt,text/csv,text/plain"></label> <button type="button" class="kbtn" id="pEx">ver um exemplo</button> <button type="button" class="kbtn" id="pExNv">exemplo sem venda</button></p>
      ${autoLigado()||S.demo?`<details class="gauto"><summary>📡 Sem subir relatório: números da conta todo dia</summary>
@@ -313,6 +315,15 @@ function blocoQs(kws,rel){
   return`<div class="pqs"><p><b>📈 Índice de qualidade: ${fmt(Q.ruins.length)} ${Q.ruins.length===1?'palavra pede':'palavras pedem'} ajuste</b></p><ul>${it}</ul>${Q.ruins.length>8?`<p class="cnote">Mostrando as 8 que mais gastaram de ${fmt(Q.ruins.length)}.</p>`:''}<p class="cnote">Nota mais alta costuma baixar o custo por clique. É o Google que calcula, e ela muda com o tempo: confere de novo depois de uns dias.</p></div>`;
 }
 
+// Lucro real: a comissão que sobra depois do reembolso esperado e das taxas (câmbio, IOF, saque da rede).
+// Tudo no Piloto (régua, ordem do dia, lucro) passa a usar essa comissão, porque é ela que paga o clique.
+const pct=v=>{const x=parseFloat(String(v??'').replace(',','.'));return Number.isFinite(x)&&x>0?Math.min(90,x):0};
+export function comReal(com,reemb=0,taxa=0){return com>0?com*(1-pct(reemb)/100)*(1-pct(taxa)/100):0}
+export function comRealTxt(com,reemb,taxa){
+  const r=pct(reemb),t=pct(taxa);if(!(com>0)||(!r&&!t))return'';
+  const p=[r&&`${String(r).replace('.',',')}% de reembolso`,t&&`${String(t).replace('.',',')}% de taxas e câmbio`].filter(Boolean).join(' e ');
+  return`Comissão real: ${us(comReal(com,r,t))} por venda (US$ ${fmt(com)} menos ${p}). A régua, a ordem do dia e o lucro usam esse valor.`;
+}
 // lance da campanha: o que o assinante marcou no passo 3; sem marcar, o que veio no relatório (coluna de estratégia)
 function lanceDe(gd,u){
   const l=gd.lance||{};const t=l.t||(u&&((u.kw||{}).lance||(u.termo||{}).lance))||(u&&u.ex?'cliques':'');
@@ -320,7 +331,7 @@ function lanceDe(gd,u){
 }
 function mostrar(n){
   const out=$('pRes');if(!out||!ult)return;
-  const com=comAtual();
+  const com0=comAtual(),gdR=dados()[n]||{},reemb=+gdR.reemb||0,taxa=+load('zs_taxa',0)||0,com=comReal(com0,reemb,taxa),comTxt=comRealTxt(com0,reemb,taxa);
   if(!com){out.innerHTML='<p>Põe a comissão por venda (US$) pra ver a decisão.</p>';return}
   const base=ult.kw||ult.termo||(ult.seg||[])[0],moeda=base.moeda;
   const cot=moeda&&moeda!=='USD'?cotAtual():1;
@@ -350,7 +361,8 @@ function mostrar(n){
   const hoje=hojeIso(),dias=diasDe((ult.kw||ult.termo).linhas,cot);
   const RM=leitura(ult.ex?(dias.length>=2?[{dia:dias[dias.length-2].dia,k:['lance','anuncio']}]:[]):gd.mud,dias,ult.ex&&dias.length?dias[dias.length-1].dia:hoje);
   out.innerHTML=`${ult.auto?`<p class="cnote">📡 Números da conta ${ult.camps&&ult.camps.length?`(${ult.camps.length===1?'campanha':'campanhas'} ${esc(ult.camps.slice(0,3).join(', '))}${ult.camps.length>3?'…':''}) `:''}que o script mandou em ${esc(String(ult.auto).slice(8,10))}/${esc(String(ult.auto).slice(5,7))}.</p>`:''}${ordemH(O,esc,!!ult.ex)}${esperaH(RM,esc,O.c)}<div class="pres"><div><b>${us(tot.custo)}</b><span>gasto${moeda&&moeda!=='USD'?` (de ${esc(moeda)})`:''}</span></div><div><b>${fmt(tot.vendas)}</b><span>${tot.vendas===1?'venda':'vendas'} no Google</span></div>
-    <div><b>${lucro>=0?'':'−'}${us(Math.abs(lucro))}</b><span>${lucro>=0?'lucro':'prejuízo'} com comissão de US$ ${fmt(com)}</span></div><div><b>${fmt(tot.cliques)}</b><span>cliques</span></div></div>
+    <div><b>${lucro>=0?'':'−'}${us(Math.abs(lucro))}</b><span>${lucro>=0?'lucro':'prejuízo'} com comissão ${comTxt?'real ':''}de ${us(com)}</span></div><div><b>${fmt(tot.cliques)}</b><span>cliques</span></div></div>
+   ${comTxt?`<p class="cnote">💵 ${esc(comTxt)}</p>`:''}
    <p><span class="dz ${dg[0]}">${dg[1]} o produto</span> ${esc(dg[2])}</p>
    ${semConv&&tot.custo>0?'<p class="cnote">Nenhuma conversão no relatório. Se já saiu venda na rede, a ponte ainda não subiu ela pro Google (passo 2): a decisão abaixo olha só o gasto sem venda.</p>':''}
    ${tot.vendas===0&&tot.custo>0?naoVendiH(porQueNaoVendi({kws,ter,tot,com,temConv:!!(ult.kw||ult.termo).temConv,chk,neg,am,n}),esc):''}
@@ -369,12 +381,12 @@ function mostrar(n){
 
 function marcarPasso(n,i,on){
   const D=dados(),v=D[n]||{p:[]};v.p=[0,1,2,3].map(j=>j===i?!!on:!!(v.p||[])[j]);v.em=Date.now();
-  if(v.p.some(Boolean)||v.trava||v.cc||v.chk||v.ordem||v.lance||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
+  if(v.p.some(Boolean)||v.trava||v.cc||v.chk||v.ordem||v.lance||v.reemb||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
 }
 
 function guardar(n,campo,val){
   const D=dados(),v=D[n]||{p:[]};if(val&&!(Array.isArray(val)&&!val.length))v[campo]=val;else delete v[campo];
-  if((v.p||[]).some(Boolean)||v.trava||v.cc||v.chk||v.ordem||v.lance||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
+  if((v.p||[]).some(Boolean)||v.trava||v.cc||v.chk||v.ordem||v.lance||v.reemb||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
 }
 
 function exemplo(n,com,semVenda=false){
@@ -460,6 +472,8 @@ export function ligarPiloto(opts={}){
     if(e.target.id==='pCom'||e.target.id==='pCot')mostrar(n);
     if(e.target.id==='pTrava'){const x=parseFloat(String(e.target.value||'').replace(',','.'));guardar(n,'trava',Number.isFinite(x)&&x>0?Math.round(x):0);mostrar(n)}
     if(e.target.id==='pChk'){const x=parseInt(String(e.target.value||'').replace(/\D/g,''),10);guardar(n,'chk',Number.isFinite(x)&&x>0?x:0);mostrar(n)}
+    if(e.target.id==='pReemb'){const x=pct(e.target.value);guardar(n,'reemb',x?Math.round(x*10)/10:0);mostrar(n)}
+    if(e.target.id==='pTaxa'){const x=pct(e.target.value);save('zs_taxa',x?Math.round(x*10)/10:0);mostrar(n)}
     if(e.target.id==='pLance'||e.target.id==='pAlvo'){const t=(($('pLance')||{}).value)||'',x=parseFloat(String((($('pAlvo')||{}).value)||'').replace(',','.'));
       guardar(n,'lance',t||(Number.isFinite(x)&&x>0)?{t:LANCES.some(l=>l[0]===t)?t:'',m:Number.isFinite(x)&&x>0?Math.round(x):0}:0);mostrar(n)}
     if(e.target.id==='pCc'){guardar(n,'cc',ALVOS.includes(e.target.value)?e.target.value:0);mostrar(n)}
