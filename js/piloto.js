@@ -20,6 +20,7 @@ import {stats,veredito,proibeGoogle} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
 import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso} from './gestor.js?v=6';
+import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
 import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=3';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
@@ -190,6 +191,7 @@ function css(){
   s.textContent='.pil ol.pps{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}.pil .pps>li{border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px}'
     +'.pil .pps>li.ok{border-color:var(--teal)}.pil .pph{display:flex;align-items:center;gap:8px;font-weight:600}.pil .pph input{width:18px;height:18px;accent-color:var(--teal)}'
     +'.pil .pps p{margin:6px 0 0;font-size:14px;line-height:1.45}.pil .prog{font-size:12px;opacity:.8}'
+    +'.pil .pmud{border:1px solid var(--line,#333);border-radius:12px;padding:8px 12px;margin:10px 0}.pil .pmud summary{cursor:pointer;font-weight:700}.pil .pmudl{margin:8px 0;padding-left:18px;display:grid;gap:6px;font-size:14px}.pil .pmudl small{display:block;opacity:.85}.pil .pmudx{margin-top:4px;font-size:12px;padding:2px 8px}.pil .pmudk{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0;font-size:14px}.pil .pmudf input[type=date]{font:inherit;min-height:36px;margin-left:6px}.pil .pmudj{color:#ffb347}.pil .pmudw{margin-top:-4px}'
     +'.pil .pnv{border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px;margin:10px 0}.pil .pnv ol{margin:6px 0 0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.45}.pil .pnv li.olha{color:var(--amber,#f5b942)}.pil .pnv li.ok{opacity:.75}.pil .pnv li span{display:inline-block;width:1.3em}'
     +'.pil table.pdec{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}.pil .pdec td,.pil .pdec th{padding:6px 4px;border-bottom:1px solid var(--line,#333);text-align:left;vertical-align:top}'
     +'.pil .pdec th{font-weight:600;font-size:12px;opacity:.8}.pil .pdec td.n{text-align:right;white-space:nowrap}.pil .pdec small{display:block;opacity:.75;margin-top:2px}'
@@ -299,7 +301,10 @@ function mostrar(n){
   const cr=convRede(S.meta[n]),chk=ult.ex?Math.max(+gd.chk||0,Math.round(tot.vendas*9)):(+gd.chk||0);
   const O=ordemDoDia({n,lista,neg,tot,com,dec:k=>decidir(k,com),trava:+gd.trava||0,dias:porDia((ult.kw||ult.termo).linhas,cot),cc:ccC,prox:prox.map(p=>p.x),chk,redePct:cr&&cr.carrinho?cr.pct:null});
   if(!ult.ex){const D=dados();D[n]={...(D[n]||{p:[]}),ordem:{t:O.t,c:O.c,em:new Date().toISOString().slice(0,10)}};save(K,D)}
-  out.innerHTML=`${ult.auto?`<p class="cnote">📡 Números da conta ${ult.camps&&ult.camps.length?`(${ult.camps.length===1?'campanha':'campanhas'} ${esc(ult.camps.slice(0,3).join(', '))}${ult.camps.length>3?'…':''}) `:''}que o script mandou em ${esc(String(ult.auto).slice(8,10))}/${esc(String(ult.auto).slice(5,7))}.</p>`:''}${ordemH(O,esc,!!ult.ex)}<div class="pres"><div><b>${us(tot.custo)}</b><span>gasto${moeda&&moeda!=='USD'?` (de ${esc(moeda)})`:''}</span></div><div><b>${fmt(tot.vendas)}</b><span>${tot.vendas===1?'venda':'vendas'} no Google</span></div>
+  // uma mudança por vez: no exemplo, lance e anúncio mexidos juntos no penúltimo dia do relatório
+  const hoje=hojeIso(),dias=diasDe((ult.kw||ult.termo).linhas,cot);
+  const RM=leitura(ult.ex?(dias.length>=2?[{dia:dias[dias.length-2].dia,k:['lance','anuncio']}]:[]):gd.mud,dias,ult.ex&&dias.length?dias[dias.length-1].dia:hoje);
+  out.innerHTML=`${ult.auto?`<p class="cnote">📡 Números da conta ${ult.camps&&ult.camps.length?`(${ult.camps.length===1?'campanha':'campanhas'} ${esc(ult.camps.slice(0,3).join(', '))}${ult.camps.length>3?'…':''}) `:''}que o script mandou em ${esc(String(ult.auto).slice(8,10))}/${esc(String(ult.auto).slice(5,7))}.</p>`:''}${ordemH(O,esc,!!ult.ex)}${esperaH(RM,esc,O.c)}<div class="pres"><div><b>${us(tot.custo)}</b><span>gasto${moeda&&moeda!=='USD'?` (de ${esc(moeda)})`:''}</span></div><div><b>${fmt(tot.vendas)}</b><span>${tot.vendas===1?'venda':'vendas'} no Google</span></div>
     <div><b>${lucro>=0?'':'−'}${us(Math.abs(lucro))}</b><span>${lucro>=0?'lucro':'prejuízo'} com comissão de US$ ${fmt(com)}</span></div><div><b>${fmt(tot.cliques)}</b><span>cliques</span></div></div>
    <p><span class="dz ${dg[0]}">${dg[1]} o produto</span> ${esc(dg[2])}</p>
    ${semConv&&tot.custo>0?'<p class="cnote">Nenhuma conversão no relatório. Se já saiu venda na rede, a ponte ainda não subiu ela pro Google (passo 2): a decisão abaixo olha só o gasto sem venda.</p>':''}
@@ -307,6 +312,7 @@ function mostrar(n){
    ${stAlvo&&stAgora!==stAlvo[0]?`<p class="kcsv"><button type="button" class="kbtn" data-pst="${stAlvo[0]}">marcar ${stAlvo[1]} no Meu teste</button></p>`:''}
    ${lista.length?`<table class="pdec"><tr><th>${kws.length?'Palavra':'Termo'}</th><th>cliques</th><th>custo</th><th>vendas</th><th>o que fazer</th></tr>${linhas}</table>${lista.length>60?`<p class="cnote">Mostrando as 60 que mais gastaram de ${fmt(lista.length)}.</p>`:''}`:''}
    <p class="kcsv">${pausar.length?`<button type="button" class="kbtn" data-cp="${esc(pausar.join('\n'))}">${pausar.length>1?`copiar as ${fmt(pausar.length)} pra pausar`:'copiar a palavra pra pausar'}</button> `:''}${escalar.length?`<button type="button" class="kbtn" data-cp="${esc(escalar.join('\n'))}">${escalar.length>1?`copiar as ${fmt(escalar.length)} pra escalar`:'copiar a palavra pra escalar'}</button>`:''}</p>
+   ${mudH(RM,{esc,us,ex:!!ult.ex,hoje:ult.ex&&dias.length?dias[dias.length-1].dia:hoje})}
    ${blocoQs(kws,ult.kw)}
    ${amB}
    ${ter.length?(neg.length?`<p><b>Negativas pelos termos de pesquisa</b> ${`<button type="button" class="kbtn" data-cp="${esc(neg.map(t=>`[${t.txt}]`).join('\n'))}">copiar ${fmt(neg.length)}</button>`}</p><ul class="negs">${neg.slice(0,20).map(t=>`<li>[${esc(t.txt)}] <small>${esc(t.por)} · ${us(t.custo)}</small></li>`).join('')}</ul><p class="cnote">Em correspondência exata, pra não bloquear busca boa. Confere antes de pôr na campanha.</p>`:'<p class="cnote">Nenhum termo de pesquisa com cara de negativa: nada de quem já comprou nem de busca que não cita o produto.</p>'):(kws.length?'<p class="cnote">Escolhe também o relatório de Termos de pesquisa pra ver as negativas sugeridas.</p>':'')}
@@ -316,12 +322,12 @@ function mostrar(n){
 
 function marcarPasso(n,i,on){
   const D=dados(),v=D[n]||{p:[]};v.p=[0,1,2,3].map(j=>j===i?!!on:!!(v.p||[])[j]);v.em=Date.now();
-  if(v.p.some(Boolean)||v.trava||v.cc||v.chk||v.ordem)D[n]=v;else delete D[n];save(K,D);
+  if(v.p.some(Boolean)||v.trava||v.cc||v.chk||v.ordem||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
 }
 
 function guardar(n,campo,val){
-  const D=dados(),v=D[n]||{p:[]};if(val)v[campo]=val;else delete v[campo];
-  if((v.p||[]).some(Boolean)||v.trava||v.cc||v.chk||v.ordem)D[n]=v;else delete D[n];save(K,D);
+  const D=dados(),v=D[n]||{p:[]};if(val&&!(Array.isArray(val)&&!val.length))v[campo]=val;else delete v[campo];
+  if((v.p||[]).some(Boolean)||v.trava||v.cc||v.chk||v.ordem||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
 }
 
 function exemplo(n,com,semVenda=false){
@@ -409,6 +415,12 @@ export function ligarPiloto(opts={}){
     if(e.target.closest('#pPack')){pacote(n);return}
     const pp=e.target.closest('[data-proxpais]');if(pp&&opts.frase){if(ALVOS.includes(pp.dataset.proxpais))opts.frase(`${n} ${cname(pp.dataset.proxpais)}`);return}
     if(e.target.closest('#pAuto')){usarConta(n);return}
+    if(e.target.closest('#pMudOk')){
+      const ks=[...document.querySelectorAll('#pRes [data-mk]:checked')].map(x=>x.dataset.mk),dia=(($('pMudDia')||{}).value||'').trim(),hoje=hojeIso();
+      if(!ks.length){toast('Marca o que você mexeu nesse dia.');return}
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(dia)||dia>hoje){toast('Escolhe um dia até hoje.');return}
+      guardar(n,'mud',anotar((dados()[n]||{}).mud,dia,ks));mostrar(n);toast('Anotado. Agora espera 3 dias antes de mexer de novo.');return}
+    const mt=e.target.closest('[data-mtira]');if(mt){guardar(n,'mud',tirar((dados()[n]||{}).mud,mt.dataset.mtira));mostrar(n);return}
     if(e.target.closest('#pExNv')){ult={n,ex:true,...exemplo(n,comAtual(),true)};mostrar(n);toast('Exemplo sem venda, com números inventados.');return}
     if(e.target.closest('#pEx')){ult={n,ex:true,...exemplo(n,comAtual())};mostrar(n);toast('Exemplo com números inventados, só pra mostrar a leitura.');return}
     const ce=e.target.closest('#cEnviar');if(ce&&ult&&ult.tot){ce.disabled=true;enviar(n,ult.tot).then(ok=>{if(!ok)atualizarBotao()});return}
