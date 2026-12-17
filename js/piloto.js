@@ -22,7 +22,7 @@ import {notaDe,anel} from './nota.js';
 import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance} from './gestor.js?v=7';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
-import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=2';
+import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=3';
 import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=4';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao} from './comunidade.js?v=1';
@@ -279,7 +279,7 @@ export function renderPiloto(n){
      <p class="cnote">Com a trava, a ordem do dia manda parar antes do prejuízo passar desse valor. Com o lance marcado, ela diz quando trocar pro CPA desejado e com que meta. Fica salvo só neste navegador.</p>
      <p>Deixa o <b>AI Max para Pesquisa</b> desligado nessa campanha. Ele é opcional, mas o Google costuma sugerir ligar: abre a campanha pra buscas largas e gasta fora de quem procura o produto pelo nome.</p></li>
     <li class="${pp[3]?'ok':''}">${ch(3,'4. Ler o resultado e decidir')}
-     <p>No Google Ads, abre <b>Palavras-chave</b>, escolhe o período do teste, liga <b>Segmento → Tempo → Dia</b> e baixa em <b>⬇ → .csv</b>. O ZenSpy te dá uma ordem só pro dia, com a conta da comissão feita. Se quiser as negativas, baixa também <b>Termos de pesquisa</b>. Pra saber se corta parceiros de pesquisa, aparelho ou local, baixa <b>Campanhas</b> com <b>Segmento → Rede (com parceiros de pesquisa)</b> ou <b>Segmento → Dispositivo</b>, e a tela <b>Locais → Onde estavam as pessoas</b>. Escolhe todos aqui de uma vez.</p>
+     <p>No Google Ads, abre <b>Palavras-chave</b>, escolhe o período do teste, liga <b>Segmento → Tempo → Dia</b> e baixa em <b>⬇ → .csv</b>. O ZenSpy te dá uma ordem só pro dia, com a conta da comissão feita. Se quiser as negativas, baixa também <b>Termos de pesquisa</b>. Pra saber se corta parceiros de pesquisa, aparelho ou local, baixa <b>Campanhas</b> com <b>Segmento → Rede (com parceiros de pesquisa)</b> ou <b>Segmento → Dispositivo</b>, e a tela <b>Locais → Onde estavam as pessoas</b>. Com medo de clique inválido? Baixa Campanhas com a coluna <b>Cliques inválidos</b>. Escolhe todos aqui de uma vez.</p>
      <div class="convg"><label>Comissão por venda (US$)<input id="pCom" type="number" inputmode="decimal" min="0" step="1" value="${com||''}"></label>
      <label>Cotação, se a conta não for em dólar<input id="pCot" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ex.: 5,40 (R$ por US$)"></label>
      <label>Reembolso esperado (%) <small>(opcional, desse produto)</small><input id="pReemb" type="number" inputmode="decimal" min="0" max="90" step="0.5" placeholder="o painel da rede mostra a tua taxa" value="${+g.reemb||''}"></label>
@@ -420,8 +420,9 @@ function exemplo(n,com,semVenda=false){
     ['ZenSpy · teste','Mobile phones','170','USD',c(1.65),'4'],['ZenSpy · teste','Computers','80','USD',c(1.2),'1'],['ZenSpy · teste','Tablets','48','USD',c(2),'0']];
   const lc=[['User locations report'],[`${f(ini)} - ${f(d)}`],['Country/Territory (User location)','Clicks','Currency code','Cost','Conversions'],
     ['United States','286','USD',c(4.7),'5'],['India','12','USD',c(.15),'0']];
-  if(semVenda)for(const A of [kw,te,rd,ap,lc])for(const r of A.slice(3))r[A[2].indexOf('Conversions')]='0';
-  return{kw:lerRelatorio(csv(kw)),termo:lerRelatorio(csv(te)),seg:[rd,ap,lc].map(A=>lerSegmento(csv(A)))};
+  const iv=[['Campaign report'],[`${f(ini)} - ${f(d)}`],['Campaign','Clicks','Invalid clicks','Currency code','Cost','Conversions'],['ZenSpy · teste','298','21','USD',c(4.85),'5']];
+  if(semVenda)for(const A of [kw,te,rd,ap,lc,iv])for(const r of A.slice(3))r[A[2].indexOf('Conversions')]='0';
+  return{kw:lerRelatorio(csv(kw)),termo:lerRelatorio(csv(te)),seg:[rd,ap,lc,iv].map(A=>lerSegmento(csv(A)))};
 }
 
 function pacote(n){

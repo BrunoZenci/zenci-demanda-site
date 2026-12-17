@@ -15,6 +15,10 @@ const RX={
   custo:/^(cost|custo)$/,
   conv:/^(conversions|conversões|conv\.)$/,
   moeda:/^(currency code|currency|código da moeda|moeda)$/,
+  // clique inválido: colunas de campanha (Cliques inválidos) ou o relatório de créditos por atividade inválida
+  inval:/^(invalid clicks|cliques inválidos)$/,
+  cred:/^(credited clicks|cliques creditados)$/,
+  credv:/^(credited amount|valor creditado|valor do crédito|valor creditado \(.*\))$/,
 };
 // -> {seg:true, tipo:'rede'|'aparelho'|'local', nivel:'pais'|'regiao', linhas:[{seg,cliques,custo,vendas}], moeda} ou {erro}
 export function lerSegmento(txt){
@@ -26,7 +30,7 @@ export function lerSegmento(txt){
     if(!t.some(x=>RX.cliques.test(x))||!t.some(x=>RX.custo.test(x)))continue;
     for(const k of ['rede','aparelho','local']){const j=t.findIndex(x=>RX[k].test(x));if(j>=0){h=i;tipo=k;col=j;break}}
   }
-  if(h<0)return{erro:'Não achei coluna de rede, dispositivo ou local com cliques e custo.'};
+  if(h<0)return lerInvalido(L0);
   const L=lerCsv(L0.slice(h).join('\n'));
   const cab=L[0].map(tira),ix=re=>cab.findIndex(x=>re.test(x));
   const c={cliques:ix(RX.cliques),custo:ix(RX.custo),conv:ix(RX.conv),moeda:ix(RX.moeda)};
@@ -43,6 +47,29 @@ export function lerSegmento(txt){
   if(!M.size)return{erro:'O relatório segmentado não tem linhas.'};
   const moeda=[...moedas].sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
   return{seg:true,tipo,nivel,linhas:[...M.values()].sort((a,b)=>b.custo-a.custo),moeda,temConv:c.conv>=0};
+}
+
+// relatório de campanhas com Cliques inválidos, ou o de créditos por atividade inválida -> {seg:true,tipo:'invalido',...}
+function lerInvalido(L0){
+  let h=-1,cab=[];
+  for(let i=0;i<Math.min(10,L0.length);i++){
+    const t=(lerCsv(L0[i])[0]||[]).map(tira);
+    if(t.some(x=>RX.cliques.test(x)||RX.cred.test(x))&&t.some(x=>RX.inval.test(x)||RX.cred.test(x)||RX.credv.test(x))){h=i;cab=t;break}
+  }
+  if(h<0)return{erro:'Não achei coluna de rede, dispositivo, local ou clique inválido.'};
+  const L=lerCsv(L0.slice(h).join('\n')),ix=re=>cab.findIndex(x=>re.test(x));
+  const c={cliques:ix(RX.cliques),custo:ix(RX.custo),inval:ix(RX.inval),cred:ix(RX.cred),credv:ix(RX.credv),moeda:ix(RX.moeda)};
+  const n0=v=>{const x=numero(v);return Number.isFinite(x)?x:0};
+  const T={cliques:0,custo:0,invalidos:0,creditados:0,credito:0};let moeda='',linhas=0;
+  for(const r of L.slice(1)){
+    if(!r.some(x=>String(x||'').trim())||r.some(x=>/^total/i.test(String(x||'').trim())))continue;
+    linhas++;
+    if(c.cliques>=0)T.cliques+=n0(r[c.cliques]);if(c.custo>=0)T.custo+=n0(r[c.custo]);
+    if(c.inval>=0)T.invalidos+=n0(r[c.inval]);if(c.cred>=0)T.creditados+=n0(r[c.cred]);if(c.credv>=0)T.credito+=n0(r[c.credv]);
+    if(!moeda&&c.moeda>=0)moeda=String(r[c.moeda]||'').trim().toUpperCase();
+  }
+  if(!linhas)return{erro:'O relatório de cliques inválidos não tem linhas.'};
+  return{seg:true,tipo:'invalido',linhas:[],T,moeda,temInval:c.inval>=0,temCred:c.cred>=0||c.credv>=0};
 }
 
 export const ehParceiro=s=>/search partners|parceiros de pesquisa|search network partners/i.test(s);
@@ -63,6 +90,16 @@ export function nomesPais(cc){
 export function lerSegmentos(R,o){
   const us=o.us||(v=>'US$ '+v.toFixed(2)),meta=o.meta,cot=o.cot||1;
   return(R||[]).map(r=>{
+    if(r.tipo==='invalido'){
+      const T=r.T,cs=[],tx=T.invalidos/((T.cliques+T.invalidos)||1);
+      if(r.temInval){
+        cs.push(T.invalidos?`${T.invalidos} ${T.invalidos===1?'clique inválido':'cliques inválidos'} (${Math.round(tx*1000)/10}% de todos os cliques). O Google filtrou e não cobrou esses: o custo do relatório já vem sem eles. Clique repetido de concorrente ou de robô entra aqui.`:'Nenhum clique inválido no período.');
+        if(tx>=.2)cs.push('Passa de 1 em cada 5 cliques. Confere se a campanha está só na Pesquisa Google (sem parceiros de pesquisa nem Display) e com Presença no local: é por onde clique ruim costuma entrar. Se seguir alto, dá pra pedir uma análise ao suporte do Google.');
+      }
+      if(r.temCred)cs.push(T.credito||T.creditados?`Depois da fatura, o Google ainda devolveu ${us(T.credito/cot)}${T.creditados?` por ${T.creditados} ${T.creditados===1?'clique':'cliques'}`:''} como crédito por atividade inválida. Esse dinheiro volta na conta, às vezes num mês seguinte.`:'Sem crédito por atividade inválida no período.');
+      cs.push('Com a ponte de conversões ligada, a régua do ZenSpy olha custo por venda: clique inválido que passou só pesa se o custo por venda subir.');
+      return{tipo:'invalido',linhas:[],conselhos:cs,T};
+    }
     const linhas=r.linhas.map(x=>{const k={...x,custo:x.custo/cot};return{...k,dec:o.decidir(k,o.com)}});
     const cs=[];const soma=f=>linhas.filter(f).reduce((a,x)=>({custo:a.custo+x.custo,vendas:a.vendas+x.vendas,cliques:a.cliques+x.cliques}),{custo:0,vendas:0,cliques:0});
     if(r.tipo==='rede'){
@@ -103,10 +140,10 @@ export function lerSegmentos(R,o){
   });
 }
 
-const TIT={rede:'Rede',aparelho:'Aparelho',local:'Local'};
+const TIT={rede:'Rede',aparelho:'Aparelho',local:'Local',invalido:'Clique inválido'};
 export function segH(L,esc,us,fmt=String){
   if(!L||!L.length)return'';
-  return`<div class="pseg"><p><b>📡 Rede, aparelho e local</b></p>${L.map(s=>`<p class="pseg-t">${TIT[s.tipo]}</p>
+  return`<div class="pseg"><p><b>📡 ${L.every(s=>s.tipo==='invalido')?'Clique inválido':'Rede, aparelho e local'}</b></p>${L.map(s=>s.tipo==='invalido'?`<p class="pseg-t">${TIT.invalido}</p><ul class="pseg-c">${s.conselhos.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:`<p class="pseg-t">${TIT[s.tipo]}</p>
    <table class="pdec"><tr><th>${TIT[s.tipo]}</th><th>cliques</th><th>custo</th><th>vendas</th><th>régua</th></tr>${s.linhas.slice(0,12).map(x=>`<tr><td>${esc(x.seg)}</td><td class="n">${fmt(x.cliques)}</td><td class="n">${us(x.custo)}</td><td class="n">${fmt(x.vendas)}</td><td><span class="dz ${x.dec[0]}">${x.dec[1]}</span></td></tr>`).join('')}</table>
    <ul class="pseg-c">${s.conselhos.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`).join('')}</div>`;
 }
