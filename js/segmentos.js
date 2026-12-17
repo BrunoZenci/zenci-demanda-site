@@ -1,0 +1,112 @@
+// Rede, aparelho e local: o Piloto lê os relatórios segmentados do Google Ads e diz se corta parceiros de pesquisa,
+// um aparelho ou um local. O afiliado baixa Campanhas com Segmento → Rede (com parceiros de pesquisa) ou
+// Segmento → Dispositivo, e a tela Locais (onde estavam as pessoas). A decisão de cada linha é a mesma régua do Piloto
+// (a função decidir vem de fora, pra este arquivo não depender do piloto.js); aqui ficam só a leitura e os conselhos.
+// Fontes: ajuda do Google Ads sobre parceiros de pesquisa, ajustes de lance por dispositivo (com lance automático
+// só o -100% vale) e opções de local (Presença x Presença ou interesse).
+import {lerCsv,numero} from './conversoes.js?v=2';
+
+const tira=s=>String(s||'').toLowerCase().replace(/^\uFEFF/,'').replace(/["']/g,'').replace(/\s+/g,' ').trim();
+const RX={
+  rede:/^(network \(with search partners\)|network|ad network type( 1)?|rede \(com parceiros de pesquisa\)|rede|tipo de rede( 1)?)$/,
+  aparelho:/^(device|dispositivo|aparelho)$/,
+  local:/^(country\/territory|país\/território|country|país|location|local|localização|matched location|local correspondente|city|cidade|region|região|state|estado|metro area|área metropolitana)( \((user location|physical location|local do usuário|local físico)\))?$/,
+  cliques:/^(clicks|cliques)$/,
+  custo:/^(cost|custo)$/,
+  conv:/^(conversions|conversões|conv\.)$/,
+  moeda:/^(currency code|currency|código da moeda|moeda)$/,
+};
+// -> {seg:true, tipo:'rede'|'aparelho'|'local', nivel:'pais'|'regiao', linhas:[{seg,cliques,custo,vendas}], moeda} ou {erro}
+export function lerSegmento(txt){
+  txt=String(txt||'');
+  const L0=txt.split(/\r?\n/);
+  let h=-1,tipo='',col=-1;
+  for(let i=0;i<Math.min(10,L0.length)&&h<0;i++){
+    const t=(lerCsv(L0[i])[0]||[]).map(tira);
+    if(!t.some(x=>RX.cliques.test(x))||!t.some(x=>RX.custo.test(x)))continue;
+    for(const k of ['rede','aparelho','local']){const j=t.findIndex(x=>RX[k].test(x));if(j>=0){h=i;tipo=k;col=j;break}}
+  }
+  if(h<0)return{erro:'Não achei coluna de rede, dispositivo ou local com cliques e custo.'};
+  const L=lerCsv(L0.slice(h).join('\n'));
+  const cab=L[0].map(tira),ix=re=>cab.findIndex(x=>re.test(x));
+  const c={cliques:ix(RX.cliques),custo:ix(RX.custo),conv:ix(RX.conv),moeda:ix(RX.moeda)};
+  const nivel=tipo==='local'&&/^(country|país)/.test(cab[col])?'pais':'regiao';
+  const n0=v=>{const x=numero(v);return Number.isFinite(x)?x:0};
+  const M=new Map(),moedas=new Map();
+  for(const r of L.slice(1)){
+    const s=String(r[col]||'').trim();
+    if(!s||s==='--'||/^total/i.test(s)||/^total/i.test(String(r[0]||'').trim()))continue;
+    const m=c.moeda>=0?String(r[c.moeda]||'').trim().toUpperCase():'';if(m)moedas.set(m,(moedas.get(m)||0)+1);
+    const k=s.toLowerCase();let a=M.get(k);if(!a){a={seg:s,cliques:0,custo:0,vendas:0};M.set(k,a)}
+    a.cliques+=n0(r[c.cliques]);a.custo+=n0(r[c.custo]);a.vendas+=c.conv>=0?n0(r[c.conv]):0;
+  }
+  if(!M.size)return{erro:'O relatório segmentado não tem linhas.'};
+  const moeda=[...moedas].sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
+  return{seg:true,tipo,nivel,linhas:[...M.values()].sort((a,b)=>b.custo-a.custo),moeda,temConv:c.conv>=0};
+}
+
+export const ehParceiro=s=>/search partners|parceiros de pesquisa|search network partners/i.test(s);
+export const ehDisplay=s=>/display/i.test(s);
+const APARELHO=[['celular',/mobile|celular|smartphone|phone/i],['computador',/computer|desktop|computador/i],['tablet',/tablet/i],['tv',/\btv\b|tela de tv|connected tv/i]];
+export const aparelhoDe=s=>(APARELHO.find(([,re])=>re.test(s))||['outro'])[0];
+const NOME_AP={celular:'celulares',computador:'computadores',tablet:'tablets',tv:'telas de TV',outro:'outros aparelhos'};
+// nomes do país do teste em inglês e português, pra achar no relatório de locais
+export function nomesPais(cc){
+  const out=[];
+  for(const l of ['en','pt-BR'])try{out.push(new Intl.DisplayNames([l],{type:'region'}).of(cc))}catch(e){}
+  if(cc==='US')out.push('USA','EUA');if(cc==='GB')out.push('UK','United Kingdom','Reino Unido');
+  return[...new Set(out.filter(Boolean).map(x=>x.toLowerCase()))];
+}
+
+// R: lista de relatórios de lerSegmento; o: {com, cot, cc, decidir, meta}
+// -> [{tipo, linhas:[{...,dec}], conselhos:[texto]}]
+export function lerSegmentos(R,o){
+  const us=o.us||(v=>'US$ '+v.toFixed(2)),meta=o.meta,cot=o.cot||1;
+  return(R||[]).map(r=>{
+    const linhas=r.linhas.map(x=>{const k={...x,custo:x.custo/cot};return{...k,dec:o.decidir(k,o.com)}});
+    const cs=[];const soma=f=>linhas.filter(f).reduce((a,x)=>({custo:a.custo+x.custo,vendas:a.vendas+x.vendas,cliques:a.cliques+x.cliques}),{custo:0,vendas:0,cliques:0});
+    if(r.tipo==='rede'){
+      const P=soma(x=>ehParceiro(x.seg)),D=soma(x=>ehDisplay(x.seg)&&!ehParceiro(x.seg)),G=soma(x=>!ehParceiro(x.seg)&&!ehDisplay(x.seg));
+      if(D.custo>0)cs.push(`A campanha também apareceu na Rede de Display (${us(D.custo)}${D.vendas?`, ${D.vendas} venda${D.vendas>1?'s':''}`:', sem venda'}). Pra fundo de funil é só Pesquisa: em Configurações → Redes, desmarca Rede de Display.`);
+      if(P.cliques||P.custo){
+        const cpaP=P.vendas?P.custo/P.vendas:0,cpaG=G.vendas?G.custo/G.vendas:0;
+        if(!P.vendas&&P.custo>=2*meta)cs.push(`Os parceiros de pesquisa gastaram ${us(P.custo)} sem venda${G.vendas?`, enquanto a Pesquisa Google vendeu ${G.vendas}`:''}. Desmarca Parceiros de pesquisa em Configurações → Redes.`);
+        else if(P.vendas&&cpaP>o.com)cs.push(`Nos parceiros de pesquisa cada venda saiu por ${us(cpaP)}, acima da comissão. Desmarca Parceiros de pesquisa em Configurações → Redes.`);
+        else if(P.vendas&&cpaG&&cpaP>cpaG*1.5)cs.push(`Os parceiros vendem (${us(cpaP)} por venda), mas bem mais caro que a Pesquisa Google (${us(cpaG)}). Pode manter, mas se o orçamento for curto, desmarca eles e deixa a verba na Pesquisa Google.`);
+        else if(P.vendas)cs.push(`Os parceiros de pesquisa vendem dentro da conta (${us(cpaP)} por venda): pode deixar ligado.`);
+        else cs.push(`Os parceiros de pesquisa gastaram ${us(P.custo)} e ainda não venderam. Pouco dado: olha de novo quando chegarem a ${us(2*meta)}.`);
+      }else cs.push('Só Pesquisa Google no relatório: os parceiros de pesquisa já estão desligados ou não gastaram.');
+    }
+    if(r.tipo==='aparelho'){
+      const vende=linhas.filter(x=>x.vendas>0);
+      const corta=linhas.filter(x=>x.dec[0]==='p');
+      for(const x of corta){
+        const nm=NOME_AP[aparelhoDe(x.seg)];
+        cs.push(vende.length&&!vende.includes(x)
+          ?`Em ${nm} foram ${us(x.custo)} ${x.vendas?`e cada venda saiu por ${us(x.custo/x.vendas)}`:'sem venda'}, enquanto ${vende.map(v=>NOME_AP[aparelhoDe(v.seg)]).join(' e ')} ${vende.length>1?'venderam':'vendeu'}. Põe ajuste de lance de −100% em ${nm} (campanha → Dispositivos).`
+          :`Em ${nm} foram ${us(x.custo)}${x.vendas?`, cada venda por ${us(x.custo/x.vendas)}`:' sem venda'}. Como nenhum aparelho vende bem, o problema não parece ser o aparelho: olha a página e os termos primeiro.`);
+      }
+      if(!corta.length){const top=[...vende].sort((a,b)=>b.vendas-a.vendas)[0];cs.push(top?`Nenhum aparelho passou da régua de corte. Quem mais vendeu: ${NOME_AP[aparelhoDe(top.seg)]} (${top.vendas}).`:'Nenhum aparelho gastou o bastante pra cortar ainda.')}
+      cs.push('Com CPA desejado ou Maximizar conversões, o Google ignora ajuste de lance por aparelho, menos o −100%, que tira o aparelho da campanha.');
+    }
+    if(r.tipo==='local'){
+      const nomes=nomesPais(o.cc||'US'),dentro=x=>nomes.some(nm=>x.seg.toLowerCase().includes(nm));
+      const fora=linhas.filter(x=>!dentro(x));const F=fora.reduce((a,x)=>({custo:a.custo+x.custo,vendas:a.vendas+x.vendas}),{custo:0,vendas:0});
+      if(fora.length&&F.custo>0)cs.push(`${us(F.custo)} foram gastos fora do país da campanha (${fora.slice(0,3).map(x=>x.seg).join(', ')}${fora.length>3?'…':''})${F.vendas?`, com ${F.vendas} venda${F.vendas>1?'s':''}`:', sem venda'}. Em Configurações → Locais → Opções de local, escolhe “Presença: pessoas no local ou que estão regularmente nele”.`);
+      if(r.nivel==='regiao'){
+        const corta=linhas.filter(x=>dentro(x)&&x.dec[0]==='p');
+        if(corta.length)cs.push(`Gastaram sem dar conta: ${corta.slice(0,3).map(x=>`${x.seg} (${us(x.custo)})`).join(', ')}. Dá pra excluir esse${corta.length>1?'s':''} local${corta.length>1?'is':''} em Configurações → Locais, se o resto do país vender.`);
+      }
+      if(!cs.length)cs.push('Todo o gasto ficou no país da campanha e nenhum local passou da régua de corte.');
+    }
+    return{tipo:r.tipo,nivel:r.nivel,linhas,conselhos:cs};
+  });
+}
+
+const TIT={rede:'Rede',aparelho:'Aparelho',local:'Local'};
+export function segH(L,esc,us,fmt=String){
+  if(!L||!L.length)return'';
+  return`<div class="pseg"><p><b>📡 Rede, aparelho e local</b></p>${L.map(s=>`<p class="pseg-t">${TIT[s.tipo]}</p>
+   <table class="pdec"><tr><th>${TIT[s.tipo]}</th><th>cliques</th><th>custo</th><th>vendas</th><th>régua</th></tr>${s.linhas.slice(0,12).map(x=>`<tr><td>${esc(x.seg)}</td><td class="n">${fmt(x.cliques)}</td><td class="n">${us(x.custo)}</td><td class="n">${fmt(x.vendas)}</td><td><span class="dz ${x.dec[0]}">${x.dec[1]}</span></td></tr>`).join('')}</table>
+   <ul class="pseg-c">${s.conselhos.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`).join('')}</div>`;
+}

@@ -22,6 +22,7 @@ import {notaDe,anel} from './nota.js';
 import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso} from './gestor.js?v=6';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
+import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=2';
 import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=4';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao} from './comunidade.js?v=1';
@@ -95,6 +96,13 @@ export function lerRelatorio(txt){
   if(!linhas.length)return{erro:'O relatório não tem linhas com palavra e custo. Confere o período escolhido no Google Ads.'};
   const moeda=[...moedas].sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
   return{tipo,linhas,moeda,temDia:c.dia>=0,temConv:c.conv>=0,temQs:tipo==='kw'&&[c.qs,c.ctr,c.rel,c.pag].some(x=>x>=0)};
+}
+
+// um arquivo qualquer do Google Ads: palavras ou termos; se não for, relatório segmentado por rede, aparelho ou local
+export function lerArquivo(txt){
+  const r=lerRelatorio(txt);if(!r.erro)return r;
+  if(String(txt||'').length>MAX)return r;
+  const s=lerSegmento(txt);return s.erro?r:s;
 }
 
 // junta a mesma palavra (ou termo) que aparece em mais de uma campanha ou linha
@@ -218,6 +226,7 @@ function css(){
     +'.pil .ptv{border-left:3px solid var(--teal);padding:2px 0 2px 10px;margin:10px 0}'
     +'.pil .pnv{border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px;margin:10px 0}.pil .pnv ol{margin:6px 0 0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.45}.pil .pnv li.olha{color:var(--amber,#f5b942)}.pil .pnv li.ok{opacity:.75}.pil .pnv li span{display:inline-block;width:1.3em}'
     +'.pil table.pdec{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}.pil .pdec td,.pil .pdec th{padding:6px 4px;border-bottom:1px solid var(--line,#333);text-align:left;vertical-align:top}'
+    +'.pil .pseg{margin:12px 0;padding:10px 12px;border:1px solid var(--line,#333);border-radius:10px}.pil .pseg-t{margin:10px 0 0;font-weight:600;font-size:13px;opacity:.85}.pil .pseg-c{margin:4px 0 0;padding-left:18px;font-size:13px}.pil .pseg-c li{margin:4px 0}'
     +'.pil .pdec th{font-weight:600;font-size:12px;opacity:.8}.pil .pdec td.n{text-align:right;white-space:nowrap}.pil .pdec small{display:block;opacity:.75;margin-top:2px}'
     +'.pil .dz{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}'
     +'.pil .dz.e{background:rgba(0,229,200,.18);color:var(--teal)}.pil .dz.m{background:rgba(120,200,120,.18)}.pil .dz.r{background:rgba(255,179,71,.2);color:#ffb347}.pil .dz.p{background:rgba(255,110,110,.2);color:#ff8a8a}.pil .dz.a{background:rgba(127,127,127,.18)}'
@@ -265,7 +274,7 @@ export function renderPiloto(n){
      <p class="cnote">Com a trava, a ordem do dia manda parar antes do prejuízo passar desse valor. Fica salvo só neste navegador.</p>
      <p>Deixa o <b>AI Max para Pesquisa</b> desligado nessa campanha. Ele é opcional, mas o Google costuma sugerir ligar: abre a campanha pra buscas largas e gasta fora de quem procura o produto pelo nome.</p></li>
     <li class="${pp[3]?'ok':''}">${ch(3,'4. Ler o resultado e decidir')}
-     <p>No Google Ads, abre <b>Palavras-chave</b>, escolhe o período do teste, liga <b>Segmento → Tempo → Dia</b> e baixa em <b>⬇ → .csv</b>. O ZenSpy te dá uma ordem só pro dia, com a conta da comissão feita. Se quiser as negativas, baixa também <b>Termos de pesquisa</b>. Escolhe os dois aqui de uma vez.</p>
+     <p>No Google Ads, abre <b>Palavras-chave</b>, escolhe o período do teste, liga <b>Segmento → Tempo → Dia</b> e baixa em <b>⬇ → .csv</b>. O ZenSpy te dá uma ordem só pro dia, com a conta da comissão feita. Se quiser as negativas, baixa também <b>Termos de pesquisa</b>. Pra saber se corta parceiros de pesquisa, aparelho ou local, baixa <b>Campanhas</b> com <b>Segmento → Rede (com parceiros de pesquisa)</b> ou <b>Segmento → Dispositivo</b>, e a tela <b>Locais → Onde estavam as pessoas</b>. Escolhe todos aqui de uma vez.</p>
      <div class="convg"><label>Comissão por venda (US$)<input id="pCom" type="number" inputmode="decimal" min="0" step="1" value="${com||''}"></label>
      <label>Cotação, se a conta não for em dólar<input id="pCot" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ex.: 5,40 (R$ por US$)"></label>
      <label>Checkouts até agora (opcional, da rede ou do FlowSpy)<input id="pChk" type="number" inputmode="numeric" min="0" step="1" placeholder="quantos chegaram no carrinho" value="${+g.chk||''}"></label></div>
@@ -303,10 +312,12 @@ function mostrar(n){
   const out=$('pRes');if(!out||!ult)return;
   const com=comAtual();
   if(!com){out.innerHTML='<p>Põe a comissão por venda (US$) pra ver a decisão.</p>';return}
-  const base=ult.kw||ult.termo,moeda=base.moeda;
+  const base=ult.kw||ult.termo||(ult.seg||[])[0],moeda=base.moeda;
   const cot=moeda&&moeda!=='USD'?cotAtual():1;
   if(!cot){out.innerHTML=`<p>O relatório está em ${esc(moeda)}. Põe a cotação (quantos ${esc(moeda)} vale 1 dólar) pra comparar com a comissão.</p>`;return}
   const kws=ult.kw?juntar(ult.kw.linhas,cot):[],ter=ult.termo?juntar(ult.termo.linhas,cot):[];
+  const gd0=dados()[n]||{},SG=lerSegmentos(ult.seg,{com,cot,cc:ALVOS.includes(gd0.cc)?gd0.cc:paisDaCampanha(n),decidir,meta:com*CPA_PCT,us});
+  if(!ult.kw&&!ult.termo){out.innerHTML=SG.length?segH(SG,esc,us,fmt)+'<p class="cnote">Pra ordem do dia e a decisão por palavra, escolhe também o relatório de Palavras-chave.</p>':'<p>Escolhe o relatório de Palavras-chave.</p>';return}
   const lista=kws.length?kws:ter;
   const tot=lista.reduce((a,k)=>({custo:a.custo+k.custo,vendas:a.vendas+k.vendas,cliques:a.cliques+k.cliques,impr:a.impr+(k.impr||0)}),{custo:0,vendas:0,cliques:0,impr:0});
   const lucro=tot.vendas*com-tot.custo,dg=decidir(tot,com);
@@ -338,6 +349,7 @@ function mostrar(n){
    <p class="kcsv">${pausar.length?`<button type="button" class="kbtn" data-cp="${esc(pausar.join('\n'))}">${pausar.length>1?`copiar as ${fmt(pausar.length)} pra pausar`:'copiar a palavra pra pausar'}</button> `:''}${escalar.length?`<button type="button" class="kbtn" data-cp="${esc(escalar.join('\n'))}">${escalar.length>1?`copiar as ${fmt(escalar.length)} pra escalar`:'copiar a palavra pra escalar'}</button>`:''}</p>
    ${mudH(RM,{esc,us,ex:!!ult.ex,hoje:ult.ex&&dias.length?dias[dias.length-1].dia:hoje})}
    ${blocoQs(kws,ult.kw)}
+   ${segH(SG,esc,us,fmt)}
    ${amB}
    ${ter.length?termosH(termosQueVenderam(ter,kws,n,com),esc,us):''}
    ${ter.length?(neg.length?`<p><b>Negativas pelos termos de pesquisa</b> ${`<button type="button" class="kbtn" data-cp="${esc(neg.map(t=>`[${t.txt}]`).join('\n'))}">copiar ${fmt(neg.length)}</button>`}</p><ul class="negs">${neg.slice(0,20).map(t=>`<li>[${esc(t.txt)}] <small>${esc(t.por)} · ${us(t.custo)}</small></li>`).join('')}</ul><p class="cnote">Em correspondência exata, pra não bloquear busca boa. Confere antes de pôr na campanha.</p>`:'<p class="cnote">Nenhum termo de pesquisa com cara de negativa: nada de quem já comprou nem de busca que não cita o produto.</p>'):(kws.length?'<p class="cnote">Escolhe também o relatório de Termos de pesquisa pra ver as negativas sugeridas.</p>':'')}
@@ -380,8 +392,14 @@ function exemplo(n,com,semVenda=false){
     [`${puro} reviews complaints`,'Phrase','ZenSpy · teste',`${puro} review`,'12','USD',c(.17),'0'],
     ['best vitamins for tingling feet','AI Max','ZenSpy · teste','','16','USD',c(.22),'0']];
   const csv=A=>A.map(r=>r.map(x=>/[",]/.test(x)?`"${x.replace(/"/g,'""')}"`:x).join(',')).join('\n');
-  if(semVenda)for(const A of [kw,te])for(const r of A.slice(3))r[A[2].indexOf('Conversions')]='0';
-  return{kw:lerRelatorio(csv(kw)),termo:lerRelatorio(csv(te))};
+  const rd=[['Campaign report'],[`${f(ini)} - ${f(d)}`],['Campaign','Network (with search partners)','Clicks','Currency code','Cost','Conversions'],
+    ['ZenSpy · teste','Google search','250','USD',c(3.6),'5'],['ZenSpy · teste','Search partners','48','USD',c(1.25),'0']];
+  const ap=[['Device report'],[`${f(ini)} - ${f(d)}`],['Campaign','Device','Clicks','Currency code','Cost','Conversions'],
+    ['ZenSpy · teste','Mobile phones','170','USD',c(1.65),'4'],['ZenSpy · teste','Computers','80','USD',c(1.2),'1'],['ZenSpy · teste','Tablets','48','USD',c(2),'0']];
+  const lc=[['User locations report'],[`${f(ini)} - ${f(d)}`],['Country/Territory (User location)','Clicks','Currency code','Cost','Conversions'],
+    ['United States','286','USD',c(4.7),'5'],['India','12','USD',c(.15),'0']];
+  if(semVenda)for(const A of [kw,te,rd,ap,lc])for(const r of A.slice(3))r[A[2].indexOf('Conversions')]='0';
+  return{kw:lerRelatorio(csv(kw)),termo:lerRelatorio(csv(te)),seg:[rd,ap,lc].map(A=>lerSegmento(csv(A)))};
 }
 
 function pacote(n){
@@ -418,12 +436,12 @@ export function ligarPiloto(opts={}){
     const n=S.aberto;if(!n)return;
     const c=e.target.closest('[data-pp]');if(c){marcarPasso(n,+c.dataset.pp,c.checked);renderPiloto(n);return}
     if(e.target.id==='pArq'){
-      const fs=[...(e.target.files||[])].slice(0,4);if(!fs.length)return;
-      Promise.all(fs.map(f=>f.size>MAX?Promise.resolve({erro:`${f.name} passa de 20 MB.`}):f.arrayBuffer().then(b=>lerRelatorio(decodificar(b)))))
+      const fs=[...(e.target.files||[])].slice(0,6);if(!fs.length)return;
+      Promise.all(fs.map(f=>f.size>MAX?Promise.resolve({erro:`${f.name} passa de 20 MB.`}):f.arrayBuffer().then(b=>lerArquivo(decodificar(b)))))
         .then(R=>{
           const er=R.filter(r=>r.erro);const ok=R.filter(r=>!r.erro);
           if(!ok.length){$('pRes').innerHTML=`<p>${esc(er[0].erro)}</p>`;return}
-          ult={n,kw:ok.find(r=>r.tipo==='kw')||null,termo:ok.find(r=>r.tipo==='termo')||null};
+          ult={n,kw:ok.find(r=>r.tipo==='kw')||null,termo:ok.find(r=>r.tipo==='termo')||null,seg:ok.filter(r=>r.seg)};
           marcarPasso(n,3,true);renderPiloto(n);
           if(er.length)toast(er[0].erro);
         }).catch(()=>{$('pRes').innerHTML='<p>Não consegui ler esse arquivo. Baixa de novo em .csv no Google Ads.</p>'});
