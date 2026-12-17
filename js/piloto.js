@@ -13,8 +13,8 @@
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,load,save,toast,cname} from './util.js';  // copiar: o clique em data-cp é tratado no main.js
 import {lerCsv,numero} from './conversoes.js?v=2';
-import {linkOk} from './pagina.js?v=13';
-import {nomeKw,intencao} from './kit.js?v=7';
+import {linkOk,campoRede} from './pagina.js?v=13';
+import {nomeKw,intencao} from './kit.js?v=8';
 import {CPA_PCT} from './plano.js?v=14';
 import {stats,veredito,proibeGoogle} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
@@ -22,11 +22,11 @@ import {notaDe,anel} from './nota.js';
 import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance} from './gestor.js?v=9';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
-import {contaDoProduto} from './contas.js?v=9';
+import {contaDoProduto} from './contas.js?v=10';
 import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
 import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=3';
 import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=3';
-import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=4';
+import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=5';
 import {lerAnuncios,recado,recadoH,RECADO_CSS} from './recado.js?v=1';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao} from './comunidade.js?v=1';
@@ -280,7 +280,8 @@ export function renderPiloto(n){
      <p class="kcsv"><button type="button" class="kbtn" id="pPack">📦 baixar página + campanha</button></p>
      <p class="cnote">O navegador pode perguntar se deixa baixar 2 arquivos: deixa. Preenche o que está em amarelo na página e sobe ela nesse endereço antes de publicar a campanha.</p></li>
     <li class="${pp[1]?'ok':''}">${ch(1,'2. Ligar a ponte de conversões')}
-     <p>No Google Ads, em <b>Metas → Conversões → Nova ação → Importar → cliques</b>, cria a ação "Venda afiliado". O script da página já guarda o gclid no teu link. Quando sair venda, sobe o relatório da rede na <b>Ponte de conversões</b>, lá no kit: é isso que faz a coluna Conversões aparecer palavra por palavra.</p></li>
+     <p>No Google Ads, em <b>Metas → Conversões → Nova ação → Importar → cliques</b>, cria a ação "Venda afiliado". Confere em <b>Administrador → Configurações da conta</b> que a <b>Marcação automática</b> está ligada: sem ela o Google não manda o gclid e nenhuma venda volta. O script da página já guarda o gclid no teu link. Se usa modelo de acompanhamento ou redirecionador, põe o rastreio no <b>Sufixo do URL final</b>: redirecionador no meio costuma perder o gclid. Quando sair venda, sobe o relatório da rede na <b>Ponte de conversões</b>, lá no kit: é isso que faz a coluna Conversões aparecer palavra por palavra.</p>
+     <p class="kcsv"><button type="button" class="kbtn" id="pTstP">🧪 testar a ponte antes de gastar</button></p><div id="pTstR" aria-live="polite"></div></li>
     <li class="${pp[2]?'ok':''}">${ch(2,'3. Rodar com a régua de pausa')}
      <p>${com?`Meta do CPA: <b>US$ ${fmt(meta)}</b> (60% da comissão de US$ ${fmt(com)}). Sem venda, revisa com US$ ${fmt(REVISA*meta)} gastos e <b>pausa com US$ ${fmt(PAUSA*meta)}</b>. Com US$ ${fmt(orc)} por dia, isso dá uns ${dias} ${dias===1?'dia':'dias'} de teste.`:'Confere a comissão na plataforma e põe no passo 4: a régua sai dela (meta de 60% da comissão, pausa com 3 metas sem venda).'}</p>
      <div class="convg"><label>Trava de prejuízo: quanto você aceita perder nesse produto (US$)<input id="pTrava" type="number" inputmode="decimal" min="0" step="1" placeholder="${meta?`a régua sugere ${fmt(PAUSA*meta)}`:'ex.: 100'}" value="${trava||''}"></label>
@@ -425,6 +426,22 @@ function guardar(n,campo,val){
 
 // título de página inventado pro exemplo: fala de preço e não de "se funciona", pra o aviso aparecer
 const EX_H1=n=>{const p=nomeKw(n).replace(/\b\w/g,c=>c.toUpperCase())||'Produto';return`${p} Review: Ingredients, Price and Refund`};
+// testar a ponte: o endereço da página com um gclid de teste; quem abre e toca no botão de compra vê se o código
+// chega no link de afiliado (sem marcação automática ou com redirecionador no meio, ele se perde)
+export function linkTestePonte(url,campo='extclid',dia=hojeIso()){
+  url=String(url||'').trim();if(!linkOk(url))return null;
+  let u;try{u=new URL(url)}catch(e){return null}
+  const cod='ZenSpyTeste_'+String(dia).replace(/\D/g,'').slice(0,8);
+  u.searchParams.set('gclid',cod);u.hash='';
+  return{url:u.toString(),cod,campo:String(campo||'extclid').replace(/[^A-Za-z0-9_]/g,'')||'extclid'};
+}
+export function testePonteH(T,esc){
+  if(!T)return'<p class="cnote">Põe o endereço da página no passo 1 (https://...) e aperta de novo.</p>';
+  return`<ol class="ptst"><li>Abre <a href="${esc(T.url)}" target="_blank" rel="noopener">este endereço da tua página</a> no celular ou aqui. <button type="button" class="kbtn" data-cp="${esc(T.url)}">copiar</button></li>
+   <li>Toca no botão de compra da página.</li>
+   <li>Na página que abrir (ou no endereço dela), procura <b>${esc(T.campo)}=${esc(T.cod)}</b>. Achou: a ponte funciona. Não achou: o script da ponte não está na página, o link de afiliado não é da rede certa, ou tem um redirecionador no meio que joga o código fora.</li></ol>
+   <p class="cnote">O código de teste não vira venda nem clique no Google: serve só pra ver se ele passa.</p>`;
+}
 function exemplo(n,com,semVenda=false){
   // números inventados, na proporção da comissão, pra cada decisão aparecer pelo menos uma vez
   const puro=nomeKw(n)||'produto',d=new Date(),f=x=>x.toISOString().slice(0,10),ini=new Date(d-7*864e5);
@@ -532,6 +549,8 @@ export function ligarPiloto(opts={}){
       const b=$('pTreino');if(b)b.innerHTML=treinoBox();return}
     if(e.target.closest('#pIcs')){const t=icsDe(n,(dados()[n]||{}).ini);if(!t)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.download='zenspy-plano-30-dias.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Abre o arquivo pra pôr os 5 lembretes no teu calendário.');return}
     if(e.target.closest('#pAuto')){usarConta(n);return}
+    if(e.target.closest('#pTstP')){const v=(S.pgLink&&S.pgLink[n])||{},u=(($('pUrl')||{}).value||'').trim()||(S.kitUrl&&S.kitUrl[n])||'',link=(($('pLink')||{}).value||'').trim()||v.link||'';
+      const o=$('pTstR');if(o)o.innerHTML=testePonteH(linkTestePonte(u,campoRede(link,($('kCvP')||{}).value)),esc);return}
     if(e.target.closest('#pMudOk')){
       const ks=[...document.querySelectorAll('#pRes [data-mk]:checked')].map(x=>x.dataset.mk),dia=(($('pMudDia')||{}).value||'').trim(),hoje=hojeIso();
       if(!ks.length){toast('Marca o que você mexeu nesse dia.');return}

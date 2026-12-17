@@ -22,7 +22,7 @@ export function itensAntes(n,ctx={}){
   add('pagina','A tua página tem política de privacidade, termos, contato, aviso de afiliado e, se for suplemento, o aviso da FDA. A página do kit já sai com eles.');
   add('textos','Títulos, descrições e página sem promessa de cura, resultado garantido ou "site oficial". O radar e o checador aqui em cima conferem.');
   add('campanha','Campanha de Pesquisa, um país por campanha com o local "Presença", idioma igual ao do anúncio e da página, sem Parceiros de pesquisa, sem Display e com o AI Max desligado.');
-  add('conversao','Ação de conversão "Venda afiliado" criada no Google Ads e o script da ponte na página, pra venda contar palavra por palavra.');
+  add('conversao','Ação de conversão "Venda afiliado" criada, Marcação automática ligada e o script da ponte na página, testado no passo 2 do Piloto (o botão de compra tem que levar o código de teste), pra venda contar palavra por palavra.');
   add('regua','Orçamento do dia e a régua de pausa anotados: quanto gastar sem venda antes de revisar e de pausar.');
   return it;
 }
