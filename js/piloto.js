@@ -13,8 +13,9 @@
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,load,save,toast,cname} from './util.js';  // copiar: o clique em data-cp é tratado no main.js
 import {lerCsv,numero} from './conversoes.js?v=4';
-import {linkOk,campoRede} from './pagina.js?v=16';
-import {nomeKw,intencao} from './kit.js?v=17';
+import {linkOk,campoRede} from './pagina.js?v=17';
+import {checarLink,linkH,erroLink} from './link.js?v=1';
+import {nomeKw,intencao} from './kit.js?v=18';
 import {CPA_PCT} from './plano.js?v=14';
 import {stats,veredito,proibeGoogle,delta} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
@@ -22,11 +23,11 @@ import {notaDe,anel} from './nota.js';
 import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance} from './gestor.js?v=9';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
-import {contaDoProduto} from './contas.js?v=19';
+import {contaDoProduto} from './contas.js?v=20';
 import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
 import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=3';
 import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=6';
-import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=14';
+import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=15';
 import {porQueCaiu,caiuH} from './caiu.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {lerAnuncios,recado,recadoH,RECADO_CSS} from './recado.js?v=3';
@@ -287,6 +288,7 @@ export function renderPiloto(n){
      <p>Cola o teu link de afiliado e o endereço onde a página vai ficar. Sai a página de review (com o script da ponte já dentro) e a campanha pro Google Ads Editor apontando pra ela, com sitelinks e frases de destaque.</p>
      <div class="convg"><label>Link de afiliado<input id="pLink" type="url" inputmode="url" placeholder="https://..." autocomplete="off" spellcheck="false" value="${esc(v.link||'')}"></label>
      <label>Endereço da página de review<input id="pUrl" type="url" inputmode="url" placeholder="https://teusite.com/review" autocomplete="off" spellcheck="false" value="${esc(url)}"></label></div>
+     <div id="pLinkLk" aria-live="polite">${linkH(checarLink(v.link,{meta:m,nick:S.cbNick}),esc)}</div>
      <p class="kcsv"><button type="button" class="kbtn" id="pPack">📦 baixar página + campanha</button></p>
      <p class="cnote">O navegador pode perguntar se deixa baixar 2 arquivos: deixa. Preenche o que está em amarelo na página e sobe ela nesse endereço antes de publicar a campanha.</p></li>
     <li class="${pp[1]?'ok':''}">${ch(1,'2. Ligar a ponte de conversões')}
@@ -526,6 +528,7 @@ function exemplo(n,com,semVenda=false,caiu=false){
 function pacote(n){
   const link=(($('pLink')||{}).value||'').trim(),url=(($('pUrl')||{}).value||'').trim();
   if(!linkOk(link)){toast('Cola o teu link de afiliado começando com https://.');return}
+  {const erl=erroLink(link,{meta:S.meta[n],nick:S.cbNick});if(erl){toast(erl);$('pLink').focus();return}}
   if(!/^https:\/\/[^\s/]+\.[^\s]+$/i.test(url)){toast('Põe o endereço da página começando com https://. É pra onde o anúncio e os sitelinks vão levar.');return}
   const pl=$('kPgL'),pb=$('kPgB'),ku=$('kUrl'),kc=$('kCsv');
   if(!pl||!pb){toast('O kit ainda está carregando. Tenta de novo em um instante.');return}
@@ -577,6 +580,7 @@ function vooExemplo(n){
 export function ligarPiloto(opts={}){
   if(ligado)return;const box=$('dPiloto');if(!box)return;ligado=true;
   ligarComunidade(()=>{if(S.aberto)renderPiloto(S.aberto)});
+  box.addEventListener('input',e=>{if(e.target.id!=='pLink'||!S.aberto)return;const o=$('pLinkLk');if(o)o.innerHTML=linkH(checarLink(e.target.value,{meta:S.meta[S.aberto],nick:S.cbNick}),esc)});
   box.addEventListener('change',e=>{
     const n=S.aberto;if(!n)return;
     const c=e.target.closest('[data-pp]');if(c){marcarPasso(n,+c.dataset.pp,c.checked);renderPiloto(n);return}

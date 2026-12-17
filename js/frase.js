@@ -5,11 +5,12 @@
 // quando não dá pra entender, os campos aparecem pra escolher. Tudo roda no navegador.
 import {riscoNome} from './nomes.js?v=1';
 import {S,ALVOS,EUROPA} from './state.js';
+import {checarLink,linkH,erroLink} from './link.js?v=1';
 import {$,esc,fmt,usd,cname,emPais,fmtData,selo,toast,save} from './util.js';
 import {stats,sinalPais,perTxt,restricaoBruta,proibeGoogle,quedaDe,tend3m,pctTxt} from './stats.js?v=14';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
-import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js?v=17';
-import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio,campoVideo,lerVideo,previaVideo,avisoVideoRuim,guiaNoAr,baixarZip,campoOrdem,lerOrdem,campoVersao,campoRede} from './pagina.js?v=16';
+import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js?v=18';
+import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio,campoVideo,lerVideo,previaVideo,avisoVideoRuim,guiaNoAr,baixarZip,campoOrdem,lerOrdem,campoVersao,campoRede} from './pagina.js?v=17';
 import {htmlPrevia} from './previa.js?v=3';
 import {campoConsent,lerConsent,ehEuropa} from './consent.js?v=2';
 import {IDIOMA_ADS} from './idioma/anuncio.js?v=1';
@@ -282,6 +283,7 @@ function fimH(c,K,ped,seg){
     <p class="frseg">Campanha de <b>${esc(c.n)}</b> ${esc(emPais(c.cc))} montada em <b>${esc(seg)} s</b>.</p>
     <div class="convg"><label>Teu link de afiliado <small>(pra página)</small><input id="frLink" type="url" inputmode="url" placeholder="https://..." spellcheck="false"></label>
       <label>URL da tua página de review <small>(pro anúncio, opcional)</small><input id="frUrl" type="url" inputmode="url" placeholder="https://teusite.com/review" spellcheck="false"></label></div>
+    <div id="frLinkLk" aria-live="polite"></div>
     ${seletorIdioma('frI',ctx.idioma||'en')}
     ${campoVideo('frD',c.n,((S.pgLink||{})[c.n]||{}).video)}
     ${campoRastreio('frD')}
@@ -314,6 +316,7 @@ function ligar(){
     if(e.target.closest('#frPg')&&ctx.c){
       const link=(($('frLink')||{}).value||'').trim();
       if(!linkOk(link)){toast('Cola o teu link de afiliado começando com https://.');$('frLink').focus();return}
+      {const erl=erroLink(link,{meta:S.meta[ctx.c.n],nick:S.cbNick});if(erl){toast(erl);$('frLink').focus();return}}
       const video=lerVideo('frD');if(video===null){toast(avisoVideoRuim);$('frDVid').focus();return}
       const n=ctx.c.n,ajuste=lerCampos('frD'),rastreio=lerRastreio('frD'),ab=lerOrdem('frD'),consent=lerConsent('frD');
       if(ab.ordem==='ab'){const cv=campoVersao(link,ab.campoAB);
@@ -333,6 +336,7 @@ function ligar(){
     const fb=$('frForB');if(fb)fb.innerHTML=linhaForca(n,K.T,K.D,esc);
     const pv=$('frPrev');if(pv)pv.innerHTML=htmlPrevia(K.T,K.D,($('frUrl')||{}).value||'',ctx.ci||0,K.R);const rd=$('frRad');if(rd)rd.innerHTML=await radarTxt(h,n)});
   d.addEventListener('input',e=>{if(e.target.id==='frDVid'){const o=$('frDVidOk');if(o)o.innerHTML=previaVideo(e.target.value);return}
+    if(e.target.id==='frLink'&&ctx.c){const o=$('frLinkLk');if(o)o.innerHTML=linkH(checarLink(e.target.value,{meta:S.meta[ctx.c.n],nick:S.cbNick}),esc);return}
     if(e.target.id==='frUrl'&&ctx.K){const b=$('frPrev');if(b)b.innerHTML=htmlPrevia(ctx.K.T,ctx.K.D,e.target.value,ctx.ci||0,ctx.K.R)}});
   d.addEventListener('close',()=>{rodada++});
 }

@@ -8,6 +8,7 @@
 // depoimento, sem "site oficial", sem promessa e sem contador. Já vem com o script da ponte de conversões.
 import {$,esc,load,save,toast} from './util.js';
 import {S} from './state.js';
+import {checarLink,linkH,erroLink} from './link.js?v=1';
 import {scriptPresell} from './conversoes.js?v=4';
 import {headConsent,bannerConsent,campoConsent,lerConsent,ehEuropa} from './consent.js?v=2';
 import {radar,htmlRadar} from './radar.js?v=5';
@@ -718,6 +719,7 @@ export function caixaPagina(n,cc){
    <p>Presell de review no formato das que aprovam e convertem em saúde, já preenchida com o que o robô do ZenSpy leu na página do produtor: foto, pacotes e preços, rótulo, modo de uso, garantia e selos. Texto no tema do produto e dentro das regras do Google Ads (aviso de afiliado, aviso da FDA, privacidade, termos, sem promessa e sem contador), com o script da ponte de conversões.</p>
    <div id="kPgF">${resumoFicha((S.ficha||{})[n])}</div>
    <div class="convg"><label>Link de afiliado<input id="kPgL" type="url" inputmode="url" placeholder="https://..." autocomplete="off" spellcheck="false" value="${esc(v.link||'')}"></label><label>Nome do teu site <small>(opcional)</small><input id="kPgS" autocomplete="off" value="${esc(v.site||'')}"></label></div>
+   <div id="kPgLk" aria-live="polite">${linkH(checarLink(v.link,{meta:S.meta[n],nick:S.cbNick}),esc)}</div>
    ${seletorIdioma('kPgI',idiomaInicial(n,cc))}
    ${campoVideo('kPg',n,v.video)}
    ${campoRastreio('kPg')}
@@ -734,10 +736,12 @@ export function ligarPagina(n,tipo){
   const b=$('kPgB');if(!b)return;
   carregarFicha(n).then(f=>{const el=$('kPgF');if(el)el.innerHTML=resumoFicha(f)});
   ligarVideo('kPg');
+  const il=$('kPgL');if(il&&!il.dataset.lk){il.dataset.lk='1';il.addEventListener('input',()=>{const o=$('kPgLk');if(o)o.innerHTML=linkH(checarLink(il.value,{meta:S.meta[n],nick:S.cbNick}),esc)})}
   const cx=b.closest('.kbox');if(cx&&!cx.dataset.noar){cx.dataset.noar='1';cx.addEventListener('click',e=>{if(e.target.closest('[data-noar]'))baixarZip()})}
   b.onclick=async()=>{
     const link=(($('kPgL')||{}).value||'').trim(),site=(($('kPgS')||{}).value||'').trim().slice(0,60);
     if(!linkOk(link)){toast('Cola o teu link de afiliado começando com https://.');return}
+    const erl=erroLink(link,{meta:S.meta[n],nick:S.cbNick});if(erl){toast(erl);$('kPgL').focus();return}
     const video=lerVideo('kPg');if(video===null){toast(avisoVideoRuim);$('kPgVid').focus();return}
     const ajuste=lerCampos('kPg'),rastreio=lerRastreio('kPg'),idioma=idiomaOk(($('kPgI')||{}).value),ab=lerOrdem('kPg'),consent=lerConsent('kPg');
     if(ab.ordem==='ab'){const cv=campoVersao(link,ab.campoAB),cp=campoRede(link,($('kCvP')||{}).value);
