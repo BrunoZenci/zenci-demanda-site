@@ -108,7 +108,10 @@ export function horaLance({tipo='',alvo=0,tot,com}){
 }
 
 // a ordem do dia. dec(k) é a régua do Piloto (decidir) já com a comissão; lista: palavras (ou termos) juntadas
-export function ordemDoDia({n,lista,neg=[],tot,com,dec,trava=0,dias=[],cc,prox=[],chk=0,redePct=null,lance=null}){
+// Conta nova (menos de 30 dias): sobe a verba pela metade do passo. Afiliados relatam revisão e bloqueio em conta
+// nova que muda o gasto de uma vez (blackhatworld.com/posts/21065634); é relato de fórum, não regra do Google.
+export const CONTA_NOVA=30;
+export function ordemDoDia({n,lista,neg=[],tot,com,dec,trava=0,dias=[],cc,prox=[],chk=0,redePct=null,lance=null,conta:cn=null}){
   const meta=com*CPA_PCT,perda=Math.max(0,tot.custo-tot.vendas*com),cpa=tot.vendas?tot.custo/tot.vendas:null;
   const conta=`Comissão de ${us(com)} = custo por venda de equilíbrio (acima disso, cada venda dá prejuízo). Meta: ${us(meta)} por venda. Até agora: ${us(tot.custo)} gastos, ${fmt(tot.vendas)} ${tot.vendas===1?'venda':'vendas'}${cpa!=null?`, ${us(cpa)} por venda`:''}.`;
   const T=tetoCheckout({com,chk,vendas:tot.vendas,custo:tot.custo,redePct});
@@ -121,7 +124,7 @@ export function ordemDoDia({n,lista,neg=[],tot,com,dec,trava=0,dias=[],cc,prox=[
   const dg=dec(tot);
   if(dg[0]==='p')return o('p','⏸ Esse produto não deu: pausa a campanha',`${dg[2]}${prox[0]?` O próximo parecido pra testar é ${prox[0]}.`:''}`,{prox:prox[0]||null});
   if(E.ok){const pp=proximoPais(n,cc);
-    return o('e','🚀 Pode escalar',`O custo por venda ficou dentro da meta de ${us(meta)} nos 3 últimos dias. Sobe o orçamento em até 20% e espera uns 3 dias antes do próximo aumento.${pp?` E já dá pra levar ${emPais(pp.cc)}: a campanha sai pronta, traduzida no idioma de lá.`:''}`,{pais:pp})}
+    return o('e','🚀 Pode escalar',`O custo por venda ficou dentro da meta de ${us(meta)} nos 3 últimos dias. ${cn&&cn.idade!=null&&cn.idade<CONTA_NOVA?`A conta${cn.apelido?` ${cn.apelido}`:''} tem só ${cn.idade} ${cn.idade===1?'dia':'dias'}: sobe o orçamento em até 10% e espera uns 3 dias antes do próximo aumento. Conta nova que muda o gasto de uma vez costuma chamar revisão.`:'Sobe o orçamento em até 20% e espera uns 3 dias antes do próximo aumento.'}${pp?` E já dá pra levar ${emPais(pp.cc)}: a campanha sai pronta, traduzida no idioma de lá.`:''}`,{pais:pp})}
   const by=c=>lista.filter(k=>dec(k)[0]===c);   // a lista já vem do maior custo pro menor
   const P=by('p');if(P.length)return o('p',`⏸ Pausa a palavra "${P[0].txt}"`,dec(P[0])[2]+(P.length>1?` Tem mais ${fmt(P.length-1)} pra pausar na tabela.`:''),{cp:P.map(k=>k.txt).join('\n'),cpRot:P.length>1?`copiar as ${fmt(P.length)}`:'copiar a palavra'});
   if(neg.length){const g=[...neg].sort((a,b)=>b.custo-a.custo);

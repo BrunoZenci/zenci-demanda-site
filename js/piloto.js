@@ -19,11 +19,12 @@ import {CPA_PCT} from './plano.js?v=14';
 import {stats,veredito,proibeGoogle} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
-import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance} from './gestor.js?v=8';
+import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance} from './gestor.js?v=9';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
+import {contaDoProduto} from './contas.js?v=9';
 import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
-import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=2';
+import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=3';
 import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=3';
 import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=4';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
@@ -384,7 +385,7 @@ function mostrar(n){
   const stAgora=S.testes&&S.testes[n]&&S.testes[n].st;
   const gd=dados()[n]||{},ccC=ALVOS.includes(gd.cc)?gd.cc:paisDaCampanha(n);
   const cr=convRede(S.meta[n]),chk=ult.ex?Math.max(+gd.chk||0,Math.round(tot.vendas*9)):(+gd.chk||0);
-  const O=ordemDoDia({n,lista,neg,tot,com,dec:k=>decidir(k,com),trava:+gd.trava||0,dias:porDia((ult.kw||ult.termo).linhas,cot),cc:ccC,prox:prox.map(p=>p.x),chk,redePct:cr&&cr.carrinho?cr.pct:null,lance:lanceDe(gd,ult)});
+  const O=ordemDoDia({n,lista,neg,tot,com,dec:k=>decidir(k,com),trava:+gd.trava||0,dias:porDia((ult.kw||ult.termo).linhas,cot),cc:ccC,prox:prox.map(p=>p.x),chk,redePct:cr&&cr.carrinho?cr.pct:null,lance:lanceDe(gd,ult),conta:ult.ex?null:contaDoProduto(n)});
   if(!ult.ex){const D=dados();D[n]={...(D[n]||{p:[]}),ordem:{t:O.t,c:O.c,em:new Date().toISOString().slice(0,10)}};save(K,D)}
   // uma mudança por vez: no exemplo, lance e anúncio mexidos juntos no penúltimo dia do relatório
   const hoje=hojeIso(),dias=diasDe((ult.kw||ult.termo).linhas,cot);
