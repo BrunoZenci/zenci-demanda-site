@@ -1,13 +1,14 @@
 // Kit pra Google Ads: risco do nome, palavras-chave, titulos e descricoes.
 import {S,ALVOS} from './state.js';
-import {$,esc,fmt,nf,usd,cname,listPt,load,save,toast} from './util.js';
+import {$,esc,fmt,nf,usd,cname,listPt,load,save,toast,fmtData} from './util.js';
 import {sinalPais,perTxt,ofertas} from './stats.js?v=14';
 import {checar,htmlChecagem} from './checador.js?v=4';
 import {caixaRadar,ligarRadar} from './radar.js?v=5';
 import {caixaConversoes,ligarConversoes} from './conversoes.js?v=4';
 import {caixaPrevia,ligarPrevia} from './previa.js?v=3';
 import {recursos,caixaRecursos,textoRecursos,linhasRecursos} from './recursos.js?v=3';
-import {caixaPagina,ligarPagina,idiomaInicial} from './pagina.js?v=16';
+import {caixaPagina,ligarPagina,idiomaInicial,carregarFicha,dadosDe} from './pagina.js?v=16';
+import {recursoPreco,caixaPreco} from './preco.js?v=1';
 import {ANUNCIO,IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {riscoNome} from './nomes.js?v=1';
 import {caixaKit as caixaMarca,linhaKit as linhaMarca,marcaDe} from './marca.js?v=3';
@@ -183,6 +184,10 @@ export function renderKit(n,s,X){
   const kwNicho=(notaNicho.match(/palavras do nicho:\s*(.+)$/i)||['',''])[1].split(',').map(x=>x.trim().replace(/\.$/,'')).filter(Boolean);
   if(kwNicho.length&&!kwNicho.some(k=>/review/i.test(k)))kwNicho.push(`${kwNicho[1]||kwNicho[0]} review`);
   const avisoBrand=semBrand?caixa('⚠ Sem brand bidding',`<p>A rede não deixa anunciar no nome desse produto. As palavras e os títulos com o nome, aqui embaixo, servem pra medir a procura, não pra anunciar: vai de palavras do nicho e confirma com o gerente antes de subir a campanha.</p>${kwNicho.length?`<p class="kniche">Palavras do nicho que a rede indica ${btnCp(kwNicho.join('\n'),'copiar todas')}</p><ul class="negs">${kwNicho.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`:''}`):'';
+  // recurso de preço: pacotes da ficha (ou do Ajustar dados da página) no idioma do anúncio
+  const htmlPreco=()=>{const f=(S.ficha||{})[n];if(f===undefined)return'';
+    return caixaPreco(recursoPreco(dadosDe(f,S.pgLink&&S.pgLink[n]),idi,S.kitUrl&&S.kitUrl[n]||''),{prc:precoTroca(n),fmtData})};
+  const pintarPreco=()=>{const el=$('kPreco');if(el)el.innerHTML=htmlPreco()};
   const blocoAds=()=>{const cfg=cfgDe(),kitTxt=kitTxtDe(cfg),fora=idi!=='en'?`<p class="cnote">Anúncio em ${esc(IDIOMA_ADS[idi])}, no idioma da página de review. Troca o idioma na caixa da página, aqui embaixo, e o anúncio troca junto.</p>`:'';
    return caixa(`Kit completo ${btnCp(kitTxt,'copiar tudo')}`,`<p>Países, palavras, negativas, títulos, descrições, sitelinks e configuração num texto só, pra colar no Google Ads Editor, no bloco de notas ou mandar pra alguém.</p>`)
    +caixa(`Títulos (até 30) ${btnCp(T.join('\n'),'copiar todos')}`,`${fora}<ul class="cp">${T.map(x=>li(x,30)).join('')}</ul>`)
@@ -190,6 +195,7 @@ export function renderKit(n,s,X){
      <p style="margin-top:10px">Sem promessa de cura, resultado garantido ou "site oficial": tudo dentro das regras de saúde do Google Ads. Use com uma página de review sua.</p>`)
    +caixaForca(n,T,D,esc)
    +caixaRecursos(R)
+   +`<div id="kPreco">${htmlPreco()}</div>`
    +(semBrand?'':caixaPrevia(T,D,S.kitUrl&&S.kitUrl[n]||'',R))
    +caixa('Configuração sugerida pra começar',`<ul class="cfg">${cfg.map(([k,v])=>`<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>`);};
   $('dKit').innerHTML=avisoBrand+caixaMarca(n,m,esc)+(X.pal.length||s.tot?'':`<div class="kbox"><p>As palavras e o CPC aparecem depois que o robô medir esse produto.</p></div>`)
@@ -217,6 +223,8 @@ export function renderKit(n,s,X){
   if(ck)ck.onclick=()=>{$('kChkR').innerHTML=htmlChecagem(checar(($('kChkT')||{}).value))};
   if(ckk)ckk.onclick=()=>{$('kChkT').value=[...T,...D,...linhasRecursos(R)].join('\n');$('kChkR').innerHTML=htmlChecagem(checar($('kChkT').value))};
   ligarRadar(n); ligarPagina(n,m.tipo);
+  carregarFicha(n).then(pintarPreco);
+  const pgB=$('kPgB');if(pgB)pgB.addEventListener('click',()=>setTimeout(pintarPreco,300));
   ligarConversoes();
   ligarAntes(n);
   ligarPrevia(T,D,R);
@@ -236,6 +244,7 @@ export function renderKit(n,s,X){
     S.kitUrl=S.kitUrl||{};if(url.trim())S.kitUrl[n]=url.trim();else delete S.kitUrl[n];save('zs_kiturl',S.kitUrl);
     const fx=$('kFix');if(fx){S.fixaDom=fx.checked;save('zs_fixadom',S.fixaDom)}
     const txt=planilhaEditor({nome:n,pais:p1?p1.cc:'',kws:lista.map(([k])=>k),negs:NEGATIVAS,titulos:T,descricoes:D,url,orc:S.orc,cpc:p1&&p1.cpc,sitelinks:R.sl,frases:R.co,fixaDom:S.fixaDom});
+    pintarPreco();
     baixarUtf16(txt,`zenspy-${puro.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'campanha'}-editor.csv`);
     toast(url.trim()?'Campanha baixada. No Google Ads Editor: Conta → Importar → Do arquivo…':'Campanha baixada sem o anúncio (faltou a URL). No Google Ads Editor: Conta → Importar → Do arquivo…');
   };
