@@ -39,6 +39,22 @@ export function escolher(c,orc,max=3){
   return{itens,motivo:'',mais};
 }
 
+// Minha banca: o dinheiro que o afiliado tem pra anúncio contra o que o plano pode perder e o que escalar pede.
+// O Google cobra todo dia e a comissão cai dias ou semanas depois (prazo da rede + reembolso retido), então quem
+// escala sem caixa quebra justo quando começa a vender (altery.com, "fund ad spend while waiting for delayed
+// commissions"; ClickBank: reembolso tira a comissão, janela padrão de 60 dias).
+// itens: os produtos do plano (pare = quanto gastar sem venda antes de pausar). -> números pra tela, sem texto.
+export function banca({valor=0,itens=[],dias=30,reemb=0,alvo=0}){
+  valor=Math.max(0,+valor||0);dias=Math.max(1,Math.round(+dias||30));reemb=Math.min(90,Math.max(0,+reemb||0));alvo=Math.max(0,+alvo||0);
+  const rodada=itens.reduce((a,x)=>a+(x.pare||0),0);
+  const rodadas=rodada>0?Math.floor(valor/rodada*10)/10:0;
+  const caixa=Math.round(alvo*dias);                 // gasto que sai antes da primeira comissão desse ritmo cair
+  const aguenta=Math.floor(valor/dias);               // US$ por dia que a banca segura nesse prazo
+  const x=itens[0],metaR=x?Math.round(x.payout*(1-reemb/100)*CPA_PCT):0;
+  return{valor,rodada,rodadas,dias,reemb,alvo,caixa,aguenta,ex:x?{n:x.n,meta:x.meta,metaR}:null};
+}
+const BK='zs_banca';
+
 const vg=v=>String(v).replace('.',',');   // decimal com vírgula
 export const lanceTxt=x=>x.tcpa?`lance: CPA desejado com meta de US$ ${x.meta}`:`lance: cliques com limite perto de US$ ${vg(x.cpc.toFixed(2))} até a venda chegar no Google, depois CPA desejado com meta de US$ ${x.meta}`;
 // texto pra copiar e colar (anotação, grupo, planilha)
@@ -81,7 +97,25 @@ function desenhar(d){
     <p class="plr">${x.tcpa?`Lance: <b>CPA desejado com meta de US$ ${fmt(x.meta)}</b> (60% da comissão).`:`Lance: <b>cliques com limite perto de US$ ${nf(x.cpc,2)}</b>, porque o dia é menor que a meta de US$ ${fmt(x.meta)}. Troca pro CPA desejado quando a venda chegar no Google.`}</p>${x.sat?`<p class="plr plsat ${x.sat.k}" title="${esc(d.sat.satTit(x.sat))}"><b>${esc(d.sat.satChip(x.sat))}</b>: ${esc(d.sat.satDica(x.sat))}.</p>`:''}</li>`).join('')}</ol>
     ${P.mais?`<p class="plmais">Com mais <b>US$ ${fmt(P.mais.falta)} por dia</b> entra mais um: ${esc(P.mais.n)}.</p>`:''}
     <p class="plpe">Um produto por nicho, pra um nicho fraco não derrubar o teste inteiro. A régua de pausa (2 comissões sem venda) e a meta de 60% são pontos de partida, não regra: ajusta ao teu caixa. A Operação dos Campeões explica o lance. Números da última coleta.</p>
-    <div class="plact"><button type="button" class="kbtn" data-plcopy>📋 Copiar o plano</button></div>`;
+    <div class="plact"><button type="button" class="kbtn" data-plcopy>📋 Copiar o plano</button></div>
+    ${bancaH(d,P.itens)}`;
+}
+export function bancaH(d,itens){
+  const {esc,fmt,load}=d,v=load(BK,{})||{};
+  const B=banca({valor:v.valor,itens,dias:v.dias||30,reemb:v.reemb,alvo:v.alvo||100});
+  const u=x=>'US$ '+fmt(Math.round(x));
+  const l1=!B.valor?'Põe quanto tem pra gastar em anúncio e eu digo quantas rodadas deste plano você aguenta.'
+    :B.rodadas<1?`⚠ ${u(B.valor)} não cobre nem uma rodada deste plano, que pode perder até ${u(B.rodada)} antes das pausas. Testa 1 produto só ou baixa o orçamento.`
+    :`Uma rodada deste plano pode perder até ${u(B.rodada)} antes das pausas. Com ${u(B.valor)}, você aguenta ${String(B.rodadas).replace('.',',')} ${B.rodadas<2?'rodada':'rodadas'} sem nenhuma venda.`;
+  const l2=B.alvo?`Pra rodar ${u(B.alvo)} por dia num produto que vende, precisa de uns <b>${u(B.caixa)}</b> em caixa ou limite no cartão: o Google cobra todo dia e a comissão cai uns ${B.dias} dias depois.${B.valor?` Hoje a banca segura uns ${u(B.aguenta)} por dia nesse prazo.`:''}`:'';
+  const l3=B.reemb&&B.ex?`Com ${B.reemb}% de reembolso, cada comissão rende menos: em ${esc(B.ex.n)}, a meta do CPA cai de US$ ${fmt(B.ex.meta)} pra uns US$ ${fmt(B.ex.metaR)}.`:'';
+  return`<details class="plbanca"${B.valor?' open':''}><summary><b>💰 Minha banca</b>: quanto aguento testar e escalar</summary>
+    <div class="plin"><label>Dinheiro pra anúncio (US$) <input id="bnV" type="number" min="0" step="10" inputmode="numeric" value="${B.valor||''}" placeholder="ex.: 500"></label>
+    <label>Dias até a comissão cair na conta <input id="bnD" type="number" min="1" step="1" inputmode="numeric" value="${B.dias}"></label>
+    <label>Reembolso esperado (%) <input id="bnR" type="number" min="0" max="90" step="1" inputmode="numeric" value="${B.reemb||''}" placeholder="ex.: 10"></label>
+    <label>Quero chegar em (US$ por dia) <input id="bnA" type="number" min="0" step="10" inputmode="numeric" value="${B.alvo||''}"></label></div>
+    <p class="plr">${l1}</p>${l2?`<p class="plr">${l2}</p>`:''}${l3?`<p class="plr">${l3}</p>`:''}
+    <p class="plpe">O prazo e o reembolso estão no painel da tua rede. Reembolso que entra depois do pagamento sai das comissões seguintes. Fica salvo só neste navegador.</p></details>`;
 }
 export async function abrirPlano({abrir,linhas}){
   abrirProd=abrir;pegarLinhas=linhas;
@@ -92,6 +126,9 @@ export async function abrirPlano({abrir,linhas}){
     $('plOrc').value=S.orc||20;
     let h=null;
     dlg.addEventListener('input',e=>{if(e.target.id==='plOrc'||e.target.id==='plMax'){clearTimeout(h);h=setTimeout(()=>desenhar(d),250)}});
+    dlg.addEventListener('change',e=>{const f={bnV:'valor',bnD:'dias',bnR:'reemb',bnA:'alvo'}[e.target.id];if(!f)return;
+      const v=d.load(BK,{})||{};v[f]=Math.max(0,+String(e.target.value).replace(',','.')||0);d.save(BK,v);desenhar(d);
+      const el=dlg.querySelector('#'+e.target.id);if(el)el.focus()});
     dlg.addEventListener('change',e=>{if(e.target.id==='plMax')desenhar(d)});
     dlg.addEventListener('click',e=>{
       if(e.target===dlg||e.target.closest('[data-plx]')){dlg.close?dlg.close():dlg.removeAttribute('open');return}

@@ -15,13 +15,13 @@ import {$,esc,fmt,usd,load,save,toast,cname} from './util.js';  // copiar: o cli
 import {lerCsv,numero} from './conversoes.js?v=1';
 import {linkOk} from './pagina.js?v=12';
 import {nomeKw,intencao} from './kit.js?v=5';
-import {CPA_PCT} from './plano.js?v=13';
+import {CPA_PCT} from './plano.js?v=14';
 import {stats,veredito,proibeGoogle} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
-import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso} from './gestor.js?v=5';
+import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso} from './gestor.js?v=6';
 import {convRede} from './carrinho.js?v=1';
-import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=1';
+import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=2';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao} from './comunidade.js?v=1';
 
