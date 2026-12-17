@@ -13,7 +13,7 @@ import {riscoNome} from './nomes.js?v=1';
 import {caixaKit as caixaMarca,linhaKit as linhaMarca,marcaDe} from './marca.js?v=3';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {caixaAntes,ligarAntes} from './antes.js?v=1';
-import {caixaForca} from './forca.js?v=2';
+import {caixaForca} from './forca.js?v=3';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
@@ -53,6 +53,7 @@ function unicos(L){const v=new Set();return L.filter(x=>{const k=String(x).toLow
 // Negativas pra campanha de pesquisa de produto: quem quer loja, quem ja comprou e quem nao compra.
 export const NEGATIVAS=['amazon','walmart','ebay','costco','target','cvs','walgreens','gnc','aliexpress','free sample','pdf','reddit','youtube','tiktok','lawsuit','cancel','customer service','phone number','login','track order','affiliate','clickbank','jobs','recipe','homemade'];
 // URL da página de review que o cliente usou em cada produto (só neste navegador), pra campanha do Editor
+if(S.fixaDom==null)S.fixaDom=load('zs_fixadom',true)!==false;
 if(!S.kitUrl){const v=load('zs_kiturl',{});S.kitUrl=v&&typeof v==='object'&&!Array.isArray(v)?v:{}}
 // Intenção de cada palavra (como os rótulos de intenção das ferramentas de palavra-chave gringas):
 // quem já comprou vira negativa; compra e pesquisa são o fundo do funil do afiliado.
@@ -89,9 +90,17 @@ function riscoDoNome(n,m,pal){
 // de destaque (coluna Callout text). Sai em UTF-16 com tabulação, o formato
 // "Texto Unicode" que a ajuda do Editor recomenda (abre certo no Windows e no Mac).
 const COLS=['Campaign','Campaign Type','Networks','Budget','Budget type','Campaign Status','Ad Group','Max CPC','Ad Group Status','Keyword','Criterion Type','Ad type',
-  ...Array.from({length:15},(_,i)=>`Headline ${i+1}`),...Array.from({length:4},(_,i)=>`Description ${i+1}`),'Final URL','Path 1','Link text','Description line 1','Description line 2','Callout text'];
+  ...Array.from({length:15},(_,i)=>`Headline ${i+1}`),'Headline 1 position',...Array.from({length:4},(_,i)=>`Description ${i+1}`),'Final URL','Path 1','Link text','Description line 1','Description line 2','Callout text'];
 const limpa=v=>String(v??'').replace(/[\t\r\n]+/g,' ').trim();
-export function planilhaEditor({nome,pais,kws,negs,titulos:T,descricoes:D,url,orc,cpc,sitelinks:SL,frases:FD}){
+// Título com o endereço do site (sem www), pra fixar na posição 1: o Google recomenda pra anunciante novo ou pouco
+// conhecido deixar claro quem anuncia (política "Exibição limitada de anúncios", support.google.com/adspolicy/answer/13889491).
+// Vazio quando a URL não é https ou o endereço passa dos 30 caracteres do título.
+export function tituloDominio(url){
+  const m=/^https:\/\/([^\s/:?#]+)/i.exec(String(url||'').trim());if(!m)return'';
+  const h=m[1].toLowerCase().replace(/^www\./,'');
+  return h.includes('.')&&h.length<=30?h:'';
+}
+export function planilhaEditor({nome,pais,kws,negs,titulos:T,descricoes:D,url,orc,cpc,sitelinks:SL,frases:FD,fixaDom}){
   const camp=`ZenSpy · ${limpa(nome)}${pais?' · '+pais:''}`.slice(0,120),grupo=`${limpa(nome)} review`.slice(0,120);
   const L=[],lin=o=>L.push(COLS.map(c=>limpa(o[c])));
   lin({Campaign:camp,'Campaign Type':'Search',Networks:'Google search',Budget:(+orc>0?+orc:10).toFixed(2),'Budget type':'Daily','Campaign Status':'Paused'});
@@ -103,7 +112,10 @@ export function planilhaEditor({nome,pais,kws,negs,titulos:T,descricoes:D,url,or
   const u=String(url||'').trim();
   if(/^https:\/\/[^\s/]+\.[^\s]+$/i.test(u)){
     const ad={Campaign:camp,'Ad Group':grupo,'Ad type':'Responsive search ad','Final URL':u,'Path 1':'review'};
-    T.filter(x=>x.length<=30).slice(0,15).forEach((x,i)=>ad[`Headline ${i+1}`]=x);
+    const dom=fixaDom?tituloDominio(u):'';
+    // com o domínio fixado: ele vira o título 1 (posição 1, coluna "Headline 1 position") e os outros ficam soltos
+    (dom?[dom,...T.filter(x=>x.toLowerCase()!==dom)]:T).filter(x=>x.length<=30).slice(0,15).forEach((x,i)=>ad[`Headline ${i+1}`]=x);
+    if(dom)ad['Headline 1 position']='1';
     D.filter(x=>x.length<=90).slice(0,4).forEach((x,i)=>ad[`Description ${i+1}`]=x);
     lin(ad);
     const base=u.replace(/#.*$/,'');
@@ -151,7 +163,8 @@ export function renderKit(n,s,X){
     ['Orçamento',`o da Conta do teste, ali em cima. No CPA desejado, de preferência uns ${metaCpa?`US$ ${metaCpa}`:'1 meta'} por dia ou mais.`],
     ['Palavras','as da lista, em [exata] e "frase", mais as negativas.'],
     ['AI Max para Pesquisa','desligado. É opcional, mas o Google costuma sugerir ligar: ele abre a campanha pra buscas largas, fora de quem procura o produto pelo nome.'],
-    ['Anúncio','os títulos e descrições daqui, com a tua página de review como URL final.']];
+    ['Anúncio','os títulos e descrições daqui, com a tua página de review como URL final.'],
+    ['Conta nova','o Google pode limitar a exibição dos anúncios de quem ainda não tem histórico e cita a marca de outro (Exibição limitada de anúncios). Pra deixar claro quem anuncia: o endereço do teu site fixo no título 1 (o arquivo do Editor já sai assim), a verificação do anunciante completa e a página dizendo que é uma review independente, não o fabricante.']];
   const kitTxtDe=cfg=>[`ZenSpy · ${n}`,paises.length?`Países pra começar: ${listPt(paises)}`:'',risco?`Risco do nome: ${risco[1]}`:'',linhaMarca(m),'',`Palavras-chave:`,todas,'',`Palavras negativas:`,NEGATIVAS.join('\n'),'',`Títulos:`,T.join('\n'),'',`Descrições:`,D.join('\n'),'',textoRecursos(R),'',`Configuração sugerida:`,cfg.map(([k,v])=>`${k}: ${v}`).join('\n')].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n');
   const btnCp=(txt,rot)=>`<button type="button" class="kbtn" data-cp="${esc(txt)}">${rot}</button>`;
   const li=(x,max)=>`<li><span>${esc(x)}</span><small>${x.length}/${max} ${btnCp(x,'copiar')}</small></li>`;
@@ -181,6 +194,7 @@ export function renderKit(n,s,X){
    +(semBrand||!lista.length?'':caixa('Campanha pronta pro Google Ads Editor',`<p>Não é planilha pra abrir: é a campanha inteira num arquivo pro <b>Google Ads Editor</b>, o programa gratuito do Google que monta campanhas no teu computador e sobe pra conta. Em vez de criar tudo na mão, entram de uma vez a campanha de pesquisa, o grupo de anúncios, as palavras em [exata] e "frase", as negativas e, com a URL da tua review, o anúncio com os títulos e descrições daqui e os sitelinks. As frases de destaque entram sempre.</p>
      <ol style="margin:8px 0 10px;padding-left:20px"><li>Baixa o arquivo no botão aqui embaixo (ele termina em .csv, o formato que o Editor lê; não precisa abrir).</li><li>No Editor, abre a tua conta e vai em <b>Conta → Importar → Do arquivo…</b> e escolhe o arquivo.</li><li>Clica em <b>Importar</b> e depois em <b>Manter as mudanças propostas</b>.</li><li>Confere o lance (o do item Lance, aqui em cima), o país, o idioma e o orçamento, e publica a conta pelo Editor.</li></ol>
      <label class="kurl">URL da tua página de review <small>(opcional: sem ela, o anúncio fica de fora)</small><input id="kUrl" type="url" inputmode="url" placeholder="https://teusite.com/review" autocomplete="off" value="${esc(S.kitUrl&&S.kitUrl[n]||'')}"></label>
+     <label class="kfix"><input type="checkbox" id="kFix"${S.fixaDom?' checked':''}> Conta nova ou com pouco histórico: fixar o endereço do teu site no título 1 <small>(o Google recomenda pra mostrar quem anuncia e não limitar o anúncio; os outros títulos ficam soltos)</small></label>
      <p class="kcsv"><button type="button" class="kbtn" id="kCsv">⬇ baixar campanha pro Google Ads Editor</button></p>
      <p class="cnote">Depois de importar, confere no Editor o país${p1?` (${esc(cname(p1.cc))})`:''}, o idioma (<span id="kIdN">${esc(IDIOMA_ADS[idi]||'inglês')}</span>) e o orçamento de US$ ${esc(fmt(S.orc||10))}/dia. A campanha entra pausada: nada roda antes de você ativar. Confere também que o AI Max para Pesquisa ficou desligado. Os sitelinks levam pras seções da página de review que o ZenSpy gera (#ingredients, #price…); se a tua página é outra, ajusta os links no Editor.</p>`))
    +`<div id="kAds">${blocoAds()}</div>`
@@ -213,7 +227,8 @@ export function renderKit(n,s,X){
     const url=($('kUrl')||{}).value||'';
     if(url&&!/^https:\/\/[^\s/]+\.[^\s]+$/i.test(url.trim())){toast('A URL precisa começar com https://. Sem URL, a campanha sai sem o anúncio.');return}
     S.kitUrl=S.kitUrl||{};if(url.trim())S.kitUrl[n]=url.trim();else delete S.kitUrl[n];save('zs_kiturl',S.kitUrl);
-    const txt=planilhaEditor({nome:n,pais:p1?p1.cc:'',kws:lista.map(([k])=>k),negs:NEGATIVAS,titulos:T,descricoes:D,url,orc:S.orc,cpc:p1&&p1.cpc,sitelinks:R.sl,frases:R.co});
+    const fx=$('kFix');if(fx){S.fixaDom=fx.checked;save('zs_fixadom',S.fixaDom)}
+    const txt=planilhaEditor({nome:n,pais:p1?p1.cc:'',kws:lista.map(([k])=>k),negs:NEGATIVAS,titulos:T,descricoes:D,url,orc:S.orc,cpc:p1&&p1.cpc,sitelinks:R.sl,frases:R.co,fixaDom:S.fixaDom});
     baixarUtf16(txt,`zenspy-${puro.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'campanha'}-editor.csv`);
     toast(url.trim()?'Campanha baixada. No Google Ads Editor: Conta → Importar → Do arquivo…':'Campanha baixada sem o anúncio (faltou a URL). No Google Ads Editor: Conta → Importar → Do arquivo…');
   };

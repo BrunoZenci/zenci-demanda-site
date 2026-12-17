@@ -7,7 +7,7 @@
 // support.google.com/adspolicy/answer/9841640 (suspensões) e /9338593 (contestar anúncio reprovado).
 import {$,esc,copiar,toast} from './util.js';
 import {radar,htmlRadar} from './radar.js?v=5';
-import {analisarAnuncio,textoCorrigido,CAMPOS,IDIOMAS} from './reprovado.js?v=6';
+import {analisarAnuncio,textoCorrigido,CAMPOS,IDIOMAS} from './reprovado.js?v=7';
 
 const G='https://support.google.com/adspolicy/answer/';
 const VISAO=G+'9841640?hl=pt-BR';
@@ -116,6 +116,16 @@ export const MOTIVOS=[
       'A página parece loja da marca em vez de review (aí o uso do nome fica confuso).',
       'O produtor proíbe afiliado de anunciar com o nome do produto (confere a página de afiliados dele).'],
     corr:[c('info','A página é uma review que explica o produto, e deixa claro que não sou o fabricante.','My landing page is an informational review of the product and makes clear that I am not the manufacturer.','Minha página é uma review informativa do produto e deixa claro que não sou o fabricante.')]},
+  {id:'limitado',nome:'Exibição limitada de anúncios (quem anuncia não está claro)',en:'Limited ad serving',grave:false,link:G+'13889491?hl=pt-BR',
+    rx:/limited ad serving|exibi[cç][aã]o limitada|publicaci[oó]n limitada|unqualified advertiser|anunciante n[aã]o qualificado/i,
+    causas:['Conta nova ou com pouco histórico anunciando no nome de uma marca que não é a tua.',
+      'Anúncio sem o teu nome ou endereço do site, que deixa a pessoa achar que é o fabricante.',
+      'Texto genérico no anúncio e na página, sem dizer o que é a página.',
+      'Verificação do anunciante ainda não feita.',
+      'Muita gente marcando o anúncio como ruim (página que não entrega o que o anúncio diz).'],
+    corr:[c('fixdom','Fixei o endereço do meu site no título 1 dos anúncios.','I pinned my own website domain to headline position 1 so users can clearly see who is advertising.','Fixei o endereço do meu site na posição 1 do título, pra deixar claro quem está anunciando.'),
+      c('verifica','Completei a verificação do anunciante.','I completed advertiser verification for this account.','Completei a verificação do anunciante desta conta.'),
+      c('indep','A página diz que é uma review independente e qual a minha relação com a marca (afiliado).','My landing page states that it is an independent review and discloses my affiliate relationship with the brand.','Minha página diz que é uma review independente e mostra que sou afiliado da marca.')]},
 ];
 
 // o que vale pra qualquer motivo (só entra no rascunho se ele marcar)
@@ -128,7 +138,7 @@ export const GERAIS=[
 const RADAR_DE={evasao:/redirecionamento|rob[oô] do google|embaralhado|trava pra sair|pop-up/i,praticas:/oficial|selo ou logo/i,
   deturpacao:/aviso de afiliado|contador|privacidade|contato|termos de uso|selo ou logo|\baval\b/i,
   afirmacoes:/\bcura\b|garantido|\baval\b|milagre|emagrec|antes e depois|doen[cç]a/i,
-  ponte:/pouco texto|texto curto|iframe|texto escondido/i,destino:/redirecionamento|celular/i,saude:/\bcura\b|\baval\b|rem[eé]dio|receita|aviso de sa[uú]de/i,marca:/oficial/i};
+  ponte:/pouco texto|texto curto|iframe|texto escondido/i,destino:/redirecionamento|celular/i,saude:/\bcura\b|\baval\b|rem[eé]dio|receita|aviso de sa[uú]de/i,marca:/oficial/i,limitado:/oficial|aviso de afiliado/i};
 
 export function reconhecer(texto){
   const t=String(texto||'');
