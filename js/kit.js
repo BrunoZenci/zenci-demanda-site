@@ -14,6 +14,7 @@ import {caixaKit as caixaMarca,linhaKit as linhaMarca,marcaDe} from './marca.js?
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {caixaAntes,ligarAntes} from './antes.js?v=3';
 import {caixaForca} from './forca.js?v=3';
+import {bloqueadaPor} from './negativas.js?v=2';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
@@ -106,7 +107,7 @@ export function planilhaEditor({nome,pais,kws,negs,titulos:T,descricoes:D,url,or
   lin({Campaign:camp,'Campaign Type':'Search',Networks:'Google search',Budget:(+orc>0?+orc:10).toFixed(2),'Budget type':'Daily','Campaign Status':'Paused'});
   lin({Campaign:camp,'Ad Group':grupo,'Max CPC':+cpc>0?(+cpc).toFixed(2):'','Ad Group Status':'Enabled'});
   const vistas=new Set();
-  for(const k of kws){const kk=limpa(k).toLowerCase();if(!kk||vistas.has(kk))continue;vistas.add(kk);
+  for(const k of kws){const kk=limpa(k).toLowerCase();if(!kk||vistas.has(kk)||bloqueadaPor(kk,negs))continue;vistas.add(kk);   // palavra que a própria negativa bloqueia não vai: nunca apareceria
     for(const t of['Exact','Phrase'])lin({Campaign:camp,'Ad Group':grupo,Keyword:kk,'Criterion Type':t})}
   for(const k of negs)lin({Campaign:camp,Keyword:limpa(k),'Criterion Type':'Campaign negative'});
   const u=String(url||'').trim();
@@ -140,12 +141,13 @@ export function renderKit(n,s,X){
   if(!lista.some(([k])=>k.includes('review')))lista.push([`${puro} review`,{vol:null}]);
   const sug=[`${puro} price`,`${puro} where to buy`,`${puro} ingredients`,`does ${puro} work`].filter(k=>!kws[k]);
   const itg=k=>{const it=intencao(k,puro);return it?`<span class="kint ${it[0]}" title="${esc(it[2])}">${esc(it[1])}</span>`:''};
-  const kwRows=lista.map(([k,v])=>`<tr><td>${esc(kwFmt(k))}${itg(k)}</td><td>${v.vol==null?'—':fmt(v.vol)+'/mês'}</td><td>${v.cpcUS?'US$ '+usd(v.cpcUS[0]||0)+'–'+usd(v.cpcUS[1]):'—'}</td></tr>`).join('')
+  const bq=k=>{const b=bloqueadaPor(k,NEGATIVAS);return b?`<span class="tag" title="A negativa ${esc(b.txt)} bloqueia essa busca, então ela não vai pro arquivo do Editor. Se quiser essa palavra, tira a negativa.">⛔ negativa ${esc(b.txt)}</span>`:''};
+  const kwRows=lista.map(([k,v])=>`<tr><td>${esc(kwFmt(k))}${itg(k)}${bq(k)}</td><td>${v.vol==null?'—':fmt(v.vol)+'/mês'}</td><td>${v.cpcUS?'US$ '+usd(v.cpcUS[0]||0)+'–'+usd(v.cpcUS[1]):'—'}</td></tr>`).join('')
     +sug.map(k=>`<tr class="sug"><td>${esc(kwFmt(k))}${itg(k)}<span class="tag">sugestão</span></td><td>—</td><td>—</td></tr>`).join('');
   // quanto da busca medida e de quem esta comprando ou comparando (fundo do funil)
   const volT=lista.reduce((a,[,v])=>a+(v.vol||0),0),volF=lista.reduce((a,[k,v])=>{const it=intencao(k,puro);return a+(it&&(it[0]==='c'||it[0]==='p')?(v.vol||0):0)},0);
   const fundo=volT>=100?`<p class="kfun">🎯 <b>${Math.round(volF/volT*100)}%</b> da busca medida é de quem está comprando ou comparando (🛒 compra + 🔍 pesquisa). O resto é só o nome ou curiosidade.</p>`:'';
-  const todas=[...lista.map(([k])=>k),...sug].map(kwFmt).join('\n');
+  const todas=[...lista.map(([k])=>k),...sug].filter(k=>!bloqueadaPor(k,NEGATIVAS)).map(kwFmt).join('\n');
   // so paises com selo bom (Vale testar / Livre / Com cautela), do mais folgado pro menos
   const t=s.rows.filter(r=>!r.isN&&ALVOS.includes(r.cc)&&['Vale testar','Livre','Com cautela'].includes(sinalPais(r)[1])).sort((p,q)=>q.per-p.per);
   const paises=t.slice(0,2).map(r=>`${cname(r.cc)} (${perTxt(r)}${r.cpc?', CPC ~US$ '+usd(r.cpc):''})`);
