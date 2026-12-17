@@ -142,6 +142,29 @@ export function negativasDe(termos,n){
   }).filter(Boolean);
 }
 
+// Termos que venderam e ainda não são palavra: o relatório de termos mostra a busca que a pessoa digitou e o tipo
+// de correspondência da palavra que disparou. Termo com venda, que não veio de [exata] nem já está na lista de
+// palavras, vira sugestão de palavra em [exata] (assim o lance dele fica sob controle e o Google não perde o termo).
+// Ordem: dentro da meta primeiro, depois mais vendas. Fonte: searchengineland.com/auditing-optimizing-google-ads-limited-data-461528.
+export const ehExata=t=>/\b(exact|exata|exacta|exakt|exacte|esatta)\b/i.test(String(t||''))&&!/close|variant|pr[oó]xim|cercan|nah|proche|simil/i.test(String(t||''));
+export function termosQueVenderam(termos,kws,n,com){
+  const puro=nomeKw(n),ja=new Set((kws||[]).map(k=>chave(k.txt))),meta=com*CPA_PCT;
+  const M=new Map();
+  for(const t of termos||[]){if(!(t.vendas>0))continue;const k=chave(t.txt);if(!k||ja.has(k))continue;
+    const a=M.get(k)||{txt:k,vendas:0,custo:0,cliques:0,tipos:new Set(),exata:false};
+    a.vendas+=t.vendas;a.custo+=t.custo;a.cliques+=t.cliques;if(t.tipo)a.tipos.add(t.tipo);if(ehExata(t.tipo))a.exata=true;M.set(k,a)}
+  return[...M.values()].filter(a=>!a.exata).filter(a=>{const it=intencao(a.txt,puro);return!(it&&it[0]==='j')})
+    .map(a=>({txt:a.txt,vendas:a.vendas,custo:a.custo,cliques:a.cliques,cpa:a.custo/a.vendas,naMeta:a.custo/a.vendas<=meta,aiMax:[...a.tipos].some(ehAiMax),
+      tipo:[...a.tipos][0]||'',citaProduto:!puro||a.txt.includes(puro)}))
+    .sort((a,b)=>(b.naMeta-a.naMeta)||(b.vendas-a.vendas)||(a.cpa-b.cpa)).slice(0,20);
+}
+export function termosH(L,esc,us){
+  if(!L.length)return'';
+  return`<div class="ptv"><p><b>➕ Termos que venderam e ainda não são palavra</b> <button type="button" class="kbtn" data-cp="${esc(L.map(t=>`[${t.txt}]`).join('\n'))}">copiar ${L.length}</button></p>
+   <ul class="negs">${L.map(t=>`<li>[${esc(t.txt)}] <small>${t.vendas} ${t.vendas===1?'venda':'vendas'} · ${us(t.cpa)} por venda${t.naMeta?' · dentro da meta':' · acima da meta'}${t.aiMax?' · veio do AI Max':t.tipo?` · veio de ${esc(t.tipo)}`:''}${t.citaProduto?'':' · não cita o produto: começa com lance mais baixo'}</small></li>`).join('')}</ul>
+   <p class="cnote">Sobe em [exata] no mesmo grupo: o termo vira palavra, com lance e relatório próprios, e não depende mais da correspondência ampla ou do AI Max achar ele de novo. O que está acima da meta entra com lance menor.</p></div>`;
+}
+
 // AI Max para Pesquisa: recurso opcional do Google que expande a campanha pra buscas largas (correspondência
 // ampla e sem palavra-chave). No relatório de termos de pesquisa, o termo que veio dele tem o tipo de
 // correspondência "AI Max" (ajuda do Google Ads, answer/15910187). -> {n, custo, vendas, cliques} dos termos dele
@@ -192,6 +215,7 @@ function css(){
     +'.pil .pps>li.ok{border-color:var(--teal)}.pil .pph{display:flex;align-items:center;gap:8px;font-weight:600}.pil .pph input{width:18px;height:18px;accent-color:var(--teal)}'
     +'.pil .pps p{margin:6px 0 0;font-size:14px;line-height:1.45}.pil .prog{font-size:12px;opacity:.8}'
     +'.pil .pmud{border:1px solid var(--line,#333);border-radius:12px;padding:8px 12px;margin:10px 0}.pil .pmud summary{cursor:pointer;font-weight:700}.pil .pmudl{margin:8px 0;padding-left:18px;display:grid;gap:6px;font-size:14px}.pil .pmudl small{display:block;opacity:.85}.pil .pmudx{margin-top:4px;font-size:12px;padding:2px 8px}.pil .pmudk{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0;font-size:14px}.pil .pmudf input[type=date]{font:inherit;min-height:36px;margin-left:6px}.pil .pmudj{color:#ffb347}.pil .pmudw{margin-top:-4px}'
+    +'.pil .ptv{border-left:3px solid var(--teal);padding:2px 0 2px 10px;margin:10px 0}'
     +'.pil .pnv{border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px;margin:10px 0}.pil .pnv ol{margin:6px 0 0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.45}.pil .pnv li.olha{color:var(--amber,#f5b942)}.pil .pnv li.ok{opacity:.75}.pil .pnv li span{display:inline-block;width:1.3em}'
     +'.pil table.pdec{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}.pil .pdec td,.pil .pdec th{padding:6px 4px;border-bottom:1px solid var(--line,#333);text-align:left;vertical-align:top}'
     +'.pil .pdec th{font-weight:600;font-size:12px;opacity:.8}.pil .pdec td.n{text-align:right;white-space:nowrap}.pil .pdec small{display:block;opacity:.75;margin-top:2px}'
@@ -315,6 +339,7 @@ function mostrar(n){
    ${mudH(RM,{esc,us,ex:!!ult.ex,hoje:ult.ex&&dias.length?dias[dias.length-1].dia:hoje})}
    ${blocoQs(kws,ult.kw)}
    ${amB}
+   ${ter.length?termosH(termosQueVenderam(ter,kws,n,com),esc,us):''}
    ${ter.length?(neg.length?`<p><b>Negativas pelos termos de pesquisa</b> ${`<button type="button" class="kbtn" data-cp="${esc(neg.map(t=>`[${t.txt}]`).join('\n'))}">copiar ${fmt(neg.length)}</button>`}</p><ul class="negs">${neg.slice(0,20).map(t=>`<li>[${esc(t.txt)}] <small>${esc(t.por)} · ${us(t.custo)}</small></li>`).join('')}</ul><p class="cnote">Em correspondência exata, pra não bloquear busca boa. Confere antes de pôr na campanha.</p>`:'<p class="cnote">Nenhum termo de pesquisa com cara de negativa: nada de quem já comprou nem de busca que não cita o produto.</p>'):(kws.length?'<p class="cnote">Escolhe também o relatório de Termos de pesquisa pra ver as negativas sugeridas.</p>':'')}
    ${blocoCompartilhar(n,tot,!!ult.ex)}
    ${prox.length?`<p><b>${dg[0]==='p'?'Próximo pra testar':'Pra testar junto'} em ${esc(rotuloNicho(nichoDe(n,S.meta[n]||{})))}</b></p><ul class="pnext">${prox.map(({x,v,N})=>`<li><button type="button" data-p="${esc(x)}">${anel(N,1)}<span class="an"><b>${esc(x)}</b><small>${esc(S.meta[x]?.plataforma||'')}</small></span><span class="stk ${v[0]}">${esc(v[1])}</span></button></li>`).join('')}</ul>`:''}`;
@@ -349,6 +374,7 @@ function exemplo(n,com,semVenda=false){
   const te=[['Search terms report'],[`${f(ini)} - ${f(d)}`],['Search term','Match type','Campaign','Keyword','Clicks','Currency code','Cost','Conversions'],
     [`${puro} review`,'Exact','ZenSpy · teste',`${puro} review`,'60','USD',c(.85),'3'],
     [`${puro} login`,'Phrase','ZenSpy · teste',`${puro}`,'14','USD',c(.2),'0'],
+    [`${puro} supplement reviews`,'Phrase match','ZenSpy · teste',`${puro} review`,'11','USD',c(.12),'1'],
     [`${puro} customer service phone number`,'Phrase','ZenSpy · teste',`${puro}`,'9','USD',c(.12),'0'],
     ['nerve pain home remedy','Phrase','ZenSpy · teste',`${puro}`,'18','USD',c(.25),'0'],
     [`${puro} reviews complaints`,'Phrase','ZenSpy · teste',`${puro} review`,'12','USD',c(.17),'0'],
