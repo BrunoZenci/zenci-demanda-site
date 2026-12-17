@@ -15,6 +15,7 @@ import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {caixaAntes,ligarAntes} from './antes.js?v=3';
 import {caixaForca} from './forca.js?v=3';
 import {bloqueadaPor} from './negativas.js?v=2';
+import {PAIS_EN} from './prevoo.js?v=1';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
@@ -90,7 +91,7 @@ function riscoDoNome(n,m,pal){
 // Campaign, Link text, Description line 1 e 2, Final URL), cada um numa seção da página (#ingredients…), e as frases
 // de destaque (coluna Callout text). Sai em UTF-16 com tabulação, o formato
 // "Texto Unicode" que a ajuda do Editor recomenda (abre certo no Windows e no Mac).
-const COLS=['Campaign','Campaign Type','Networks','Budget','Budget type','Campaign Status','Ad Group','Max CPC','Ad Group Status','Keyword','Criterion Type','Ad type',
+const COLS=['Campaign','Campaign Type','Networks','Budget','Budget type','Campaign Status','Location','Ad Group','Max CPC','Ad Group Status','Keyword','Criterion Type','Ad type',
   ...Array.from({length:15},(_,i)=>`Headline ${i+1}`),'Headline 1 position',...Array.from({length:4},(_,i)=>`Description ${i+1}`),'Final URL','Path 1','Link text','Description line 1','Description line 2','Callout text'];
 const limpa=v=>String(v??'').replace(/[\t\r\n]+/g,' ').trim();
 // Título com o endereço do site (sem www), pra fixar na posição 1: o Google recomenda pra anunciante novo ou pouco
@@ -105,6 +106,7 @@ export function planilhaEditor({nome,pais,kws,negs,titulos:T,descricoes:D,url,or
   const camp=`ZenSpy · ${limpa(nome)}${pais?' · '+pais:''}`.slice(0,120),grupo=`${limpa(nome)} review`.slice(0,120);
   const L=[],lin=o=>L.push(COLS.map(c=>limpa(o[c])));
   lin({Campaign:camp,'Campaign Type':'Search',Networks:'Google search',Budget:(+orc>0?+orc:10).toFixed(2),'Budget type':'Daily','Campaign Status':'Paused'});
+  if(PAIS_EN[pais])lin({Campaign:camp,Location:PAIS_EN[pais]});   // país na própria campanha: cópia em massa no Editor costuma perder o local
   lin({Campaign:camp,'Ad Group':grupo,'Max CPC':+cpc>0?(+cpc).toFixed(2):'','Ad Group Status':'Enabled'});
   const vistas=new Set();
   for(const k of kws){const kk=limpa(k).toLowerCase();if(!kk||vistas.has(kk)||bloqueadaPor(kk,negs))continue;vistas.add(kk);   // palavra que a própria negativa bloqueia não vai: nunca apareceria
