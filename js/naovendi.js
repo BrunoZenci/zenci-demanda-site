@@ -3,7 +3,7 @@
 // Fonte da ordem: dúvida comum em fórum ("tem clique e não tem venda, o que olho?", blackhatworld 20783126):
 // esperar dado suficiente, conferir o rastreio, os termos de pesquisa, o anúncio, a página e as configurações.
 // Só lê o que o Piloto já leu (nada sai do navegador). Não mexe na tela: dá pra testar fora.
-import {nomeKw,intencao} from './kit.js?v=7';
+import {nomeKw,intencao} from './kit.js?v=8';
 import {CPA_PCT} from './plano.js?v=14';
 
 const pct=x=>Math.round(x*100)+'%';
@@ -19,7 +19,7 @@ export function porQueNaoVendi({kws=[],ter=[],tot,com,temConv=true,chk=0,neg=[],
   else I.push({s:'ok',k:'cedo',t:`Já gastou ${us(tot.custo)}, mais de 2 metas: era pra ter aparecido venda.`});
   // 2. a venda volta pro Google?
   I.push(temConv
-    ?{s:'?',k:'ponte',t:'Se a rede mostra venda e aqui aparece 0, a venda não voltou pro Google. Confere a ação "Venda afiliado" (importação de cliques) e se o link na página leva o gclid (passo 2).'}
+    ?{s:'?',k:'ponte',t:'Se a rede mostra venda e aqui aparece 0, a venda não voltou pro Google. Confere a ação "Venda afiliado" (importação de cliques), a Marcação automática ligada e testa a ponte no passo 2: o botão de compra tem que levar o código de teste.'}
     :{s:'olha',k:'ponte',t:'O relatório veio sem a coluna Conversões. Liga ela na tela Palavras-chave antes de baixar: sem ela, o ZenSpy não vê venda nenhuma.'});
   // 3. antes ou depois do carrinho
   if(chk>0)I.push({s:chk>=5?'olha':'?',k:'carrinho',t:`${chk} ${chk===1?'pessoa chegou':'pessoas chegaram'} no checkout e ninguém comprou. O problema está depois do clique na página: confere preço, frete e se o checkout é o da tua comissão.`});

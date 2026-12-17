@@ -12,7 +12,7 @@ import {ANUNCIO,IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {riscoNome} from './nomes.js?v=1';
 import {caixaKit as caixaMarca,linhaKit as linhaMarca,marcaDe} from './marca.js?v=3';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
-import {caixaAntes,ligarAntes} from './antes.js?v=1';
+import {caixaAntes,ligarAntes} from './antes.js?v=2';
 import {caixaForca} from './forca.js?v=3';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
