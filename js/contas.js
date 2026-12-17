@@ -178,6 +178,14 @@ export function importar(txt){
 const din=(v,m)=>v==null?'–':`${v<0?'−':''}${MOEDAS[m]||m} ${usd(Math.abs(v))}`;
 const hoje=()=>new Date().toISOString().slice(0,10);
 const dias=d=>d?Math.max(0,Math.round((Date.now()-Date.parse(d+'T12:00:00'))/864e5)):null;
+// a conta anotada que roda esse produto (o nome aparece no campo de produtos) e há quantos dias foi criada
+export function contaDoProduto(n,lista=null){
+  const t=String(n||'').toLowerCase().trim();if(!t)return null;
+  const L=(lista||load(CHAVE,[])||[]).filter(c=>c&&!c.apagada&&c.criada&&c.ativa!==false&&String(c.produtos||'').toLowerCase().includes(t));
+  if(!L.length)return null;
+  const c=L.sort((a,b)=>a.criada<b.criada?1:-1)[0];   // a mais nova é a que pede mais cuidado
+  return{apelido:String(c.apelido||''),idade:dias(c.criada)};
+}
 const dataBr=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
 let editando=null,verInativas=true;
 
@@ -313,7 +321,7 @@ function baixar(){
 export const tipoSocorro=c=>c.status==='suspensa'||/suspen|suspend/i.test(c.motivo||'')?'conta':'anuncio';
 function abrirNoSocorro(c){
   const d=$('contasD');d.close?d.close():d.removeAttribute('open');
-  import('./socorro.js?v=8').then(m=>m.abrirSocorro({texto:c.motivo||'',tipo:tipoSocorro(c),produto:listaProdutos(c)[0]||''}))
+  import('./socorro.js?v=10').then(m=>m.abrirSocorro({texto:c.motivo||'',tipo:tipoSocorro(c),produto:listaProdutos(c)[0]||''}))
     .catch(e=>{console.error(e);toast('Não deu pra abrir o Socorro agora. Recarrega a página.')});
 }
 

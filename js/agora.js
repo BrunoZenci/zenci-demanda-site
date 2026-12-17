@@ -7,7 +7,7 @@
 // "mais chance", com os motivos, a data da coleta e o aviso quando o dado é fino.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,cname,emPais,fmtData,load,save} from './util.js';
-import {candidatos,palavras} from './frase.js?v=25';
+import {candidatos,palavras} from './frase.js?v=27';
 import {pctTxt} from './stats.js?v=14';
 import {satDe} from './saturacao.js?v=10';
 import {prodDe,fraseMud} from './produtor.js?v=3';
@@ -17,7 +17,7 @@ import {convRede} from './carrinho.js?v=1';
 import {temAprov,aprovEm} from './oculto.js?v=2';
 import {marcaDe} from './marca.js?v=3';
 import {caixaGerenteH} from './gerente.js?v=1';
-import {ordensSalvas,faixaOrdensH} from './gestor.js?v=5';
+import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=9';
 
 export const CPA_PCT=.6;          // meta do CPA desejado: 60% da comissão (o mesmo do kit, do planejador e do Piloto)
 export const PAUSA=3,REVISA=2;    // régua do Piloto do teste: múltiplos da meta gastos sem venda
@@ -158,8 +158,10 @@ export function renderAgora(){
   const abas=PAISES.map(cc=>`<button type="button" class="agpais${cc===paisSel?' on':''}" data-agpais="${cc}" aria-pressed="${cc===paisSel}">${cc?esc(cname(cc)):'Todos os países'}</button>`).join('');
   const quando=S.ultima?`Pelos dados da coleta de ${fmtData(S.ultima)}${dias!=null&&dias>VELHA?` (há ${fmt(dias)} dias: a próxima pode mudar a escolha)`:''}.`:'';
   let ords=ordensSalvas(load('zs_piloto',{})),ex=false;
-  if(!ords.length&&S.demo&&R.top[0]){ords=[{n:R.top[0].n,t:'⏸ Pausa a palavra "'+R.top[0].n.toLowerCase()+'"',c:'p',em:''}];ex=true}   // demo: mostra como fica
-  el.innerHTML=`${faixaOrdensH(ords,esc,ex)}<div class="aghead"><div><p class="agkick">🎯 O que anunciar agora</p><h2>${R.top.length?`${R.top.length===1?'O produto':`Os ${R.top.length} produtos`} com mais chance de vender ${paisSel?esc(emPais(paisSel)):'agora'}`:'Nada com folga '+(paisSel?esc(emPais(paisSel)):'nesta coleta')}</h2><p class="agquando">${esc(quando)} Espaço pra anunciar, procura, conta do clique, tendência, concorrência entrando, página do produtor, conversão da rede e o resultado dos assinantes.</p></div>
+  let sem=ordensSalvas(load('zs_piloto',{}),20);
+  if(!ords.length&&S.demo&&R.top[0]){ords=[{n:R.top[0].n,t:'⏸ Pausa a palavra "'+R.top[0].n.toLowerCase()+'"',c:'p',em:''}];ex=true;   // demo: mostra como fica
+    const tt=['🚀 Pode escalar','⏸ Esse produto não deu: pausa a campanha','⏳ Hoje não mexe em nada'];sem=R.top.slice(0,3).map((c,i)=>({n:c.n,t:tt[i],c:'epa'[i],em:''}))}
+  el.innerHTML=`${faixaOrdensH(ords,esc,ex,semanaDe(sem))}<div class="aghead"><div><p class="agkick">🎯 O que anunciar agora</p><h2>${R.top.length?`${R.top.length===1?'O produto':`Os ${R.top.length} produtos`} com mais chance de vender ${paisSel?esc(emPais(paisSel)):'agora'}`:'Nada com folga '+(paisSel?esc(emPais(paisSel)):'nesta coleta')}</h2><p class="agquando">${esc(quando)} Espaço pra anunciar, procura, conta do clique, tendência, concorrência entrando, página do produtor, conversão da rede e o resultado dos assinantes.</p></div>
     <div class="agpaises" role="group" aria-label="País">${abas}</div></div>
     ${R.top.length?`<div class="aggrid">${R.top.map((c,i)=>cardH(c,i,orc)).join('')}</div>`
       :`<p class="agvaz">${paisSel?`Nenhum produto com folga e procura ${esc(emPais(paisSel))} nesta coleta. Olha em “Todos os países”.`:'Aparece quando a coleta tiver procura e anunciantes medidos.'}</p>`}

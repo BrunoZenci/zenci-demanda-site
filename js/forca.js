@@ -21,7 +21,7 @@ export function caixaForca(n,T,D,esc){
   return `<div class="kbox forca" id="kForca"><h4>💪 Força do anúncio <span class="fnv ${F.nivel}">${F.ok} de ${F.tot} · ${ROT[F.nivel]}</span></h4>
    <p>O Google dá uma nota pro anúncio (Força do anúncio) pela quantidade de títulos e descrições, por serem diferentes entre si e por terem a palavra buscada. Esta é a conferência dos textos daqui antes de subir. A nota de verdade aparece na tua conta depois que o anúncio entra.</p>
    <ul class="fchk">${F.P.map(([k,b,txt])=>`<li class="${b?'ok':'falta'}" data-f="${k}">${b?'✓':'⚠'} ${esc(txt)}</li>`).join('')}</ul>
-   <p class="cnote">Deixa os títulos soltos (sem fixar em posição) pra o Google testar as combinações. Fixar um título derruba a nota.</p></div>`;
+   <p class="cnote">Deixa os títulos soltos (sem fixar em posição) pra o Google testar as combinações: cada título fixado baixa um pouco a nota. A exceção é conta nova: o endereço do teu site fixo no título 1 mostra quem anuncia e o Google recomenda isso pra não limitar o anúncio. A nota cai um pouco e vale a troca.</p></div>`;
 }
 // uma linha pra "Da frase à campanha": a nota e só o que falta (o que passou fica de fora)
 export function linhaForca(n,T,D,esc){

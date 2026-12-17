@@ -12,15 +12,22 @@
 // A parte que lê e decide (lerRelatorio, juntar, decidir, negativasDe) não mexe na tela: dá pra testar fora.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,load,save,toast,cname} from './util.js';  // copiar: o clique em data-cp é tratado no main.js
-import {lerCsv,numero} from './conversoes.js?v=1';
-import {linkOk} from './pagina.js?v=12';
-import {nomeKw,intencao} from './kit.js?v=5';
-import {CPA_PCT} from './plano.js?v=13';
+import {lerCsv,numero} from './conversoes.js?v=2';
+import {linkOk} from './pagina.js?v=13';
+import {nomeKw,intencao} from './kit.js?v=7';
+import {CPA_PCT} from './plano.js?v=14';
 import {stats,veredito,proibeGoogle} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
-import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso} from './gestor.js?v=5';
+import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance} from './gestor.js?v=9';
+import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
+import {contaDoProduto} from './contas.js?v=9';
+import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
+import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=3';
+import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=3';
+import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=4';
+import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao} from './comunidade.js?v=1';
 
 const MAX=2e7;           // 20 MB de relatório é muito mais que o normal
@@ -34,11 +41,13 @@ const RX={
   termo:/^(search term|termo de pesquisa|termos de pesquisa)$/,
   tipo:/^(match type|keyword match type|search term match type|tipo de correspondência|tipo de correspondência da palavra-chave|tipo de correspondência do termo de pesquisa)$/,
   cliques:/^(clicks|cliques)$/,
+  impr:/^(impr\.|impressions|impressões|impr)$/,
   custo:/^(cost|custo)$/,
   conv:/^(conversions|conversões|conv\.)$/,
   moeda:/^(currency code|currency|código da moeda|moeda)$/,
   camp:/^(campaign|campanha)$/,
-  dia:/^(day|dia|date|data)$/,   // relatório segmentado por dia (Segmento → Tempo → Dia): o Gestor vê se pode escalar
+  dia:/^(day|dia|date|data)$/,
+  lance:/^(bid strategy type|campaign bid strategy type|tipo de estratégia de lances|estratégia de lances|tipo de estratégia de lance)$/,   // relatório segmentado por dia (Segmento → Tempo → Dia): o Gestor vê se pode escalar
   // Índice de qualidade e os 3 componentes (colunas que o anunciante liga na tela Palavras-chave; "(hist.)" é a versão histórica)
   qs:/^(quality score|qual\. score|índice de qualidade|índ\. de qualidade)( \(hist\.\))?$/,
   ctr:/^(exp\. ctr|expected ctr|ctr esperada|ctr esperado)( \(hist\.\))?$/,
@@ -76,7 +85,7 @@ export function lerRelatorio(txt){
   if(h<0)return{erro:'Não achei as colunas de palavra-chave e cliques. Baixa o relatório na tela Palavras-chave (ou Termos de pesquisa) do Google Ads, em .csv.'};
   const L=lerCsv(L0.slice(h).join('\n'));
   const cab=L[0].map(tira),ix=re=>cab.findIndex(x=>re.test(x));
-  const c={termo:ix(RX.termo),kw:ix(RX.kw),tipo:ix(RX.tipo),cliques:ix(RX.cliques),custo:ix(RX.custo),conv:ix(RX.conv),moeda:ix(RX.moeda),camp:ix(RX.camp),dia:ix(RX.dia),qs:ix(RX.qs),ctr:ix(RX.ctr),rel:ix(RX.rel),pag:ix(RX.pag)};
+  const c={termo:ix(RX.termo),kw:ix(RX.kw),tipo:ix(RX.tipo),cliques:ix(RX.cliques),impr:ix(RX.impr),custo:ix(RX.custo),conv:ix(RX.conv),moeda:ix(RX.moeda),camp:ix(RX.camp),dia:ix(RX.dia),qs:ix(RX.qs),ctr:ix(RX.ctr),rel:ix(RX.rel),pag:ix(RX.pag),lance:ix(RX.lance)};
   const tipo=c.termo>=0?'termo':'kw',col=tipo==='termo'?c.termo:c.kw;
   if(c.custo<0)return{erro:'Não achei a coluna Custo no relatório. Confere se ela está visível na tabela antes de baixar.'};
   const n0=v=>{const x=numero(v);return Number.isFinite(x)?x:0};
@@ -86,11 +95,19 @@ export function lerRelatorio(txt){
     if(!t||/^(total|--)/i.test(t)||/^total/i.test(String(r[0]||'')))continue;   // linhas de total do Google
     const m=c.moeda>=0?String(r[c.moeda]||'').trim().toUpperCase():'';if(m)moedas.set(m,(moedas.get(m)||0)+1);
     const q={qs:c.qs>=0?notaQs(r[c.qs]):0,ctr:c.ctr>=0?nivelQs(r[c.ctr]):0,rel:c.rel>=0?nivelQs(r[c.rel]):0,pag:c.pag>=0?nivelQs(r[c.pag]):0};
-    linhas.push({txt:t,tipo:c.tipo>=0?String(r[c.tipo]||'').trim():'',cliques:n0(r[c.cliques]),custo:n0(r[c.custo]),vendas:c.conv>=0?n0(r[c.conv]):0,camp:c.camp>=0?String(r[c.camp]||'').trim():'',dia:c.dia>=0?diaIso(r[c.dia],/^(dia|data)$/.test(cab[c.dia])):'',...q});
+    linhas.push({txt:t,tipo:c.tipo>=0?String(r[c.tipo]||'').trim():'',cliques:n0(r[c.cliques]),impr:c.impr>=0?n0(r[c.impr]):0,custo:n0(r[c.custo]),vendas:c.conv>=0?n0(r[c.conv]):0,camp:c.camp>=0?String(r[c.camp]||'').trim():'',dia:c.dia>=0?diaIso(r[c.dia],/^(dia|data)$/.test(cab[c.dia])):'',...q});
   }
   if(!linhas.length)return{erro:'O relatório não tem linhas com palavra e custo. Confere o período escolhido no Google Ads.'};
   const moeda=[...moedas].sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
-  return{tipo,linhas,moeda,temDia:c.dia>=0,temConv:c.conv>=0,temQs:tipo==='kw'&&[c.qs,c.ctr,c.rel,c.pag].some(x=>x>=0)};
+  const lance=c.lance>=0?tipoLance((L.slice(1).find(r=>tipoLance(r[c.lance]))||[])[c.lance]):'';
+  return{tipo,linhas,moeda,lance,temDia:c.dia>=0,temConv:c.conv>=0,temQs:tipo==='kw'&&[c.qs,c.ctr,c.rel,c.pag].some(x=>x>=0)};
+}
+
+// um arquivo qualquer do Google Ads: palavras ou termos; se não for, relatório segmentado por rede, aparelho ou local
+export function lerArquivo(txt){
+  const r=lerRelatorio(txt);if(!r.erro)return r;
+  if(String(txt||'').length>MAX)return r;
+  const s=lerSegmento(txt);return s.erro?r:s;
 }
 
 // junta a mesma palavra (ou termo) que aparece em mais de uma campanha ou linha
@@ -99,8 +116,8 @@ export function juntar(linhas,cot=1){
   const M=new Map();
   for(const r of linhas){
     const k=chave(r.txt)+'|'+tira(r.tipo);let a=M.get(k);
-    if(!a){a={txt:chave(r.txt),tipo:r.tipo,cliques:0,custo:0,vendas:0,qs:0,ctr:0,rel:0,pag:0};M.set(k,a)}
-    a.cliques+=r.cliques;a.custo+=r.custo/cot;a.vendas+=r.vendas;
+    if(!a){a={txt:chave(r.txt),tipo:r.tipo,cliques:0,impr:0,custo:0,vendas:0,qs:0,ctr:0,rel:0,pag:0};M.set(k,a)}
+    a.cliques+=r.cliques;a.impr+=r.impr||0;a.custo+=r.custo/cot;a.vendas+=r.vendas;
     // a mesma palavra em mais de uma campanha: fica a pior nota (o que mais pede conserto)
     for(const f of ['qs','ctr','rel','pag'])if(r[f])a[f]=a[f]?Math.min(a[f],r[f]):r[f];
   }
@@ -136,6 +153,29 @@ export function negativasDe(termos,n){
     const por=it&&it[0]==='j'?'quem já comprou':fora(t.txt)?'não cita o produto':'';
     return por?{...t,por}:null;
   }).filter(Boolean);
+}
+
+// Termos que venderam e ainda não são palavra: o relatório de termos mostra a busca que a pessoa digitou e o tipo
+// de correspondência da palavra que disparou. Termo com venda, que não veio de [exata] nem já está na lista de
+// palavras, vira sugestão de palavra em [exata] (assim o lance dele fica sob controle e o Google não perde o termo).
+// Ordem: dentro da meta primeiro, depois mais vendas. Fonte: searchengineland.com/auditing-optimizing-google-ads-limited-data-461528.
+export const ehExata=t=>/\b(exact|exata|exacta|exakt|exacte|esatta)\b/i.test(String(t||''))&&!/close|variant|pr[oó]xim|cercan|nah|proche|simil/i.test(String(t||''));
+export function termosQueVenderam(termos,kws,n,com){
+  const puro=nomeKw(n),ja=new Set((kws||[]).map(k=>chave(k.txt))),meta=com*CPA_PCT;
+  const M=new Map();
+  for(const t of termos||[]){if(!(t.vendas>0))continue;const k=chave(t.txt);if(!k||ja.has(k))continue;
+    const a=M.get(k)||{txt:k,vendas:0,custo:0,cliques:0,tipos:new Set(),exata:false};
+    a.vendas+=t.vendas;a.custo+=t.custo;a.cliques+=t.cliques;if(t.tipo)a.tipos.add(t.tipo);if(ehExata(t.tipo))a.exata=true;M.set(k,a)}
+  return[...M.values()].filter(a=>!a.exata).filter(a=>{const it=intencao(a.txt,puro);return!(it&&it[0]==='j')})
+    .map(a=>({txt:a.txt,vendas:a.vendas,custo:a.custo,cliques:a.cliques,cpa:a.custo/a.vendas,naMeta:a.custo/a.vendas<=meta,aiMax:[...a.tipos].some(ehAiMax),
+      tipo:[...a.tipos][0]||'',citaProduto:!puro||a.txt.includes(puro)}))
+    .sort((a,b)=>(b.naMeta-a.naMeta)||(b.vendas-a.vendas)||(a.cpa-b.cpa)).slice(0,20);
+}
+export function termosH(L,esc,us){
+  if(!L.length)return'';
+  return`<div class="ptv"><p><b>➕ Termos que venderam e ainda não são palavra</b> <button type="button" class="kbtn" data-cp="${esc(L.map(t=>`[${t.txt}]`).join('\n'))}">copiar ${L.length}</button></p>
+   <ul class="negs">${L.map(t=>`<li>[${esc(t.txt)}] <small>${t.vendas} ${t.vendas===1?'venda':'vendas'} · ${us(t.cpa)} por venda${t.naMeta?' · dentro da meta':' · acima da meta'}${t.aiMax?' · veio do AI Max':t.tipo?` · veio de ${esc(t.tipo)}`:''}${t.citaProduto?'':' · não cita o produto: começa com lance mais baixo'}</small></li>`).join('')}</ul>
+   <p class="cnote">Sobe em [exata] no mesmo grupo: o termo vira palavra, com lance e relatório próprios, e não depende mais da correspondência ampla ou do AI Max achar ele de novo. O que está acima da meta entra com lance menor.</p></div>`;
 }
 
 // AI Max para Pesquisa: recurso opcional do Google que expande a campanha pra buscas largas (correspondência
@@ -179,6 +219,8 @@ export function proximos(n,max=3){
 const K='zs_piloto';
 let P=null;const dados=()=>{if(!P){P=load(K,{});if(!P||typeof P!=='object'||Array.isArray(P))P={}}return P};
 const passos=n=>{const v=dados()[n];return Array.isArray(v&&v.p)?v.p:[]};
+let tr=null;   // treino em andamento (só na memória)
+const treinoBox=()=>treinoH(tr,{esc,us,fmt,dec:decidir,melhor:+load('zs_treino',0)||0});
 let ult=null;   // último resultado lido: {n, kw, termo}
 
 function css(){
@@ -187,7 +229,11 @@ function css(){
   s.textContent='.pil ol.pps{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}.pil .pps>li{border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px}'
     +'.pil .pps>li.ok{border-color:var(--teal)}.pil .pph{display:flex;align-items:center;gap:8px;font-weight:600}.pil .pph input{width:18px;height:18px;accent-color:var(--teal)}'
     +'.pil .pps p{margin:6px 0 0;font-size:14px;line-height:1.45}.pil .prog{font-size:12px;opacity:.8}'
+    +'.pil .pmud{border:1px solid var(--line,#333);border-radius:12px;padding:8px 12px;margin:10px 0}.pil .pmud summary{cursor:pointer;font-weight:700}.pil .pmudl{margin:8px 0;padding-left:18px;display:grid;gap:6px;font-size:14px}.pil .pmudl small{display:block;opacity:.85}.pil .pmudx{margin-top:4px;font-size:12px;padding:2px 8px}.pil .pmudk{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0;font-size:14px}.pil .pmudf input[type=date]{font:inherit;min-height:36px;margin-left:6px}.pil .pmudj{color:#ffb347}.pil .pmudw{margin-top:-4px}'
+    +'.pil .ptv{border-left:3px solid var(--teal);padding:2px 0 2px 10px;margin:10px 0}'
+    +'.pil .pnv{border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px;margin:10px 0}.pil .pnv ol{margin:6px 0 0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.45}.pil .pnv li.olha{color:var(--amber,#f5b942)}.pil .pnv li.ok{opacity:.75}.pil .pnv li span{display:inline-block;width:1.3em}'
     +'.pil table.pdec{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}.pil .pdec td,.pil .pdec th{padding:6px 4px;border-bottom:1px solid var(--line,#333);text-align:left;vertical-align:top}'
+    +'.pil .pseg{margin:12px 0;padding:10px 12px;border:1px solid var(--line,#333);border-radius:10px}.pil .pseg-t{margin:10px 0 0;font-weight:600;font-size:13px;opacity:.85}.pil .pseg-c{margin:4px 0 0;padding-left:18px;font-size:13px}.pil .pseg-c li{margin:4px 0}'
     +'.pil .pdec th{font-weight:600;font-size:12px;opacity:.8}.pil .pdec td.n{text-align:right;white-space:nowrap}.pil .pdec small{display:block;opacity:.75;margin-top:2px}'
     +'.pil .dz{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}'
     +'.pil .dz.e{background:rgba(0,229,200,.18);color:var(--teal)}.pil .dz.m{background:rgba(120,200,120,.18)}.pil .dz.r{background:rgba(255,179,71,.2);color:#ffb347}.pil .dz.p{background:rgba(255,110,110,.2);color:#ff8a8a}.pil .dz.a{background:rgba(127,127,127,.18)}'
@@ -203,7 +249,11 @@ function css(){
     +'.pil .gtrava{position:relative;margin:8px 0;height:22px;border-radius:999px;background:rgba(127,127,127,.15);overflow:hidden;font-size:12px}.pil .gtrava span{position:relative;z-index:1;padding:0 10px;line-height:22px}.pil .gtrava i{position:absolute;left:0;top:0;bottom:0;background:rgba(0,229,200,.35)}.pil .gtrava i.r{background:rgba(255,179,71,.45)}.pil .gtrava i.p{background:rgba(255,110,110,.5)}'
     +'.pil .gesc{font-size:13px}.pil .gesc span{display:inline-block;padding:1px 7px;border-radius:999px;background:rgba(127,127,127,.15);margin-right:2px}.pil .gesc span.ok{background:rgba(0,229,200,.22)}.pil .gesc small{opacity:.75}'
     +'.pil .gteto.ok{color:var(--teal)}.pil .gteto.r{color:#ffb347}.pil .gteto.p{color:#ff8a8a}'
-    +'.pil select{font:inherit}';
+    +'.pil .glance.e{color:var(--teal)}.pil .glance.r{color:#ffb347}.pil .glance.p{color:#ff8a8a}'
+    +'.pil select{font:inherit}'
+    +'.pil .ptreino{border:1px solid var(--line,#333);border-radius:12px;padding:8px 12px;margin:10px 0}.pil .ptreino summary{cursor:pointer}.pil .trops{display:flex;flex-wrap:wrap;gap:6px}.pil .trop.ok{border-color:var(--teal);background:rgba(0,229,200,.18)}.pil .trop.er{border-color:#ff8a8a;background:rgba(255,110,110,.15)}.pil .trres.ok b:first-child{color:var(--teal)}.pil .trres.er b:first-child{color:#ff8a8a}'
+    +'.pil .ptrinta{border:1px solid var(--line,#333);border-radius:12px;padding:8px 12px;margin:10px 0}.pil .ptrinta summary{cursor:pointer}.pil .ptl{margin:8px 0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.45}.pil .ptl>li{opacity:.7}.pil .ptl>li.ag{opacity:1}.pil .ptl>li.ok{opacity:.55}.pil .ptl ul{margin:4px 0;padding-left:18px}.pil .ptl small{opacity:.8}.pil .ptav{color:var(--amber,#f5b942)}.pil .ptrinta input[type=date]{font:inherit;min-height:36px}'
+    +'.pil .gauto{border:1px dashed var(--line,#444);border-radius:12px;padding:8px 12px;margin:8px 0}.pil .gauto summary{cursor:pointer;font-weight:600}.pil .gauto ol{margin:6px 0;padding-left:20px;font-size:14px;line-height:1.5}';
   document.head.appendChild(s);
 }
 
@@ -218,6 +268,8 @@ export function renderPiloto(n){
   box.innerHTML=`<div class="kbox pil"><h4>🧭 Piloto do teste <span class="prog">${feitos}/4 passos</span></h4>
    <p>O caminho inteiro desse produto: monta tudo de uma vez, liga a ponte, roda e, com o relatório do Google Ads, o ZenSpy diz o que fazer com cada palavra. Fica salvo neste navegador em que passo você está.</p>
    ${blocoResultado(n)}
+   ${trintaH(faseDe({ini:g.ini,hoje:hojeIso(),p:pp,ordem:g.ordem}),g.ini,esc,hojeIso())}
+   <details class="ptreino"${tr?' open':''}><summary><b>🎓 Treino antes de gastar</b>: decide 8 dias fictícios</summary><div id="pTreino" aria-live="polite">${treinoBox()}</div></details>
    <ol class="pps">
     <li class="${pp[0]?'ok':''}">${ch(0,'1. Montar tudo de uma vez')}
      <p>Cola o teu link de afiliado e o endereço onde a página vai ficar. Sai a página de review (com o script da ponte já dentro) e a campanha pro Google Ads Editor apontando pra ela, com sitelinks e frases de destaque.</p>
@@ -231,14 +283,26 @@ export function renderPiloto(n){
      <p>${com?`Meta do CPA: <b>US$ ${fmt(meta)}</b> (60% da comissão de US$ ${fmt(com)}). Sem venda, revisa com US$ ${fmt(REVISA*meta)} gastos e <b>pausa com US$ ${fmt(PAUSA*meta)}</b>. Com US$ ${fmt(orc)} por dia, isso dá uns ${dias} ${dias===1?'dia':'dias'} de teste.`:'Confere a comissão na plataforma e põe no passo 4: a régua sai dela (meta de 60% da comissão, pausa com 3 metas sem venda).'}</p>
      <div class="convg"><label>Trava de prejuízo: quanto você aceita perder nesse produto (US$)<input id="pTrava" type="number" inputmode="decimal" min="0" step="1" placeholder="${meta?`a régua sugere ${fmt(PAUSA*meta)}`:'ex.: 100'}" value="${trava||''}"></label>
      <label>País da campanha<select id="pCc">${ALVOS.map(c=>`<option value="${c}" ${c===cc?'selected':''}>${esc(cname(c))}</option>`).join('')}</select></label></div>
-     <p class="cnote">Com a trava, a ordem do dia manda parar antes do prejuízo passar desse valor. Fica salvo só neste navegador.</p>
+     <div class="convg"><label>Lance da campanha agora<select id="pLance">${LANCES.map(([v,t])=>`<option value="${v}" ${v===((g.lance||{}).t||'')?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
+     <label>Meta do CPA desejado, se tiver (US$)<input id="pAlvo" type="number" inputmode="decimal" min="0" step="1" placeholder="${meta?`a meta de 60% é ${fmt(meta)}`:'ex.: 40'}" value="${+(g.lance||{}).m||''}"></label></div>
+     <p class="cnote">Com a trava, a ordem do dia manda parar antes do prejuízo passar desse valor. Com o lance marcado, ela diz quando trocar pro CPA desejado e com que meta. Fica salvo só neste navegador.</p>
      <p>Deixa o <b>AI Max para Pesquisa</b> desligado nessa campanha. Ele é opcional, mas o Google costuma sugerir ligar: abre a campanha pra buscas largas e gasta fora de quem procura o produto pelo nome.</p></li>
     <li class="${pp[3]?'ok':''}">${ch(3,'4. Ler o resultado e decidir')}
-     <p>No Google Ads, abre <b>Palavras-chave</b>, escolhe o período do teste, liga <b>Segmento → Tempo → Dia</b> e baixa em <b>⬇ → .csv</b>. O ZenSpy te dá uma ordem só pro dia, com a conta da comissão feita. Se quiser as negativas, baixa também <b>Termos de pesquisa</b>. Escolhe os dois aqui de uma vez.</p>
+     <p>No Google Ads, abre <b>Palavras-chave</b>, escolhe o período do teste, liga <b>Segmento → Tempo → Dia</b> e baixa em <b>⬇ → .csv</b>. O ZenSpy te dá uma ordem só pro dia, com a conta da comissão feita. Se quiser as negativas, baixa também <b>Termos de pesquisa</b>. Pra saber se corta parceiros de pesquisa, aparelho ou local, baixa <b>Campanhas</b> com <b>Segmento → Rede (com parceiros de pesquisa)</b> ou <b>Segmento → Dispositivo</b>, e a tela <b>Locais → Onde estavam as pessoas</b>. Com medo de clique inválido? Baixa Campanhas com a coluna <b>Cliques inválidos</b>. Escolhe todos aqui de uma vez.</p>
      <div class="convg"><label>Comissão por venda (US$)<input id="pCom" type="number" inputmode="decimal" min="0" step="1" value="${com||''}"></label>
      <label>Cotação, se a conta não for em dólar<input id="pCot" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ex.: 5,40 (R$ por US$)"></label>
+     <label>Reembolso esperado (%) <small>(opcional, desse produto)</small><input id="pReemb" type="number" inputmode="decimal" min="0" max="90" step="0.5" placeholder="o painel da rede mostra a tua taxa" value="${+g.reemb||''}"></label>
+     <label>Taxas e câmbio (%) <small>(opcional: IOF, spread, saque)</small><input id="pTaxa" type="number" inputmode="decimal" min="0" max="90" step="0.5" placeholder="ex.: quanto some entre a rede e a tua conta" value="${+load('zs_taxa',0)||''}"></label>
      <label>Checkouts até agora (opcional, da rede ou do FlowSpy)<input id="pChk" type="number" inputmode="numeric" min="0" step="1" placeholder="quantos chegaram no carrinho" value="${+g.chk||''}"></label></div>
-     <p class="kcsv"><label class="kbtn convf">escolher relatório(s) (.csv)<input type="file" id="pArq" multiple accept=".csv,.tsv,.txt,text/csv,text/plain"></label> <button type="button" class="kbtn" id="pEx">ver um exemplo</button></p>
+     <p class="kcsv"><label class="kbtn convf">escolher relatório(s) (.csv)<input type="file" id="pArq" multiple accept=".csv,.tsv,.txt,text/csv,text/plain"></label> <button type="button" class="kbtn" id="pEx">ver um exemplo</button> <button type="button" class="kbtn" id="pExNv">exemplo sem venda</button></p>
+     ${autoLigado()||S.demo?`<details class="gauto"><summary>📡 Sem subir relatório: números da conta todo dia</summary>
+      <p>Um script que você cola na tua conta do Google Ads manda, 1x por dia, os números dos últimos 14 dias pro ZenSpy. Ele só lê a conta: não pausa, não muda lance, não cria nada.</p>
+      <ol><li>No ZenSpy, cria uma chave no botão <b>🤖 IA</b> lá em cima (a mesma serve pros dois).</li>
+      <li>No Google Ads: <b>Ferramentas → Ações em massa → Scripts → +</b>, apaga o que vier e cola o script.</li>
+      <li>Troca <b>COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY</b> pela tua chave, autoriza, roda uma vez e põe a programação em <b>Diariamente</b>.</li>
+      <li>Volta aqui e aperta o botão abaixo.</li></ol>
+      <p class="kcsv"><button type="button" class="kbtn" data-cp="${esc(scriptAds())}">copiar o script</button> <button type="button" class="kbtn" id="pAuto">📡 usar os números da conta</button></p>
+      <p class="cnote">A chave é tua senha pro script: não manda pra ninguém. Pra parar, pausa o script ou apaga a chave no botão 🤖 IA.</p></details>`:''}
      <div id="pRes" aria-live="polite"></div>
      <p class="cnote">Os relatórios não saem do teu navegador. A conta usa a comissão que você pôs: upsell e reembolso não entram. A régua é ponto de partida, não garantia: o Google precisa de alguns dias e vendas pra aprender.</p></li>
    </ol></div>`;
@@ -250,6 +314,27 @@ const comAtual=()=>{const x=parseFloat(String(($('pCom')||{}).value||'').replace
 const cotAtual=()=>{const x=parseFloat(String(($('pCot')||{}).value||'').replace(',','.'));return Number.isFinite(x)&&x>0?x:0};
 
 const ROTQ=['','abaixo','na média','acima'];
+// Campanha picada: as palavras do produto espalhadas em várias campanhas (ou a mesma palavra em mais de uma)
+// dividem as vendas que o lance automático usa pra aprender e fazem a conta competir com ela mesma.
+// Só conta campanha com palavra que cita o produto, porque o relatório pode trazer outros produtos da conta.
+// Fonte: searchengineland.com/ppc-mistakes-hiding-ad-accounts-459538 (oversegmenting fragments conversion data).
+export function picada(linhas,n){
+  const puro=nomeKw(n),pd=puro.split(' ').filter(x=>x.length>=3);if(!pd.length)return null;
+  const C=new Map(),K=new Map();
+  for(const r of linhas||[]){if(!r.camp)continue;const t=chave(r.txt);if(!pd.some(p=>t.includes(p)))continue;
+    const c=C.get(r.camp)||{vendas:0,custo:0};c.vendas+=r.vendas;c.custo+=r.custo;C.set(r.camp,c);
+    const k=K.get(t)||new Set();k.add(r.camp);K.set(t,k)}
+  const vendas=[...C.values()].reduce((a,c)=>a+c.vendas,0);
+  const dup=[...K.entries()].filter(([,s])=>s.size>1).map(([t,s])=>({txt:t,n:s.size}));
+  const muitas=C.size>=3&&vendas<30;
+  return muitas||dup.length?{camps:C.size,vendas,dup,muitas}:null;
+}
+export function picadaH(P,esc){
+  if(!P)return'';
+  const a=P.muitas?`As palavras do produto estão em <b>${P.camps} campanhas</b>, com ${P.vendas} ${P.vendas===1?'venda':'vendas'} no total. O lance automático aprende com as vendas de cada campanha: com tão poucas, junta tudo numa campanha só antes de escalar.`:'';
+  const b=P.dup.length?`A mesma palavra está em mais de uma campanha: ${P.dup.slice(0,5).map(d=>`"${esc(d.txt)}" (${d.n})`).join(', ')}${P.dup.length>5?` e mais ${P.dup.length-5}`:''}. Elas disputam a mesma busca entre si: deixa cada palavra em uma campanha só.`:'';
+  return`<div class="pnv"><b>🧩 Campanha picada</b>${a?`<p>${a}</p>`:''}${b?`<p>${b}</p>`:''}<p class="cnote">Junta mudando uma coisa por vez: pausa a campanha menor e põe as palavras dela na maior.</p></div>`;
+}
 function blocoQs(kws,rel){
   if(!kws.length||!rel)return'';
   if(!rel.temQs)return'<p class="cnote">📈 Liga as colunas Índice de qualidade, CTR esperada, Relevância do anúncio e Experiência na página de destino antes de baixar o relatório de palavras: o ZenSpy diz o que melhorar em cada palavra.</p>';
@@ -260,16 +345,32 @@ function blocoQs(kws,rel){
   return`<div class="pqs"><p><b>📈 Índice de qualidade: ${fmt(Q.ruins.length)} ${Q.ruins.length===1?'palavra pede':'palavras pedem'} ajuste</b></p><ul>${it}</ul>${Q.ruins.length>8?`<p class="cnote">Mostrando as 8 que mais gastaram de ${fmt(Q.ruins.length)}.</p>`:''}<p class="cnote">Nota mais alta costuma baixar o custo por clique. É o Google que calcula, e ela muda com o tempo: confere de novo depois de uns dias.</p></div>`;
 }
 
+// Lucro real: a comissão que sobra depois do reembolso esperado e das taxas (câmbio, IOF, saque da rede).
+// Tudo no Piloto (régua, ordem do dia, lucro) passa a usar essa comissão, porque é ela que paga o clique.
+const pct=v=>{const x=parseFloat(String(v??'').replace(',','.'));return Number.isFinite(x)&&x>0?Math.min(90,x):0};
+export function comReal(com,reemb=0,taxa=0){return com>0?com*(1-pct(reemb)/100)*(1-pct(taxa)/100):0}
+export function comRealTxt(com,reemb,taxa){
+  const r=pct(reemb),t=pct(taxa);if(!(com>0)||(!r&&!t))return'';
+  const p=[r&&`${String(r).replace('.',',')}% de reembolso`,t&&`${String(t).replace('.',',')}% de taxas e câmbio`].filter(Boolean).join(' e ');
+  return`Comissão real: ${us(comReal(com,r,t))} por venda (US$ ${fmt(com)} menos ${p}). A régua, a ordem do dia e o lucro usam esse valor.`;
+}
+// lance da campanha: o que o assinante marcou no passo 3; sem marcar, o que veio no relatório (coluna de estratégia)
+function lanceDe(gd,u){
+  const l=gd.lance||{};const t=l.t||(u&&((u.kw||{}).lance||(u.termo||{}).lance))||(u&&u.ex?'cliques':'');
+  return{tipo:t,alvo:+l.m||0};
+}
 function mostrar(n){
   const out=$('pRes');if(!out||!ult)return;
-  const com=comAtual();
+  const com0=comAtual(),gdR=dados()[n]||{},reemb=+gdR.reemb||0,taxa=+load('zs_taxa',0)||0,com=comReal(com0,reemb,taxa),comTxt=comRealTxt(com0,reemb,taxa);
   if(!com){out.innerHTML='<p>Põe a comissão por venda (US$) pra ver a decisão.</p>';return}
-  const base=ult.kw||ult.termo,moeda=base.moeda;
+  const base=ult.kw||ult.termo||(ult.seg||[])[0],moeda=base.moeda;
   const cot=moeda&&moeda!=='USD'?cotAtual():1;
   if(!cot){out.innerHTML=`<p>O relatório está em ${esc(moeda)}. Põe a cotação (quantos ${esc(moeda)} vale 1 dólar) pra comparar com a comissão.</p>`;return}
   const kws=ult.kw?juntar(ult.kw.linhas,cot):[],ter=ult.termo?juntar(ult.termo.linhas,cot):[];
+  const gd0=dados()[n]||{},SG=lerSegmentos(ult.seg,{com,cot,cc:ALVOS.includes(gd0.cc)?gd0.cc:paisDaCampanha(n),decidir,meta:com*CPA_PCT,us});
+  if(!ult.kw&&!ult.termo){out.innerHTML=SG.length?segH(SG,esc,us,fmt)+'<p class="cnote">Pra ordem do dia e a decisão por palavra, escolhe também o relatório de Palavras-chave.</p>':'<p>Escolhe o relatório de Palavras-chave.</p>';return}
   const lista=kws.length?kws:ter;
-  const tot=lista.reduce((a,k)=>({custo:a.custo+k.custo,vendas:a.vendas+k.vendas,cliques:a.cliques+k.cliques}),{custo:0,vendas:0,cliques:0});
+  const tot=lista.reduce((a,k)=>({custo:a.custo+k.custo,vendas:a.vendas+k.vendas,cliques:a.cliques+k.cliques,impr:a.impr+(k.impr||0)}),{custo:0,vendas:0,cliques:0,impr:0});
   const lucro=tot.vendas*com-tot.custo,dg=decidir(tot,com);
   ult.tot=tot;
   const semConv=!base.temConv||tot.vendas===0;
@@ -284,17 +385,26 @@ function mostrar(n){
   const stAgora=S.testes&&S.testes[n]&&S.testes[n].st;
   const gd=dados()[n]||{},ccC=ALVOS.includes(gd.cc)?gd.cc:paisDaCampanha(n);
   const cr=convRede(S.meta[n]),chk=ult.ex?Math.max(+gd.chk||0,Math.round(tot.vendas*9)):(+gd.chk||0);
-  const O=ordemDoDia({n,lista,neg,tot,com,dec:k=>decidir(k,com),trava:+gd.trava||0,dias:porDia((ult.kw||ult.termo).linhas,cot),cc:ccC,prox:prox.map(p=>p.x),chk,redePct:cr&&cr.carrinho?cr.pct:null});
+  const O=ordemDoDia({n,lista,neg,tot,com,dec:k=>decidir(k,com),trava:+gd.trava||0,dias:porDia((ult.kw||ult.termo).linhas,cot),cc:ccC,prox:prox.map(p=>p.x),chk,redePct:cr&&cr.carrinho?cr.pct:null,lance:lanceDe(gd,ult),conta:ult.ex?null:contaDoProduto(n)});
   if(!ult.ex){const D=dados();D[n]={...(D[n]||{p:[]}),ordem:{t:O.t,c:O.c,em:new Date().toISOString().slice(0,10)}};save(K,D)}
-  out.innerHTML=`${ordemH(O,esc,!!ult.ex)}<div class="pres"><div><b>${us(tot.custo)}</b><span>gasto${moeda&&moeda!=='USD'?` (de ${esc(moeda)})`:''}</span></div><div><b>${fmt(tot.vendas)}</b><span>${tot.vendas===1?'venda':'vendas'} no Google</span></div>
-    <div><b>${lucro>=0?'':'−'}${us(Math.abs(lucro))}</b><span>${lucro>=0?'lucro':'prejuízo'} com comissão de US$ ${fmt(com)}</span></div><div><b>${fmt(tot.cliques)}</b><span>cliques</span></div></div>
+  // uma mudança por vez: no exemplo, lance e anúncio mexidos juntos no penúltimo dia do relatório
+  const hoje=hojeIso(),dias=diasDe((ult.kw||ult.termo).linhas,cot);
+  const RM=leitura(ult.ex?(dias.length>=2?[{dia:dias[dias.length-2].dia,k:['lance','anuncio']}]:[]):gd.mud,dias,ult.ex&&dias.length?dias[dias.length-1].dia:hoje);
+  out.innerHTML=`${ult.auto?`<p class="cnote">📡 Números da conta ${ult.camps&&ult.camps.length?`(${ult.camps.length===1?'campanha':'campanhas'} ${esc(ult.camps.slice(0,3).join(', '))}${ult.camps.length>3?'…':''}) `:''}que o script mandou em ${esc(String(ult.auto).slice(8,10))}/${esc(String(ult.auto).slice(5,7))}.</p>`:''}${ordemH(O,esc,!!ult.ex)}${esperaH(RM,esc,O.c)}<div class="pres"><div><b>${us(tot.custo)}</b><span>gasto${moeda&&moeda!=='USD'?` (de ${esc(moeda)})`:''}</span></div><div><b>${fmt(tot.vendas)}</b><span>${tot.vendas===1?'venda':'vendas'} no Google</span></div>
+    <div><b>${lucro>=0?'':'−'}${us(Math.abs(lucro))}</b><span>${lucro>=0?'lucro':'prejuízo'} com comissão ${comTxt?'real ':''}de ${us(com)}</span></div><div><b>${fmt(tot.cliques)}</b><span>cliques</span></div></div>
+   ${comTxt?`<p class="cnote">💵 ${esc(comTxt)}</p>`:''}
    <p><span class="dz ${dg[0]}">${dg[1]} o produto</span> ${esc(dg[2])}</p>
    ${semConv&&tot.custo>0?'<p class="cnote">Nenhuma conversão no relatório. Se já saiu venda na rede, a ponte ainda não subiu ela pro Google (passo 2): a decisão abaixo olha só o gasto sem venda.</p>':''}
+   ${tot.vendas===0&&tot.custo>0?naoVendiH(porQueNaoVendi({kws,ter,tot,com,temConv:!!(ult.kw||ult.termo).temConv,chk,neg,am,n}),esc):''}
    ${stAlvo&&stAgora!==stAlvo[0]?`<p class="kcsv"><button type="button" class="kbtn" data-pst="${stAlvo[0]}">marcar ${stAlvo[1]} no Meu teste</button></p>`:''}
    ${lista.length?`<table class="pdec"><tr><th>${kws.length?'Palavra':'Termo'}</th><th>cliques</th><th>custo</th><th>vendas</th><th>o que fazer</th></tr>${linhas}</table>${lista.length>60?`<p class="cnote">Mostrando as 60 que mais gastaram de ${fmt(lista.length)}.</p>`:''}`:''}
    <p class="kcsv">${pausar.length?`<button type="button" class="kbtn" data-cp="${esc(pausar.join('\n'))}">${pausar.length>1?`copiar as ${fmt(pausar.length)} pra pausar`:'copiar a palavra pra pausar'}</button> `:''}${escalar.length?`<button type="button" class="kbtn" data-cp="${esc(escalar.join('\n'))}">${escalar.length>1?`copiar as ${fmt(escalar.length)} pra escalar`:'copiar a palavra pra escalar'}</button>`:''}</p>
+   ${mudH(RM,{esc,us,ex:!!ult.ex,hoje:ult.ex&&dias.length?dias[dias.length-1].dia:hoje})}
+   ${ult.kw?picadaH(picada(ult.kw.linhas,n),esc):''}
    ${blocoQs(kws,ult.kw)}
+   ${segH(SG,esc,us,fmt)}
    ${amB}
+   ${ter.length?termosH(termosQueVenderam(ter,kws,n,com),esc,us):''}
    ${ter.length?(neg.length?`<p><b>Negativas pelos termos de pesquisa</b> ${`<button type="button" class="kbtn" data-cp="${esc(neg.map(t=>`[${t.txt}]`).join('\n'))}">copiar ${fmt(neg.length)}</button>`}</p><ul class="negs">${neg.slice(0,20).map(t=>`<li>[${esc(t.txt)}] <small>${esc(t.por)} · ${us(t.custo)}</small></li>`).join('')}</ul><p class="cnote">Em correspondência exata, pra não bloquear busca boa. Confere antes de pôr na campanha.</p>`:'<p class="cnote">Nenhum termo de pesquisa com cara de negativa: nada de quem já comprou nem de busca que não cita o produto.</p>'):(kws.length?'<p class="cnote">Escolhe também o relatório de Termos de pesquisa pra ver as negativas sugeridas.</p>':'')}
    ${blocoCompartilhar(n,tot,!!ult.ex)}
    ${prox.length?`<p><b>${dg[0]==='p'?'Próximo pra testar':'Pra testar junto'} em ${esc(rotuloNicho(nichoDe(n,S.meta[n]||{})))}</b></p><ul class="pnext">${prox.map(({x,v,N})=>`<li><button type="button" data-p="${esc(x)}">${anel(N,1)}<span class="an"><b>${esc(x)}</b><small>${esc(S.meta[x]?.plataforma||'')}</small></span><span class="stk ${v[0]}">${esc(v[1])}</span></button></li>`).join('')}</ul>`:''}`;
@@ -302,15 +412,15 @@ function mostrar(n){
 
 function marcarPasso(n,i,on){
   const D=dados(),v=D[n]||{p:[]};v.p=[0,1,2,3].map(j=>j===i?!!on:!!(v.p||[])[j]);v.em=Date.now();
-  if(v.p.some(Boolean)||v.trava||v.cc||v.chk||v.ordem)D[n]=v;else delete D[n];save(K,D);
+  if(v.p.some(Boolean)||v.trava||v.cc||v.chk||v.ordem||v.lance||v.reemb||v.ini||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
 }
 
 function guardar(n,campo,val){
-  const D=dados(),v=D[n]||{p:[]};if(val)v[campo]=val;else delete v[campo];
-  if((v.p||[]).some(Boolean)||v.trava||v.cc||v.chk||v.ordem)D[n]=v;else delete D[n];save(K,D);
+  const D=dados(),v=D[n]||{p:[]};if(val&&!(Array.isArray(val)&&!val.length))v[campo]=val;else delete v[campo];
+  if((v.p||[]).some(Boolean)||v.trava||v.cc||v.chk||v.ordem||v.lance||v.reemb||v.ini||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
 }
 
-function exemplo(n,com){
+function exemplo(n,com,semVenda=false){
   // números inventados, na proporção da comissão, pra cada decisão aparecer pelo menos uma vez
   const puro=nomeKw(n)||'produto',d=new Date(),f=x=>x.toISOString().slice(0,10),ini=new Date(d-7*864e5);
   const c=x=>(x*(com||100)).toFixed(2);
@@ -329,12 +439,21 @@ function exemplo(n,com){
   const te=[['Search terms report'],[`${f(ini)} - ${f(d)}`],['Search term','Match type','Campaign','Keyword','Clicks','Currency code','Cost','Conversions'],
     [`${puro} review`,'Exact','ZenSpy · teste',`${puro} review`,'60','USD',c(.85),'3'],
     [`${puro} login`,'Phrase','ZenSpy · teste',`${puro}`,'14','USD',c(.2),'0'],
+    [`${puro} supplement reviews`,'Phrase match','ZenSpy · teste',`${puro} review`,'11','USD',c(.12),'1'],
     [`${puro} customer service phone number`,'Phrase','ZenSpy · teste',`${puro}`,'9','USD',c(.12),'0'],
     ['nerve pain home remedy','Phrase','ZenSpy · teste',`${puro}`,'18','USD',c(.25),'0'],
     [`${puro} reviews complaints`,'Phrase','ZenSpy · teste',`${puro} review`,'12','USD',c(.17),'0'],
     ['best vitamins for tingling feet','AI Max','ZenSpy · teste','','16','USD',c(.22),'0']];
   const csv=A=>A.map(r=>r.map(x=>/[",]/.test(x)?`"${x.replace(/"/g,'""')}"`:x).join(',')).join('\n');
-  return{kw:lerRelatorio(csv(kw)),termo:lerRelatorio(csv(te))};
+  const rd=[['Campaign report'],[`${f(ini)} - ${f(d)}`],['Campaign','Network (with search partners)','Clicks','Currency code','Cost','Conversions'],
+    ['ZenSpy · teste','Google search','250','USD',c(3.6),'5'],['ZenSpy · teste','Search partners','48','USD',c(1.25),'0']];
+  const ap=[['Device report'],[`${f(ini)} - ${f(d)}`],['Campaign','Device','Clicks','Currency code','Cost','Conversions'],
+    ['ZenSpy · teste','Mobile phones','170','USD',c(1.65),'4'],['ZenSpy · teste','Computers','80','USD',c(1.2),'1'],['ZenSpy · teste','Tablets','48','USD',c(2),'0']];
+  const lc=[['User locations report'],[`${f(ini)} - ${f(d)}`],['Country/Territory (User location)','Clicks','Currency code','Cost','Conversions'],
+    ['United States','286','USD',c(4.7),'5'],['India','12','USD',c(.15),'0']];
+  const iv=[['Campaign report'],[`${f(ini)} - ${f(d)}`],['Campaign','Clicks','Invalid clicks','Currency code','Cost','Conversions'],['ZenSpy · teste','298','21','USD',c(4.85),'5']];
+  if(semVenda)for(const A of [kw,te,rd,ap,lc,iv])for(const r of A.slice(3))r[A[2].indexOf('Conversions')]='0';
+  return{kw:lerRelatorio(csv(kw)),termo:lerRelatorio(csv(te)),seg:[rd,ap,lc,iv].map(A=>lerSegmento(csv(A)))};
 }
 
 function pacote(n){
@@ -349,6 +468,20 @@ function pacote(n){
   marcarPasso(n,0,true);renderPiloto(n);
 }
 
+async function usarConta(n){
+  const out=$('pRes');if(!out)return;
+  if(S.demo){ult={n,ex:true,...exemplo(n,comAtual())};mostrar(n);toast('Na demo, mostra o exemplo. Na tua conta, vêm os números que o script mandou.');return}
+  out.innerHTML='<p>Lendo os números da conta…</p>';
+  const r=await carregarDaConta();
+  if(r.erro){out.innerHTML=`<p>${esc(r.erro)}</p>`;return}
+  const C=campanhasDo(r.rows,nomeKw(n)),camps=C.doProduto.length?C.doProduto:C.todas;
+  const kw=paraRelatorio(r.rows,'kw',camps),termo=paraRelatorio(r.rows,'termo',camps);
+  if(!kw&&!termo){out.innerHTML='<p>O script mandou, mas sem números nessas campanhas nos últimos 14 dias.</p>';return}
+  ult={n,kw,termo,auto:r.em||new Date().toISOString(),camps:C.doProduto.length?camps:null};
+  if(!C.doProduto.length&&C.todas.length>1)toast('Nenhuma campanha com o nome do produto: somei todas. Põe o nome do produto no nome da campanha pra separar.');
+  marcarPasso(n,3,true);renderPiloto(n);
+}
+
 let ligado=false;
 export function ligarPiloto(opts={}){
   if(ligado)return;const box=$('dPiloto');if(!box)return;ligado=true;
@@ -357,12 +490,12 @@ export function ligarPiloto(opts={}){
     const n=S.aberto;if(!n)return;
     const c=e.target.closest('[data-pp]');if(c){marcarPasso(n,+c.dataset.pp,c.checked);renderPiloto(n);return}
     if(e.target.id==='pArq'){
-      const fs=[...(e.target.files||[])].slice(0,4);if(!fs.length)return;
-      Promise.all(fs.map(f=>f.size>MAX?Promise.resolve({erro:`${f.name} passa de 20 MB.`}):f.arrayBuffer().then(b=>lerRelatorio(decodificar(b)))))
+      const fs=[...(e.target.files||[])].slice(0,6);if(!fs.length)return;
+      Promise.all(fs.map(f=>f.size>MAX?Promise.resolve({erro:`${f.name} passa de 20 MB.`}):f.arrayBuffer().then(b=>lerArquivo(decodificar(b)))))
         .then(R=>{
           const er=R.filter(r=>r.erro);const ok=R.filter(r=>!r.erro);
           if(!ok.length){$('pRes').innerHTML=`<p>${esc(er[0].erro)}</p>`;return}
-          ult={n,kw:ok.find(r=>r.tipo==='kw')||null,termo:ok.find(r=>r.tipo==='termo')||null};
+          ult={n,kw:ok.find(r=>r.tipo==='kw')||null,termo:ok.find(r=>r.tipo==='termo')||null,seg:ok.filter(r=>r.seg)};
           marcarPasso(n,3,true);renderPiloto(n);
           if(er.length)toast(er[0].erro);
         }).catch(()=>{$('pRes').innerHTML='<p>Não consegui ler esse arquivo. Baixa de novo em .csv no Google Ads.</p>'});
@@ -371,6 +504,11 @@ export function ligarPiloto(opts={}){
     if(e.target.id==='pCom'||e.target.id==='pCot')mostrar(n);
     if(e.target.id==='pTrava'){const x=parseFloat(String(e.target.value||'').replace(',','.'));guardar(n,'trava',Number.isFinite(x)&&x>0?Math.round(x):0);mostrar(n)}
     if(e.target.id==='pChk'){const x=parseInt(String(e.target.value||'').replace(/\D/g,''),10);guardar(n,'chk',Number.isFinite(x)&&x>0?x:0);mostrar(n)}
+    if(e.target.id==='pReemb'){const x=pct(e.target.value);guardar(n,'reemb',x?Math.round(x*10)/10:0);mostrar(n)}
+    if(e.target.id==='pTaxa'){const x=pct(e.target.value);save('zs_taxa',x?Math.round(x*10)/10:0);mostrar(n)}
+    if(e.target.id==='pLance'||e.target.id==='pAlvo'){const t=(($('pLance')||{}).value)||'',x=parseFloat(String((($('pAlvo')||{}).value)||'').replace(',','.'));
+      guardar(n,'lance',t||(Number.isFinite(x)&&x>0)?{t:LANCES.some(l=>l[0]===t)?t:'',m:Number.isFinite(x)&&x>0?Math.round(x):0}:0);mostrar(n)}
+    if(e.target.id==='pIni'){const x=String(e.target.value||'');guardar(n,'ini',/^\d{4}-\d{2}-\d{2}$/.test(x)&&x<=hojeIso()?x:0);renderPiloto(n);return}
     if(e.target.id==='pCc'){guardar(n,'cc',ALVOS.includes(e.target.value)?e.target.value:0);mostrar(n)}
     if(e.target.id==='cAceito'||e.target.id==='cPais')atualizarBotao();
   });
@@ -379,6 +517,19 @@ export function ligarPiloto(opts={}){
     const n=S.aberto;if(!n)return;
     if(e.target.closest('#pPack')){pacote(n);return}
     const pp=e.target.closest('[data-proxpais]');if(pp&&opts.frase){if(ALVOS.includes(pp.dataset.proxpais))opts.frase(`${n} ${cname(pp.dataset.proxpais)}`);return}
+    const trb=e.target.closest('[data-tr]');if(trb){const a=trb.dataset.tr;
+      if(a==='start')tr=treinoNovo();else if(a==='next')tr=tr&&seguir(tr);else if(tr&&a.startsWith('op:'))tr=responder(tr,a.slice(3),decidir);
+      if(tr&&tr.i>=CENARIOS.length&&tr.certo>(+load('zs_treino',0)||0))save('zs_treino',tr.certo);
+      const b=$('pTreino');if(b)b.innerHTML=treinoBox();return}
+    if(e.target.closest('#pIcs')){const t=icsDe(n,(dados()[n]||{}).ini);if(!t)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.download='zenspy-plano-30-dias.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Abre o arquivo pra pôr os 5 lembretes no teu calendário.');return}
+    if(e.target.closest('#pAuto')){usarConta(n);return}
+    if(e.target.closest('#pMudOk')){
+      const ks=[...document.querySelectorAll('#pRes [data-mk]:checked')].map(x=>x.dataset.mk),dia=(($('pMudDia')||{}).value||'').trim(),hoje=hojeIso();
+      if(!ks.length){toast('Marca o que você mexeu nesse dia.');return}
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(dia)||dia>hoje){toast('Escolhe um dia até hoje.');return}
+      guardar(n,'mud',anotar((dados()[n]||{}).mud,dia,ks));mostrar(n);toast('Anotado. Agora espera 3 dias antes de mexer de novo.');return}
+    const mt=e.target.closest('[data-mtira]');if(mt){guardar(n,'mud',tirar((dados()[n]||{}).mud,mt.dataset.mtira));mostrar(n);return}
+    if(e.target.closest('#pExNv')){ult={n,ex:true,...exemplo(n,comAtual(),true)};mostrar(n);toast('Exemplo sem venda, com números inventados.');return}
     if(e.target.closest('#pEx')){ult={n,ex:true,...exemplo(n,comAtual())};mostrar(n);toast('Exemplo com números inventados, só pra mostrar a leitura.');return}
     const ce=e.target.closest('#cEnviar');if(ce&&ult&&ult.tot){ce.disabled=true;enviar(n,ult.tot).then(ok=>{if(!ok)atualizarBotao()});return}
     if(e.target.closest('#cTirar')){tirarTudo();return}
