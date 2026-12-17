@@ -1868,4 +1868,6 @@ html[data-tema=claro] .gmsg input,html[data-tema=claro] .gmsg select,html[data-t
 .gfaixa .gl.p button{border-left-color:#ff8a8a}.gfaixa .gl.r button{border-left-color:#ffb347}.gfaixa .gl.a button{border-left-color:rgba(127,127,127,.6)}
 .gfaixa small{grid-column:2;opacity:.75;font-size:12px}
 @media (max-width:560px){.gfaixa button{grid-template-columns:1fr}.gfaixa small{grid-column:1}}
+
+.gsem{margin:10px 0 0;padding-top:8px;border-top:1px dashed rgba(127,127,127,.35)}.gsem summary{cursor:pointer}.gsem .gl.e button{border-left-color:var(--teal)}.gsem .gverba{margin:8px 0 4px;font-size:14px}
 html[data-tema=claro] .gfaixa{background:#f2fffc;border-color:#b5eee5}

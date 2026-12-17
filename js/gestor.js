@@ -158,10 +158,33 @@ export function ordensSalvas(D,max=5){
     .map(([n,v])=>({n,t:String(v.ordem.t),c:/^[epra]$/.test(v.ordem.c)?v.ordem.c:'a',em:String(v.ordem.em||'')}))
     .sort((a,b)=>a.em<b.em?1:-1).slice(0,max);
 }
-export function faixaOrdensH(L,esc,ex){
+// Ordem da semana da carteira: uma decisão por produto em teste (escalar, cortar, manter ou ler de novo) e pra onde
+// vai a verba. Sai da última ordem do dia de cada um; ordem com 7+ dias não decide nada, pede relatório novo.
+const DIAS=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/DIA);
+export function semanaDe(L,h=hoje()){
+  const G={escalar:[],cortar:[],manter:[],ler:[]};
+  for(const o of L||[]){const d=/^\d{4}-\d{2}-\d{2}$/.test(o.em)?DIAS(o.em,h):null;
+    if(d!=null&&d>=7)G.ler.push({...o,dias:d});else G[o.c==='e'?'escalar':o.c==='p'?'cortar':'manter'].push(o)}
+  const nomes=a=>{const x=a.map(o=>o.n);return x.length<2?x.join(''):x.slice(0,-1).join(', ')+' e '+x[x.length-1]};
+  let verba;
+  if(G.escalar.length&&G.cortar.length)verba=`Tira a verba de ${nomes(G.cortar)} e passa pra ${nomes(G.escalar)}, subindo até 20% a cada 3 dias. O que não couber volta pra banca.`;
+  else if(G.escalar.length)verba=`Sobe ${nomes(G.escalar)} até 20% a cada 3 dias, sem passar do que a tua banca aguenta.`;
+  else if(G.cortar.length)verba=`A verba de ${nomes(G.cortar)} volta pra banca ou vai pro próximo produto do Meu teste da semana.`;
+  else if(G.manter.length)verba='Semana sem mexer na verba: deixa o Google aprender e segue a ordem do dia.';
+  else verba='';
+  return{...G,verba,total:(L||[]).length};
+}
+export function semanaH(W,esc,ex,aberto){
+  if(!W||W.total<2)return'';
+  const lin=(a,c,rot,f)=>a.map(o=>`<li class="gl ${c}"><button type="button" data-p="${esc(o.n)}" data-gopil="1"><b>${esc(o.n)}</b><span>${rot}</span><small>${esc(f(o))}</small></button></li>`).join('');
+  const L=lin(W.escalar,'e','🚀 Escalar',o=>o.t)+lin(W.cortar,'p','✂ Cortar',o=>o.t)+lin(W.manter,'a','✅ Manter',o=>o.t)
+    +lin(W.ler,'r','📄 Ler de novo',o=>`A última ordem é de ${o.dias} dias atrás: sobe o relatório no Piloto antes de decidir.`);
+  return`<details class="gsem"${aberto?' open':''}><summary><b>🗓 Ordem da semana</b>${ex?' (exemplo)':''}: ${W.escalar.length} pra escalar, ${W.cortar.length} pra cortar, ${W.manter.length} pra manter${W.ler.length?`, ${W.ler.length} sem leitura`:''}</summary><ul>${L}</ul>${W.verba?`<p class="gverba">💸 ${esc(W.verba)}</p>`:''}<p class="cnote">Sai da última ordem do dia de cada produto. Faz uma mudança por vez e espera uns 3 dias pra ver o efeito.</p></details>`;
+}
+export function faixaOrdensH(L,esc,ex,W=null){
   if(!L.length)return'';
   const h=hoje();
   const lin=L.map(o=>{const velha=o.em&&o.em<h;
     return`<li class="gl ${o.c}"><button type="button" data-p="${esc(o.n)}" data-gopil="1"><b>${esc(o.n)}</b><span>${esc(o.t)}</span><small>${ex?'exemplo':velha?`ordem de ${esc(o.em.slice(8))}/${esc(o.em.slice(5,7))}: sobe o relatório de hoje no Piloto pra ordem nova`:'ordem de hoje'}</small></button></li>`}).join('');
-  return`<div class="gfaixa"><p class="agkick">📌 Ordem do dia dos teus testes</p><ul>${lin}</ul></div>`;
+  return`<div class="gfaixa"><p class="agkick">📌 Ordem do dia dos teus testes</p><ul>${lin}</ul>${W?semanaH(W,esc,ex,new Date().getDay()===0):''}</div>`;
 }
