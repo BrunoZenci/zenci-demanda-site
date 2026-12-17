@@ -32,6 +32,7 @@ import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {lerAnuncios,recado,recadoH,RECADO_CSS} from './recado.js?v=1';
 import {lerNegativas,conflitos,negativasH,NEG_CSS} from './negativas.js?v=2';
 import {lerEditor,campanhaDo,conferir,prevooH,PVOO_CSS} from './prevoo.js?v=1';
+import {pedacos,pedacosH,NGR_CSS} from './ngramas.js?v=1';
 import {lerParcela,leituraParcela,parcelaH} from './parcela.js?v=2';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao} from './comunidade.js?v=1';
@@ -236,7 +237,7 @@ let ult=null;   // último resultado lido: {n, kw, termo}
 function css(){
   if(document.getElementById('pilcss'))return;
   const s=document.createElement('style');s.id='pilcss';
-  s.textContent=RECADO_CSS+NEG_CSS+PVOO_CSS+'.pil ol.pps{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}.pil .pps>li{border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px}'
+  s.textContent=RECADO_CSS+NEG_CSS+PVOO_CSS+NGR_CSS+'.pil ol.pps{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}.pil .pps>li{border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px}'
     +'.pil .pps>li.ok{border-color:var(--teal)}.pil .pph{display:flex;align-items:center;gap:8px;font-weight:600}.pil .pph input{width:18px;height:18px;accent-color:var(--teal)}'
     +'.pil .pps p{margin:6px 0 0;font-size:14px;line-height:1.45}.pil .prog{font-size:12px;opacity:.8}'
     +'.pil .pmud{border:1px solid var(--line,#333);border-radius:12px;padding:8px 12px;margin:10px 0}.pil .pmud summary{cursor:pointer;font-weight:700}.pil .pmudl{margin:8px 0;padding-left:18px;display:grid;gap:6px;font-size:14px}.pil .pmudl small{display:block;opacity:.85}.pil .pmudx{margin-top:4px;font-size:12px;padding:2px 8px}.pil .pmudk{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0;font-size:14px}.pil .pmudf input[type=date]{font:inherit;min-height:36px;margin-left:6px}.pil .pmudj{color:#ffb347}.pil .pmudw{margin-top:-4px}'
@@ -423,6 +424,7 @@ function mostrar(n){
    ${segH(SG,esc,us,fmt)}
    ${amB}
    ${ter.length?termosH(termosQueVenderam(ter,kws,n,com),esc,us):''}
+   ${ter.length?pedacosH(pedacos(ter,{nome:nomeKw(n),meta:com*CPA_PCT,kws}),{esc,us}):''}
    ${ter.length?(neg.length?`<p><b>Negativas pelos termos de pesquisa</b> ${`<button type="button" class="kbtn" data-cp="${esc(neg.map(t=>`[${t.txt}]`).join('\n'))}">copiar ${fmt(neg.length)}</button>`}</p><ul class="negs">${neg.slice(0,20).map(t=>`<li>[${esc(t.txt)}] <small>${esc(t.por)} · ${us(t.custo)}</small></li>`).join('')}</ul><p class="cnote">Em correspondência exata, pra não bloquear busca boa. Confere antes de pôr na campanha.</p>`:'<p class="cnote">Nenhum termo de pesquisa com cara de negativa: nada de quem já comprou nem de busca que não cita o produto.</p>'):(kws.length?'<p class="cnote">Escolhe também o relatório de Termos de pesquisa pra ver as negativas sugeridas.</p>':'')}
    ${blocoCompartilhar(n,tot,!!ult.ex)}
    ${prox.length?`<p><b>${dg[0]==='p'?'Próximo pra testar':'Pra testar junto'} em ${esc(rotuloNicho(nichoDe(n,S.meta[n]||{})))}</b></p><ul class="pnext">${prox.map(({x,v,N})=>`<li><button type="button" data-p="${esc(x)}">${anel(N,1)}<span class="an"><b>${esc(x)}</b><small>${esc(S.meta[x]?.plataforma||'')}</small></span><span class="stk ${v[0]}">${esc(v[1])}</span></button></li>`).join('')}</ul>`:''}`;
@@ -482,7 +484,9 @@ function exemplo(n,com,semVenda=false,caiu=false){
     [`${puro} customer service phone number`,'Phrase','ZenSpy · teste',`${puro}`,'9','USD',c(.12),'0'],
     ['nerve pain home remedy','Phrase','ZenSpy · teste',`${puro}`,'18','USD',c(.25),'0'],
     [`${puro} reviews complaints`,'Phrase','ZenSpy · teste',`${puro} review`,'12','USD',c(.17),'0'],
-    ['best vitamins for tingling feet','AI Max','ZenSpy · teste','','16','USD',c(.22),'0']];
+    ['best vitamins for tingling feet','AI Max','ZenSpy · teste','','16','USD',c(.22),'0'],
+    ['home remedy for tingling feet','Broad','ZenSpy · teste',`${puro}`,'11','USD',c(.16),'0'],
+    ['free nerve pain remedies','Broad','ZenSpy · teste',`${puro}`,'10','USD',c(.14),'0']];
   const csv=A=>A.map(r=>r.map(x=>/[",]/.test(x)?`"${x.replace(/"/g,'""')}"`:x).join(',')).join('\n');
   const rd=[['Campaign report'],[`${f(ini)} - ${f(d)}`],['Campaign','Network (with search partners)','Clicks','Currency code','Cost','Conversions'],
     ['ZenSpy · teste','Google search','250','USD',c(3.6),'5'],['ZenSpy · teste','Search partners','48','USD',c(1.25),'0']];
