@@ -16,7 +16,7 @@ import {lerCsv,numero} from './conversoes.js?v=2';
 import {linkOk,campoRede} from './pagina.js?v=13';
 import {nomeKw,intencao} from './kit.js?v=9';
 import {CPA_PCT} from './plano.js?v=14';
-import {stats,veredito,proibeGoogle} from './stats.js?v=14';
+import {stats,veredito,proibeGoogle,delta} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
 import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance} from './gestor.js?v=9';
@@ -27,6 +27,8 @@ import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
 import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=3';
 import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=3';
 import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=6';
+import {porQueCaiu,caiuH} from './caiu.js?v=1';
+import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {lerAnuncios,recado,recadoH,RECADO_CSS} from './recado.js?v=1';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao} from './comunidade.js?v=1';
@@ -297,7 +299,7 @@ export function renderPiloto(n){
      <label>Reembolso esperado (%) <small>(opcional, desse produto)</small><input id="pReemb" type="number" inputmode="decimal" min="0" max="90" step="0.5" placeholder="o painel da rede mostra a tua taxa" value="${+g.reemb||''}"></label>
      <label>Taxas e câmbio (%) <small>(opcional: IOF, spread, saque)</small><input id="pTaxa" type="number" inputmode="decimal" min="0" max="90" step="0.5" placeholder="ex.: quanto some entre a rede e a tua conta" value="${+load('zs_taxa',0)||''}"></label>
      <label>Checkouts até agora (opcional, da rede ou do FlowSpy)<input id="pChk" type="number" inputmode="numeric" min="0" step="1" placeholder="quantos chegaram no carrinho" value="${+g.chk||''}"></label></div>
-     <p class="kcsv"><label class="kbtn convf">escolher relatório(s) (.csv)<input type="file" id="pArq" multiple accept=".csv,.tsv,.txt,text/csv,text/plain"></label> <button type="button" class="kbtn" id="pEx">ver um exemplo</button> <button type="button" class="kbtn" id="pExNv">exemplo sem venda</button></p>
+     <p class="kcsv"><label class="kbtn convf">escolher relatório(s) (.csv)<input type="file" id="pArq" multiple accept=".csv,.tsv,.txt,text/csv,text/plain"></label> <button type="button" class="kbtn" id="pEx">ver um exemplo</button> <button type="button" class="kbtn" id="pExNv">exemplo sem venda</button> <button type="button" class="kbtn" id="pExCa">exemplo que caiu</button></p>
      ${autoLigado()||S.demo?`<details class="gauto"><summary>📡 Sem subir relatório: números da conta todo dia</summary>
       <p>Um script que você cola na tua conta do Google Ads manda, 1x por dia, os números dos últimos 14 dias pro ZenSpy. Ele só lê a conta: não pausa, não muda lance, não cria nada.</p>
       <ol><li>No ZenSpy, cria uma chave no botão <b>🤖 IA</b> lá em cima (a mesma serve pros dois).</li>
@@ -399,6 +401,7 @@ function mostrar(n){
    <p><span class="dz ${dg[0]}">${dg[1]} o produto</span> ${esc(dg[2])}</p>
    ${semConv&&tot.custo>0?'<p class="cnote">Nenhuma conversão no relatório. Se já saiu venda na rede, a ponte ainda não subiu ela pro Google (passo 2): a decisão abaixo olha só o gasto sem venda.</p>':''}
    ${tot.vendas===0&&tot.custo>0?naoVendiH(porQueNaoVendi({kws,ter,tot,com,temConv:!!(ult.kw||ult.termo).temConv,chk,neg,am,n}),esc):''}
+   ${tot.vendas>0?caiuH(porQueCaiu({linhas:(ult.kw||ult.termo).linhas,cot,mercado:ult.ex?(ult.mercado||{}):{ck:checkoutTroca(n),prc:precoTroca(n),ads:delta(n)}}),esc):''}
    ${stAlvo&&stAgora!==stAlvo[0]?`<p class="kcsv"><button type="button" class="kbtn" data-pst="${stAlvo[0]}">marcar ${stAlvo[1]} no Meu teste</button></p>`:''}
    ${lista.length?`<table class="pdec"><tr><th>${kws.length?'Palavra':'Termo'}</th><th>cliques</th><th>custo</th><th>vendas</th><th>o que fazer</th></tr>${linhas}</table>${lista.length>60?`<p class="cnote">Mostrando as 60 que mais gastaram de ${fmt(lista.length)}.</p>`:''}`:''}
    <p class="kcsv">${pausar.length?`<button type="button" class="kbtn" data-cp="${esc(pausar.join('\n'))}">${pausar.length>1?`copiar as ${fmt(pausar.length)} pra pausar`:'copiar a palavra pra pausar'}</button> `:''}${escalar.length?`<button type="button" class="kbtn" data-cp="${esc(escalar.join('\n'))}">${escalar.length>1?`copiar as ${fmt(escalar.length)} pra escalar`:'copiar a palavra pra escalar'}</button>`:''}</p>
@@ -442,7 +445,7 @@ export function testePonteH(T,esc){
    <li>Na página que abrir (ou no endereço dela), procura <b>${esc(T.campo)}=${esc(T.cod)}</b>. Achou: a ponte funciona. Não achou: o script da ponte não está na página, o link de afiliado não é da rede certa, ou tem um redirecionador no meio que joga o código fora.</li></ol>
    <p class="cnote">O código de teste não vira venda nem clique no Google: serve só pra ver se ele passa.</p>`;
 }
-function exemplo(n,com,semVenda=false){
+function exemplo(n,com,semVenda=false,caiu=false){
   // números inventados, na proporção da comissão, pra cada decisão aparecer pelo menos uma vez
   const puro=nomeKw(n)||'produto',d=new Date(),f=x=>x.toISOString().slice(0,10),ini=new Date(d-7*864e5);
   const c=x=>(x*(com||100)).toFixed(2);
@@ -477,8 +480,18 @@ function exemplo(n,com,semVenda=false){
   const T=s=>s.replace(/\b\w/g,c=>c.toUpperCase()),P=T(puro);
   const an=[['Ads report'],[`${f(ini)} - ${f(d)}`],['Campaign','Ad group','Ad type','Headline 1','Headline 2','Headline 3','Headline 4','Headline 5','Description 1','Description 2','Final URL','Clicks','Currency code','Cost'],
     ['ZenSpy · teste','Review','Responsive search ad',`${P} Review`,`${P} Reviews 2026`,'Read Before You Buy','Ingredients And Price','Refund Policy Explained','Ingredients, price and refund policy explained.',`See if ${P} works for you. Read the full review.`,'https://example.com/review','298','USD',c(4.85)]];
+  if(caiu){
+    // 10 dias por dia: vendia 1 a 2 por dia e os 3 últimos ficaram sem venda, com os mesmos cliques
+    kw.splice(3,kw.length-3);
+    for(let k=9;k>=0;k--){
+      const dia=f(new Date(d-k*864e5)),v=k<3?'0':String(1+(k%2));
+      kw.push([dia,`${puro} review`,'Exact','ZenSpy · teste','30','420','USD',c(.32),v,'8','Above average','Above average','Average']);
+      kw.push([dia,`${puro} price`,'Exact','ZenSpy · teste','12','200','USD',c(.12),'0','6','Average','Average','Average']);
+    }
+  }
   if(semVenda)for(const A of [kw,te,rd,ap,lc,iv])for(const r of A.slice(3))r[A[2].indexOf('Conversions')]='0';
-  return{kw:lerRelatorio(csv(kw)),termo:lerRelatorio(csv(te)),seg:[rd,ap,lc,iv].map(A=>lerSegmento(csv(A))),ads:lerAnuncios(csv(an))};
+  return{kw:lerRelatorio(csv(kw)),termo:lerRelatorio(csv(te)),seg:[rd,ap,lc,iv].map(A=>lerSegmento(csv(A))),ads:lerAnuncios(csv(an)),
+    mercado:caiu?{ck:{em:f(new Date(d-4*864e5)),para:['checkout.exemplo.com']},ads:2}:null};
 }
 
 function pacote(n){
@@ -557,6 +570,7 @@ export function ligarPiloto(opts={}){
       if(!/^\d{4}-\d{2}-\d{2}$/.test(dia)||dia>hoje){toast('Escolhe um dia até hoje.');return}
       guardar(n,'mud',anotar((dados()[n]||{}).mud,dia,ks));mostrar(n);toast('Anotado. Agora espera 3 dias antes de mexer de novo.');return}
     const mt=e.target.closest('[data-mtira]');if(mt){guardar(n,'mud',tirar((dados()[n]||{}).mud,mt.dataset.mtira));mostrar(n);return}
+    if(e.target.closest('#pExCa')){ult={n,ex:true,...exemplo(n,comAtual(),false,true)};mostrar(n);toast('Exemplo de produto que vendia e caiu, com números e mercado inventados.');return}
     if(e.target.closest('#pExNv')){ult={n,ex:true,...exemplo(n,comAtual(),true)};mostrar(n);toast('Exemplo sem venda, com números inventados.');return}
     if(e.target.closest('#pEx')){ult={n,ex:true,...exemplo(n,comAtual())};mostrar(n);toast('Exemplo com números inventados, só pra mostrar a leitura.');return}
     const ce=e.target.closest('#cEnviar');if(ce&&ult&&ult.tot){ce.disabled=true;enviar(n,ult.tot).then(ok=>{if(!ok)atualizarBotao()});return}
