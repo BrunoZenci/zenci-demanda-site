@@ -1871,3 +1871,6 @@ html[data-tema=claro] .gmsg input,html[data-tema=claro] .gmsg select,html[data-t
 
 .gsem{margin:10px 0 0;padding-top:8px;border-top:1px dashed rgba(127,127,127,.35)}.gsem summary{cursor:pointer}.gsem .gl.e button{border-left-color:var(--teal)}.gsem .gverba{margin:8px 0 4px;font-size:14px}
 html[data-tema=claro] .gfaixa{background:#f2fffc;border-color:#b5eee5}
+.lkchk{list-style:none;margin:6px 0 10px;padding:0;font-size:.86rem;line-height:1.45}
+.lkchk li{margin:3px 0;padding:6px 9px;border-radius:8px;background:var(--card2)}
+.lkchk .lkerr{border-left:3px solid var(--pink)}.lkchk .lkav{border-left:3px solid var(--gold)}.lkchk .lkok{border-left:3px solid var(--teal)}.lkchk .lkt{border-left:3px solid #6fb6ff}
