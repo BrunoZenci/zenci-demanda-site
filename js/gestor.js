@@ -74,15 +74,49 @@ export function tetoTxt(T){
   return`Teto por checkout: ${us(T.teto)} (${de}; empate em ${us(T.empate)}).${ag}`;
 }
 
+// Hora de mudar o lance: cliques até a venda chegar no Google pela ponte; com venda dentro da comissão, CPA desejado
+// começando no custo por venda real (o Google recomenda a média dos últimos 30 dias: meta muito abaixo corta cliques)
+// e descendo aos poucos até a meta de 60%. Com CPA desejado, só julgar a meta com 30+ vendas (ajuda do Google, 6268632).
+export const LANCES=[['','não sei / ainda não marquei'],['cliques','Maximizar cliques ou CPC manual'],['conv','Maximizar conversões, sem meta'],['tcpa','CPA desejado (com meta)']];
+export function tipoLance(v){
+  const s=String(v||'').toLowerCase();
+  if(/target cpa|cpa desejado|cpa-alvo/.test(s))return'tcpa';
+  if(/maximi[sz]e conversions|maximizar convers/.test(s))return'conv';
+  if(/maximi[sz]e clicks|maximizar cliques|manual cpc|cpc manual|enhanced cpc|cpc otimizado/.test(s))return'cliques';
+  return'';
+}
+export function horaLance({tipo='',alvo=0,tot,com}){
+  if(!(com>0)||!tot)return null;
+  const meta=com*CPA_PCT,v=tot.vendas||0,cpa=v?tot.custo/v:null,r=x=>Math.max(1,Math.round(x));
+  if(!tipo)return{c:'a',txt:'Marca no passo 3 qual lance a campanha usa e o ZenSpy diz quando trocar pro CPA desejado.'};
+  if(tipo==='cliques'){
+    if(!v)return{c:'a',txt:'Fica em cliques até a primeira venda chegar no Google pela ponte. Sem conversão, o CPA desejado não tem do que aprender.'};
+    if(cpa>com)return{c:'r',txt:`Já tem venda, mas cada uma saiu por ${us(cpa)}, acima da comissão de ${us(com)}. Ainda não troca o lance: acerta as palavras primeiro e troca quando o custo por venda ficar abaixo da comissão.`};
+    return{c:'e',txt:`Hora de trocar pra CPA desejado, com meta de ${us(r(cpa))}, o custo por venda até agora (o Google recomenda a média dos últimos 30 dias).${cpa>meta?` Depois baixa uns 10% por semana até ${us(r(meta))}: meta muito abaixo do real corta cliques.`:' Já está dentro da meta de 60% da comissão.'}`};
+  }
+  if(tipo==='conv'){
+    if(v<5)return{c:'a',txt:`Maximizar conversões sem meta gasta o orçamento todo atrás de venda. Com ${v} ${v===1?'venda':'vendas'}, espera chegar a 5 pra pôr uma meta de CPA.`};
+    if(cpa>com)return{c:'r',txt:`Cada venda saiu por ${us(cpa)}, acima da comissão. Põe meta de CPA de ${us(r(com))} (o empate) e baixa uns 10% por semana até ${us(r(meta))}.`};
+    return{c:'e',txt:`Põe uma meta de CPA de ${us(r(cpa))}, o custo por venda até agora${cpa>meta?`, e baixa uns 10% por semana até ${us(r(meta))}`:''}. Sem meta, o Google pode gastar mais por venda quando o orçamento sobe.`};
+  }
+  if(!(alvo>0))return{c:'a',txt:'Põe no passo 3 a meta do CPA desejado que está na campanha, pra comparar com o custo real.'};
+  if(alvo>com)return{c:'p',txt:`A meta de ${us(alvo)} passa da comissão de ${us(com)}: o Google pode pagar mais do que a venda rende. Baixa pra ${us(r(com))} ou menos.`};
+  if(v<30)return{c:'a',txt:`Meta de ${us(alvo)}. Com ${v} ${v===1?'venda':'vendas'}, ainda não julga a meta: o Google recomenda olhar com 30 ou mais. Muda só se a trava ou a régua mandarem.`};
+  if(cpa>alvo*1.2)return{c:'r',txt:`Com ${v} vendas, cada uma saiu por ${us(cpa)}, acima da meta de ${us(alvo)}. Baixar mais a meta só corta cliques: mexe nas palavras e na página.`};
+  if(cpa<alvo*.8&&alvo*1.2<=meta)return{c:'e',txt:`Com ${v} vendas, cada uma saiu por ${us(cpa)}, abaixo da meta de ${us(alvo)}. Dá pra subir a meta pra ${us(r(alvo*1.2))} e ganhar mais vendas, ainda dentro dos 60% da comissão.`};
+  return{c:'m',txt:`Com ${v} vendas, o custo por venda (${us(cpa)}) bate com a meta de ${us(alvo)}. Deixa o lance como está.`};
+}
+
 // a ordem do dia. dec(k) é a régua do Piloto (decidir) já com a comissão; lista: palavras (ou termos) juntadas
-export function ordemDoDia({n,lista,neg=[],tot,com,dec,trava=0,dias=[],cc,prox=[],chk=0,redePct=null}){
+export function ordemDoDia({n,lista,neg=[],tot,com,dec,trava=0,dias=[],cc,prox=[],chk=0,redePct=null,lance=null}){
   const meta=com*CPA_PCT,perda=Math.max(0,tot.custo-tot.vendas*com),cpa=tot.vendas?tot.custo/tot.vendas:null;
   const conta=`Comissão de ${us(com)} = custo por venda de equilíbrio (acima disso, cada venda dá prejuízo). Meta: ${us(meta)} por venda. Até agora: ${us(tot.custo)} gastos, ${fmt(tot.vendas)} ${tot.vendas===1?'venda':'vendas'}${cpa!=null?`, ${us(cpa)} por venda`:''}.`;
   const T=tetoCheckout({com,chk,vendas:tot.vendas,custo:tot.custo,redePct});
   const tv=trava>0?{trava,perda,falta:Math.max(0,trava-perda),pct:Math.min(1,perda/trava)}:null;
   const avisoTrava=tv&&tv.pct>=.75&&tv.pct<1?` Faltam ${us(tv.falta)} pra tua trava de prejuízo.`:'';
   const E=podeEscalar(dias,com);
-  const o=(c,t,p,x={})=>({c,t,p:p+avisoTrava,conta,trava:tv,esc:E,teto:T,...x});
+  const HL=lance?horaLance({...lance,tot,com}):null;
+  const o=(c,t,p,x={})=>({c,t,p:p+avisoTrava,conta,trava:tv,esc:E,teto:T,lance:HL,...x});
   if(tv&&perda>=trava)return o('p','⛔ Pausa a campanha hoje',`O prejuízo chegou a ${us(perda)}, a trava que você pôs é ${us(trava)}. Pausa e não põe mais dinheiro nesse produto agora.`,{prox:prox[0]||null,avisoTrava:''});
   const dg=dec(tot);
   if(dg[0]==='p')return o('p','⏸ Esse produto não deu: pausa a campanha',`${dg[2]}${prox[0]?` O próximo parecido pra testar é ${prox[0]}.`:''}`,{prox:prox[0]||null});
@@ -113,7 +147,7 @@ export function ordemH(O,esc,ex){
   const bt=[O.cp?`<button type="button" class="kbtn" data-cp="${esc(O.cp)}">${esc(O.cpRot)}</button>`:'',
     O.pais?`<button type="button" class="kbtn" data-proxpais="${esc(O.pais.cc)}">🌍 montar a campanha ${esc(emPais(O.pais.cc))}</button>`:'',
     O.prox?`<span class="pnext"><button type="button" class="kbtn" data-p="${esc(O.prox)}">abrir ${esc(O.prox)}</button></span>`:''].filter(Boolean).join(' ');
-  return`<div class="gordem ${O.c}"><p class="gtit"><small>📌 Ordem do dia${ex?' (exemplo)':''}</small><b>${esc(O.t)}</b></p><p>${esc(O.p)}</p>${bt?`<p class="kcsv">${bt}</p>`:''}${barra}${esc3}<p class="cnote">🧮 ${esc(O.conta)}</p>${O.teto?`<p class="cnote gteto ${O.teto.nivel}">🛒 ${esc(tetoTxt(O.teto))}</p>`:''}</div>`;
+  return`<div class="gordem ${O.c}"><p class="gtit"><small>📌 Ordem do dia${ex?' (exemplo)':''}</small><b>${esc(O.t)}</b></p><p>${esc(O.p)}</p>${bt?`<p class="kcsv">${bt}</p>`:''}${barra}${esc3}<p class="cnote">🧮 ${esc(O.conta)}</p>${O.teto?`<p class="cnote gteto ${O.teto.nivel}">🛒 ${esc(tetoTxt(O.teto))}</p>`:''}${O.lance?`<p class="cnote glance ${O.lance.c}">🎯 <b>Lance:</b> ${esc(O.lance.txt)}</p>`:''}</div>`;
 }
 export const nomePaisFrase=cc=>cname(cc);
 

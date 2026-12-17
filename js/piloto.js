@@ -19,7 +19,7 @@ import {CPA_PCT} from './plano.js?v=14';
 import {stats,veredito,proibeGoogle} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
-import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso} from './gestor.js?v=6';
+import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance} from './gestor.js?v=7';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
 import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=2';
@@ -43,7 +43,8 @@ const RX={
   conv:/^(conversions|conversões|conv\.)$/,
   moeda:/^(currency code|currency|código da moeda|moeda)$/,
   camp:/^(campaign|campanha)$/,
-  dia:/^(day|dia|date|data)$/,   // relatório segmentado por dia (Segmento → Tempo → Dia): o Gestor vê se pode escalar
+  dia:/^(day|dia|date|data)$/,
+  lance:/^(bid strategy type|campaign bid strategy type|tipo de estratégia de lances|estratégia de lances|tipo de estratégia de lance)$/,   // relatório segmentado por dia (Segmento → Tempo → Dia): o Gestor vê se pode escalar
   // Índice de qualidade e os 3 componentes (colunas que o anunciante liga na tela Palavras-chave; "(hist.)" é a versão histórica)
   qs:/^(quality score|qual\. score|índice de qualidade|índ\. de qualidade)( \(hist\.\))?$/,
   ctr:/^(exp\. ctr|expected ctr|ctr esperada|ctr esperado)( \(hist\.\))?$/,
@@ -81,7 +82,7 @@ export function lerRelatorio(txt){
   if(h<0)return{erro:'Não achei as colunas de palavra-chave e cliques. Baixa o relatório na tela Palavras-chave (ou Termos de pesquisa) do Google Ads, em .csv.'};
   const L=lerCsv(L0.slice(h).join('\n'));
   const cab=L[0].map(tira),ix=re=>cab.findIndex(x=>re.test(x));
-  const c={termo:ix(RX.termo),kw:ix(RX.kw),tipo:ix(RX.tipo),cliques:ix(RX.cliques),impr:ix(RX.impr),custo:ix(RX.custo),conv:ix(RX.conv),moeda:ix(RX.moeda),camp:ix(RX.camp),dia:ix(RX.dia),qs:ix(RX.qs),ctr:ix(RX.ctr),rel:ix(RX.rel),pag:ix(RX.pag)};
+  const c={termo:ix(RX.termo),kw:ix(RX.kw),tipo:ix(RX.tipo),cliques:ix(RX.cliques),impr:ix(RX.impr),custo:ix(RX.custo),conv:ix(RX.conv),moeda:ix(RX.moeda),camp:ix(RX.camp),dia:ix(RX.dia),qs:ix(RX.qs),ctr:ix(RX.ctr),rel:ix(RX.rel),pag:ix(RX.pag),lance:ix(RX.lance)};
   const tipo=c.termo>=0?'termo':'kw',col=tipo==='termo'?c.termo:c.kw;
   if(c.custo<0)return{erro:'Não achei a coluna Custo no relatório. Confere se ela está visível na tabela antes de baixar.'};
   const n0=v=>{const x=numero(v);return Number.isFinite(x)?x:0};
@@ -95,7 +96,8 @@ export function lerRelatorio(txt){
   }
   if(!linhas.length)return{erro:'O relatório não tem linhas com palavra e custo. Confere o período escolhido no Google Ads.'};
   const moeda=[...moedas].sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
-  return{tipo,linhas,moeda,temDia:c.dia>=0,temConv:c.conv>=0,temQs:tipo==='kw'&&[c.qs,c.ctr,c.rel,c.pag].some(x=>x>=0)};
+  const lance=c.lance>=0?tipoLance((L.slice(1).find(r=>tipoLance(r[c.lance]))||[])[c.lance]):'';
+  return{tipo,linhas,moeda,lance,temDia:c.dia>=0,temConv:c.conv>=0,temQs:tipo==='kw'&&[c.qs,c.ctr,c.rel,c.pag].some(x=>x>=0)};
 }
 
 // um arquivo qualquer do Google Ads: palavras ou termos; se não for, relatório segmentado por rede, aparelho ou local
@@ -242,6 +244,7 @@ function css(){
     +'.pil .gtrava{position:relative;margin:8px 0;height:22px;border-radius:999px;background:rgba(127,127,127,.15);overflow:hidden;font-size:12px}.pil .gtrava span{position:relative;z-index:1;padding:0 10px;line-height:22px}.pil .gtrava i{position:absolute;left:0;top:0;bottom:0;background:rgba(0,229,200,.35)}.pil .gtrava i.r{background:rgba(255,179,71,.45)}.pil .gtrava i.p{background:rgba(255,110,110,.5)}'
     +'.pil .gesc{font-size:13px}.pil .gesc span{display:inline-block;padding:1px 7px;border-radius:999px;background:rgba(127,127,127,.15);margin-right:2px}.pil .gesc span.ok{background:rgba(0,229,200,.22)}.pil .gesc small{opacity:.75}'
     +'.pil .gteto.ok{color:var(--teal)}.pil .gteto.r{color:#ffb347}.pil .gteto.p{color:#ff8a8a}'
+    +'.pil .glance.e{color:var(--teal)}.pil .glance.r{color:#ffb347}.pil .glance.p{color:#ff8a8a}'
     +'.pil select{font:inherit}'
     +'.pil .gauto{border:1px dashed var(--line,#444);border-radius:12px;padding:8px 12px;margin:8px 0}.pil .gauto summary{cursor:pointer;font-weight:600}.pil .gauto ol{margin:6px 0;padding-left:20px;font-size:14px;line-height:1.5}';
   document.head.appendChild(s);
@@ -271,7 +274,9 @@ export function renderPiloto(n){
      <p>${com?`Meta do CPA: <b>US$ ${fmt(meta)}</b> (60% da comissão de US$ ${fmt(com)}). Sem venda, revisa com US$ ${fmt(REVISA*meta)} gastos e <b>pausa com US$ ${fmt(PAUSA*meta)}</b>. Com US$ ${fmt(orc)} por dia, isso dá uns ${dias} ${dias===1?'dia':'dias'} de teste.`:'Confere a comissão na plataforma e põe no passo 4: a régua sai dela (meta de 60% da comissão, pausa com 3 metas sem venda).'}</p>
      <div class="convg"><label>Trava de prejuízo: quanto você aceita perder nesse produto (US$)<input id="pTrava" type="number" inputmode="decimal" min="0" step="1" placeholder="${meta?`a régua sugere ${fmt(PAUSA*meta)}`:'ex.: 100'}" value="${trava||''}"></label>
      <label>País da campanha<select id="pCc">${ALVOS.map(c=>`<option value="${c}" ${c===cc?'selected':''}>${esc(cname(c))}</option>`).join('')}</select></label></div>
-     <p class="cnote">Com a trava, a ordem do dia manda parar antes do prejuízo passar desse valor. Fica salvo só neste navegador.</p>
+     <div class="convg"><label>Lance da campanha agora<select id="pLance">${LANCES.map(([v,t])=>`<option value="${v}" ${v===((g.lance||{}).t||'')?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
+     <label>Meta do CPA desejado, se tiver (US$)<input id="pAlvo" type="number" inputmode="decimal" min="0" step="1" placeholder="${meta?`a meta de 60% é ${fmt(meta)}`:'ex.: 40'}" value="${+(g.lance||{}).m||''}"></label></div>
+     <p class="cnote">Com a trava, a ordem do dia manda parar antes do prejuízo passar desse valor. Com o lance marcado, ela diz quando trocar pro CPA desejado e com que meta. Fica salvo só neste navegador.</p>
      <p>Deixa o <b>AI Max para Pesquisa</b> desligado nessa campanha. Ele é opcional, mas o Google costuma sugerir ligar: abre a campanha pra buscas largas e gasta fora de quem procura o produto pelo nome.</p></li>
     <li class="${pp[3]?'ok':''}">${ch(3,'4. Ler o resultado e decidir')}
      <p>No Google Ads, abre <b>Palavras-chave</b>, escolhe o período do teste, liga <b>Segmento → Tempo → Dia</b> e baixa em <b>⬇ → .csv</b>. O ZenSpy te dá uma ordem só pro dia, com a conta da comissão feita. Se quiser as negativas, baixa também <b>Termos de pesquisa</b>. Pra saber se corta parceiros de pesquisa, aparelho ou local, baixa <b>Campanhas</b> com <b>Segmento → Rede (com parceiros de pesquisa)</b> ou <b>Segmento → Dispositivo</b>, e a tela <b>Locais → Onde estavam as pessoas</b>. Escolhe todos aqui de uma vez.</p>
@@ -308,6 +313,11 @@ function blocoQs(kws,rel){
   return`<div class="pqs"><p><b>📈 Índice de qualidade: ${fmt(Q.ruins.length)} ${Q.ruins.length===1?'palavra pede':'palavras pedem'} ajuste</b></p><ul>${it}</ul>${Q.ruins.length>8?`<p class="cnote">Mostrando as 8 que mais gastaram de ${fmt(Q.ruins.length)}.</p>`:''}<p class="cnote">Nota mais alta costuma baixar o custo por clique. É o Google que calcula, e ela muda com o tempo: confere de novo depois de uns dias.</p></div>`;
 }
 
+// lance da campanha: o que o assinante marcou no passo 3; sem marcar, o que veio no relatório (coluna de estratégia)
+function lanceDe(gd,u){
+  const l=gd.lance||{};const t=l.t||(u&&((u.kw||{}).lance||(u.termo||{}).lance))||(u&&u.ex?'cliques':'');
+  return{tipo:t,alvo:+l.m||0};
+}
 function mostrar(n){
   const out=$('pRes');if(!out||!ult)return;
   const com=comAtual();
@@ -334,7 +344,7 @@ function mostrar(n){
   const stAgora=S.testes&&S.testes[n]&&S.testes[n].st;
   const gd=dados()[n]||{},ccC=ALVOS.includes(gd.cc)?gd.cc:paisDaCampanha(n);
   const cr=convRede(S.meta[n]),chk=ult.ex?Math.max(+gd.chk||0,Math.round(tot.vendas*9)):(+gd.chk||0);
-  const O=ordemDoDia({n,lista,neg,tot,com,dec:k=>decidir(k,com),trava:+gd.trava||0,dias:porDia((ult.kw||ult.termo).linhas,cot),cc:ccC,prox:prox.map(p=>p.x),chk,redePct:cr&&cr.carrinho?cr.pct:null});
+  const O=ordemDoDia({n,lista,neg,tot,com,dec:k=>decidir(k,com),trava:+gd.trava||0,dias:porDia((ult.kw||ult.termo).linhas,cot),cc:ccC,prox:prox.map(p=>p.x),chk,redePct:cr&&cr.carrinho?cr.pct:null,lance:lanceDe(gd,ult)});
   if(!ult.ex){const D=dados();D[n]={...(D[n]||{p:[]}),ordem:{t:O.t,c:O.c,em:new Date().toISOString().slice(0,10)}};save(K,D)}
   // uma mudança por vez: no exemplo, lance e anúncio mexidos juntos no penúltimo dia do relatório
   const hoje=hojeIso(),dias=diasDe((ult.kw||ult.termo).linhas,cot);
@@ -359,12 +369,12 @@ function mostrar(n){
 
 function marcarPasso(n,i,on){
   const D=dados(),v=D[n]||{p:[]};v.p=[0,1,2,3].map(j=>j===i?!!on:!!(v.p||[])[j]);v.em=Date.now();
-  if(v.p.some(Boolean)||v.trava||v.cc||v.chk||v.ordem||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
+  if(v.p.some(Boolean)||v.trava||v.cc||v.chk||v.ordem||v.lance||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
 }
 
 function guardar(n,campo,val){
   const D=dados(),v=D[n]||{p:[]};if(val&&!(Array.isArray(val)&&!val.length))v[campo]=val;else delete v[campo];
-  if((v.p||[]).some(Boolean)||v.trava||v.cc||v.chk||v.ordem||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
+  if((v.p||[]).some(Boolean)||v.trava||v.cc||v.chk||v.ordem||v.lance||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
 }
 
 function exemplo(n,com,semVenda=false){
@@ -450,6 +460,8 @@ export function ligarPiloto(opts={}){
     if(e.target.id==='pCom'||e.target.id==='pCot')mostrar(n);
     if(e.target.id==='pTrava'){const x=parseFloat(String(e.target.value||'').replace(',','.'));guardar(n,'trava',Number.isFinite(x)&&x>0?Math.round(x):0);mostrar(n)}
     if(e.target.id==='pChk'){const x=parseInt(String(e.target.value||'').replace(/\D/g,''),10);guardar(n,'chk',Number.isFinite(x)&&x>0?x:0);mostrar(n)}
+    if(e.target.id==='pLance'||e.target.id==='pAlvo'){const t=(($('pLance')||{}).value)||'',x=parseFloat(String((($('pAlvo')||{}).value)||'').replace(',','.'));
+      guardar(n,'lance',t||(Number.isFinite(x)&&x>0)?{t:LANCES.some(l=>l[0]===t)?t:'',m:Number.isFinite(x)&&x>0?Math.round(x):0}:0);mostrar(n)}
     if(e.target.id==='pCc'){guardar(n,'cc',ALVOS.includes(e.target.value)?e.target.value:0);mostrar(n)}
     if(e.target.id==='cAceito'||e.target.id==='cPais')atualizarBotao();
   });
