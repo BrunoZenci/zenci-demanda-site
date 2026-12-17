@@ -9,8 +9,12 @@
 // pra excluir). Só leitura e conta: não mexe na tela.
 import {lerCsv,numero} from './conversoes.js?v=2';
 import {bloqueia,tipoNeg} from './negativas.js?v=2';
+import {cname} from './util.js';
 
 export const PAIS_EN={US:'United States',GB:'United Kingdom',CA:'Canada',AU:'Australia',NZ:'New Zealand',IE:'Ireland'};
+// Nome em inglês (como o Editor escreve) -> sigla, só pra mostrar o país em português.
+const EN_CC={'united states':'US','united kingdom':'GB',canada:'CA',australia:'AU','new zealand':'NZ',ireland:'IE',germany:'DE',france:'FR',italy:'IT',spain:'ES',netherlands:'NL',belgium:'BE',sweden:'SE',norway:'NO',denmark:'DK',switzerland:'CH',austria:'AT',poland:'PL',brazil:'BR',india:'IN',philippines:'PH'};
+const pt=l=>{const c=EN_CC[String(l).trim().toLowerCase()];return c?cname(c):l};
 const k=s=>String(s||'').replace(/^\uFEFF/,'').toLowerCase().replace(/\s+/g,'');
 // nomes que o Editor aceita pra cada coluna (sem espaço e minúsculo)
 const COL={camp:['campaign'],tipo:['campaigntype'],rede:['networks'],orc:['budget','campaigndailybudget','dailybudget','campaignbudget'],
@@ -66,13 +70,13 @@ export function conferir(x,o={}){
     else if(meta&&x.orc>meta*3)add('olha',`Um dia de orçamento (${x.orc.toFixed(2)}) passa da régua de pausa (${(meta*3).toFixed(2)} sem venda): num dia ruim o teste acaba antes de você olhar.`);
     else add('ok',`Orçamento de ${x.orc.toFixed(2)} por dia.`);
   }
-  const alvo=PAIS_EN[o.cc]||'';
-  if(!x.locais.length)add('arruma',`Não achei país no arquivo. Sem país, a campanha pode rodar fora do alvo: no Editor, em Locais, põe só ${alvo||'o país do teste'}.`);
+  const alvo=PAIS_EN[o.cc]||'',alvoPt=o.cc?cname(o.cc):'';
+  if(!x.locais.length)add('arruma',`Não achei país no arquivo. Sem país, a campanha pode rodar fora do alvo: no Editor, em Locais, põe só ${alvo?`${alvoPt} (${alvo})`:'o país do teste'}.`);
   else{
     const outros=x.locais.filter(l=>alvo&&!l.toLowerCase().includes(alvo.toLowerCase()));
-    if(alvo&&outros.length===x.locais.length)add('arruma',`A campanha está em ${x.locais.slice(0,3).join(', ')}, e o teste é ${alvo}.`);
-    else if(outros.length)add('olha',`Além de ${alvo}, a campanha pega ${outros.slice(0,3).join(', ')}. Um país por campanha deixa a leitura limpa.`);
-    else add('ok',`País: ${x.locais.join(', ')}.`);
+    if(alvo&&outros.length===x.locais.length)add('arruma',`A campanha está em ${x.locais.slice(0,3).map(pt).join(', ')}, e o teste é ${alvoPt}.`);
+    else if(outros.length)add('olha',`Além de ${alvoPt}, a campanha pega ${outros.slice(0,3).map(pt).join(', ')}. Um país por campanha deixa a leitura limpa.`);
+    else add('ok',`País: ${x.locais.map(pt).join(', ')}.`);
   }
   if(/interest|interesse/i.test(x.metodo))add('olha','A segmentação está em "presença ou interesse": pega quem só pesquisou sobre o país. Troca pra "Presença" (quem está no país).');
   const amp=x.kws.filter(w=>w.tipo==='ampla');
@@ -102,6 +106,6 @@ export function prevooH(R,{esc,nome}){
   const ic={ok:'✓',olha:'⚠',arruma:'⛔'};
   return`<div class="pvoo"><p><b>🛫 ${ar?`${ar} ${ar===1?'ponto pra arrumar':'pontos pra arrumar'} antes de ligar`:ol?`Pronta pra ligar, com ${ol} ${ol===1?'ponto':'pontos'} pra olhar`:'Pronta pra ligar'}</b>${nome?` <small>${esc(nome)}</small>`:''}</p>
    <ul>${R.map(r=>`<li class="${r.n}">${ic[r.n]} ${esc(r.t)}</li>`).join('')}</ul>
-   <p class="cnote">O arquivo do Editor não traz o AI Max nem os recursos criados automaticamente: confere esses dois na tela da campanha.</p></div>`;
+   <p class="cnote">O arquivo do Editor não traz o AI Max, os recursos criados automaticamente nem as recomendações aplicadas automaticamente: confere esses três na tela da campanha e da conta.</p></div>`;
 }
 export const PVOO_CSS='.pvoo ul{list-style:none;padding:0;margin:.4em 0}.pvoo li{margin:.25em 0}.pvoo li.arruma{color:var(--bad,#e5484d)}.pvoo li.olha{color:var(--warn,#f5a524)}';
