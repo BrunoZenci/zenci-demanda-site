@@ -9,6 +9,10 @@
 //   8. não mexer (pouco dado), dizendo quando a régua decide.
 // Conta da comissão: custo por venda de equilíbrio = comissão (acima disso cada venda dá prejuízo);
 // meta = CPA_PCT da comissão. É sinal pra decidir, não garantia de venda.
+// Teto por checkout: quanto dá pra pagar por cada pessoa que chega no carrinho. Com 1 venda a cada X checkouts,
+// o teto é a meta ÷ X (e o empate é a comissão ÷ X). Mostra cedo, antes da venda chegar no Google, se o clique
+// está levando gente ao carrinho por um preço que fecha a conta. A taxa vem dos teus números (3+ vendas) ou,
+// sem eles, da conversão do carrinho que a rede publica.
 import {S,ALVOS} from './state.js';
 import {fmt,usd,cname,emPais} from './util.js';
 import {CPA_PCT} from './plano.js?v=13';
@@ -51,14 +55,34 @@ export function proximoPais(n,atual){
 }
 export const paisDaCampanha=n=>{const p=S.products[n];const b=p?stats(p).best:null;return b&&b.cc||'US'};
 
+// {taxa (vendas por checkout), fonte 'teus'|'rede', porVenda (checkouts por venda), teto, empate, custo (por checkout) ou null}
+export function tetoCheckout({com,chk,vendas=0,custo=0,redePct=null}){
+  if(!(com>0))return null;
+  let taxa=null,fonte='';
+  if(chk>0&&vendas>=3&&chk>=vendas){taxa=vendas/chk;fonte='teus'}
+  else if(redePct>0&&redePct<100){taxa=redePct/100;fonte='rede'}
+  if(!taxa)return null;
+  const porVenda=1/taxa,teto=com*CPA_PCT*taxa,empate=com*taxa,cpk=chk>0?custo/chk:null;
+  return{taxa,fonte,porVenda,teto,empate,chk:chk>0?chk:0,custo:cpk,
+    nivel:cpk==null?'':cpk<=teto?'ok':cpk<=empate?'r':'p'};
+}
+export function tetoTxt(T){
+  if(!T)return'';
+  const pv=T.porVenda>=10?fmt(Math.round(T.porVenda)):String(Math.round(T.porVenda*10)/10).replace('.',',');
+  const de=T.fonte==='teus'?`pelos teus números, 1 venda a cada ${pv} checkouts`:`pela conversão do carrinho que a rede publica, 1 venda a cada ${pv} checkouts`;
+  const ag=T.custo==null?'':` Agora: ${us(T.custo)} por checkout (${fmt(T.chk)} ${T.chk===1?'checkout':'checkouts'})${T.nivel==='ok'?', dentro do teto':T.nivel==='r'?', acima do teto mas abaixo do empate':', acima do empate'}.`;
+  return`Teto por checkout: ${us(T.teto)} (${de}; empate em ${us(T.empate)}).${ag}`;
+}
+
 // a ordem do dia. dec(k) é a régua do Piloto (decidir) já com a comissão; lista: palavras (ou termos) juntadas
-export function ordemDoDia({n,lista,neg=[],tot,com,dec,trava=0,dias=[],cc,prox=[]}){
+export function ordemDoDia({n,lista,neg=[],tot,com,dec,trava=0,dias=[],cc,prox=[],chk=0,redePct=null}){
   const meta=com*CPA_PCT,perda=Math.max(0,tot.custo-tot.vendas*com),cpa=tot.vendas?tot.custo/tot.vendas:null;
   const conta=`Comissão de ${us(com)} = custo por venda de equilíbrio (acima disso, cada venda dá prejuízo). Meta: ${us(meta)} por venda. Até agora: ${us(tot.custo)} gastos, ${fmt(tot.vendas)} ${tot.vendas===1?'venda':'vendas'}${cpa!=null?`, ${us(cpa)} por venda`:''}.`;
+  const T=tetoCheckout({com,chk,vendas:tot.vendas,custo:tot.custo,redePct});
   const tv=trava>0?{trava,perda,falta:Math.max(0,trava-perda),pct:Math.min(1,perda/trava)}:null;
   const avisoTrava=tv&&tv.pct>=.75&&tv.pct<1?` Faltam ${us(tv.falta)} pra tua trava de prejuízo.`:'';
   const E=podeEscalar(dias,com);
-  const o=(c,t,p,x={})=>({c,t,p:p+avisoTrava,conta,trava:tv,esc:E,...x});
+  const o=(c,t,p,x={})=>({c,t,p:p+avisoTrava,conta,trava:tv,esc:E,teto:T,...x});
   if(tv&&perda>=trava)return o('p','⛔ Pausa a campanha hoje',`O prejuízo chegou a ${us(perda)}, a trava que você pôs é ${us(trava)}. Pausa e não põe mais dinheiro nesse produto agora.`,{prox:prox[0]||null,avisoTrava:''});
   const dg=dec(tot);
   if(dg[0]==='p')return o('p','⏸ Esse produto não deu: pausa a campanha',`${dg[2]}${prox[0]?` O próximo parecido pra testar é ${prox[0]}.`:''}`,{prox:prox[0]||null});
@@ -71,6 +95,11 @@ export function ordemDoDia({n,lista,neg=[],tot,com,dec,trava=0,dias=[],cc,prox=[
   const R=by('r');if(R.length)return o('r',`⬇ Baixa o lance da palavra "${R[0].txt}" em 15 a 20%`,dec(R[0])[2],{cp:R[0].txt,cpRot:'copiar a palavra'});
   const U=by('e');if(U.length)return o('e',`⬆ Sobe o lance da palavra "${U[0].txt}" em até 20%`,dec(U[0])[2],{cp:U[0].txt,cpRot:'copiar a palavra'});
   const falta=Math.max(0,3*meta-(tot.vendas?0:tot.custo));
+  // sem venda ainda, mas com checkouts: o teto diz cedo se o clique leva gente ao carrinho por um preço que fecha
+  if(!tot.vendas&&T&&T.custo!=null){
+    if(T.nivel==='p')return o('r','⚠ Hoje não mexe no lance, mas fica de olho no checkout',`Ainda sem venda. Cada checkout está saindo a ${us(T.custo)}, acima do empate de ${us(T.empate)}: se a venda não vier, a régua manda pausar com ${us(3*meta)} gastos${falta?` (faltam ${us(falta)})`:''}. Confere se a página leva pro link certo e se o preço bate com o anúncio.`);
+    if(T.nivel==='ok')return o('a','⏳ Hoje não mexe em nada',`Ainda sem venda, mas o clique está levando gente ao carrinho a ${us(T.custo)} por checkout, dentro do teto de ${us(T.teto)}. Bom sinal: espera a venda chegar.`);
+  }
   return o('a','⏳ Hoje não mexe em nada',tot.vendas?`As vendas estão dentro do que a régua aceita. Mexer agora atrapalha o Google a aprender: confere de novo amanhã.`:`Pouco dado ainda: o Google está aprendendo. Se o gasto sem venda chegar a ${us(3*meta)}${falta?` (faltam ${us(falta)})`:''}, a ordem vira pausar.`);
 }
 
@@ -84,7 +113,7 @@ export function ordemH(O,esc,ex){
   const bt=[O.cp?`<button type="button" class="kbtn" data-cp="${esc(O.cp)}">${esc(O.cpRot)}</button>`:'',
     O.pais?`<button type="button" class="kbtn" data-proxpais="${esc(O.pais.cc)}">🌍 montar a campanha ${esc(emPais(O.pais.cc))}</button>`:'',
     O.prox?`<span class="pnext"><button type="button" class="kbtn" data-p="${esc(O.prox)}">abrir ${esc(O.prox)}</button></span>`:''].filter(Boolean).join(' ');
-  return`<div class="gordem ${O.c}"><p class="gtit"><small>📌 Ordem do dia${ex?' (exemplo)':''}</small><b>${esc(O.t)}</b></p><p>${esc(O.p)}</p>${bt?`<p class="kcsv">${bt}</p>`:''}${barra}${esc3}<p class="cnote">🧮 ${esc(O.conta)}</p></div>`;
+  return`<div class="gordem ${O.c}"><p class="gtit"><small>📌 Ordem do dia${ex?' (exemplo)':''}</small><b>${esc(O.t)}</b></p><p>${esc(O.p)}</p>${bt?`<p class="kcsv">${bt}</p>`:''}${barra}${esc3}<p class="cnote">🧮 ${esc(O.conta)}</p>${O.teto?`<p class="cnote gteto ${O.teto.nivel}">🛒 ${esc(tetoTxt(O.teto))}</p>`:''}</div>`;
 }
 export const nomePaisFrase=cc=>cname(cc);
 
