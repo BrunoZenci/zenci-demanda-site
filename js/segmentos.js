@@ -139,7 +139,7 @@ export function lerSegmentos(R,o){
     }
     if(r.tipo==='dia')base=[...r.linhas].sort((x,y)=>diaIx(x.seg)-diaIx(y.seg));
     const linhas=base.map(x=>{const k={...x,custo:x.custo/cot};return{...k,dec:o.decidir(k,o.com)}});
-    const cs=[];const soma=f=>linhas.filter(f).reduce((a,x)=>({custo:a.custo+x.custo,vendas:a.vendas+x.vendas,cliques:a.cliques+x.cliques}),{custo:0,vendas:0,cliques:0});
+    const cs=[];let excluir=[];const soma=f=>linhas.filter(f).reduce((a,x)=>({custo:a.custo+x.custo,vendas:a.vendas+x.vendas,cliques:a.cliques+x.cliques}),{custo:0,vendas:0,cliques:0});
     if(r.tipo==='rede'){
       const P=soma(x=>ehParceiro(x.seg)),D=soma(x=>ehDisplay(x.seg)&&!ehParceiro(x.seg)),G=soma(x=>!ehParceiro(x.seg)&&!ehDisplay(x.seg));
       if(D.custo>0)cs.push(`A campanha também apareceu na Rede de Display (${us(D.custo)}${D.vendas?`, ${D.vendas} venda${D.vendas>1?'s':''}`:', sem venda'}). Pra fundo de funil é só Pesquisa: em Configurações → Redes, desmarca Rede de Display.`);
@@ -173,6 +173,9 @@ export function lerSegmentos(R,o){
         if(corta.length)cs.push(`Gastaram sem dar conta: ${corta.slice(0,3).map(x=>`${x.seg} (${us(x.custo)})`).join(', ')}. Dá pra excluir esse${corta.length>1?'s':''} local${corta.length>1?'is':''} em Configurações → Locais, se o resto do país vender.`);
       }
       if(!cs.length)cs.push('Todo o gasto ficou no país da campanha e nenhum local passou da régua de corte.');
+      // lista pronta pra Locais em massa: fora do país sem venda e, dentro, o que passou da régua de corte
+      excluir=[...fora.filter(x=>!x.vendas&&x.custo>0),...(r.nivel==='regiao'?linhas.filter(x=>dentro(x)&&x.dec[0]==='p'):[])].map(x=>x.seg);
+      if(excluir.length)cs.push('Pra excluir de uma vez: copia a lista e cola em campanha → Locais → Pesquisa avançada → Locais em massa, escolhendo Excluir. Confere no mapa antes de salvar: nome de cidade repetido em outro estado aparece pra escolher.');
     }
     if(r.tipo==='hora'||r.tipo==='dia'){
       const V=linhas.reduce((a,x)=>a+x.vendas,0),hora=r.tipo==='hora',onde=(FUSO[o.cc]||FUSO.US)[1];
@@ -192,7 +195,7 @@ export function lerSegmentos(R,o){
       if(hora)cs.push('A venda entra na hora do clique, não na hora da compra: quem clica à noite e compra de manhã conta na noite.');
       if(hora||!R.some(y=>y.tipo==='hora'))cs.push('Com CPA desejado ou Maximizar conversões, o Google já muda o lance por hora sozinho e ignora ajuste de lance por horário. Só ligar e desligar horários na Programação é respeitado.');
     }
-    return{tipo:r.tipo,nivel:r.nivel,linhas,conselhos:cs};
+    return{tipo:r.tipo,nivel:r.nivel,linhas,conselhos:cs,excluir};
   });
 }
 
@@ -203,5 +206,5 @@ export function segH(L,esc,us,fmt=String){
   const tit=L.every(s=>s.tipo==='invalido')?'📡 Clique inválido':L.filter(s=>s.tipo!=='invalido').every(tempo)?'🕒 Horário e dia da semana':`📡 ${L.some(tempo)?'Rede, aparelho, local e horário':'Rede, aparelho e local'}`;
   return`<div class="pseg"><p><b>${tit}</b></p>${L.map(s=>s.tipo==='invalido'?`<p class="pseg-t">${TIT.invalido}</p><ul class="pseg-c">${s.conselhos.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:`<p class="pseg-t">${TIT[s.tipo]}</p>
    <table class="pdec"><tr><th>${TIT[s.tipo]}</th><th>cliques</th><th>custo</th><th>vendas</th><th>régua</th></tr>${s.linhas.slice(0,12).map(x=>`<tr><td>${esc(x.seg)}</td><td class="n">${fmt(x.cliques)}</td><td class="n">${us(x.custo)}</td><td class="n">${fmt(x.vendas)}</td><td><span class="dz ${x.dec[0]}">${x.dec[1]}</span></td></tr>`).join('')}</table>
-   <ul class="pseg-c">${s.conselhos.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`).join('')}</div>`;
+   <ul class="pseg-c">${s.conselhos.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>${(s.excluir||[]).length?`<p class="kcsv"><button type="button" class="kbtn" data-cp="${esc(s.excluir.join('\n'))}">copiar ${s.excluir.length} ${s.excluir.length>1?'locais':'local'} pra excluir</button></p>`:''}`).join('')}</div>`;
 }

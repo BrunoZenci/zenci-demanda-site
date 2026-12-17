@@ -25,7 +25,7 @@ import {provaTxt} from '../testes.js?v=2';
 import {renderNumeros,ligarNumeros,contaComunidade} from '../numeros.js?v=1';
 import {linkTransp,ESPIAO_TIT,ESPIAO_DICA} from '../espiao.js?v=1';
 import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=9';
-import {renderPiloto} from '../piloto.js?v=63';
+import {renderPiloto} from '../piloto.js?v=64';
 import {seloMarcaH,carregarMarca} from '../marca.js?v=3';
 import {caixaGerenteH} from '../gerente.js?v=1';
 ligarSazonal();ligarRelatorio();
