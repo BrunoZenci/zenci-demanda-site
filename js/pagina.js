@@ -8,7 +8,7 @@
 // depoimento, sem "site oficial", sem promessa e sem contador. Já vem com o script da ponte de conversões.
 import {$,esc,load,save,toast} from './util.js';
 import {S} from './state.js';
-import {scriptPresell} from './conversoes.js?v=3';
+import {scriptPresell} from './conversoes.js?v=4';
 import {headConsent,bannerConsent,campoConsent,lerConsent,ehEuropa} from './consent.js?v=2';
 import {radar,htmlRadar} from './radar.js?v=5';
 import {nichoDe} from './nicho.js';
