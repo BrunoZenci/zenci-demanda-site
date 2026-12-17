@@ -12,9 +12,10 @@ import {ANUNCIO,IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {riscoNome} from './nomes.js?v=1';
 import {caixaKit as caixaMarca,linhaKit as linhaMarca,marcaDe} from './marca.js?v=3';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
-import {caixaAntes,ligarAntes} from './antes.js?v=3';
+import {caixaAntes,ligarAntes} from './antes.js?v=4';
 import {caixaForca} from './forca.js?v=3';
 import {bloqueadaPor} from './negativas.js?v=2';
+import {ONDE_DESLIGA} from './autoaplic.js?v=1';
 import {PAIS_EN} from './prevoo.js?v=2';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
@@ -168,6 +169,7 @@ export function renderKit(n,s,X){
     ['Palavras','as da lista, em [exata] e "frase", mais as negativas.'],
     ['AI Max para Pesquisa','desligado. É opcional, mas o Google costuma sugerir ligar: ele abre a campanha pra buscas largas, fora de quem procura o produto pelo nome.'],
     ['Recursos criados automaticamente','desligados, pra rodar só os textos que você escreveu. Na campanha: Configurações → Recursos criados automaticamente → Desativado (usar só os recursos que eu forneço). Na conta: Recursos → Associações → ⋮ → Recursos automáticos no nível da conta → Configurações avançadas, desliga sitelinks, frases de destaque, snippets e imagens dinâmicas. Ligados, o Google tira frases e fotos da tua página e da do produtor (depoimento, antes e depois, promessa) e monta anúncio que pode ser reprovado.'],
+    ['Recomendações automáticas','desligadas, pro teste rodar do jeito que você montou. '+ONDE_DESLIGA],
     ['Anúncio','os títulos e descrições daqui, com a tua página de review como URL final.'],
     ['Conta nova','o Google pode limitar a exibição dos anúncios de quem ainda não tem histórico e cita a marca de outro (Exibição limitada de anúncios). Pra deixar claro quem anuncia: o endereço do teu site fixo no título 1 (o arquivo do Editor já sai assim), a verificação do anunciante completa e a página dizendo que é uma review independente, não o fabricante.']];
   const kitTxtDe=cfg=>[`ZenSpy · ${n}`,paises.length?`Países pra começar: ${listPt(paises)}`:'',risco?`Risco do nome: ${risco[1]}`:'',linhaMarca(m),'',`Palavras-chave:`,todas,'',`Palavras negativas:`,NEGATIVAS.join('\n'),'',`Títulos:`,T.join('\n'),'',`Descrições:`,D.join('\n'),'',textoRecursos(R),'',`Configuração sugerida:`,cfg.map(([k,v])=>`${k}: ${v}`).join('\n')].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n');

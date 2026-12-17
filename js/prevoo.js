@@ -106,6 +106,6 @@ export function prevooH(R,{esc,nome}){
   const ic={ok:'✓',olha:'⚠',arruma:'⛔'};
   return`<div class="pvoo"><p><b>🛫 ${ar?`${ar} ${ar===1?'ponto pra arrumar':'pontos pra arrumar'} antes de ligar`:ol?`Pronta pra ligar, com ${ol} ${ol===1?'ponto':'pontos'} pra olhar`:'Pronta pra ligar'}</b>${nome?` <small>${esc(nome)}</small>`:''}</p>
    <ul>${R.map(r=>`<li class="${r.n}">${ic[r.n]} ${esc(r.t)}</li>`).join('')}</ul>
-   <p class="cnote">O arquivo do Editor não traz o AI Max nem os recursos criados automaticamente: confere esses dois na tela da campanha.</p></div>`;
+   <p class="cnote">O arquivo do Editor não traz o AI Max, os recursos criados automaticamente nem as recomendações aplicadas automaticamente: confere esses três na tela da campanha e da conta.</p></div>`;
 }
 export const PVOO_CSS='.pvoo ul{list-style:none;padding:0;margin:.4em 0}.pvoo li{margin:.25em 0}.pvoo li.arruma{color:var(--bad,#e5484d)}.pvoo li.olha{color:var(--warn,#f5a524)}';

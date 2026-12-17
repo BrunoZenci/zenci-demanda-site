@@ -14,7 +14,7 @@ import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,load,save,toast,cname} from './util.js';  // copiar: o clique em data-cp é tratado no main.js
 import {lerCsv,numero} from './conversoes.js?v=2';
 import {linkOk,campoRede} from './pagina.js?v=13';
-import {nomeKw,intencao} from './kit.js?v=12';
+import {nomeKw,intencao} from './kit.js?v=13';
 import {CPA_PCT} from './plano.js?v=14';
 import {stats,veredito,proibeGoogle,delta} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
@@ -22,17 +22,18 @@ import {notaDe,anel} from './nota.js';
 import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance} from './gestor.js?v=9';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
-import {contaDoProduto} from './contas.js?v=14';
+import {contaDoProduto} from './contas.js?v=15';
 import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
 import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=3';
 import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=4';
-import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=9';
+import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=10';
 import {porQueCaiu,caiuH} from './caiu.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {lerAnuncios,recado,recadoH,RECADO_CSS} from './recado.js?v=1';
 import {lerNegativas,conflitos,negativasH,NEG_CSS} from './negativas.js?v=2';
 import {lerEditor,campanhaDo,conferir,prevooH,PVOO_CSS} from './prevoo.js?v=2';
 import {pedacos,pedacosH,NGR_CSS} from './ngramas.js?v=1';
+import {amplas,amplasH,ONDE_DESLIGA,AUT_CSS} from './autoaplic.js?v=1';
 import {lerParcela,leituraParcela,parcelaH} from './parcela.js?v=2';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao} from './comunidade.js?v=1';
@@ -237,7 +238,7 @@ let ult=null;   // último resultado lido: {n, kw, termo}
 function css(){
   if(document.getElementById('pilcss'))return;
   const s=document.createElement('style');s.id='pilcss';
-  s.textContent=RECADO_CSS+NEG_CSS+PVOO_CSS+NGR_CSS+'.pil ol.pps{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}.pil .pps>li{border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px}'
+  s.textContent=RECADO_CSS+NEG_CSS+PVOO_CSS+NGR_CSS+AUT_CSS+'.pil ol.pps{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}.pil .pps>li{border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px}'
     +'.pil .pps>li.ok{border-color:var(--teal)}.pil .pph{display:flex;align-items:center;gap:8px;font-weight:600}.pil .pph input{width:18px;height:18px;accent-color:var(--teal)}'
     +'.pil .pps p{margin:6px 0 0;font-size:14px;line-height:1.45}.pil .prog{font-size:12px;opacity:.8}'
     +'.pil .pmud{border:1px solid var(--line,#333);border-radius:12px;padding:8px 12px;margin:10px 0}.pil .pmud summary{cursor:pointer;font-weight:700}.pil .pmudl{margin:8px 0;padding-left:18px;display:grid;gap:6px;font-size:14px}.pil .pmudl small{display:block;opacity:.85}.pil .pmudx{margin-top:4px;font-size:12px;padding:2px 8px}.pil .pmudk{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0;font-size:14px}.pil .pmudf input[type=date]{font:inherit;min-height:36px;margin-left:6px}.pil .pmudj{color:#ffb347}.pil .pmudw{margin-top:-4px}'
@@ -298,7 +299,7 @@ export function renderPiloto(n){
      <div class="convg"><label>Lance da campanha agora<select id="pLance">${LANCES.map(([v,t])=>`<option value="${v}" ${v===((g.lance||{}).t||'')?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
      <label>Meta do CPA desejado, se tiver (US$)<input id="pAlvo" type="number" inputmode="decimal" min="0" step="1" placeholder="${meta?`a meta de 60% é ${fmt(meta)}`:'ex.: 40'}" value="${+(g.lance||{}).m||''}"></label></div>
      <p class="cnote">Com a trava, a ordem do dia manda parar antes do prejuízo passar desse valor. Com o lance marcado, ela diz quando trocar pro CPA desejado e com que meta. Fica salvo só neste navegador.</p>
-     <p>Deixa o <b>AI Max para Pesquisa</b> desligado nessa campanha. Ele é opcional, mas o Google costuma sugerir ligar: abre a campanha pra buscas largas e gasta fora de quem procura o produto pelo nome. Desliga também os <b>recursos criados automaticamente</b>, na campanha e no nível da conta, pra rodar só os textos que você escreveu: ligados, o Google tira frases e fotos da página e monta anúncio que pode ser reprovado.</p>
+     <p>Deixa o <b>AI Max para Pesquisa</b> desligado nessa campanha. Ele é opcional, mas o Google costuma sugerir ligar: abre a campanha pra buscas largas e gasta fora de quem procura o produto pelo nome. Desliga também os <b>recursos criados automaticamente</b>, na campanha e no nível da conta, pra rodar só os textos que você escreveu: ligados, o Google tira frases e fotos da página e monta anúncio que pode ser reprovado. E desliga as <b>recomendações aplicadas automaticamente</b>, senão o Google pode pôr palavra em ampla, ligar parceiros ou trocar o lance no meio do teste: ${esc(ONDE_DESLIGA)}</p>
      <p class="kcsv"><label class="kbtn convf">🛫 conferir a campanha antes de ligar (.csv do Editor)<input type="file" id="pVoo" accept=".csv,.tsv,.txt,text/csv,text/plain"></label> <button type="button" class="kbtn" id="pVooEx">ver um exemplo</button></p>
      <p class="cnote">No Google Ads Editor, escolhe a campanha e vai em <b>Conta → Exportar → Exportar campanhas selecionadas</b>. O ZenSpy confere rede, orçamento, país, palavras, negativas, anúncio e lance antes do primeiro clique pago.</p>
      <div id="pVooR" aria-live="polite"></div></li>
@@ -418,6 +419,7 @@ function mostrar(n){
    <p class="kcsv">${pausar.length?`<button type="button" class="kbtn" data-cp="${esc(pausar.join('\n'))}">${pausar.length>1?`copiar as ${fmt(pausar.length)} pra pausar`:'copiar a palavra pra pausar'}</button> `:''}${escalar.length?`<button type="button" class="kbtn" data-cp="${esc(escalar.join('\n'))}">${escalar.length>1?`copiar as ${fmt(escalar.length)} pra escalar`:'copiar a palavra pra escalar'}</button>`:''}</p>
    ${mudH(RM,{esc,us,ex:!!ult.ex,hoje:ult.ex&&dias.length?dias[dias.length-1].dia:hoje})}
    ${ult.kw?picadaH(picada(ult.kw.linhas,n),esc):''}
+   ${amplasH(amplas(kws),{esc,us})}
    ${blocoQs(kws,ult.kw)}
    ${kws.length?recadoH(recado({kws,ads:ult.ads,pagina:ult.ex?EX_H1(n):String(gd.h1||''),nome:nomeKw(n),ehAiMax}),{esc,us,h1:ult.ex?EX_H1(n):String(gd.h1||''),ex:!!ult.ex}):''}
    ${ult.neg?negativasH(conflitos(ult.neg,{kws,ter}),{esc,us}):''}
@@ -475,7 +477,7 @@ function exemplo(n,com,semVenda=false,caiu=false){
     [D3[2],`${puro}`,'Phrase','ZenSpy · teste','60','1150','USD',c(1),'0','5','Average','Below average','Average'],
     [D3[2],`${puro} price`,'Exact','ZenSpy · teste','38','520','USD',c(.28),'1','6','Below average','Average','Average'],
     [D3[2],`does ${puro} work`,'Exact','ZenSpy · teste','45','610','USD',c(1.3),'1','4','Average','Average','Below average'],
-    [D3[2],`${puro} where to buy`,'Exact','ZenSpy · teste','9','140','USD',c(.07),'0','--','--','--','--'],
+    [D3[2],`${puro} where to buy`,'Broad','ZenSpy · teste','9','140','USD',c(.07),'0','--','--','--','--'],
     ['Total: Search','','','','298','4880','USD',c(4.85),'5','','','','']];
   const te=[['Search terms report'],[`${f(ini)} - ${f(d)}`],['Search term','Match type','Campaign','Keyword','Clicks','Currency code','Cost','Conversions'],
     [`${puro} review`,'Exact','ZenSpy · teste',`${puro} review`,'60','USD',c(.85),'3'],
