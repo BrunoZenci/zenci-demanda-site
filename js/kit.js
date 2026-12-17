@@ -9,6 +9,7 @@ import {caixaPrevia,ligarPrevia} from './previa.js?v=3';
 import {recursos,caixaRecursos,textoRecursos,linhasRecursos} from './recursos.js?v=3';
 import {caixaPagina,ligarPagina,idiomaInicial,carregarFicha,dadosDe} from './pagina.js?v=17';
 import {recursoPreco,caixaPreco} from './preco.js?v=2';
+import {nomeEmpresa,caixaNome,resultadoNome} from './nomeemp.js?v=1';
 import {ANUNCIO,IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {riscoNome} from './nomes.js?v=1';
 import {caixaKit as caixaMarca,linhaKit as linhaMarca,marcaDe} from './marca.js?v=3';
@@ -188,6 +189,10 @@ export function renderKit(n,s,X){
   const htmlPreco=()=>{const f=(S.ficha||{})[n];if(f===undefined)return'';
     return caixaPreco(recursoPreco(dadosDe(f,S.pgLink&&S.pgLink[n]),idi,S.kitUrl&&S.kitUrl[n]||''),{prc:precoTroca(n),fmtData})};
   const pintarPreco=()=>{const el=$('kPreco');if(el)el.innerHTML=htmlPreco()};
+  // nome da empresa: sai do domínio da review (o que está no campo agora) ou do nome verificado
+  if(typeof S.nomeVer!=='string'){const v=load('zs_nomever','');S.nomeVer=typeof v==='string'?v:''}
+  const urlAgora=()=>{const u=$('kUrl');return u?u.value:(S.kitUrl&&S.kitUrl[n]||'')};
+  const pintarNome=()=>{const el=$('kNomeR');if(el)el.innerHTML=resultadoNome(nomeEmpresa(urlAgora(),n,S.nomeVer))};
   const blocoAds=()=>{const cfg=cfgDe(),kitTxt=kitTxtDe(cfg),fora=idi!=='en'?`<p class="cnote">Anúncio em ${esc(IDIOMA_ADS[idi])}, no idioma da página de review. Troca o idioma na caixa da página, aqui embaixo, e o anúncio troca junto.</p>`:'';
    return caixa(`Kit completo ${btnCp(kitTxt,'copiar tudo')}`,`<p>Países, palavras, negativas, títulos, descrições, sitelinks e configuração num texto só, pra colar no Google Ads Editor, no bloco de notas ou mandar pra alguém.</p>`)
    +caixa(`Títulos (até 30) ${btnCp(T.join('\n'),'copiar todos')}`,`${fora}<ul class="cp">${T.map(x=>li(x,30)).join('')}</ul>`)
@@ -196,6 +201,7 @@ export function renderKit(n,s,X){
    +caixaForca(n,T,D,esc)
    +caixaRecursos(R)
    +`<div id="kPreco">${htmlPreco()}</div>`
+   +caixaNome(nomeEmpresa(S.kitUrl&&S.kitUrl[n]||'',n,S.nomeVer))
    +(semBrand?'':caixaPrevia(T,D,S.kitUrl&&S.kitUrl[n]||'',R))
    +caixa('Configuração sugerida pra começar',`<ul class="cfg">${cfg.map(([k,v])=>`<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>`);};
   $('dKit').innerHTML=avisoBrand+caixaMarca(n,m,esc)+(X.pal.length||s.tot?'':`<div class="kbox"><p>As palavras e o CPC aparecem depois que o robô medir esse produto.</p></div>`)
@@ -224,6 +230,13 @@ export function renderKit(n,s,X){
   if(ckk)ckk.onclick=()=>{$('kChkT').value=[...T,...D,...linhasRecursos(R)].join('\n');$('kChkR').innerHTML=htmlChecagem(checar($('kChkT').value))};
   ligarRadar(n); ligarPagina(n,m.tipo);
   carregarFicha(n).then(pintarPreco);
+  const dk=$('dKit');
+  // #dKit fica na página entre um produto e outro: troca o ouvinte em vez de somar
+  if(dk){if(dk._zsNome)dk.removeEventListener('input',dk._zsNome);
+    dk._zsNome=e=>{const id=e.target&&e.target.id;
+      if(id==='kUrl')pintarNome();
+      else if(id==='kNomeV'){S.nomeVer=e.target.value.trim().slice(0,80);save('zs_nomever',S.nomeVer);pintarNome()}};
+    dk.addEventListener('input',dk._zsNome)}
   const pgB=$('kPgB');if(pgB)pgB.addEventListener('click',()=>setTimeout(pintarPreco,300));
   ligarConversoes();
   ligarAntes(n);
