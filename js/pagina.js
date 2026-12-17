@@ -8,7 +8,7 @@
 // depoimento, sem "site oficial", sem promessa e sem contador. Já vem com o script da ponte de conversões.
 import {$,esc,load,save,toast} from './util.js';
 import {S} from './state.js';
-import {scriptPresell} from './conversoes.js?v=1';
+import {scriptPresell} from './conversoes.js?v=2';
 import {radar,htmlRadar} from './radar.js?v=5';
 import {nichoDe} from './nicho.js';
 import {zipar} from './zip.js?v=1';
@@ -217,7 +217,50 @@ const VID={
 // código de rastreamento do assinante (tag do Google Ads, GA4, pixel): entra no <head> do jeito que ele colou
 export const limparRastreio=c=>String(c||'').replace(/<\/head>|<\/?html[^>]*>|<\/?body[^>]*>/gi,'').trim().slice(0,20000);
 
-export function htmlPagina({nome,link,site,tipo,campo,ano,mes,nicho,dados,rastreio,idioma,video}){
+// Ordem da página e teste A/B: A = história primeiro (como sempre foi), B = preços logo depois do topo.
+// No A/B cada visitante cai numa versão (metade cada, guardada no navegador dele) e o link de afiliado leva zsA ou zsB
+// num campo de rastreio da rede; o relatório de vendas da rede, lido na ponte de conversões, conta as vendas de cada uma.
+export const ORDENS=[['a','História primeiro (A)'],['b','Preços logo no topo (B)'],['ab','Testar as duas (A/B, metade dos visitantes em cada)']];
+export const ordemOk=o=>ORDENS.some(x=>x[0]===o)?o:'a';
+export const ORDEM_CSS='<style>html[data-v="B"] body{display:flex;flex-direction:column}html[data-v="B"] body>*{flex-shrink:0}html[data-v="B"] .hero{order:-2}html[data-v="B"] #price{order:-1}</style>';
+// campo da versão no link: na ClickBank o tid (sai no relatório de transações); em outra rede, o subid que o assinante escolher
+export function campoVersao(link,campo){
+  let h='';try{h=new URL(link).hostname.toLowerCase()}catch(e){}
+  if(/(^|\.)clickbank\.net$/.test(h))return'tid';
+  return String(campo||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,40);
+}
+export function scriptAB(){
+  return`<script>(function(){var v,q;try{q=new URLSearchParams(location.search).get('zsv')}catch(e){}
+if(q==='A'||q==='B')v=q;else{try{v=localStorage.getItem('zsab')}catch(e){}
+if(v!=='A'&&v!=='B'){v=Math.random()<.5?'A':'B';try{localStorage.setItem('zsab',v)}catch(e){}}}
+document.documentElement.setAttribute('data-v',v);})();</script>`;
+}
+export function scriptABlinks(campo,dominio){
+  const p=String(campo).replace(/[^A-Za-z0-9_]/g,'')||'tid';
+  const d=String(dominio).toLowerCase().replace(/[^a-z0-9.-]/g,'');
+  return`<script>
+(function(){var v=document.documentElement.getAttribute('data-v');if(v!=='A'&&v!=='B')return;
+document.querySelectorAll('a[href]').forEach(function(a){try{
+var u=new URL(a.href);if((u.hostname+'').indexOf('${d}')<0)return;
+var o=(u.searchParams.get('${p}')||'').replace(/zs[AB]$/,'');u.searchParams.set('${p}',o+'zs'+v);a.href=u.toString();}catch(e){}});})();
+</script>`;
+}
+export function campoOrdem(p,v={}){
+  const o=ordemOk(v.ordem);
+  return`<div class="pgab"><label>Ordem da página <select id="${p}Ord">${ORDENS.map(([c,t])=>`<option value="${c}"${c===o?' selected':''}>${esc(t)}</option>`).join('')}</select></label>
+   <label class="pgabc"${o==='ab'?'':' hidden'}>Campo da versão na rede <small>(na ClickBank é o tid, automático; em outra rede, o subid que sai no relatório dela)</small><input id="${p}AbC" value="${esc(v.campoAB||'')}" placeholder="subid2" autocomplete="off" spellcheck="false"></label>
+   <p class="cnote">No teste A/B metade dos visitantes vê a história primeiro e a outra metade os preços logo depois do topo. O link de afiliado leva zsA ou zsB; quando as vendas chegarem, escolhe o relatório da rede na ponte de conversões e o ZenSpy diz qual versão vendeu mais. Pra conferir as duas no ar, abre a página com ?zsv=A ou ?zsv=B no fim do endereço.</p></div>`;
+}
+export function lerOrdem(p){
+  const ordem=ordemOk((($(p+'Ord')||{}).value)||'a');
+  const campoAB=(($(p+'AbC')||{}).value||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,40);
+  return{ordem,campoAB};
+}
+if(typeof document!=='undefined'&&!globalThis.__zsOrd){globalThis.__zsOrd=1;
+  document.addEventListener('change',e=>{const el=e.target;if(!el||!el.id||!/Ord$/.test(el.id))return;
+    const w=el.closest('.pgab');const c=w&&w.querySelector('.pgabc');if(c)c.hidden=el.value!=='ab'});
+}
+export function htmlPagina({nome,link,site,tipo,campo,ano,mes,nicho,dados,rastreio,idioma,video,ordem,campoAB}){
   const l=idiomaOk(idioma),X=TX[l],en=l==='en';
   const nm=String(nome||'').trim()||'Product',n=esc(nm);
   const L=String(link||'').trim(),href=esc(L||'#where-to-buy');
@@ -229,6 +272,9 @@ export function htmlPagina({nome,link,site,tipo,campo,ano,mes,nicho,dados,rastre
   const T=en?T0:{...T0,tema:TL[0],lead:TL[1],foco:T0.foco.map((f,i)=>[f[0],...TL[2][i]])};
   let host='';try{host=new URL(L).hostname}catch(e){}
   const script=host?scriptPresell(campoRede(L,campo),host):'';
+  const ord=ordemOk(ordem),cAB=ord==='ab'&&host?campoVersao(L,campoAB):'';
+  const abHead=ord==='b'?'':ord==='ab'?scriptAB():'';
+  const abFim=cAB&&cAB!==campoRede(L,campo)?scriptABlinks(cAB,host):'';
   const rast=limparRastreio(rastreio);
   const a=(t,cls='btn')=>`<a class="${cls}" href="${href}" rel="nofollow sponsored noopener" target="_blank">${t}</a>`;
   const lead=esc(T.lead).replace(/\{n\}/g,n),tema=esc(T.tema);
@@ -304,9 +350,10 @@ ${cartoes.length>4||resto.length?`<p class="small muted center" style="margin-to
   const vidB=vid?`<div class="narrow vid" id="video"><h3><i class="fa-brands fa-youtube"></i> ${esc(vidH)}</h3><div class="fr"><iframe src="https://www.youtube-nocookie.com/embed/${vid}" title="${esc(vidH)}: ${n}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="small muted">${esc(vidN)}</p></div>`:'';
   const falta=faltam(dados||{});
   return`<!DOCTYPE html>
-<html lang="${l}">
+<html lang="${l}"${ord==='b'?' data-v="B"':''}>
 <head>
 <meta charset="UTF-8">
+${abHead}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${X.titulo(c)}</title>
 <meta name="description" content="${X.desc(c)}">
@@ -395,7 +442,7 @@ footer details{border-top:1px solid #23384a;padding:.7rem 0}footer summary{curso
 .mbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;box-shadow:0 -4px 16px rgba(11,27,38,.15);padding:.6rem .8rem;display:none;align-items:center;gap:10px}.mbar .from{font-size:.82rem;line-height:1.2;flex:0 1 40%}.mbar .btn{flex:1;padding:.75rem 1rem}
 @media (max-width:820px){.hero .grid,.two,.ref,.pc,.verdict,.final{grid-template-columns:1fr}.cards4{grid-template-columns:1fr 1fr}.cards3{grid-template-columns:1fr}.prices{grid-template-columns:1fr}.price-card.top{order:-1;transform:none}.mbar{display:flex}.mock{width:160px}.mock .cap{width:90px;height:32px}.mock .bot{height:210px;padding-top:36px}.mock .lab{padding:14px 8px}.mock .lab b{font-size:1.1rem}.hero{padding-top:24px}.final{text-align:center}.disc{padding-bottom:84px}.photo{order:-1}.photo img{max-height:280px}.nav .btn{display:none}}
 </style>
-${rast?rast+'\n':''}</head>
+${ord!=='a'?ORDEM_CSS+'\n':''}${rast?rast+'\n':''}</head>
 <body>
 <nav class="nav"><div class="prog"></div><div class="wrap"><a class="brand" href="#top">${n} <span>${X.review}</span></a>${a(X.verPreco,'btn sm')}</div></nav>
 <header class="hero" id="top"><div class="wrap">
@@ -482,7 +529,7 @@ ${nutra?`<h3>${X.saudeH}</h3><p>${X.saude}</p>`:`<h3>${X.avisoH}</h3><p>${X.avis
 </div></div></footer>
 <p class="disc">${X.publi}</p>
 <div class="mbar">${menor?`<span class="from">${X.aPartir(c)}</span>`:''}${a(X.barra(c),'btn')}</div>
-${script}
+${script}${abFim?'\n'+abFim:''}
 </body>
 </html>
 `;
@@ -672,6 +719,7 @@ export function caixaPagina(n,cc){
    ${seletorIdioma('kPgI',idiomaInicial(n,cc))}
    ${campoVideo('kPg',n,v.video)}
    ${campoRastreio('kPg')}
+   ${campoOrdem('kPg',v)}
    ${camposPagina('kPg',v)}
    <p class="kcsv"><button type="button" class="kbtn" id="kPgB">⬇ baixar página (.html)</button></p>
    <div id="kPgR" aria-live="polite"></div>
@@ -688,10 +736,13 @@ export function ligarPagina(n,tipo){
     const link=(($('kPgL')||{}).value||'').trim(),site=(($('kPgS')||{}).value||'').trim().slice(0,60);
     if(!linkOk(link)){toast('Cola o teu link de afiliado começando com https://.');return}
     const video=lerVideo('kPg');if(video===null){toast(avisoVideoRuim);$('kPgVid').focus();return}
-    const ajuste=lerCampos('kPg'),rastreio=lerRastreio('kPg'),idioma=idiomaOk(($('kPgI')||{}).value);
-    S.pgLink=S.pgLink||{};S.pgLink[n]={link,site,...ajuste,idioma,video};save('zs_pglink',S.pgLink);
+    const ajuste=lerCampos('kPg'),rastreio=lerRastreio('kPg'),idioma=idiomaOk(($('kPgI')||{}).value),ab=lerOrdem('kPg');
+    if(ab.ordem==='ab'){const cv=campoVersao(link,ab.campoAB),cp=campoRede(link,($('kCvP')||{}).value);
+      if(!cv){toast('Pro teste A/B, escreve o campo da versão na rede (o subid que sai no relatório dela).');$('kPgAbC').focus();return}
+      if(cv===cp){toast(`O campo da versão não pode ser o mesmo da ponte (${cp}): escolhe outro subid.`);$('kPgAbC').focus();return}}
+    S.pgLink=S.pgLink||{};S.pgLink[n]={link,site,...ajuste,idioma,video,...ab};save('zs_pglink',S.pgLink);
     const dados=dadosDe(await carregarFicha(n),ajuste);
-    const html=htmlPagina({nome:n,link,site,tipo,campo:($('kCvP')||{}).value,dados,rastreio,idioma,video});
+    const html=htmlPagina({nome:n,link,site,tipo,campo:($('kCvP')||{}).value,dados,rastreio,idioma,video,...ab});
     const out=$('kPgR');if(out)out.innerHTML=`<p class="cnote">A página baixada passou pelo radar de política do ZenSpy:</p>`+htmlRadar(radar(html,n));
     baixarPagina(n,html);toast(avisoFalta(dados));
   };

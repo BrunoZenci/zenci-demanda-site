@@ -12,9 +12,9 @@
 // A parte que lê e decide (lerRelatorio, juntar, decidir, negativasDe) não mexe na tela: dá pra testar fora.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,load,save,toast,cname} from './util.js';  // copiar: o clique em data-cp é tratado no main.js
-import {lerCsv,numero} from './conversoes.js?v=1';
-import {linkOk} from './pagina.js?v=12';
-import {nomeKw,intencao} from './kit.js?v=6';
+import {lerCsv,numero} from './conversoes.js?v=2';
+import {linkOk} from './pagina.js?v=13';
+import {nomeKw,intencao} from './kit.js?v=7';
 import {CPA_PCT} from './plano.js?v=14';
 import {stats,veredito,proibeGoogle} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
@@ -22,7 +22,7 @@ import {notaDe,anel} from './nota.js';
 import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso} from './gestor.js?v=6';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
-import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=3';
+import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=4';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao} from './comunidade.js?v=1';
 

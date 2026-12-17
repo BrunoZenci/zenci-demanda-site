@@ -136,12 +136,12 @@ u.searchParams.set('${p}',g);a.href=u.toString();}catch(e){}});})();
 // exemplo com datas dos últimos dias, pra não cair na regra dos 90 dias
 function exemplo(){
   const d=n=>{const t=new Date(Date.now()-n*864e5);return`${z2(t.getMonth()+1)}/${z2(t.getDate())}/${t.getFullYear()}`};
-  return`Transaction Date,Receipt,Type,Product,Amount,Currency,extclid
-${d(5)} 10:41 PM,8XK2PL4Q,Sale,Exemplo A,148.20,USD,EAIaIQobChMI8demoZenSpyA1B2C3D4E5F6G7H8I9J0
-${d(4)} 3:05 AM,9QR7ZT1M,Sale,Exemplo A,74.10,USD,Cj0KCQiAdemoZenSpyK9L8M7N6O5P4Q3R2S1T0
-${d(4)} 9:12 AM,4HG6VB8N,Refund,Exemplo A,-74.10,USD,Cj0KCQiAdemoZenSpyK9L8M7N6O5P4Q3R2S1T0
-${d(3)} 6:30 PM,2JD5CX9W,Sale,Exemplo A,99.80,USD,
-${d(2)} 1:17 PM,7MF3NB2K,Sale,Exemplo A,148.20,USD,EAIaIQobChMI4demoZenSpyZ9Y8X7W6V5U4T3S2R1Q0`;
+  return`Transaction Date,Receipt,Type,Product,Amount,Currency,extclid,TID
+${d(5)} 10:41 PM,8XK2PL4Q,Sale,Exemplo A,148.20,USD,EAIaIQobChMI8demoZenSpyA1B2C3D4E5F6G7H8I9J0,zsA
+${d(4)} 3:05 AM,9QR7ZT1M,Sale,Exemplo A,74.10,USD,Cj0KCQiAdemoZenSpyK9L8M7N6O5P4Q3R2S1T0,zsB
+${d(4)} 9:12 AM,4HG6VB8N,Refund,Exemplo A,-74.10,USD,Cj0KCQiAdemoZenSpyK9L8M7N6O5P4Q3R2S1T0,zsB
+${d(3)} 6:30 PM,2JD5CX9W,Sale,Exemplo A,99.80,USD,,
+${d(2)} 1:17 PM,7MF3NB2K,Sale,Exemplo A,148.20,USD,EAIaIQobChMI4demoZenSpyZ9Y8X7W6V5U4T3S2R1Q0,zsB`;
 }
 
 export function caixaConversoes(){
@@ -166,6 +166,45 @@ export function caixaConversoes(){
    <p class="cnote">O relatório não sai do teu navegador. O Google só aceita cliques dos últimos 90 dias. Numa ação de conversão nova, espera de 4 a 6 horas antes do primeiro upload, e a conversão leva até 48 horas pra aparecer.</p></div>`;
 }
 
+// Teste A/B da página: a coluna do relatório que traz zsA ou zsB no fim (o campo da versão que a página põe no link)
+export function contarAB(L,col={}){
+  const cab=L[0]||[],corpo=L.slice(1);
+  let j=-1,nota=0;
+  cab.forEach((_,k)=>{const n=corpo.filter(r=>/zs[AB]$/.test(String(r[k]||'').trim())).length;if(n>nota){nota=n;j=k}});
+  if(j<0)return null;
+  const R={col:j,nome:cab[j]||'',a:0,b:0,sem:0,reemb:0};
+  for(const r of corpo){
+    if(!r.some(x=>String(x||'').trim()))continue;
+    if(col.status>=0&&REEMB.test(r[col.status]||'')){R.reemb++;continue}
+    const val=col.valor>=0?numero(r[col.valor]):NaN;
+    if(Number.isFinite(val)&&val<0){R.reemb++;continue}
+    const m=String(r[j]||'').trim().match(/zs([AB])$/);
+    if(!m){R.sem++;continue}
+    m[1]==='A'?R.a++:R.b++;
+  }
+  return R;
+}
+// chance de uma diferença igual ou maior aparecer só por sorte, com o tráfego meio a meio (binomial, duas caudas)
+export function chanceSorte(a,b){
+  const n=a+b;if(!n)return 1;
+  const m=Math.min(a,b);let lc=0,s=0;
+  for(let k=0;k<=m;k++){s+=Math.exp(lc-n*Math.LN2);lc+=Math.log((n-k)/(k+1))}
+  return Math.min(1,2*s);
+}
+export function leituraAB(R){
+  if(!R||R.a+R.b===0)return null;
+  const n=R.a+R.b,p=chanceSorte(R.a,R.b),pct=Math.max(1,Math.round(p*100));
+  if(n<10)return{tipo:'cedo',p,txt:`Ainda cedo pra dizer: ${R.a} venda${R.a===1?'':'s'} na A e ${R.b} na B. Abaixo de 10 vendas no total a diferença costuma ser sorte. Deixa o teste rodando.`};
+  if(p<0.1){const W=R.a>R.b?'A':'B',w=Math.max(R.a,R.b),l=Math.min(R.a,R.b);
+    return{tipo:'ganhou',v:W,p,txt:`A versão ${W} vendeu mais: ${w} contra ${l}. Uma diferença assim aparece por sorte em só ${pct}% das vezes. Pode deixar só a ${W}: na caixa da página, em “Ordem da página”, escolhe ${W==='A'?'“História primeiro (A)”':'“Preços logo no topo (B)”'} e baixa a página de novo.`}}
+  return{tipo:'empate',p,txt:`Empate por enquanto: ${R.a} na A e ${R.b} na B. Uma diferença assim aparece por sorte em ${pct}% das vezes. Deixa rodando até ela ficar clara.`};
+}
+export function htmlAB(R){
+  const X=leituraAB(R);if(!X)return'';
+  return`<div class="convab"><p><b${X.tipo==='ganhou'?' class="win"':''}>🔀 Teste A/B da página</b> (coluna <b>${esc(R.nome)}</b>)</p><p>${esc(X.txt)}</p>
+   <p class="cnote">A é a história primeiro; B, os preços logo depois do topo. Conta só venda (${R.reemb?`${fmt(R.reemb)} reembolso${R.reemb>1?'s':''} fora; `:''}${R.sem?`${fmt(R.sem)} sem versão no link, de antes do teste ou de outra página`:'todas com versão'}). Vale porque cada versão recebe metade dos visitantes: se você mexeu no anúncio no meio do teste, as duas pegaram a mudança igual.</p></div>`;
+}
+
 let ultimo=null;
 function mostrar(txt,arquivo){
   const out=$('kCvR');if(!out)return;
@@ -173,22 +212,23 @@ function mostrar(txt,arquivo){
   const L=lerCsv(txt);
   if(L.length<2){out.innerHTML='<p>Não achei linhas nesse arquivo. Confere se é o relatório de transações em .csv.</p>';return}
   const col=detectar(L);
+  const abH=htmlAB(contarAB(L,col));
   const falta=[col.clique<0&&'o gclid (nenhuma coluna parece ter clique do Google: confere se o script da presell já estava no ar nessas vendas)',col.data<0&&'a data da venda'].filter(Boolean);
-  if(falta.length){out.innerHTML=`<p>Não achei ${falta.map(esc).join(' nem ')}. Colunas do arquivo: ${esc(col.cab.join(', '))}.</p>`;return}
+  if(falta.length){out.innerHTML=abH+(abH?'<p>Pra ponte de conversões, não achei ':'<p>Não achei ')+`${falta.map(esc).join(' nem ')}. Colunas do arquivo: ${esc(col.cab.join(', '))}.</p>`;return}
   const nome=(($('kCvN')||{}).value||'').trim();
-  if(!nome){out.innerHTML='<p>Escreve o nome da ação de conversão igual ao do Google Ads. Se o nome não bater, o Google recusa a linha.</p>';return}
+  if(!nome){out.innerHTML=abH+'<p>Escreve o nome da ação de conversão igual ao do Google Ads. Se o nome não bater, o Google recusa a linha.</p>';return}
   const R=montar(L,{col,nome,tz:($('kCvZ')||{}).value,ordem:($('kCvO')||{}).value,moeda:($('kCvM')||{}).value});
   ultimo={csv:R.csv,arquivo:(arquivo||'vendas').replace(/\.[^.]+$/,'').replace(/[^\w-]+/g,'-').slice(0,40)};
   const cb=col.cab;
   const fora=[R.semClique&&`${fmt(R.semClique)} sem gclid (venda de outra fonte ou de antes do script)`,R.reemb&&`${fmt(R.reemb)} reembolso${R.reemb>1?'s':''} ou estorno${R.reemb>1?'s':''}`,R.semData&&`${fmt(R.semData)} com data que não entendi`,R.dup&&`${fmt(R.dup)} repetida${R.dup>1?'s':''}`].filter(Boolean);
-  out.innerHTML=R.linhas.length
+  out.innerHTML=abH+(R.linhas.length
    ?`<p class="ok">✓ ${fmt(R.linhas.length)} venda${R.linhas.length>1?'s':''} pronta${R.linhas.length>1?'s':''} pro Google Ads${R.total?`, somando ${esc(new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(R.total))}${R.moedas.size===1?' '+esc([...R.moedas][0]):''}`:''}.</p>
      <p>Li o clique em <b>${esc(cb[col.clique])}</b>, a data em <b>${esc(cb[col.data])}</b>${col.valor>=0?` e o valor em <b>${esc(cb[col.valor])}</b>`:' (sem coluna de valor: a conversão sobe sem valor)'}. Se alguma estiver errada, renomeia a coluna no arquivo e escolhe de novo.</p>
      ${fora.length?`<p>Fiquei de fora: ${esc(fora.join('; '))}.</p>`:''}
      ${R.velhas?`<p>⚠ ${fmt(R.velhas)} venda${R.velhas>1?'s':''} com mais de 90 dias: o Google vai recusar essas.</p>`:''}
      <p class="kcsv"><button type="button" class="kbtn" id="kCvB">⬇ baixar arquivo do Google Ads (.csv)</button></p>
      <p class="cnote">Reembolso não sai daqui. Se quiser descontar, o Google tem os ajustes de conversão.</p>`
-   :`<p>Nenhuma venda com gclid nesse arquivo.${fora.length?` Fiquei de fora: ${esc(fora.join('; '))}.`:''} O script da presell precisa estar no ar antes da venda.</p>`;
+   :`<p>Nenhuma venda com gclid nesse arquivo.${fora.length?` Fiquei de fora: ${esc(fora.join('; '))}.`:''} O script da presell precisa estar no ar antes da venda.</p>`);
   const b=$('kCvB');
   if(b)b.onclick=()=>{
     const blob=new Blob([ultimo.csv],{type:'text/csv;charset=utf-8'});
