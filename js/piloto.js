@@ -23,6 +23,7 @@ import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance} from '.
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
 import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
+import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=1';
 import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=3';
 import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=4';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
@@ -217,6 +218,8 @@ export function proximos(n,max=3){
 const K='zs_piloto';
 let P=null;const dados=()=>{if(!P){P=load(K,{});if(!P||typeof P!=='object'||Array.isArray(P))P={}}return P};
 const passos=n=>{const v=dados()[n];return Array.isArray(v&&v.p)?v.p:[]};
+let tr=null;   // treino em andamento (só na memória)
+const treinoBox=()=>treinoH(tr,{esc,us,fmt,dec:decidir,melhor:+load('zs_treino',0)||0});
 let ult=null;   // último resultado lido: {n, kw, termo}
 
 function css(){
@@ -247,6 +250,7 @@ function css(){
     +'.pil .gteto.ok{color:var(--teal)}.pil .gteto.r{color:#ffb347}.pil .gteto.p{color:#ff8a8a}'
     +'.pil .glance.e{color:var(--teal)}.pil .glance.r{color:#ffb347}.pil .glance.p{color:#ff8a8a}'
     +'.pil select{font:inherit}'
+    +'.pil .ptreino{border:1px solid var(--line,#333);border-radius:12px;padding:8px 12px;margin:10px 0}.pil .ptreino summary{cursor:pointer}.pil .trops{display:flex;flex-wrap:wrap;gap:6px}.pil .trop.ok{border-color:var(--teal);background:rgba(0,229,200,.18)}.pil .trop.er{border-color:#ff8a8a;background:rgba(255,110,110,.15)}.pil .trres.ok b:first-child{color:var(--teal)}.pil .trres.er b:first-child{color:#ff8a8a}'
     +'.pil .ptrinta{border:1px solid var(--line,#333);border-radius:12px;padding:8px 12px;margin:10px 0}.pil .ptrinta summary{cursor:pointer}.pil .ptl{margin:8px 0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.45}.pil .ptl>li{opacity:.7}.pil .ptl>li.ag{opacity:1}.pil .ptl>li.ok{opacity:.55}.pil .ptl ul{margin:4px 0;padding-left:18px}.pil .ptl small{opacity:.8}.pil .ptav{color:var(--amber,#f5b942)}.pil .ptrinta input[type=date]{font:inherit;min-height:36px}'
     +'.pil .gauto{border:1px dashed var(--line,#444);border-radius:12px;padding:8px 12px;margin:8px 0}.pil .gauto summary{cursor:pointer;font-weight:600}.pil .gauto ol{margin:6px 0;padding-left:20px;font-size:14px;line-height:1.5}';
   document.head.appendChild(s);
@@ -264,6 +268,7 @@ export function renderPiloto(n){
    <p>O caminho inteiro desse produto: monta tudo de uma vez, liga a ponte, roda e, com o relatório do Google Ads, o ZenSpy diz o que fazer com cada palavra. Fica salvo neste navegador em que passo você está.</p>
    ${blocoResultado(n)}
    ${trintaH(faseDe({ini:g.ini,hoje:hojeIso(),p:pp,ordem:g.ordem}),g.ini,esc,hojeIso())}
+   <details class="ptreino"${tr?' open':''}><summary><b>🎓 Treino antes de gastar</b>: decide 8 dias fictícios</summary><div id="pTreino" aria-live="polite">${treinoBox()}</div></details>
    <ol class="pps">
     <li class="${pp[0]?'ok':''}">${ch(0,'1. Montar tudo de uma vez')}
      <p>Cola o teu link de afiliado e o endereço onde a página vai ficar. Sai a página de review (com o script da ponte já dentro) e a campanha pro Google Ads Editor apontando pra ela, com sitelinks e frases de destaque.</p>
@@ -489,6 +494,10 @@ export function ligarPiloto(opts={}){
     const n=S.aberto;if(!n)return;
     if(e.target.closest('#pPack')){pacote(n);return}
     const pp=e.target.closest('[data-proxpais]');if(pp&&opts.frase){if(ALVOS.includes(pp.dataset.proxpais))opts.frase(`${n} ${cname(pp.dataset.proxpais)}`);return}
+    const trb=e.target.closest('[data-tr]');if(trb){const a=trb.dataset.tr;
+      if(a==='start')tr=treinoNovo();else if(a==='next')tr=tr&&seguir(tr);else if(tr&&a.startsWith('op:'))tr=responder(tr,a.slice(3),decidir);
+      if(tr&&tr.i>=CENARIOS.length&&tr.certo>(+load('zs_treino',0)||0))save('zs_treino',tr.certo);
+      const b=$('pTreino');if(b)b.innerHTML=treinoBox();return}
     if(e.target.closest('#pIcs')){const t=icsDe(n,(dados()[n]||{}).ini);if(!t)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.download='zenspy-plano-30-dias.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Abre o arquivo pra pôr os 5 lembretes no teu calendário.');return}
     if(e.target.closest('#pAuto')){usarConta(n);return}
     if(e.target.closest('#pMudOk')){
