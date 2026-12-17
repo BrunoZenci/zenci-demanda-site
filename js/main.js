@@ -219,7 +219,9 @@ function ligarEventos(){
   $('nichof').addEventListener('change',()=>{S.nicho=$('nichof').value;save('zs_nicho',S.nicho);S.limite=24;renderTudo()});
   $('dConta').addEventListener('input',contaCalc);
   $('dOfertas').addEventListener('input',e=>{if(e.target.matches('.cbnick'))trocarApelido(e.target.value)});
-  $('dOfertas').addEventListener('click',e=>{const b=e.target.closest('[data-hopcp]');if(b)copiar(hoplink(b.dataset.hopcp))});
+  $('dOfertas').addEventListener('click',e=>{const b=e.target.closest('[data-hopcp]');if(!b)return;
+    if(!S.cbNick){toast('Escreve o teu apelido da ClickBank no campo aqui embaixo antes de copiar. Sem ele o link sai com TEUAPELIDO e a venda não é tua.');const i=$('dOfertas').querySelector('.cbnick');if(i)i.focus();return}
+    copiar(hoplink(b.dataset.hopcp))});
   $('ord').addEventListener('change',renderLista);
   $('fTog').addEventListener('click',()=>{const t=$('fTog'),ab=t.getAttribute('aria-expanded')!=='true';t.setAttribute('aria-expanded',ab);document.querySelector('.tools').classList.toggle('fab',ab);t.textContent=t.textContent.replace(/[▾▴]$/,ab?'▴':'▾')});
   $('mais').addEventListener('click',()=>{S.limite+=24;renderLista()});
