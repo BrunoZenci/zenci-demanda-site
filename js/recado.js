@@ -3,7 +3,7 @@
 // anúncio que só fala de preço, ou numa página que abre com outro assunto, volta pra busca.
 // Lê o relatório de Anúncios do Google Ads (Títulos 1 a 15, Descrições 1 a 4) e o título do topo da página que o
 // assinante escreve. Não abre a página dele: tudo fica no navegador. A parte que lê e compara não mexe na tela.
-import {lerCsv} from './conversoes.js?v=2';
+import {lerCsv} from './conversoes.js?v=3';
 
 const tira=s=>String(s||'').toLowerCase().replace(/^\uFEFF/,'').replace(/["']/g,'').replace(/\s+/g,' ').trim();
 const RXT=/^(headline|título|titulo|title)( \d{1,2})?$/;
