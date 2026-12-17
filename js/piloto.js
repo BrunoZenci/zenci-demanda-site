@@ -21,6 +21,7 @@ import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
 import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso} from './gestor.js?v=5';
 import {convRede} from './carrinho.js?v=1';
+import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao} from './comunidade.js?v=1';
 
 const MAX=2e7;           // 20 MB de relatório é muito mais que o normal
@@ -203,7 +204,8 @@ function css(){
     +'.pil .gtrava{position:relative;margin:8px 0;height:22px;border-radius:999px;background:rgba(127,127,127,.15);overflow:hidden;font-size:12px}.pil .gtrava span{position:relative;z-index:1;padding:0 10px;line-height:22px}.pil .gtrava i{position:absolute;left:0;top:0;bottom:0;background:rgba(0,229,200,.35)}.pil .gtrava i.r{background:rgba(255,179,71,.45)}.pil .gtrava i.p{background:rgba(255,110,110,.5)}'
     +'.pil .gesc{font-size:13px}.pil .gesc span{display:inline-block;padding:1px 7px;border-radius:999px;background:rgba(127,127,127,.15);margin-right:2px}.pil .gesc span.ok{background:rgba(0,229,200,.22)}.pil .gesc small{opacity:.75}'
     +'.pil .gteto.ok{color:var(--teal)}.pil .gteto.r{color:#ffb347}.pil .gteto.p{color:#ff8a8a}'
-    +'.pil select{font:inherit}';
+    +'.pil select{font:inherit}'
+    +'.pil .gauto{border:1px dashed var(--line,#444);border-radius:12px;padding:8px 12px;margin:8px 0}.pil .gauto summary{cursor:pointer;font-weight:600}.pil .gauto ol{margin:6px 0;padding-left:20px;font-size:14px;line-height:1.5}';
   document.head.appendChild(s);
 }
 
@@ -239,6 +241,14 @@ export function renderPiloto(n){
      <label>Cotação, se a conta não for em dólar<input id="pCot" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ex.: 5,40 (R$ por US$)"></label>
      <label>Checkouts até agora (opcional, da rede ou do FlowSpy)<input id="pChk" type="number" inputmode="numeric" min="0" step="1" placeholder="quantos chegaram no carrinho" value="${+g.chk||''}"></label></div>
      <p class="kcsv"><label class="kbtn convf">escolher relatório(s) (.csv)<input type="file" id="pArq" multiple accept=".csv,.tsv,.txt,text/csv,text/plain"></label> <button type="button" class="kbtn" id="pEx">ver um exemplo</button></p>
+     ${autoLigado()||S.demo?`<details class="gauto"><summary>📡 Sem subir relatório: números da conta todo dia</summary>
+      <p>Um script que você cola na tua conta do Google Ads manda, 1x por dia, os números dos últimos 14 dias pro ZenSpy. Ele só lê a conta: não pausa, não muda lance, não cria nada.</p>
+      <ol><li>No ZenSpy, cria uma chave no botão <b>🤖 IA</b> lá em cima (a mesma serve pros dois).</li>
+      <li>No Google Ads: <b>Ferramentas → Ações em massa → Scripts → +</b>, apaga o que vier e cola o script.</li>
+      <li>Troca <b>COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY</b> pela tua chave, autoriza, roda uma vez e põe a programação em <b>Diariamente</b>.</li>
+      <li>Volta aqui e aperta o botão abaixo.</li></ol>
+      <p class="kcsv"><button type="button" class="kbtn" data-cp="${esc(scriptAds())}">copiar o script</button> <button type="button" class="kbtn" id="pAuto">📡 usar os números da conta</button></p>
+      <p class="cnote">A chave é tua senha pro script: não manda pra ninguém. Pra parar, pausa o script ou apaga a chave no botão 🤖 IA.</p></details>`:''}
      <div id="pRes" aria-live="polite"></div>
      <p class="cnote">Os relatórios não saem do teu navegador. A conta usa a comissão que você pôs: upsell e reembolso não entram. A régua é ponto de partida, não garantia: o Google precisa de alguns dias e vendas pra aprender.</p></li>
    </ol></div>`;
@@ -286,7 +296,7 @@ function mostrar(n){
   const cr=convRede(S.meta[n]),chk=ult.ex?Math.max(+gd.chk||0,Math.round(tot.vendas*9)):(+gd.chk||0);
   const O=ordemDoDia({n,lista,neg,tot,com,dec:k=>decidir(k,com),trava:+gd.trava||0,dias:porDia((ult.kw||ult.termo).linhas,cot),cc:ccC,prox:prox.map(p=>p.x),chk,redePct:cr&&cr.carrinho?cr.pct:null});
   if(!ult.ex){const D=dados();D[n]={...(D[n]||{p:[]}),ordem:{t:O.t,c:O.c,em:new Date().toISOString().slice(0,10)}};save(K,D)}
-  out.innerHTML=`${ordemH(O,esc,!!ult.ex)}<div class="pres"><div><b>${us(tot.custo)}</b><span>gasto${moeda&&moeda!=='USD'?` (de ${esc(moeda)})`:''}</span></div><div><b>${fmt(tot.vendas)}</b><span>${tot.vendas===1?'venda':'vendas'} no Google</span></div>
+  out.innerHTML=`${ult.auto?`<p class="cnote">📡 Números da conta ${ult.camps&&ult.camps.length?`(${ult.camps.length===1?'campanha':'campanhas'} ${esc(ult.camps.slice(0,3).join(', '))}${ult.camps.length>3?'…':''}) `:''}que o script mandou em ${esc(String(ult.auto).slice(8,10))}/${esc(String(ult.auto).slice(5,7))}.</p>`:''}${ordemH(O,esc,!!ult.ex)}<div class="pres"><div><b>${us(tot.custo)}</b><span>gasto${moeda&&moeda!=='USD'?` (de ${esc(moeda)})`:''}</span></div><div><b>${fmt(tot.vendas)}</b><span>${tot.vendas===1?'venda':'vendas'} no Google</span></div>
     <div><b>${lucro>=0?'':'−'}${us(Math.abs(lucro))}</b><span>${lucro>=0?'lucro':'prejuízo'} com comissão de US$ ${fmt(com)}</span></div><div><b>${fmt(tot.cliques)}</b><span>cliques</span></div></div>
    <p><span class="dz ${dg[0]}">${dg[1]} o produto</span> ${esc(dg[2])}</p>
    ${semConv&&tot.custo>0?'<p class="cnote">Nenhuma conversão no relatório. Se já saiu venda na rede, a ponte ainda não subiu ela pro Google (passo 2): a decisão abaixo olha só o gasto sem venda.</p>':''}
@@ -349,6 +359,20 @@ function pacote(n){
   marcarPasso(n,0,true);renderPiloto(n);
 }
 
+async function usarConta(n){
+  const out=$('pRes');if(!out)return;
+  if(S.demo){ult={n,ex:true,...exemplo(n,comAtual())};mostrar(n);toast('Na demo, mostra o exemplo. Na tua conta, vêm os números que o script mandou.');return}
+  out.innerHTML='<p>Lendo os números da conta…</p>';
+  const r=await carregarDaConta();
+  if(r.erro){out.innerHTML=`<p>${esc(r.erro)}</p>`;return}
+  const C=campanhasDo(r.rows,nomeKw(n)),camps=C.doProduto.length?C.doProduto:C.todas;
+  const kw=paraRelatorio(r.rows,'kw',camps),termo=paraRelatorio(r.rows,'termo',camps);
+  if(!kw&&!termo){out.innerHTML='<p>O script mandou, mas sem números nessas campanhas nos últimos 14 dias.</p>';return}
+  ult={n,kw,termo,auto:r.em||new Date().toISOString(),camps:C.doProduto.length?camps:null};
+  if(!C.doProduto.length&&C.todas.length>1)toast('Nenhuma campanha com o nome do produto: somei todas. Põe o nome do produto no nome da campanha pra separar.');
+  marcarPasso(n,3,true);renderPiloto(n);
+}
+
 let ligado=false;
 export function ligarPiloto(opts={}){
   if(ligado)return;const box=$('dPiloto');if(!box)return;ligado=true;
@@ -379,6 +403,7 @@ export function ligarPiloto(opts={}){
     const n=S.aberto;if(!n)return;
     if(e.target.closest('#pPack')){pacote(n);return}
     const pp=e.target.closest('[data-proxpais]');if(pp&&opts.frase){if(ALVOS.includes(pp.dataset.proxpais))opts.frase(`${n} ${cname(pp.dataset.proxpais)}`);return}
+    if(e.target.closest('#pAuto')){usarConta(n);return}
     if(e.target.closest('#pEx')){ult={n,ex:true,...exemplo(n,comAtual())};mostrar(n);toast('Exemplo com números inventados, só pra mostrar a leitura.');return}
     const ce=e.target.closest('#cEnviar');if(ce&&ult&&ult.tot){ce.disabled=true;enviar(n,ult.tot).then(ok=>{if(!ok)atualizarBotao()});return}
     if(e.target.closest('#cTirar')){tirarTudo();return}

@@ -30,6 +30,9 @@ window.ZENCI_CONFIG = {
   // Busca automatica do video review (funcao zenspy-video). true SO depois de publicar a funcao e por a
   // YOUTUBE_API_KEY nos segredos do Supabase. false = so o botao de procurar no YouTube (na demo aparece sempre).
   videoAuto: false,
+  // Gestor de tráfego automático (Script do Google Ads -> função zenspy-gestor -> Piloto). true SÓ depois de rodar
+  // supabase/gestor.sql e publicar a função zenspy-gestor (Verify JWT desligado). false = só o .csv (na demo aparece).
+  gestorAuto: false,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,
   // true = toca sozinho no primeiro toque na pagina, ate pra quem nunca ligou. false = so quando a pessoa liga.
