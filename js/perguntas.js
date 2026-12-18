@@ -68,7 +68,7 @@ const LEIT={
   g:['p','gasta sem vender','Clica e não compra: confere se a página responde essa dúvida logo no começo.'],
   a:['a','pouco dado','Ainda pouco clique pra julgar.'],
 };
-export function perguntasH(R,{esc,us,fmt=String}){
+export function perguntasH(R,{esc,us,fmt=String,levar=false}){
   if(!R||!R.temas.length)return'';
   const T=R.temas,top=R.topo.map(id=>T.find(a=>a.id===id)).filter(Boolean);
   const sl=T.slice(0,6).map(a=>`${a.sl} → #${a.anc}`).join('\n');
@@ -76,6 +76,7 @@ export function perguntasH(R,{esc,us,fmt=String}){
    <table class="pdec"><tr><th>Dúvida</th><th>cliques</th><th>gasto</th><th>vendas</th><th>leitura</th></tr>${T.map(a=>{const L=LEIT[a.dec];return`<tr><td><b>${esc(a.tit)}</b><br><small>ex.: ${esc(a.ex.slice(0,2).join(' / '))}</small></td><td>${fmt(a.cliques)}</td><td>${us(a.custo)}</td><td>${fmt(a.vendas)}${a.cpa!=null?`<br><small>${us(a.cpa)} por venda</small>`:''}</td><td><span class="dz ${L[0]}">${L[1]}</span></td></tr>`}).join('')}</table>
    ${top.length?`<p><b>Responde no começo da página:</b></p><ul class="negs">${top.map(a=>`<li><b>${esc(a.tit)}</b> ${esc(LEIT[a.dec][2])} <small>Mostra ${esc(a.dica)}. Seção #${esc(a.anc)} da página do kit.</small></li>`).join('')}</ul>`:''}
    <p class="kcsv"><button type="button" class="kbtn" data-cp="${esc(sl)}">copiar ${T.slice(0,6).length===1?'o sitelink':`os ${T.slice(0,6).length} sitelinks`} dessas dúvidas</button>${R.lit.length?` <button type="button" class="kbtn" data-cp="${esc(R.lit.map(a=>a.txt).join('\n'))}">copiar ${R.lit.length===1?'a pergunta':`as ${R.lit.length} perguntas`} pro FAQ</button>`:''}</p>
+   ${levar&&R.topo.length?`<p class="kcsv"><button type="button" class="kbtn" data-pduv="${esc(R.topo.join(','))}"${levar==='ex'?' data-ex="1"':''}>🔎 abrir a página do kit por ${R.topo.length===1?'essa dúvida':'essas dúvidas'}</button> <small>atalhos no topo e as seções delas logo depois do topo</small></p>`:''}
    ${R.lit.length?`<p class="cnote">Perguntas que as pessoas digitaram: ${R.lit.slice(0,5).map(a=>`“${esc(a.txt)}” <small>(${fmt(a.cliques)} ${a.cliques===1?'clique':'cliques'}${a.vendas?`, ${fmt(a.vendas)} ${a.vendas===1?'venda':'vendas'}`:''})</small>`).join(' · ')}. Viram perguntas do FAQ com a resposta do produtor.</p>`:''}
    <p class="cnote">Um termo pode cair em mais de uma dúvida. Os sitelinks levam pras seções da página de review do kit; se a tua página é outra, troca o #. Responde só com o que o produtor e o rótulo dizem, sem prometer resultado.</p></div>`;
 }

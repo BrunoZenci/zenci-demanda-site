@@ -13,9 +13,9 @@
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,load,save,toast,cname} from './util.js';  // copiar: o clique em data-cp é tratado no main.js
 import {lerCsv,numero} from './conversoes.js?v=4';
-import {linkOk,campoRede,idiomaInicial} from './pagina.js?v=17';
+import {linkOk,campoRede,idiomaInicial,duvidasOk,duvRotulo,duvLinha} from './pagina.js?v=18';
 import {checarLink,linkH,erroLink} from './link.js?v=1';
-import {nomeKw,intencao,titulos} from './kit.js?v=19';
+import {nomeKw,intencao,titulos} from './kit.js?v=20';
 import {CPA_PCT} from './plano.js?v=14';
 import {stats,veredito,proibeGoogle,delta} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
@@ -23,12 +23,12 @@ import {notaDe,anel} from './nota.js';
 import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance} from './gestor.js?v=9';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
-import {contaDoProduto} from './contas.js?v=21';
+import {contaDoProduto} from './contas.js?v=22';
 import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
 import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=3';
 import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=7';
 import {lerLog,leituraLog,ipsH} from './ipruim.js?v=1';
-import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=16';
+import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=17';
 import {naoAparece,apareceH} from './aparece.js?v=1';
 import {porQueCaiu,caiuH} from './caiu.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
@@ -36,7 +36,7 @@ import {lerAnuncios,recado,recadoH,RECADO_CSS} from './recado.js?v=3';
 import {lerNegativas,conflitos,negativasH,NEG_CSS} from './negativas.js?v=2';
 import {lerEditor,campanhaDo,conferir,prevooH,PVOO_CSS} from './prevoo.js?v=5';
 import {pedacos,pedacosH,NGR_CSS} from './ngramas.js?v=1';
-import {perguntas,perguntasH,PQS_CSS} from './perguntas.js?v=1';
+import {perguntas,perguntasH,PQS_CSS} from './perguntas.js?v=2';
 import {lerRecursos,fracos,fracosH,FRC_CSS} from './fracos.js?v=2';
 import {nomesDoRadar,outros,outrosH,OUT_CSS} from './outros.js?v=1';
 import {lerLeilao,cruzar,leilaoH,LCONTA_CSS} from './leilaoconta.js?v=1';
@@ -464,7 +464,7 @@ function mostrar(n){
    ${IPS}
    ${amB}
    ${ter.length?termosH(termosQueVenderam(ter,kws,n,com),esc,us):''}
-   ${ter.length?perguntasH(perguntas(ter,{meta:com*CPA_PCT,ja:t=>{const it=intencao(chave(t),nomeKw(n));return!!(it&&it[0]==='j')}}),{esc,us,fmt}):''}
+   ${ter.length?perguntasH(perguntas(ter,{meta:com*CPA_PCT,ja:t=>{const it=intencao(chave(t),nomeKw(n));return!!(it&&it[0]==='j')}}),{esc,us,fmt,levar:ult.ex?'ex':true}):''}
    ${ter.length?pedacosH(pedacos(ter,{nome:nomeKw(n),meta:com*CPA_PCT,kws}),{esc,us}):''}
    ${ter.length?outrosH(outros(ter,{nomes:nomesDoRadar(Object.keys(S.products),n),kws}),{esc,us}):''}
    ${ter.length?(neg.length?`<p><b>Negativas pelos termos de pesquisa</b> ${`<button type="button" class="kbtn" data-cp="${esc(neg.map(t=>`[${t.txt}]`).join('\n'))}">copiar ${fmt(neg.length)}</button>`}</p><ul class="negs">${neg.slice(0,20).map(t=>`<li>[${esc(t.txt)}] <small>${esc(t.por)} · ${us(t.custo)}</small></li>`).join('')}</ul><p class="cnote">Em correspondência exata, pra não bloquear busca boa. Confere antes de pôr na campanha.</p>`:'<p class="cnote">Nenhum termo de pesquisa com cara de negativa: nada de quem já comprou nem de busca que não cita o produto.</p>'):(kws.length?'<p class="cnote">Escolhe também o relatório de Termos de pesquisa pra ver as negativas sugeridas.</p>':'')}
@@ -712,6 +712,11 @@ export function ligarPiloto(opts={}){
       guardar(n,'mud',anotar((dados()[n]||{}).mud,dia,ks));mostrar(n);toast('Anotado. Agora espera 3 dias antes de mexer de novo.');return}
     const mt=e.target.closest('[data-mtira]');if(mt){guardar(n,'mud',tirar((dados()[n]||{}).mud,mt.dataset.mtira));mostrar(n);return}
     const pr=e.target.closest('[data-preemb]');if(pr){const x=+pr.dataset.preemb;const i=$('pReemb');if(i)i.value=x||'';guardar(n,'reemb',x?Math.round(x*10)/10:0);mostrar(n);toast('Reembolso trocado pelo que a rede descontou. A régua e o lucro já usam ele.');return}
+    const pd=e.target.closest('[data-pduv]');if(pd){const ids=duvidasOk(pd.dataset.pduv.split(','));if(!ids.length)return;
+      if(pd.dataset.ex){toast(`No exemplo não salva. Num teste teu, a página do kit abre por: ${ids.map(id=>duvRotulo(id)).join(', ')}.`);return}
+      S.pgLink=S.pgLink||{};S.pgLink[n]={...(S.pgLink[n]||{}),duv:{ids,em:hojeIso()}};save('zs_pglink',S.pgLink);
+      const el=$('kPgDuv');if(el)el.innerHTML=duvLinha(S.pgLink[n].duv);
+      toast('Pronto. Baixa a página de novo no kit: ela abre respondendo essas dúvidas.');return}
     const pc=e.target.closest('[data-pcom]');if(pc){const i=$('pCom');if(i){i.value=pc.dataset.pcom;mostrar(n);toast('Comissão trocada pela média que a rede pagou. Reembolso e taxas seguem nos campos deles.')}return}
     if(e.target.closest('#pVooEx')){voo(n,vooExemplo(n));toast('Exemplo de campanha com erros de propósito.');return}
     if(e.target.closest('#pExCa')){ult={n,ex:true,...exemplo(n,comAtual(),false,true)};mostrar(n);toast('Exemplo de produto que vendia e caiu, com números e mercado inventados.');return}
