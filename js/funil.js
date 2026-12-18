@@ -1,0 +1,74 @@
+// Onde a venda escapa: o Piloto lê o relatório de tráfego da rede (na ClickBank, Reporting → Analytics, aba Traffic:
+// Hops, Initial Impressions, Initial Sales) e junta com os cliques do Google Ads. Mostra o caminho inteiro
+// clique no anúncio → clique no botão da página (hop) → checkout aberto → compra, e diz em que degrau mais gente se perde.
+// Fonte dos nomes das colunas: support.clickbank.com/en/articles/10535317 (aba Traffic e Checkout; desde 30/05/2024
+// as impressões contam pessoa única). A régua de cada degrau é do ZenSpy, ponto de partida, não número da rede.
+// Só lê o arquivo, nada sai do navegador.
+import {lerCsv,numero} from './conversoes.js?v=4';
+
+const tira=s=>String(s||'').toLowerCase().replace(/^\uFEFF/,'').replace(/["']/g,'').replace(/\s+/g,' ').trim();
+const RX={
+  hop:/^(hops|unique hops|hop|visitors|visitantes|visits|visitas|cliques no link|clicks on link)$/,
+  chk:/^(initial impressions|unique initial impressions|order form impressions|unique order form impressions|order form views|order page views|checkout views|checkouts|checkout|carrinho|checkouts abertos|impressões do checkout|impressoes do checkout)$/,
+  ven:/^(initial sales|sales|vendas|orders|pedidos|front end sales|vendas iniciais)$/,
+  tid:/^(tid|tracking id|vtid|subid|sub id|sub_id|tracking)$/,
+};
+// -> {funil:true, hops, chk, vendas, tids:[{tid,hops,chk,vendas}]} ou {erro}
+export function lerFunil(txt){
+  const L0=String(txt||'').split(/\r?\n/);
+  let h=-1;
+  for(let i=0;i<Math.min(10,L0.length);i++){const t=(lerCsv(L0[i])[0]||[]).map(tira);if(t.some(x=>RX.hop.test(x))&&t.some(x=>RX.chk.test(x))&&t.some(x=>RX.ven.test(x))){h=i;break}}
+  if(h<0)return{erro:'Não achei as colunas Hops, Initial Impressions e Initial Sales.'};
+  const L=lerCsv(L0.slice(h).join('\n')),cab=L[0].map(tira);
+  const ch=cab.findIndex(x=>RX.hop.test(x)),ck=cab.findIndex(x=>RX.chk.test(x)),cv=cab.findIndex(x=>RX.ven.test(x)),ct=cab.findIndex(x=>RX.tid.test(x));
+  // contagem: "1,200" e "1.200" são mil e duzentos; "6.00" e "6,00" são seis
+  const n0=v=>{const t=String(v||'').replace(/[^\d.,]/g,'');const x=/^\d{1,3}([.,]\d{3})+$/.test(t)?+t.replace(/[.,]/g,''):numero(t);return Number.isFinite(x)&&x>0?Math.round(x):0};
+  const M=new Map();let hops=0,chk=0,vendas=0,linhas=0;
+  for(const r of L.slice(1)){
+    if(r.some(x=>/^(total|totais|grand total)/i.test(String(x||'').trim())))continue;
+    const a=n0(r[ch]),b=n0(r[ck]),c=n0(r[cv]);if(!a&&!b&&!c)continue;
+    hops+=a;chk+=b;vendas+=c;linhas++;
+    if(ct>=0){const t=String(r[ct]||'').trim()||'(sem tid)';const o=M.get(t)||{tid:t,hops:0,chk:0,vendas:0};o.hops+=a;o.chk+=b;o.vendas+=c;M.set(t,o)}
+  }
+  if(!linhas)return{erro:'O relatório da rede não tem linhas com hops ou vendas no período.'};
+  return{funil:true,hops,chk,vendas,tids:[...M.values()].sort((a,b)=>b.hops-a.hops)};
+}
+
+// régua do ZenSpy por degrau, só julgada com volume mínimo
+const REG={pagina:{min:30,ok:.3},oferta:{min:50,ok:.05},carrinho:{min:20,ok:.05}};
+// -> {cliques, hops, chk, vendas, pg, pk, pv, escapa:'pagina'|'oferta'|'carrinho'|'', cedo, outro, tids}
+export function leituraFunil(F,{cliques=0,redePct=null}={}){
+  if(!F||!F.funil)return null;
+  const pg=cliques>0?F.hops/cliques:null,pk=F.hops>0?F.chk/F.hops:null,pv=F.chk>0?F.vendas/F.chk:null;
+  const okCar=redePct!=null&&redePct>0?redePct/100*.5:REG.carrinho.ok;
+  let escapa='';
+  if(pg!=null&&cliques>=REG.pagina.min&&pg<REG.pagina.ok)escapa='pagina';
+  else if(pk!=null&&F.hops>=REG.oferta.min&&pk<REG.oferta.ok)escapa='oferta';
+  else if(pv!=null&&F.chk>=REG.carrinho.min&&pv<okCar)escapa='carrinho';
+  const cedo=!escapa&&cliques<REG.pagina.min&&F.hops<REG.oferta.min;
+  const tids=F.tids.filter(t=>t.hops>=20);
+  return{cliques,hops:F.hops,chk:F.chk,vendas:F.vendas,pg,pk,pv,escapa,cedo,outro:cliques>0&&F.hops>cliques*1.2,redePct,tids:tids.length>=2?tids.slice(0,6):[]};
+}
+
+const pct=x=>x==null?'':x<.01&&x>0?'menos de 1%':`${Math.round(x*100)}%`;
+const CONSELHO={
+  pagina:'A maior perda está na <b>tua página</b>: muita gente clica no anúncio e não clica no botão pra oferta. Confere se o topo responde o que a pessoa buscou (o bloco 🔗 Mesmo recado ajuda), se o botão aparece sem rolar no celular e se a página abre rápido. Régua do ZenSpy: 3 de cada 10 cliques no anúncio deveriam chegar na oferta.',
+  oferta:'A maior perda está na <b>página do produtor</b>: a pessoa chega na oferta e não abre o checkout. Confere se o teu link cai na página certa do país, se a tua página promete o que a oferta mostra (preço, formato, idioma) e se o produtor trocou a página. Régua do ZenSpy: 5 de cada 100 que chegam na oferta deveriam abrir o checkout.',
+  carrinho:'A maior perda está no <b>checkout</b>: a pessoa abre o carrinho e não paga. Confere preço, moeda, frete e forma de pagamento do país do teste; se a rede mostra a conversão do carrinho, compara com ela.',
+};
+export function funilH(R,{esc,fmt}){
+  if(!R)return'';
+  const passo=(n,t,p)=>`<div><b>${fmt(Math.round(n))}</b><span>${t}${p?` <i>${p}</i>`:''}</span></div>`;
+  const F=[];
+  if(R.escapa)F.push(CONSELHO[R.escapa]);
+  else if(R.cedo)F.push('Ainda é cedo pra dizer onde a venda escapa: com 30 cliques no anúncio e 50 hops dá pra comparar os degraus.');
+  else F.push('Nenhum degrau está abaixo da régua do ZenSpy. Se ainda não dá lucro, a conta está no preço do clique: olha a ordem do dia e as palavras que gastam sem vender.');
+  if(R.outro)F.push('A rede contou mais hops que cliques no anúncio: entra também quem clicou no teu link por outro lugar ou voltou depois. Usa só o tid da campanha do Google se der.');
+  if(R.redePct!=null&&R.pv!=null&&R.chk>=REG.carrinho.min)F.push(`A rede publica ${String(R.redePct).replace('.',',')}% de conversão do carrinho; no teu teste ficou ${pct(R.pv)}.`);
+  const tb=R.tids.length?`<table class="pdec fnt"><tr><th>tid</th><th>hops</th><th>checkout</th><th>vendas</th><th>chegou no checkout</th></tr>${R.tids.map(t=>`<tr><td>${esc(t.tid)}</td><td class="n">${fmt(t.hops)}</td><td class="n">${fmt(t.chk)}</td><td class="n">${fmt(t.vendas)}</td><td class="n">${pct(t.hops?t.chk/t.hops:null)}</td></tr>`).join('')}</table><p class="cnote">Com um tid por campanha ou por versão da página, dá pra ver qual leva mais gente ao checkout antes da venda chegar.</p>`:'';
+  return`<div class="fun"><h4>🧭 Onde a venda escapa</h4>
+   <div class="fpas">${R.cliques?passo(R.cliques,'cliques no anúncio',''):''}${passo(R.hops,'foram pra oferta',R.cliques?pct(R.pg):'')}${passo(R.chk,'abriram o checkout',pct(R.pk))}${passo(R.vendas,R.vendas===1?'comprou':'compraram',pct(R.pv))}</div>
+   ${F.map(t=>`<p>${t}</p>`).join('')}${tb}
+   <p class="cnote">Os números da rede e do Google nunca batem certinho (clique repetido, bloqueador, fuso): escolhe o mesmo período nos dois relatórios. Com o campo de checkouts vazio, o ZenSpy usa o checkout da rede.</p></div>`;
+}
+export const FUN_CSS='.pil .fun{border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px;margin:12px 0}.pil .fun h4{margin:0 0 8px}.pil .fpas{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:0 0 8px}.pil .fpas>div{background:var(--card2,rgba(127,127,127,.08));border-radius:10px;padding:8px}.pil .fpas b{display:block;font-size:1.15em}.pil .fpas span{font-size:.85em;opacity:.85}.pil .fpas i{font-style:normal;font-weight:600}';
