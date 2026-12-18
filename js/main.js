@@ -2,10 +2,10 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,pl,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=14';
-import {renderAgora,ligarAgora} from './agora.js?v=54';
-import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=76';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos,renderProd} from './views/dossie.js?v=130';
-import {ligarPiloto} from './piloto.js?v=82';
+import {renderAgora,ligarAgora} from './agora.js?v=55';
+import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=77';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos,renderProd} from './views/dossie.js?v=131';
+import {ligarPiloto} from './piloto.js?v=83';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou,chaveColeta} from './mudou.js?v=7';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=7';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=10';
@@ -291,7 +291,7 @@ function ligarEventos(){
   const ids={tGreen:S.th.g,tYellow:S.th.y,tNoise:S.th.n,tMin:S.th.m};
   Object.keys(ids).forEach(id=>{$(id).value=ids[id];$(id).addEventListener('input',()=>{S.th={g:+$('tGreen').value||1000,y:+$('tYellow').value||300,n:+$('tNoise').value||30,m:+$('tMin').value||300};renderTudo()})});
   // da frase a campanha (js/frase.js): carrega so quando abre
-  const abreFrase=t=>import('./frase.js?v=40').then(m=>m.abrirFrase({abrir:abrirComFoco},t||'')).catch(e=>{console.error(e);toast('Não deu pra abrir agora. Recarrega a página.')});
+  const abreFrase=t=>import('./frase.js?v=41').then(m=>m.abrirFrase({abrir:abrirComFoco},t||'')).catch(e=>{console.error(e);toast('Não deu pra abrir agora. Recarrega a página.')});
   $('fraseBtn').addEventListener('click',()=>abreFrase(''));
   // socorro de conta suspensa ou anúncio reprovado (js/socorro.js): carrega so quando abre
   $('contasBtn').addEventListener('click',()=>import('./contas.js?v=22').then(m=>m.abrirContas()).catch(e=>{console.error(e);toast('Não deu pra abrir agora. Recarrega a página.')}));
