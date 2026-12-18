@@ -11,7 +11,7 @@
 // Tudo roda no navegador: os relatórios são lidos com FileReader e nada sai daqui.
 // A parte que lê e decide (lerRelatorio, juntar, decidir, negativasDe) não mexe na tela: dá pra testar fora.
 import {S,ALVOS} from './state.js';
-import {$,esc,fmt,usd,load,save,toast,cname} from './util.js';  // copiar: o clique em data-cp é tratado no main.js
+import {$,esc,fmt,usd,load,save,toast,cname,emPais} from './util.js';  // copiar: o clique em data-cp é tratado no main.js
 import {lerCsv,numero} from './conversoes.js?v=4';
 import {linkOk,campoRede,idiomaInicial,duvidasOk,duvRotulo,duvLinha} from './pagina.js?v=18';
 import {checarLink,linkH,erroLink} from './link.js?v=1';
@@ -20,7 +20,7 @@ import {CPA_PCT} from './plano.js?v=14';
 import {stats,veredito,proibeGoogle,delta} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
-import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance} from './gestor.js?v=9';
+import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance,proximoPais} from './gestor.js?v=9';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
 import {contaDoProduto} from './contas.js?v=22';
@@ -49,6 +49,7 @@ import {lerParcela,leituraParcela,parcelaH} from './parcela.js?v=4';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao,resultadosDe} from './comunidade.js?v=1';
 import {versus,versusH,VS_CSS} from './versus.js?v=1';
+import {aprendizado,guardar as guardarAp,levarH,LEV_CSS} from './levar.js?v=1';
 
 const MAX=2e7;           // 20 MB de relatório é muito mais que o normal
 const PAUSA=3,REVISA=2;  // múltiplos da meta de CPA gastos sem venda
@@ -263,7 +264,7 @@ let concTentou=false;   // anunciantes do radar pedidos uma vez pro Insights do 
 function css(){
   if(document.getElementById('pilcss'))return;
   const s=document.createElement('style');s.id='pilcss';
-  s.textContent=VS_CSS+RECADO_CSS+NEG_CSS+PVOO_CSS+NGR_CSS+PQS_CSS+FRC_CSS+OUT_CSS+LCONTA_CSS+DEM_CSS+FUN_CSS+AUT_CSS+'.pil ol.pps{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}.pil .pps>li{border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px}'
+  s.textContent=LEV_CSS+VS_CSS+RECADO_CSS+NEG_CSS+PVOO_CSS+NGR_CSS+PQS_CSS+FRC_CSS+OUT_CSS+LCONTA_CSS+DEM_CSS+FUN_CSS+AUT_CSS+'.pil ol.pps{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}.pil .pps>li{border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px}'
     +'.pil .pps>li.ok{border-color:var(--teal)}.pil .pph{display:flex;align-items:center;gap:8px;font-weight:600}.pil .pph input{width:18px;height:18px;accent-color:var(--teal)}'
     +'.pil .pps p{margin:6px 0 0;font-size:14px;line-height:1.45}.pil .prog{font-size:12px;opacity:.8}'
     +'.pil .pmud{border:1px solid var(--line,#333);border-radius:12px;padding:8px 12px;margin:10px 0}.pil .pmud summary{cursor:pointer;font-weight:700}.pil .pmudl{margin:8px 0;padding-left:18px;display:grid;gap:6px;font-size:14px}.pil .pmudl small{display:block;opacity:.85}.pil .pmudx{margin-top:4px;font-size:12px;padding:2px 8px}.pil .pmudk{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0;font-size:14px}.pil .pmudf input[type=date]{font:inherit;min-height:36px;margin-left:6px}.pil .pmudj{color:#ffb347}.pil .pmudw{margin-top:-4px}'
@@ -439,6 +440,11 @@ function mostrar(n){
   if(!ult.ex){const D=dados();D[n]={...(D[n]||{p:[]}),ordem:{t:O.t,c:O.c,em:new Date().toISOString().slice(0,10)}};save(K,D)}
   // uma mudança por vez: no exemplo, lance e anúncio mexidos juntos no penúltimo dia do relatório
   const hoje=hojeIso(),dias=diasDe((ult.kw||ult.termo).linhas,cot);
+  // o que o teste ensinou, pra campanha do próximo país (Da frase à campanha usa)
+  const PED=ter.length?pedacos(ter,{nome:nomeKw(n),meta:com*CPA_PCT,kws}):null,OUT=ter.length?outros(ter,{nomes:nomesDoRadar(Object.keys(S.products),n),kws}):null,TV=ter.length?termosQueVenderam(ter,kws,n,com):[];
+  const AP=kws.length?aprendizado({cc:ccC,kws,dec:k=>decidir(k,com),termosV:TV,negEx:neg.map(t=>t.txt),negFr:[...(PED?PED.sug.map(a=>a.txt):[]),...(OUT?OUT.itens.filter(a=>a.neg).map(a=>a.kw):[])]}):null;
+  if(kws.length)guardarAp(n,AP,!!ult.ex);
+  const ppAp=AP&&(O.pais||escalar.length)?(O.pais||proximoPais(n,ccC)):null;
   const RM=leitura(ult.ex?(dias.length>=2?[{dia:dias[dias.length-2].dia,k:['lance','anuncio']}]:[]):gd.mud,dias,ult.ex&&dias.length?dias[dias.length-1].dia:hoje);
   out.innerHTML=`${ult.auto?`<p class="cnote">📡 Números da conta ${ult.camps&&ult.camps.length?`(${ult.camps.length===1?'campanha':'campanhas'} ${esc(ult.camps.slice(0,3).join(', '))}${ult.camps.length>3?'…':''}) `:''}que o script mandou em ${esc(String(ult.auto).slice(8,10))}/${esc(String(ult.auto).slice(5,7))}.</p>`:''}${ordemH(O,esc,!!ult.ex)}${esperaH(RM,esc,O.c)}<div class="pres"><div><b>${us(tot.custo)}</b><span>gasto${moeda&&moeda!=='USD'?` (de ${esc(moeda)})`:''}</span></div><div><b>${fmt(tot.vendas)}</b><span>${tot.vendas===1?'venda':'vendas'} no Google</span></div>
     <div><b>${lucro>=0?'':'−'}${us(Math.abs(lucro))}</b><span>${lucro>=0?'lucro':'prejuízo'} com comissão ${comTxt?'real ':''}de ${us(com)}</span></div><div><b>${fmt(tot.cliques)}</b><span>cliques</span></div></div>
@@ -451,6 +457,7 @@ function mostrar(n){
    ${ult.fun?funilH(leituraFunil(ult.fun,{cliques:tot.cliques,redePct:cr&&cr.carrinho?cr.pct:null,com:com0}),{esc,fmt}):''}${GAN}
    ${ult.par?parcelaH(leituraParcela(ult.par,{escalar:O.c==='e'&&!!(O.esc&&O.esc.ok),parar:O.c==='p',prox:(O.pais&&O.pais.cc)?cname(O.pais.cc):''}),esc):''}
    ${tot.vendas>0?caiuH(porQueCaiu({linhas:(ult.kw||ult.termo).linhas,cot,mercado:ult.ex?(ult.mercado||{}):{ck:checkoutTroca(n),prc:precoTroca(n),ads:delta(n)}}),esc):''}
+   ${AP&&(O.pais||escalar.length)?levarH(AP,{esc,emPais,prox:ppAp?ppAp.cc:null}):''}
    ${stAlvo&&stAgora!==stAlvo[0]?`<p class="kcsv"><button type="button" class="kbtn" data-pst="${stAlvo[0]}">marcar ${stAlvo[1]} no Meu teste</button></p>`:''}
    ${lista.length?`<table class="pdec"><tr><th>${kws.length?'Palavra':'Termo'}</th><th>cliques</th><th>custo</th><th>vendas</th><th>o que fazer</th></tr>${linhas}</table>${lista.length>60?`<p class="cnote">Mostrando as 60 que mais gastaram de ${fmt(lista.length)}.</p>`:''}`:''}
    <p class="kcsv">${pausar.length?`<button type="button" class="kbtn" data-cp="${esc(pausar.join('\n'))}">${pausar.length>1?`copiar as ${fmt(pausar.length)} pra pausar`:'copiar a palavra pra pausar'}</button> `:''}${escalar.length?`<button type="button" class="kbtn" data-cp="${esc(escalar.join('\n'))}">${escalar.length>1?`copiar as ${fmt(escalar.length)} pra escalar`:'copiar a palavra pra escalar'}</button>`:''}</p>
@@ -466,10 +473,10 @@ function mostrar(n){
    ${segH(SG,esc,us,fmt)}
    ${IPS}
    ${amB}
-   ${ter.length?termosH(termosQueVenderam(ter,kws,n,com),esc,us):''}
+   ${ter.length?termosH(TV,esc,us):''}
    ${ter.length?perguntasH(perguntas(ter,{meta:com*CPA_PCT,ja:t=>{const it=intencao(chave(t),nomeKw(n));return!!(it&&it[0]==='j')}}),{esc,us,fmt,levar:ult.ex?'ex':true,ad:ids=>anuncioDuvidas(ids,n,idiomaInicial(n)),l:idiomaInicial(n)}):''}
-   ${ter.length?pedacosH(pedacos(ter,{nome:nomeKw(n),meta:com*CPA_PCT,kws}),{esc,us}):''}
-   ${ter.length?outrosH(outros(ter,{nomes:nomesDoRadar(Object.keys(S.products),n),kws}),{esc,us}):''}
+   ${PED?pedacosH(PED,{esc,us}):''}
+   ${OUT?outrosH(OUT,{esc,us}):''}
    ${ter.length?(neg.length?`<p><b>Negativas pelos termos de pesquisa</b> ${`<button type="button" class="kbtn" data-cp="${esc(neg.map(t=>`[${t.txt}]`).join('\n'))}">copiar ${fmt(neg.length)}</button>`}</p><ul class="negs">${neg.slice(0,20).map(t=>`<li>[${esc(t.txt)}] <small>${esc(t.por)} · ${us(t.custo)}</small></li>`).join('')}</ul><p class="cnote">Em correspondência exata, pra não bloquear busca boa. Confere antes de pôr na campanha.</p>`:'<p class="cnote">Nenhum termo de pesquisa com cara de negativa: nada de quem já comprou nem de busca que não cita o produto.</p>'):(kws.length?'<p class="cnote">Escolhe também o relatório de Termos de pesquisa pra ver as negativas sugeridas.</p>':'')}
    ${blocoCompartilhar(n,tot,!!ult.ex)}
    ${prox.length?`<p><b>${dg[0]==='p'?'Próximo pra testar':'Pra testar junto'} em ${esc(rotuloNicho(nichoDe(n,S.meta[n]||{})))}</b></p><ul class="pnext">${prox.map(({x,v,N})=>`<li><button type="button" data-p="${esc(x)}">${anel(N,1)}<span class="an"><b>${esc(x)}</b><small>${esc(S.meta[x]?.plataforma||'')}</small></span><span class="stk ${v[0]}">${esc(v[1])}</span></button></li>`).join('')}</ul>`:''}`;

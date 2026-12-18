@@ -16,6 +16,7 @@ import {campoConsent,lerConsent,ehEuropa} from './consent.js?v=2';
 import {IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {recursos} from './recursos.js?v=3';
 import {linhaForca} from './forca.js?v=3';
+import {aprendeuDe,levarPara,levarTxt} from './levar.js?v=1';
 
 /* ---------- leitura da frase (sem IA) ---------- */
 export const normaliza=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
@@ -139,13 +140,15 @@ export function palavras(n,pal=[],cc){
   return{L,medidas:medidas.length};
 }
 export function montar(c,{pal=[],orc,ano,idioma}={}){
-  const{L,medidas}=palavras(c.n,pal,c.cc);
+  const{L:L0,medidas}=palavras(c.n,pal,c.cc);
+  // o mesmo produto já testado em outro país: leva o que o teste ensinou (palavras que venderam, negativas)
+  const{kws:L,negs:NG,lev}=levarPara(aprendeuDe(c.n),{kws:L0,negs:NEGATIVAS,cc:c.cc});
   const{t:T,d:D}=titulos(c.n,idioma);
   const R=recursos(ano,idioma);
   const m=S.meta[c.n]||{};
   const pagina=htmlPagina({nome:c.n,link:'',site:'',tipo:m.tipo,ano,dados:(S.ficha||{})[c.n]||{},idioma});
-  const csv=url=>planilhaEditor({nome:c.n,pais:c.cc,kws:L,negs:NEGATIVAS,titulos:T,descricoes:D,url,orc:orc||S.orc||10,cpc:c.cpc,sitelinks:R.sl,frases:R.co});
-  return{kws:L,medidas,negs:NEGATIVAS,T,D,R,pagina,csv};
+  const csv=url=>planilhaEditor({nome:c.n,pais:c.cc,kws:L,negs:NG,titulos:T,descricoes:D,url,orc:orc||S.orc||10,cpc:c.cpc,sitelinks:R.sl,frases:R.co});
+  return{kws:L,medidas,negs:NG,lev,T,D,R,pagina,csv};
 }
 
 /* ---------- tela ---------- */
@@ -261,7 +264,7 @@ async function rodar(txt){
     const radarH=await radarTxt(K.pagina,c.n);
     await passo('pagina',`<div class="frpg"><iframe id="frPgV" title="Prévia da página de review de ${esc(c.n)}" sandbox="" loading="lazy" srcdoc="${esc(K.pagina)}"></iframe></div><div id="frRad">${radarH}</div>
       <p class="cnote">Presell de review <span id="frIdN">${esc(NOME_IDI[ctx.idioma]||'em inglês')}</span> (o idioma troca no fim), pronta pra subir na tua hospedagem. No formato das reviews que aprovam em saúde, no tema do produto, já com foto, preços, rótulo e garantia lidos na página do produtor.</p>${resumoFicha((S.ficha||{})[c.n])}`,1300,r);prog(3);
-    await passo('palavras',`<p>${fmt(K.kws.length)} palavras pra ${esc(cname(c.cc))}${K.medidas?`, ${fmt(Math.min(K.medidas,K.kws.length))} delas medidas na coleta`:''}, em [exata] e "frase", e ${fmt(K.negs.length)} negativas (loja, quem já comprou, quem não compra).</p>
+    await passo('palavras',`<p>${fmt(K.kws.length)} palavras pra ${esc(cname(c.cc))}${K.medidas?`, ${fmt(Math.min(K.medidas,K.kws.length))} delas medidas na coleta`:''}, em [exata] e "frase", e ${fmt(K.negs.length)} negativas (loja, quem já comprou, quem não compra).</p>${K.lev?`<p class="chk ok">🧳 ${esc(levarTxt(K.lev,cname))}</p>`:''}
       <ul class="frkw">${K.kws.map((k,i)=>`<li style="--d:${i*60}ms">${esc(k)}</li>`).join('')}</ul>`,1100,r);prog(4);
     await passo('anuncio',`<p>${fmt(K.T.length)} títulos (até 30 letras) e ${fmt(K.D.length)} descrições (até 90) <span id="frIdA">${esc(NOME_IDI[ctx.idioma]||'em inglês')}</span>, no idioma da página, dentro das regras de saúde do Google Ads, mais ${fmt(K.R.sl.length)} sitelinks e ${fmt(K.R.co.length)} frases de destaque.</p>
       <ul class="frads" id="frAds">${K.T.slice(0,6).map((x,i)=>`<li style="--d:${i*90}ms">${esc(x)}</li>`).join('')}</ul><div id="frForB">${linhaForca(c.n,K.T,K.D,esc)}</div>`,1100,r);prog(5);
