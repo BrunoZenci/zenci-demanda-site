@@ -42,6 +42,48 @@ export function lerFunil(txt){
   return{funil:true,hops,chk,vendas,ganho:temG?ganho:null,ups:cs>=0?ups:null,tids:[...M.values()].sort((a,b)=>b.hops-a.hops)};
 }
 
+// Reembolso real pela rede: na ClickBank, Reporting → Analytics, aba Earnings (Gross Earnings, Refund Debits,
+// Chargeback Debits, Net Earnings). Os débitos ficam na data da venda original, então o período recente ainda cresce.
+// Fonte: support.clickbank.com/en/articles/10535317. Só lê o arquivo, nada sai do navegador.
+const RG={bruto:/^(gross earnings|ganhos brutos|earnings before debits)$/,ref:/^(refund debits|refunds|reembolsos|débitos de reembolso|debitos de reembolso)$/,cb:/^(chargeback debits|chargebacks|estornos|débitos de chargeback|debitos de chargeback)$/,liq:/^(net earnings|ganhos líquidos|ganhos liquidos)$/};
+// -> {ganhosRede:true, bruto, reemb, cb, liq, vendas} ou {erro}
+export function lerGanhosRede(txt){
+  const L0=String(txt||'').split(/\r?\n/);
+  let h=-1;
+  for(let i=0;i<Math.min(10,L0.length);i++){const t=(lerCsv(L0[i])[0]||[]).map(tira);if(t.some(x=>RG.bruto.test(x))&&t.some(x=>RG.ref.test(x)||RG.cb.test(x))){h=i;break}}
+  if(h<0)return{erro:'Não achei as colunas Gross Earnings e Refund Debits.'};
+  const L=lerCsv(L0.slice(h).join('\n')),cab=L[0].map(tira);
+  const cb=cab.findIndex(x=>RG.bruto.test(x)),cr=cab.findIndex(x=>RG.ref.test(x)),cc=cab.findIndex(x=>RG.cb.test(x)),cl=cab.findIndex(x=>RG.liq.test(x)),cv=cab.findIndex(x=>RX.ven.test(x));
+  const din=v=>{const x=numero(String(v||'').replace(/[()−-]/g,''));return Number.isFinite(x)&&x>0?x:0};
+  let bruto=0,reemb=0,cbk=0,liq=0,vendas=0,linhas=0;
+  for(const r of L.slice(1)){
+    if(r.some(x=>/^(total|totais|grand total)/i.test(String(x||'').trim())))continue;
+    const b=din(r[cb]);if(!b&&!(cr>=0&&din(r[cr]))&&!(cc>=0&&din(r[cc])))continue;
+    bruto+=b;reemb+=cr>=0?din(r[cr]):0;cbk+=cc>=0?din(r[cc]):0;liq+=cl>=0?din(r[cl]):0;vendas+=cv>=0?Math.round(din(r[cv])):0;linhas++;
+  }
+  if(!linhas||!(bruto>0))return{erro:'O relatório de ganhos da rede não tem valor bruto no período.'};
+  return{ganhosRede:true,bruto,reemb,cb:cbk,liq:cl>=0?liq:bruto-reemb-cbk,vendas:cv>=0?vendas:null};
+}
+// -> {pct, pctRef, pctCb, bruto, reemb, cb, vendas, pouco} ; pct em % com 1 casa
+export function reembRede(G){
+  if(!G||!G.ganhosRede||!(G.bruto>0))return null;
+  const r1=x=>Math.round(x*1000)/10;
+  return{pct:r1((G.reemb+G.cb)/G.bruto),pctRef:r1(G.reemb/G.bruto),pctCb:r1(G.cb/G.bruto),bruto:G.bruto,reemb:G.reemb,cb:G.cb,vendas:G.vendas,pouco:G.vendas!=null&&G.vendas<10};
+}
+export function reembH(R,{atual=0,fmt}={}){
+  if(!R)return'';
+  const us=x=>'US$ '+x.toFixed(2).replace('.',',').replace(/,00$/,''),p=x=>String(x).replace('.',',')+'%';
+  const F=[];
+  F.push(`Do que a rede pagou no período (${us(R.bruto)}${R.vendas!=null?`, ${fmt(R.vendas)} ${R.vendas===1?'venda':'vendas'}`:''}), ${R.reemb||R.cb?`voltaram ${us(R.reemb)} em reembolso${R.cb?` e ${us(R.cb)} em chargeback`:''}: <b>${p(R.pct)}</b>.`:'nada voltou em reembolso nem chargeback até agora.'}`);
+  if(R.cb>0)F.push(`Chargeback é a pessoa contestando a compra no cartão (${p(R.pctCb)} do bruto). Se ele cresce, confere se a página e o anúncio prometem o que a oferta entrega e se o nome do produto aparece igual na fatura.`);
+  const dif=Math.abs(R.pct-(+atual||0));
+  if(R.pouco)F.push('Com menos de 10 vendas a taxa ainda muda muito: usa como sinal e volta com mais vendas.');
+  if(dif>=1&&!(R.pct===0&&!atual))F.push(`${atual?`No Piloto está ${p(+atual)}.`:'O campo de reembolso do Piloto está vazio.'} <button type="button" class="kbtn" data-preemb="${R.pct}">usar ${p(R.pct)} como reembolso</button>`);
+  else if(atual||R.pct)F.push('Bate com o reembolso do Piloto.');
+  return`<div class="fun"><h4>↩️ Reembolso real pela rede</h4>${F.map(t=>`<p>${t}</p>`).join('')}
+   <p class="cnote">A rede lança o reembolso na data da venda original: o número do último mês ainda pode subir. Pra uma taxa mais firme, escolhe um período que terminou uns 60 dias atrás.</p></div>`;
+}
+
 // régua do ZenSpy por degrau, só julgada com volume mínimo
 const REG={pagina:{min:30,ok:.3},oferta:{min:50,ok:.05},carrinho:{min:20,ok:.05}};
 // -> {cliques, hops, chk, vendas, pg, pk, pv, escapa:'pagina'|'oferta'|'carrinho'|'', cedo, outro, tids}
