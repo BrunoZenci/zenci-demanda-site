@@ -15,7 +15,7 @@ import {$,esc,fmt,usd,load,save,toast,cname,emPais} from './util.js';  // copiar
 import {lerCsv,numero} from './conversoes.js?v=4';
 import {linkOk,campoRede,idiomaInicial,duvidasOk,duvRotulo,duvLinha} from './pagina.js?v=18';
 import {checarLink,linkH,erroLink} from './link.js?v=1';
-import {nomeKw,intencao,titulos} from './kit.js?v=21';
+import {nomeKw,intencao,titulos} from './kit.js?v=22';
 import {CPA_PCT} from './plano.js?v=14';
 import {stats,veredito,proibeGoogle,delta} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
@@ -23,12 +23,12 @@ import {notaDe,anel} from './nota.js';
 import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance,proximoPais} from './gestor.js?v=9';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
-import {contaDoProduto} from './contas.js?v=23';
+import {contaDoProduto} from './contas.js?v=24';
 import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
 import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=3';
 import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=7';
 import {lerLog,leituraLog,ipsH} from './ipruim.js?v=1';
-import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=18';
+import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=19';
 import {naoAparece,apareceH} from './aparece.js?v=1';
 import {porQueCaiu,caiuH} from './caiu.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
@@ -49,7 +49,7 @@ import {lerParcela,leituraParcela,parcelaH} from './parcela.js?v=4';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao,resultadosDe} from './comunidade.js?v=1';
 import {versus,versusH,VS_CSS} from './versus.js?v=1';
-import {aprendizado,guardar as guardarAp,levarH,LEV_CSS} from './levar.js?v=3';
+import {aprendizado,guardar as guardarAp,levarH,LEV_CSS} from './levar.js?v=4';
 
 const MAX=2e7;           // 20 MB de relatório é muito mais que o normal
 const PAUSA=3,REVISA=2;  // múltiplos da meta de CPA gastos sem venda

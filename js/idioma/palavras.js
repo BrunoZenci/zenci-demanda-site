@@ -14,3 +14,15 @@ export function palavrasLocais(puro,idioma,ecom){
   const f=P[idioma];if(!f||!puro)return[];
   return[...f(puro),...(ecom?[]:[`${puro} ${ING[idioma]}`])];
 }
+
+// Negativas no idioma do país: a lista padrão é em inglês e não pega "grátis", "kostenlos" nem a loja do país.
+// Só o que é claro (de graça, feito em casa, quem já comprou, loja grande, vaga); nada que confunda com quem compra
+// ("receita" também é receita médica, então vai só "receita caseira"). A tela tira a que bloquear palavra ativa.
+const NEG={
+  de:['kostenlos','gratis','selber machen','hausmittel','dm','rossmann','kündigen','kundenservice','telefonnummer','sendung verfolgen','stellenangebot'],
+  es:['gratis','receta casera','casero','mercadolibre','mercado libre','cancelar','atención al cliente','teléfono','rastrear pedido','empleo'],
+  fr:['gratuit','recette','fait maison','résilier','service client','numéro de téléphone','suivi de commande','emploi'],
+  it:['gratis','gratuito','fatto in casa','disdire','servizio clienti','numero di telefono','traccia ordine','lavoro'],
+  pt:['grátis','gratis','receita caseira','caseiro','mercado livre','shopee','cancelar','telefone','rastrear pedido','emprego'],
+};
+export function negativasLocais(idioma){return(NEG[idioma]||[]).slice()}
