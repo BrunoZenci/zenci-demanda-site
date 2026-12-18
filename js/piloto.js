@@ -29,6 +29,7 @@ import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?
 import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=7';
 import {lerLog,leituraLog,ipsH} from './ipruim.js?v=1';
 import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=16';
+import {naoAparece,apareceH} from './aparece.js?v=1';
 import {porQueCaiu,caiuH} from './caiu.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {lerAnuncios,recado,recadoH,RECADO_CSS} from './recado.js?v=3';
@@ -69,6 +70,11 @@ const RX={
   qs:/^(quality score|qual\. score|índice de qualidade|índ\. de qualidade)( \(hist\.\))?$/,
   ctr:/^(exp\. ctr|expected ctr|ctr esperada|ctr esperado)( \(hist\.\))?$/,
   rel:/^(ad relevance|ad relev\.|relevância do anúncio|relev\. do anúncio)( \(hist\.\))?$/,
+  // status da palavra (Status e Motivos do status), lance máximo e estimativa da primeira página: "Por que não aparece"
+  st:/^(status|keyword status|status da palavra-chave|estado)$/,
+  stm:/^(status reasons|motivos do status|motivo do status)$/,
+  fpb:/^(est\. first page bid|first page bid estimate|first page bid|estimativa de lance da primeira página|lance est\. da primeira página|estimativa de lance para a primeira página)$/,
+  cpcm:/^(max\. cpc|max cpc|cpc máx\.|cpc máx|cpc máximo|cpc máximo da palavra-chave)$/,
   pag:/^(landing page exp\.|landing page experience|experiência na página de destino|exp\. na página de destino|experiência da página de destino)( \(hist\.\))?$/,
 };
 // "Below average"/"Abaixo da média" -> 1, "Average"/"Média" -> 2, "Above average"/"Acima da média" -> 3, "--" -> 0
@@ -102,7 +108,7 @@ export function lerRelatorio(txt){
   if(h<0)return{erro:'Não achei as colunas de palavra-chave e cliques. Baixa o relatório na tela Palavras-chave (ou Termos de pesquisa) do Google Ads, em .csv.'};
   const L=lerCsv(L0.slice(h).join('\n'));
   const cab=L[0].map(tira),ix=re=>cab.findIndex(x=>re.test(x));
-  const c={termo:ix(RX.termo),kw:ix(RX.kw),tipo:ix(RX.tipo),cliques:ix(RX.cliques),impr:ix(RX.impr),custo:ix(RX.custo),conv:ix(RX.conv),moeda:ix(RX.moeda),camp:ix(RX.camp),dia:ix(RX.dia),qs:ix(RX.qs),ctr:ix(RX.ctr),rel:ix(RX.rel),pag:ix(RX.pag),lance:ix(RX.lance)};
+  const c={termo:ix(RX.termo),kw:ix(RX.kw),tipo:ix(RX.tipo),cliques:ix(RX.cliques),impr:ix(RX.impr),custo:ix(RX.custo),conv:ix(RX.conv),moeda:ix(RX.moeda),camp:ix(RX.camp),dia:ix(RX.dia),qs:ix(RX.qs),ctr:ix(RX.ctr),rel:ix(RX.rel),pag:ix(RX.pag),lance:ix(RX.lance),st:ix(RX.st),stm:ix(RX.stm),fpb:ix(RX.fpb),cpcm:ix(RX.cpcm)};
   const tipo=c.termo>=0?'termo':'kw',col=tipo==='termo'?c.termo:c.kw;
   if(c.custo<0)return{erro:'Não achei a coluna Custo no relatório. Confere se ela está visível na tabela antes de baixar.'};
   const n0=v=>{const x=numero(v);return Number.isFinite(x)?x:0};
@@ -112,12 +118,12 @@ export function lerRelatorio(txt){
     if(!t||/^(total|--)/i.test(t)||/^total/i.test(String(r[0]||'')))continue;   // linhas de total do Google
     const m=c.moeda>=0?String(r[c.moeda]||'').trim().toUpperCase():'';if(m)moedas.set(m,(moedas.get(m)||0)+1);
     const q={qs:c.qs>=0?notaQs(r[c.qs]):0,ctr:c.ctr>=0?nivelQs(r[c.ctr]):0,rel:c.rel>=0?nivelQs(r[c.rel]):0,pag:c.pag>=0?nivelQs(r[c.pag]):0};
-    linhas.push({txt:t,tipo:c.tipo>=0?String(r[c.tipo]||'').trim():'',cliques:n0(r[c.cliques]),impr:c.impr>=0?n0(r[c.impr]):0,custo:n0(r[c.custo]),vendas:c.conv>=0?n0(r[c.conv]):0,camp:c.camp>=0?String(r[c.camp]||'').trim():'',dia:c.dia>=0?diaIso(r[c.dia],/^(dia|data)$/.test(cab[c.dia])):'',...q});
+    linhas.push({txt:t,tipo:c.tipo>=0?String(r[c.tipo]||'').trim():'',cliques:n0(r[c.cliques]),impr:c.impr>=0?n0(r[c.impr]):0,custo:n0(r[c.custo]),vendas:c.conv>=0?n0(r[c.conv]):0,camp:c.camp>=0?String(r[c.camp]||'').trim():'',dia:c.dia>=0?diaIso(r[c.dia],/^(dia|data)$/.test(cab[c.dia])):'',...q,st:[c.st,c.stm].filter(x=>x>=0).map(x=>String(r[x]||'').trim()).filter(x=>x&&x!=='--').join(' '),fpb:c.fpb>=0?n0(r[c.fpb]):0,cpcm:c.cpcm>=0?n0(r[c.cpcm]):0});
   }
   if(!linhas.length)return{erro:'O relatório não tem linhas com palavra e custo. Confere o período escolhido no Google Ads.'};
   const moeda=[...moedas].sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
   const lance=c.lance>=0?tipoLance((L.slice(1).find(r=>tipoLance(r[c.lance]))||[])[c.lance]):'';
-  return{tipo,linhas,moeda,lance,temDia:c.dia>=0,temConv:c.conv>=0,temQs:tipo==='kw'&&[c.qs,c.ctr,c.rel,c.pag].some(x=>x>=0)};
+  return{tipo,linhas,moeda,lance,temDia:c.dia>=0,temConv:c.conv>=0,temQs:tipo==='kw'&&[c.qs,c.ctr,c.rel,c.pag].some(x=>x>=0),temSt:tipo==='kw'&&c.st>=0};
 }
 
 // um arquivo qualquer do Google Ads: palavras ou termos; se não for, relatório segmentado por rede, aparelho ou local
@@ -143,7 +149,8 @@ export function juntar(linhas,cot=1){
   const M=new Map();
   for(const r of linhas){
     const k=chave(r.txt)+'|'+tira(r.tipo);let a=M.get(k);
-    if(!a){a={txt:chave(r.txt),tipo:r.tipo,cliques:0,impr:0,custo:0,vendas:0,qs:0,ctr:0,rel:0,pag:0};M.set(k,a)}
+    if(!a){a={txt:chave(r.txt),tipo:r.tipo,cliques:0,impr:0,custo:0,vendas:0,qs:0,ctr:0,rel:0,pag:0,st:'',fpb:0,cpcm:0};M.set(k,a)}
+    if(r.st&&!a.st)a.st=r.st;if(r.fpb)a.fpb=Math.max(a.fpb,r.fpb/cot);if(r.cpcm&&!a.cpcm)a.cpcm=r.cpcm/cot;
     a.cliques+=r.cliques;a.impr+=r.impr||0;a.custo+=r.custo/cot;a.vendas+=r.vendas;
     // a mesma palavra em mais de uma campanha: fica a pior nota (o que mais pede conserto)
     for(const f of ['qs','ctr','rel','pag'])if(r[f])a[f]=a[f]?Math.min(a[f],r[f]):r[f];
@@ -436,6 +443,7 @@ function mostrar(n){
    ${comTxt?`<p class="cnote">💵 ${esc(comTxt)}</p>`:''}
    <p><span class="dz ${dg[0]}">${dg[1]} o produto</span> ${esc(dg[2])}</p>
    ${semConv&&tot.custo>0?'<p class="cnote">Nenhuma conversão no relatório. Se já saiu venda na rede, a ponte ainda não subiu ela pro Google (passo 2): a decisão abaixo olha só o gasto sem venda.</p>':''}
+   ${kws.length?apareceH(naoAparece({kws,tot,temSt:!!(ult.kw&&ult.kw.temSt),us}),esc):''}
    ${tot.vendas===0&&tot.custo>0?naoVendiH(porQueNaoVendi({kws,ter,tot,com,temConv:!!(ult.kw||ult.termo).temConv,chk,neg,am,n}),esc):''}
    ${ult.fun?funilH(leituraFunil(ult.fun,{cliques:tot.cliques,redePct:cr&&cr.carrinho?cr.pct:null,com:com0}),{esc,fmt}):''}${GAN}
    ${ult.par?parcelaH(leituraParcela(ult.par,{escalar:O.c==='e'&&!!(O.esc&&O.esc.ok),parar:O.c==='p',prox:(O.pais&&O.pais.cc)?cname(O.pais.cc):''}),esc):''}
@@ -516,7 +524,7 @@ function exemplo(n,com,semVenda=false,caiu=false){
   const puro=nomeKw(n)||'produto',d=new Date(),f=x=>x.toISOString().slice(0,10),ini=new Date(d-7*864e5);
   const c=x=>(x*(com||100)).toFixed(2);
     const D3=[2,1,0].map(k=>f(new Date(d-k*864e5)));   // relatório por dia: os 3 últimos dias
-  const kw=[['Search keyword report'],[`${f(ini)} - ${f(d)}`],['Day','Keyword','Match type','Campaign','Clicks','Impr.','Currency code','Cost','Conversions','Quality Score','Exp. CTR','Ad relevance','Landing page exp.'],
+  const kw=[['Search keyword report'],[`${f(ini)} - ${f(d)}`],['Day','Keyword','Match type','Campaign','Clicks','Impr.','Currency code','Cost','Conversions','Quality Score','Exp. CTR','Ad relevance','Landing page exp.','Status','Status reasons','Max. CPC','Est. first page bid'],
     [D3[0],`${puro} review`,'Exact','ZenSpy · teste','20','300','USD',c(.3),'1','8','Above average','Above average','Average'],
     [D3[1],`${puro} review`,'Exact','ZenSpy · teste','22','310','USD',c(.3),'1','8','Above average','Above average','Average'],
     [D3[2],`${puro} review`,'Exact','ZenSpy · teste','22','300','USD',c(.3),'1','8','Above average','Above average','Average'],
@@ -525,7 +533,7 @@ function exemplo(n,com,semVenda=false,caiu=false){
     [D3[2],`${puro}`,'Phrase','ZenSpy · teste','60','1150','USD',c(1),'0','5','Average','Below average','Average'],
     [D3[2],`${puro} price`,'Exact','ZenSpy · teste','38','520','USD',c(.28),'1','6','Below average','Average','Average'],
     [D3[2],`does ${puro} work`,'Exact','ZenSpy · teste','45','610','USD',c(1.3),'1','4','Average','Average','Below average'],
-    [D3[2],`${puro} where to buy`,'Broad','ZenSpy · teste','9','140','USD',c(.07),'0','--','--','--','--'],
+    [D3[2],`${puro} where to buy`,'Broad','ZenSpy · teste','9','140','USD',c(.07),'0','--','--','--','--','Eligible (limited)','Below first page bid estimate',c(.009),c(.016)],
     ['Total: Search','','','','298','4880','USD',c(4.85),'5','','','','']];
   const te=[['Search terms report'],[`${f(ini)} - ${f(d)}`],['Search term','Match type','Campaign','Keyword','Clicks','Currency code','Cost','Conversions'],
     [`${puro} review`,'Exact','ZenSpy · teste',`${puro} review`,'60','USD',c(.85),'3'],
