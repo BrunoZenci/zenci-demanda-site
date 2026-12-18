@@ -35,7 +35,7 @@
 <link rel="stylesheet" href="css/styles.css?v=109">
 <script src="js/tema-init.js?v=2"></script>
 <!-- modulos do app pedidos todos de uma vez (sem isso vinham em 3 levas: main.js, depois os imports, depois o kit) -->
-<link rel="modulepreload" href="js/main.js?v=189">
+<link rel="modulepreload" href="js/main.js?v=191">
 <link rel="modulepreload" href="js/state.js">
 <link rel="modulepreload" href="js/util.js">
 <link rel="modulepreload" href="js/stats.js?v=14">
@@ -274,7 +274,7 @@
 <header class="top"><div class="scene" aria-hidden="true"><svg class="cs-sol" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-sol"/></svg><svg class="cs-est e1" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-est1"/></svg><svg class="cs-est e2" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-est2"/></svg><svg class="cs-est e3" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-est3"/></svg><svg class="cs-est e4" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-est4"/></svg><svg class="cs-cadente" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-cadente"/></svg><svg class="cs-base" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena"/></svg><svg class="cs-reflexo" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="#cena-reflexo"/></svg><svg class="cs-palmas" viewBox="0 0 800 500" preserveAspectRatio="xMaxYMax slice"><use href="img/cena-palmas.svg#p"/></svg></div><div class="wrap">
   <div class="bar">
     <a class="logo" href="./" data-inicio aria-label="ZenSpy, by ZLM: voltar ao início" title="Voltar ao início"><span><b>Zen<span>spy</span></b><small>by ZLM</small></span></a>
-    <div class="who"><button class="tema" type="button" id="temaBtn" aria-label="Mudar para o modo claro" title="Modo claro / escuro">☀</button><a class="btn ghost campbtn" href="campeoes.html" id="campBtn" style="min-height:40px" title="Operação dos Campeões: como trabalham as operações de 7 dígitos no Google Ads"><b class="ct">🏆 <i>Operação dos </i>Campeões</b></a><button class="btn ghost" type="button" id="casosBtn" hidden style="min-height:40px" title="Casos de assinantes esperando conferência (só o dono vê)">Casos</button><a class="btn ghost" href="gastos.html" id="gastosBtn" hidden style="min-height:40px" title="Gastos da operação: gasto, comissão e lucro por MCC, conta e campanha (só os sócios veem)">Gastos</a><button class="btn ghost" type="button" id="socBtn" style="min-height:40px" title="Conta suspensa ou anúncio reprovado: o que costuma causar e rascunho da contestação">🛟 Socorro</button><button class="btn ghost" type="button" id="contasBtn" style="min-height:40px" title="Minhas contas do Google Ads: status, produto rodando, gasto, resultado e o que está em risco">📒 Contas</button><button class="btn ghost" type="button" id="iaBtn" hidden style="min-height:40px" title="Consultar o ZenSpy direto do Claude ou do ChatGPT">🤖 IA</button><button class="btn ghost" type="button" id="guiaBtn" style="min-height:40px">Como ler</button><span id="who"></span><button class="btn ghost" type="button" id="sair" style="min-height:40px">Sair</button></div>
+    <div class="who"><button class="tema" type="button" id="temaBtn" aria-label="Mudar para o modo claro" title="Modo claro / escuro">☀</button><a class="btn ghost campbtn" href="campeoes.html" id="campBtn" style="min-height:40px" title="Operação dos Campeões: como trabalham as operações de 7 dígitos no Google Ads"><b class="ct">🏆 <i>Operação dos </i>Campeões</b></a><button class="btn ghost" type="button" id="casosBtn" hidden style="min-height:40px" title="Casos de assinantes esperando conferência (só o dono vê)">Casos</button><a class="btn ghost" href="gastos.html" id="gastosBtn" hidden style="min-height:40px" title="Gastos da operação: gasto, comissão e lucro por MCC, conta e campanha (só os sócios veem)">Gastos</a><button class="btn ghost" type="button" id="socBtn" style="min-height:40px" title="Conta suspensa ou anúncio reprovado: o que costuma causar e rascunho da contestação">🛟 Socorro</button><button class="btn ghost" type="button" id="contasBtn" style="min-height:40px" title="Minhas contas do Google Ads: status, produto rodando, gasto, resultado e o que está em risco">📒 Contas</button><button class="btn ghost" type="button" id="iaBtn" hidden style="min-height:40px" title="Consultar o ZenSpy direto do Claude ou do ChatGPT">🤖 IA</button><button class="btn ghost" type="button" id="tourBtn" style="min-height:40px" title="Ver de novo o caminho principal: o que anunciar, montar a campanha e voltar no Piloto">🧭 Tour</button><button class="btn ghost" type="button" id="guiaBtn" style="min-height:40px">Como ler</button><span id="who"></span><button class="btn ghost" type="button" id="sair" style="min-height:40px">Sair</button></div>
   </div>
   <section class="agora" id="agora" hidden aria-label="O que anunciar agora"></section>
   <div class="hero"><div class="heroL">
@@ -364,6 +364,7 @@
     <div id="dTeste"></div>
     <div id="dCaso"></div>
     <nav class="dtoc" id="dToc" aria-label="Seções do produto"></nav>
+    <p class="dmodo" id="dModo"></p>
     <div class="nums" id="dNums"></div>
     <div id="dNota"></div>
     <div id="dSerie"></div>
@@ -384,7 +385,7 @@
     <h3 id="sPaises">País por país</h3>
     <div class="ctry" id="dCtry"></div>
     <h3 id="dEuT">Europa</h3>
-    <p class="count">Os 11 maiores mercados da Europa, com as mesmas buscas (review, buy…). Aqui não contamos anunciantes: confira a concorrência antes de subir campanha.</p>
+    <p class="count" id="dEuC">Os 11 maiores mercados da Europa, com as mesmas buscas (review, buy…). Aqui não contamos anunciantes: confira a concorrência antes de subir campanha.</p>
     <div class="ctry" id="dEu"></div>
     <details class="rules"><summary>Ajustar a régua do veredito</summary>
       <div class="f">
@@ -504,7 +505,7 @@
 </div>
 <script src="js/vendor/supabase.js"></script>
 <script src="config.js?v=12"></script>
-<script type="module" src="js/main.js?v=189"></script>
+<script type="module" src="js/main.js?v=191"></script>
 <a class="zap" href="https://wa.me/5547988356496?text=Oi!%20Vim%20pelo%20ZenSpy%20e%20preciso%20de%20ajuda." target="_blank" rel="noopener" aria-label="Suporte no WhatsApp: (47) 98835-6496"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.2 20.8l4.5-1.2A8.8 8.8 0 1 0 12 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.9 8.2c.2-.4.5-.4.7-.4h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.6c-.1.1-.1.3 0 .5.4.8 1.4 1.9 2.4 2.4.2.1.4.1.5 0l.6-.6c.2-.2.4-.2.6-.1l1.6.7c.2.1.4.3.3.5 0 .9-.6 1.8-1.6 1.9-2.6.4-6.3-3.3-6-5.9 0-.5.4-1.1.8-1.3z" fill="currentColor"/></svg><span>Suporte</span></a>
 <div class="radio" id="radio" hidden>
   <button type="button" class="rbtn" id="radioBtn" aria-pressed="false" aria-label="Ligar o rádio ZenSpy: synthwave dos anos 80"><span class="req" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="rtxt"><b id="radioNome">Rádio ZenSpy</b><small id="radioSub">liga o som</small></span></button>
