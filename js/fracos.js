@@ -87,7 +87,7 @@ export function fracosH(F,{esc,fmt,ex=false}){
   }
   const entra=F.trocaT.map(x=>x.entra).filter(Boolean).concat(F.addT);
   if(F.faltaT)P.push(`<p>O anúncio tem ${15-F.faltaT} de 15 títulos. Antes de trocar, completa os que faltam: mais títulos dão mais combinações pro Google testar.${F.addT.length?` Do kit: ${F.addT.map(x=>`“${esc(x)}”`).join(' · ')}.`:''}</p>`);
-  if(F.faltaD&&F.addD.length)P.push(`<p>Faltam ${F.faltaD===1?'1 descrição':`${F.faltaD} descrições`} das 4. Do kit: ${F.addD.map(x=>`“${esc(x)}”`).join(' · ')}.</p>`);
+  if(F.faltaD&&F.addD.length)P.push(`<p>${F.faltaD===1?'Falta 1 descrição':`Faltam ${F.faltaD} descrições`} das 4. Do kit: ${F.addD.map(x=>`“${esc(x)}”`).join(' · ')}</p>`);
   if(F.pinT>2)P.push(`<p>${F.pinT} títulos estão fixados. Cada título fixado corta combinações: deixa fixo só o que precisa (o nome do produto ou o domínio na posição 1).</p>`);
   if(!F.cedo&&!linhas.length&&!F.faltaT)P.push('<p>Nenhum título ficou de fora da rotação: o Google está usando todos. Não precisa trocar nada agora.</p>');
   const cp=entra.length?`<p class="kcsv"><button type="button" class="kbtn" data-cp="${esc(entra.join('\n'))}">copiar ${entra.length===1?'o título novo':`os ${entra.length} títulos novos`}</button></p>`:'';
