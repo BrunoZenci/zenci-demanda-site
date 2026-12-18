@@ -30,6 +30,7 @@ import {atualizarSaturacao} from './saturacao.js?v=10';
 import {atualizarProdutor} from './produtor.js?v=3';
 import {iniciarPrimeiro,passoPrimeiro,reabrirPrimeiro} from './primeiro.js?v=2';
 import {ligarTour,tourPrimeiraVez} from './tour.js?v=1';
+import {ligarModo} from './modo.js?v=1';
 import {ligarPrints} from './referencia.js?v=13';
 import {ligarCasos,carregarCasos,casosVitrine} from './casos.js?v=1';
 import {ligarIA,mostrarIA} from './ia.js?v=2';
@@ -268,6 +269,7 @@ function ligarEventos(){
   document.querySelector('.vtog').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.vista=b.dataset.v;save('zs_vista',S.vista);renderLista()});
   $('guiaBtn').addEventListener('click',abreGuia);
   ligarTour({abrir:abrirComFoco,noDossie:irNoDossie});
+  ligarModo();
   const fechaNovid=()=>{$('novid').hidden=true;save('zs_novid',NOVID)};
   $('novidX').addEventListener('click',fechaNovid);
   $('novidVer').addEventListener('click',()=>{fechaNovid();location.href='campeoes.html'});$('guiaX').addEventListener('click',fechaGuia);$('guiaOk').addEventListener('click',fechaGuia);
@@ -331,7 +333,7 @@ async function carregar(pre){
     sincronizarTestes();carregarProvas();carregarCasos();   // mesa de testes da conta e a contagem entre clientes (sem esperar)
     sincronizarBuscas();sincronizarConta(aplicarRegua);   // buscas salvas e régua na conta (vão pro resumo por e-mail)
     iniciarPrimeiro({aplicar:aplicarFiltros,abrir:abrirComFoco,noDossie:irNoDossie,guardar:mostrarGuardar});   // antes do guia marcar "ja viu"
-    if(!load('zs_guia',0)){save('zs_novid',NOVID);save('zs_guia',1);setTimeout(tourPrimeiraVez,900)}   // quem chega agora ve o tour do caminho principal; o guia completo fica no Como ler
+    if(!load('zs_guia',0)){save('zs_novid',NOVID);save('zs_guia',1);if(!load('zs_modo',''))save('zs_modo','ess');ligarModo();setTimeout(tourPrimeiraVez,900)}   // quem chega agora ve o tour do caminho principal; o guia completo fica no Como ler
     else if(load('zs_novid','')!==NOVID)$('novid').hidden=false;   // quem ja usava: aviso das novidades
   }catch(e){console.error(e);if(await sessaoInvalida(e))return;$('greetT').textContent='Deu ruim ao carregar.';$('greetS').textContent='Atualiza a página daqui a pouco.'}
   finally{document.documentElement.classList.remove('carregando','entrando')}
