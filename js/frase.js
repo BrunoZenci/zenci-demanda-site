@@ -9,15 +9,16 @@ import {checarLink,linkH,erroLink} from './link.js?v=1';
 import {$,esc,fmt,usd,cname,emPais,fmtData,selo,toast,save} from './util.js';
 import {stats,sinalPais,perTxt,restricaoBruta,proibeGoogle,quedaDe,tend3m,pctTxt} from './stats.js?v=14';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
-import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js?v=21';
+import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js?v=22';
 import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio,campoVideo,lerVideo,previaVideo,avisoVideoRuim,guiaNoAr,baixarZip,campoOrdem,lerOrdem,campoVersao,campoRede} from './pagina.js?v=18';
 import {htmlPrevia} from './previa.js?v=3';
 import {campoConsent,lerConsent,ehEuropa} from './consent.js?v=2';
 import {IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {recursos} from './recursos.js?v=3';
 import {linhaForca} from './forca.js?v=3';
-import {aprendeuDe,levarPara,levarTxt} from './levar.js?v=3';
-import {palavrasLocais,NOME_LINGUA} from './idioma/palavras.js?v=1';
+import {aprendeuDe,levarPara,levarTxt} from './levar.js?v=4';
+import {palavrasLocais,negativasLocais,NOME_LINGUA} from './idioma/palavras.js?v=2';
+import {bloqueadaPor} from './negativas.js?v=2';
 
 /* ---------- leitura da frase (sem IA) ---------- */
 export const normaliza=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
@@ -146,12 +147,14 @@ export function montar(c,{pal=[],orc,ano,idioma}={}){
   const{kws:L1,negs:NG,lev}=levarPara(aprendeuDe(c.n),{kws:L0,negs:NEGATIVAS,cc:c.cc});
   // campanha fora do inglês: soma as de fundo de funil no idioma da página (sem medida, confere no Planejador)
   const locais=palavrasLocais(nomeKw(c.n),idioma,(S.meta[c.n]||{}).tipo==='ecommerce').filter(k=>!L1.includes(k)),L=[...L1,...locais];
+  // negativas no idioma da página, menos a que bloquear palavra da campanha
+  const negsLoc=negativasLocais(idioma).filter(g=>!NG.some(x=>(typeof x==='string'?x:x.txt)===g)&&!L.some(k=>bloqueadaPor(k,[g]))),NGT=[...NG,...negsLoc];
   const{t:T,d:D}=titulos(c.n,idioma);
   const R=recursos(ano,idioma);
   const m=S.meta[c.n]||{};
   const pagina=htmlPagina({nome:c.n,link:'',site:'',tipo:m.tipo,ano,dados:(S.ficha||{})[c.n]||{},idioma});
-  const csv=url=>planilhaEditor({nome:c.n,pais:c.cc,kws:L,negs:NG,titulos:T,descricoes:D,url,orc:orc||S.orc||10,cpc:c.cpc,sitelinks:R.sl,frases:R.co});
-  return{kws:L,medidas,locais,idioma,negs:NG,lev,T,D,R,pagina,csv};
+  const csv=url=>planilhaEditor({nome:c.n,pais:c.cc,kws:L,negs:NGT,titulos:T,descricoes:D,url,orc:orc||S.orc||10,cpc:c.cpc,sitelinks:R.sl,frases:R.co});
+  return{kws:L,medidas,locais,negsLoc,idioma,negs:NGT,lev,T,D,R,pagina,csv};
 }
 
 /* ---------- tela ---------- */
@@ -179,6 +182,7 @@ function nichosComDados(){
 function kwsH(K){
   const loc=new Set(K.locais||[]),lng=K.locais&&K.locais.length?NOME_LINGUA[K.idioma]||'':'';
   return`${lng?`<p class="chk">🗣️ ${fmt(K.locais.length)} em ${esc(lng)}, no idioma da página e dos anúncios. O robô mede as buscas em inglês, então estas vão sem medida: confere no Planejador de palavras-chave do Google antes de subir e tira a que não tiver busca.</p>`:''}
+${K.negsLoc&&K.negsLoc.length?`<p class="chk">🚫 Mais ${fmt(K.negsLoc.length)} negativas em ${esc(NOME_LINGUA[K.idioma]||'')}: ${esc(K.negsLoc.slice(0,4).join(', '))}${K.negsLoc.length>4?' e outras':''}. Cortam quem busca de graça, feito em casa, a loja do país ou já comprou, e vão no arquivo do Editor.</p>`:''}
       <ul class="frkw">${K.kws.map((k,i)=>`<li style="--d:${i*60}ms">${esc(k)}${loc.has(k)?' <span class="tag">sem medida</span>':''}</li>`).join('')}</ul>`;
 }
 
