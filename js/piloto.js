@@ -49,7 +49,7 @@ import {lerParcela,leituraParcela,parcelaH} from './parcela.js?v=4';
 import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao,resultadosDe} from './comunidade.js?v=1';
 import {versus,versusH,VS_CSS} from './versus.js?v=1';
-import {aprendizado,guardar as guardarAp,levarH,LEV_CSS} from './levar.js?v=1';
+import {aprendizado,guardar as guardarAp,levarH,LEV_CSS} from './levar.js?v=2';
 
 const MAX=2e7;           // 20 MB de relatório é muito mais que o normal
 const PAUSA=3,REVISA=2;  // múltiplos da meta de CPA gastos sem venda
@@ -442,7 +442,7 @@ function mostrar(n){
   const hoje=hojeIso(),dias=diasDe((ult.kw||ult.termo).linhas,cot);
   // o que o teste ensinou, pra campanha do próximo país (Da frase à campanha usa)
   const PED=ter.length?pedacos(ter,{nome:nomeKw(n),meta:com*CPA_PCT,kws}):null,OUT=ter.length?outros(ter,{nomes:nomesDoRadar(Object.keys(S.products),n),kws}):null,TV=ter.length?termosQueVenderam(ter,kws,n,com):[];
-  const AP=kws.length?aprendizado({cc:ccC,kws,dec:k=>decidir(k,com),termosV:TV,negEx:neg.map(t=>t.txt),negFr:[...(PED?PED.sug.map(a=>a.txt):[]),...(OUT?OUT.itens.filter(a=>a.neg).map(a=>a.kw):[])]}):null;
+  const AP=kws.length?aprendizado({cc:ccC,kws,dec:k=>decidir(k,com),termosV:TV,nomes:nomesDoRadar(Object.keys(S.products),n),negEx:neg.map(t=>t.txt),negFr:[...(PED?PED.sug.map(a=>a.txt):[]),...(OUT?OUT.itens.filter(a=>a.neg).map(a=>a.kw):[])]}):null;
   if(kws.length)guardarAp(n,AP,!!ult.ex);
   const ppAp=AP&&(O.pais||escalar.length)?(O.pais||proximoPais(n,ccC)):null;
   const RM=leitura(ult.ex?(dias.length>=2?[{dia:dias[dias.length-2].dia,k:['lance','anuncio']}]:[]):gd.mud,dias,ult.ex&&dias.length?dias[dias.length-1].dia:hoje);

@@ -19,19 +19,24 @@ const amplaBloqueia=(neg,L)=>L.some(k=>bloqueia({txt:neg,tipo:'ampla'},k));
 
 // kws: palavras do relatório ({txt,vendas,custo}); dec(k) -> [classe,...] (a régua do Piloto);
 // termosV: termosQueVenderam (com naMeta); negEx: textos (termos de quem já comprou ou que não citam o produto);
-// negFr: textos (palavras soltas e outros produtos). -> null quando nada vendeu.
-export function aprendizado({cc,kws=[],dec,termosV=[],negEx=[],negFr=[]}={}){
+// negFr: textos (palavras soltas e outros produtos); nomes: [{kw}] de nomesDoRadar (outros produtos do radar).
+// Termo que cita outro produto do radar não vira palavra no país novo: anunciar no nome de outro produto é
+// comprar busca de quem procura aquele (e o produtor dele pode proibir). -> null quando nada vendeu.
+const pedaco=s=>' '+String(s||'').toLowerCase().replace(/[^a-z0-9'&\- ]+/g,' ').split(/\s+/).filter(Boolean).join(' ')+' ';
+export function aprendizado({cc,kws=[],dec,termosV=[],negEx=[],negFr=[],nomes=[]}={}){
   const cl=k=>(dec?dec(k):[''])[0];
   const vende=uniq((kws||[]).filter(k=>k.vendas>0&&(cl(k)==='e'||cl(k)==='m'))
     .sort((a,b)=>b.vendas-a.vendas||a.custo-b.custo).map(k=>k.txt)).slice(0,10);
-  const exatas=uniq((termosV||[]).filter(t=>t.naMeta).map(t=>t.txt)).filter(t=>!vende.includes(t)).slice(0,6);
+  const cita=t=>(nomes||[]).some(x=>x&&x.kw&&pedaco(t).includes(' '+x.kw+' '));
+  const ex0=uniq((termosV||[]).filter(t=>t.naMeta).map(t=>t.txt)).filter(t=>!vende.includes(t));
+  const exatas=ex0.filter(t=>!cita(t)).slice(0,6),outro=ex0.filter(cita).slice(0,6);
   if(!vende.length&&!exatas.length)return null;
   const pausar=uniq((kws||[]).filter(k=>cl(k)==='p').map(k=>k.txt)).filter(t=>!vende.includes(t)).slice(0,20);
   const todas=uniq([...vende,...exatas,...(kws||[]).map(k=>k.txt)]);
   const cand=uniq([...(negFr||[]),...(negEx||[])]).filter(x=>!amplaBloqueia(x,todas));
   const cobre=(b,x)=>b!==x&&bloqueia({txt:b,tipo:'ampla'},x);   // a padrão da campanha ou outra mais curta já pega essa
   const negs=cand.filter(x=>!NEGATIVAS.some(b=>cobre(b,x))&&!cand.some(y=>cobre(y,x))).slice(0,30);
-  return{cc:cc||'',vende,exatas,pausar,negs,em:new Date().toISOString().slice(0,10)};
+  return{cc:cc||'',vende,exatas,outro,pausar,negs,em:new Date().toISOString().slice(0,10)};
 }
 
 // guarda o aprendizado do produto (o do exemplo fica só na memória da página)
@@ -82,6 +87,8 @@ export function levarH(A,{esc,cname,emPais,prox=null}={}){
   if(A.vende.length)li.push(`<li>✓ <b>${A.vende.length} ${A.vende.length===1?'palavra que vendeu':'palavras que venderam'}</b> ${A.vende.length===1?'entra':'entram'} primeiro: ${esc(A.vende.slice(0,4).join(', '))}${A.vende.length>4?'…':''}</li>`);
   if(A.exatas.length)li.push(`<li>➕ <b>${A.exatas.length} ${A.exatas.length===1?'termo que vendeu':'termos que venderam'}</b> ${A.exatas.length===1?'vira':'viram'} palavra: ${esc(A.exatas.slice(0,3).join(', '))}${A.exatas.length>3?'…':''}</li>`);
   if(A.negs.length)li.push(`<li>✂️ <b>${A.negs.length} ${A.negs.length===1?'negativa aprendida':'negativas aprendidas'}</b>, pra não pagar de novo o que já gastou sem venda <button type="button" class="kbtn" data-cp="${esc(A.negs.join('\n'))}">copiar</button></li>`);
+  const ou=A.outro||[];
+  if(ou.length)li.push(`<li>🔀 <b>${ou.length} ${ou.length===1?'termo que cita outro produto do radar fica':'termos que citam outro produto do radar ficam'}</b> de fora: ${esc(ou.slice(0,2).join(', '))}${ou.length>2?'…':''}. Vendeu aqui, mas no país novo seria anunciar no nome de outro produto.</li>`);
   if(A.pausar.length)li.push(`<li>⏸ <b>${A.pausar.length} ${A.pausar.length===1?'palavra que só gastou fica':'palavras que só gastaram ficam'}</b> de fora</li>`);
   return`<div class="plev"><p><b>🧳 O que o teste ${esc(emPais(A.cc))} ensinou, pro próximo país</b></p><ul class="plevl">${li.join('')}</ul>
    ${prox?`<p class="kcsv"><button type="button" class="kbtn" data-proxpais="${esc(prox)}">🌍 montar ${esc(emPais(prox))} com isso</button></p>`:''}

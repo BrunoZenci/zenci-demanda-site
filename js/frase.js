@@ -16,7 +16,8 @@ import {campoConsent,lerConsent,ehEuropa} from './consent.js?v=2';
 import {IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {recursos} from './recursos.js?v=3';
 import {linhaForca} from './forca.js?v=3';
-import {aprendeuDe,levarPara,levarTxt} from './levar.js?v=1';
+import {aprendeuDe,levarPara,levarTxt} from './levar.js?v=2';
+import {palavrasLocais,NOME_LINGUA} from './idioma/palavras.js?v=1';
 
 /* ---------- leitura da frase (sem IA) ---------- */
 export const normaliza=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
@@ -142,13 +143,15 @@ export function palavras(n,pal=[],cc){
 export function montar(c,{pal=[],orc,ano,idioma}={}){
   const{L:L0,medidas}=palavras(c.n,pal,c.cc);
   // o mesmo produto já testado em outro país: leva o que o teste ensinou (palavras que venderam, negativas)
-  const{kws:L,negs:NG,lev}=levarPara(aprendeuDe(c.n),{kws:L0,negs:NEGATIVAS,cc:c.cc});
+  const{kws:L1,negs:NG,lev}=levarPara(aprendeuDe(c.n),{kws:L0,negs:NEGATIVAS,cc:c.cc});
+  // campanha fora do inglês: soma as de fundo de funil no idioma da página (sem medida, confere no Planejador)
+  const locais=palavrasLocais(nomeKw(c.n),idioma,(S.meta[c.n]||{}).tipo==='ecommerce').filter(k=>!L1.includes(k)),L=[...L1,...locais];
   const{t:T,d:D}=titulos(c.n,idioma);
   const R=recursos(ano,idioma);
   const m=S.meta[c.n]||{};
   const pagina=htmlPagina({nome:c.n,link:'',site:'',tipo:m.tipo,ano,dados:(S.ficha||{})[c.n]||{},idioma});
   const csv=url=>planilhaEditor({nome:c.n,pais:c.cc,kws:L,negs:NG,titulos:T,descricoes:D,url,orc:orc||S.orc||10,cpc:c.cpc,sitelinks:R.sl,frases:R.co});
-  return{kws:L,medidas,negs:NG,lev,T,D,R,pagina,csv};
+  return{kws:L,medidas,locais,idioma,negs:NG,lev,T,D,R,pagina,csv};
 }
 
 /* ---------- tela ---------- */
@@ -170,6 +173,13 @@ function exemplos(){
 function nichosComDados(){
   const cnt={};for(const n of Object.keys(S.products)){const k=nichoDe(n,S.meta[n]||{});cnt[k]=(cnt[k]||0)+1}
   return[...NICHOS.map(([k])=>k),'ecom'].filter(k=>cnt[k]);
+}
+
+// lista das palavras; as do idioma do país vêm marcadas, porque não têm medida da coleta
+function kwsH(K){
+  const loc=new Set(K.locais||[]),lng=K.locais&&K.locais.length?NOME_LINGUA[K.idioma]||'':'';
+  return`${lng?`<p class="chk">🗣️ ${fmt(K.locais.length)} em ${esc(lng)}, no idioma da página e dos anúncios. O robô mede as buscas em inglês, então estas vão sem medida: confere no Planejador de palavras-chave do Google antes de subir e tira a que não tiver busca.</p>`:''}
+      <ul class="frkw">${K.kws.map((k,i)=>`<li style="--d:${i*60}ms">${esc(k)}${loc.has(k)?' <span class="tag">sem medida</span>':''}</li>`).join('')}</ul>`;
 }
 
 let ctx=null;   // {abrir}
@@ -265,7 +275,7 @@ async function rodar(txt){
     await passo('pagina',`<div class="frpg"><iframe id="frPgV" title="Prévia da página de review de ${esc(c.n)}" sandbox="" loading="lazy" srcdoc="${esc(K.pagina)}"></iframe></div><div id="frRad">${radarH}</div>
       <p class="cnote">Presell de review <span id="frIdN">${esc(NOME_IDI[ctx.idioma]||'em inglês')}</span> (o idioma troca no fim), pronta pra subir na tua hospedagem. No formato das reviews que aprovam em saúde, no tema do produto, já com foto, preços, rótulo e garantia lidos na página do produtor.</p>${resumoFicha((S.ficha||{})[c.n])}`,1300,r);prog(3);
     await passo('palavras',`<p>${fmt(K.kws.length)} palavras pra ${esc(cname(c.cc))}${K.medidas?`, ${fmt(Math.min(K.medidas,K.kws.length))} delas medidas na coleta`:''}, em [exata] e "frase", e ${fmt(K.negs.length)} negativas (loja, quem já comprou, quem não compra).</p>${K.lev?`<p class="chk ok">🧳 ${esc(levarTxt(K.lev,cname))}</p>`:''}
-      <ul class="frkw">${K.kws.map((k,i)=>`<li style="--d:${i*60}ms">${esc(k)}</li>`).join('')}</ul>`,1100,r);prog(4);
+      <div id="frKw">${kwsH(K)}</div>`,1100,r);prog(4);
     await passo('anuncio',`<p>${fmt(K.T.length)} títulos (até 30 letras) e ${fmt(K.D.length)} descrições (até 90) <span id="frIdA">${esc(NOME_IDI[ctx.idioma]||'em inglês')}</span>, no idioma da página, dentro das regras de saúde do Google Ads, mais ${fmt(K.R.sl.length)} sitelinks e ${fmt(K.R.co.length)} frases de destaque.</p>
       <ul class="frads" id="frAds">${K.T.slice(0,6).map((x,i)=>`<li style="--d:${i*90}ms">${esc(x)}</li>`).join('')}</ul><div id="frForB">${linhaForca(c.n,K.T,K.D,esc)}</div>`,1100,r);prog(5);
     ctx.ci=0;
@@ -335,6 +345,7 @@ function ligar(){
     const v=$('frPgV');if(v)v.srcdoc=h;
     for(const id of['frIdN','frIdA']){const el=$(id);if(el)el.textContent=NOME_IDI[ctx.idioma]||'em inglês'}
     const ie=$('frIdE');if(ie)ie.textContent=IDIOMA_ADS[ctx.idioma]||'inglês';
+    const kw=$('frKw');if(kw)kw.innerHTML=kwsH(K);
     const ul=$('frAds');if(ul)ul.innerHTML=K.T.slice(0,6).map(x=>`<li>${esc(x)}</li>`).join('');
     const fb=$('frForB');if(fb)fb.innerHTML=linhaForca(n,K.T,K.D,esc);
     const pv=$('frPrev');if(pv)pv.innerHTML=htmlPrevia(K.T,K.D,($('frUrl')||{}).value||'',ctx.ci||0,K.R);const rd=$('frRad');if(rd)rd.innerHTML=await radarTxt(h,n)});
