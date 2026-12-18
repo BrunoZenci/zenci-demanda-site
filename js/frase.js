@@ -16,7 +16,7 @@ import {campoConsent,lerConsent,ehEuropa} from './consent.js?v=2';
 import {IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {recursos} from './recursos.js?v=3';
 import {linhaForca} from './forca.js?v=3';
-import {aprendeuDe,levarPara,levarTxt} from './levar.js?v=1';
+import {aprendeuDe,levarPara,levarTxt} from './levar.js?v=2';
 
 /* ---------- leitura da frase (sem IA) ---------- */
 export const normaliza=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
