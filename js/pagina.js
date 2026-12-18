@@ -225,6 +225,25 @@ export const limparRastreio=c=>String(c||'').replace(/<\/head>|<\/?html[^>]*>|<\
 export const ORDENS=[['a','História primeiro (A)'],['b','Preços logo no topo (B)'],['ab','Testar as duas (A/B, metade dos visitantes em cada)']];
 export const ordemOk=o=>ORDENS.some(x=>x[0]===o)?o:'a';
 export const ORDEM_CSS='<style>html[data-v="B"] body{display:flex;flex-direction:column}html[data-v="B"] body>*{flex-shrink:0}html[data-v="B"] .hero{order:-2}html[data-v="B"] #price{order:-1}</style>';
+// Página na ordem das dúvidas: o Piloto lê os termos de pesquisa e acha o que as pessoas querem saber antes de
+// comprar (perguntas.js). Com até 3 dúvidas, a página abre com atalhos "Respostas rápidas" pra elas no topo, o
+// índice começa por elas e, na ordem A, as seções delas sobem pra logo depois do topo (o Google mede se a página
+// responde o que a pessoa buscou: relevância da página de destino). Na ordem B ou no A/B as seções não mudam de
+// lugar, pra não misturar com o teste.
+export const DUV_SEC={legit:'pros-cons',funciona:'how-it-works',efeitos:'faq',ingredientes:'ingredients',preco:'price',onde:'where-to-buy',garantia:'refund',uso:'how-to-use',oque:'what-is'};
+const DUV_TX={
+  en:['Quick answers',{legit:'Is it legit?',funciona:'Does it work?',efeitos:'Side effects and safety',ingredientes:'Ingredients',preco:'Price and packages',onde:'Where to buy',garantia:'Refund policy',uso:'How to use it',oque:'What is it?'}],
+  es:['Respuestas rápidas',{legit:'¿Es confiable?',funciona:'¿Funciona?',efeitos:'Efectos secundarios y seguridad',ingredientes:'Ingredientes',preco:'Precio y paquetes',onde:'Dónde comprar',garantia:'Política de reembolso',uso:'Cómo usarlo',oque:'¿Qué es?'}],
+  pt:['Respostas rápidas',{legit:'É confiável?',funciona:'Funciona?',efeitos:'Efeitos colaterais e segurança',ingredientes:'Ingredientes',preco:'Preço e pacotes',onde:'Onde comprar',garantia:'Política de reembolso',uso:'Como usar',oque:'O que é?'}],
+  de:['Schnelle Antworten',{legit:'Ist es seriös?',funciona:'Wirkt es?',efeitos:'Nebenwirkungen und Sicherheit',ingredientes:'Inhaltsstoffe',preco:'Preis und Pakete',onde:'Wo kaufen?',garantia:'Rückerstattung',uso:'Anwendung',oque:'Was ist das?'}],
+  fr:['Réponses rapides',{legit:'Est-ce fiable ?',funciona:'Est-ce que ça marche ?',efeitos:'Effets secondaires et sécurité',ingredientes:'Ingrédients',preco:'Prix et packs',onde:'Où acheter ?',garantia:'Remboursement',uso:'Comment l’utiliser',oque:'Qu’est-ce que c’est ?'}],
+  it:['Risposte rapide',{legit:'È affidabile?',funciona:'Funziona?',efeitos:'Effetti collaterali e sicurezza',ingredientes:'Ingredienti',preco:'Prezzo e confezioni',onde:'Dove comprare',garantia:'Rimborso',uso:'Come usarlo',oque:'Che cos’è?'}]};
+// ids válidos, sem repetir seção, até 3
+export function duvidasOk(ids){const out=[],sec=new Set();for(const id of Array.isArray(ids)?ids:[]){const a=DUV_SEC[id];if(!a||sec.has(a))continue;sec.add(a);out.push(id);if(out.length===3)break}return out}
+export const duvRotulo=(id,l='pt')=>((DUV_TX[l]||DUV_TX.en)[1][id])||'';
+function duvCss(dv){
+  return'<style>body{display:flex;flex-direction:column}body>*{flex-shrink:0}body>.nav{order:-20}body>.hero{order:-19}body>.toc{order:-18}'+dv.map((id,i)=>`body>#${DUV_SEC[id]}{order:${-17+i}}`).join('')+'</style>';
+}
 // campo da versão no link: na ClickBank o tid (sai no relatório de transações); em outra rede, o subid que o assinante escolher
 export function campoVersao(link,campo){
   let h='';try{h=new URL(link).hostname.toLowerCase()}catch(e){}
@@ -262,7 +281,7 @@ if(typeof document!=='undefined'&&!globalThis.__zsOrd){globalThis.__zsOrd=1;
   document.addEventListener('change',e=>{const el=e.target;if(!el||!el.id||!/Ord$/.test(el.id))return;
     const w=el.closest('.pgab');const c=w&&w.querySelector('.pgabc');if(c)c.hidden=el.value!=='ab'});
 }
-export function htmlPagina({nome,link,site,tipo,campo,ano,mes,nicho,dados,rastreio,idioma,video,ordem,campoAB,consent}){
+export function htmlPagina({nome,link,site,tipo,campo,ano,mes,nicho,dados,rastreio,idioma,video,ordem,campoAB,consent,duvidas}){
   const l=idiomaOk(idioma),X=TX[l],en=l==='en';
   const nm=String(nome||'').trim()||'Product',n=esc(nm);
   const L=String(link||'').trim(),href=esc(L||'#where-to-buy');
@@ -349,7 +368,11 @@ ${cartoes.length>4||resto.length?`<p class="small muted center" style="margin-to
     :`<div class="mock${nutra?'':' box'}${cls}" role="img" aria-label="${X.alt(c)}">${nutra?'<div class="cap"></div>':''}<div class="bot"><div class="lab"><i class="fa-solid ${T.ic}"></i><b>${n}</b><span>${tema}</span></div>${porcao?`<small>${esc(porcao)}</small>`:''}</div></div>`;
   const glance=X.rapido(c);
   const vid=videoId(video),[vidH,vidN]=VID[l]||VID.en;
-  const toc0=X.toc(c),toc=vid?toc0.flatMap(t=>t[0]==='pros-cons'?[t,['video',vidH]]:[t]):toc0;
+  const toc1=X.toc(c),toc2=vid?toc1.flatMap(t=>t[0]==='pros-cons'?[t,['video',vidH]]:[t]):toc1;
+  const dv=duvidasOk(duvidas),dvA=dv.map(id=>DUV_SEC[id]);
+  const toc=dv.length?[...dvA.map(a=>toc2.find(t=>t[0]===a)).filter(Boolean),...toc2.filter(t=>!dvA.includes(t[0]))]:toc2;
+  const [dvH,dvL]=DUV_TX[l]||DUV_TX.en;
+  const qa=dv.length?`<p class="qa"><b><i class="fa-solid fa-bolt" style="color:var(--c)"></i> ${esc(dvH)}</b>${dv.map(id=>`<a class="qb" href="#${DUV_SEC[id]}">${esc(dvL[id])}</a>`).join('')}</p>`:'';
   const vidB=vid?`<div class="narrow vid" id="video"><h3><i class="fa-brands fa-youtube"></i> ${esc(vidH)}</h3><div class="fr"><iframe src="https://www.youtube-nocookie.com/embed/${vid}" title="${esc(vidH)}: ${n}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="small muted">${esc(vidN)}</p></div>`:'';
   const falta=faltam(dados||{});
   return`<!DOCTYPE html>
@@ -415,7 +438,7 @@ h1{font-weight:800;font-size:clamp(1.8rem,4vw,2.7rem);line-height:1.2;margin:0 0
 .gar{text-align:center;margin:22px auto 0;max-width:640px;font-size:.92rem;color:var(--gray)}.gar i{color:var(--c);margin-right:.35rem}
 section{padding:56px 0}section.alt{background:var(--ice)}
 h2{font-weight:800;font-size:clamp(1.5rem,3vw,2rem);line-height:1.25;margin:0 0 1rem}h2 i{color:var(--c);margin-right:.45rem}.center{text-align:center}
-.toc{padding:28px 0}.toc a{display:block;padding:.35rem 0;text-decoration:none;color:var(--ink);border-bottom:1px dashed #d7e6ef}.toc a:hover{color:var(--c)}
+.toc{padding:28px 0}.qa{margin:0 0 1rem;padding:.8rem 1rem;background:var(--ice);border-radius:12px;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}.toc a.qb{display:inline-block;border:1px solid var(--c);border-radius:999px;padding:.3rem .8rem;font-weight:700;font-size:.9rem;color:var(--c);background:#fff}.toc a{display:block;padding:.35rem 0;text-decoration:none;color:var(--ink);border-bottom:1px dashed #d7e6ef}.toc a:hover{color:var(--c)}
 .two{display:grid;grid-template-columns:7fr 5fr;gap:28px;align-items:center}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}.cards4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:1.3rem;box-shadow:0 4px 16px rgba(11,27,38,.05)}
@@ -445,7 +468,7 @@ footer details{border-top:1px solid #23384a;padding:.7rem 0}footer summary{curso
 .mbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;box-shadow:0 -4px 16px rgba(11,27,38,.15);padding:.6rem .8rem;display:none;align-items:center;gap:10px}.mbar .from{font-size:.82rem;line-height:1.2;flex:0 1 40%}.mbar .btn{flex:1;padding:.75rem 1rem}
 @media (max-width:820px){.hero .grid,.two,.ref,.pc,.verdict,.final{grid-template-columns:1fr}.cards4{grid-template-columns:1fr 1fr}.cards3{grid-template-columns:1fr}.prices{grid-template-columns:1fr}.price-card.top{order:-1;transform:none}.mbar{display:flex}.mock{width:160px}.mock .cap{width:90px;height:32px}.mock .bot{height:210px;padding-top:36px}.mock .lab{padding:14px 8px}.mock .lab b{font-size:1.1rem}.hero{padding-top:24px}.final{text-align:center}.disc{padding-bottom:84px}.photo{order:-1}.photo img{max-height:280px}.nav .btn{display:none}}
 </style>
-${ord!=='a'?ORDEM_CSS+'\n':''}${rast?rast+'\n':''}</head>
+${ord!=='a'?ORDEM_CSS+'\n':''}${dv.length&&ord==='a'?duvCss(dv)+'\n':''}${rast?rast+'\n':''}</head>
 <body>
 <nav class="nav"><div class="prog"></div><div class="wrap"><a class="brand" href="#top">${n} <span>${X.review}</span></a>${a(X.verPreco,'btn sm')}</div></nav>
 <header class="hero" id="top"><div class="wrap">
@@ -462,7 +485,7 @@ ${a(`${X.btnTopo} <i class="fa-solid fa-arrow-right"></i>`,'btn lg')}
 <div class="verdict"><div><p class="t"><i class="fa-solid fa-clipboard-check"></i> ${X.veredT}</p><p>${verdict}</p></div>
 <table class="glance"><caption>${X.rapidoH}</caption><tbody>${glance.map(([k,v])=>`<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}</tbody></table></div>
 </div></header>
-<section class="toc"><div class="wrap"><div class="narrow"><p><b><i class="fa-solid fa-list" style="color:var(--c)"></i> ${X.tocH}</b></p>${toc.map(([id,t])=>`<a href="#${id}">${t}</a>`).join('')}</div></div></section>
+<section class="toc"><div class="wrap"><div class="narrow">${qa}<p><b><i class="fa-solid fa-list" style="color:var(--c)"></i> ${X.tocH}</b></p>${toc.map(([id,t])=>`<a href="#${id}">${t}</a>`).join('')}</div></div></section>
 <section class="alt" id="what-is"><div class="wrap"><div class="two"><div>
 <h2><i class="fa-solid ${T.ic}"></i>${X.oQueH(c)}</h2>
 ${oQue}
@@ -713,6 +736,12 @@ export const idiomaInicial=(n,cc)=>idiomaOk(((S.pgLink||{})[n]||{}).idioma||idio
 export function seletorIdioma(id,val){
   return`<p class="pgidi"><label>Idioma da página <select id="${id}">${IDIOMAS.map(([c,nm])=>`<option value="${c}"${c===val?' selected':''}>${esc(nm)}</option>`).join('')}</select></label><small>Texto, avisos (afiliado, FDA, privacidade, termos) e botões no idioma escolhido, e o radar confere nele. Os títulos, descrições, sitelinks e frases de destaque do anúncio seguem o mesmo idioma. As palavras-chave continuam as medidas na coleta.</small></p>`;
 }
+// linha do kit que diz que a página vai abrir respondendo as dúvidas que o Piloto achou
+export function duvLinha(duv){
+  const ids=duvidasOk(duv&&duv.ids);if(!ids.length)return'';
+  const em=/^\d{4}-\d\d-\d\d$/.test(duv.em||'')?duv.em.split('-').reverse().slice(0,2).join('/'):'';
+  return`<p class="cnote">🔎 A página abre respondendo o que mais buscaram no teu teste: <b>${ids.map(id=>esc(duvRotulo(id))).join(', ')}</b>${em?` <small>(do Piloto em ${em})</small>`:''}. Atalhos no topo, índice começando por elas e, na ordem A, as seções delas logo depois do topo. <button type="button" class="kbtn" data-pgduv0>voltar à ordem normal</button></p>`;
+}
 export function caixaPagina(n,cc){
   const v=S.pgLink&&S.pgLink[n]||{};
   return`<div class="kbox"><h4>Página de review pronta (.html)</h4>
@@ -724,6 +753,7 @@ export function caixaPagina(n,cc){
    ${campoVideo('kPg',n,v.video)}
    ${campoRastreio('kPg')}
    ${campoOrdem('kPg',v)}
+   <div id="kPgDuv">${duvLinha(v.duv)}</div>
    ${campoConsent('kPg',v.consent!=null?v.consent:ehEuropa(cc))}
    ${camposPagina('kPg',v)}
    <p class="kcsv"><button type="button" class="kbtn" id="kPgB">⬇ baixar página (.html)</button></p>
@@ -737,7 +767,7 @@ export function ligarPagina(n,tipo){
   carregarFicha(n).then(f=>{const el=$('kPgF');if(el)el.innerHTML=resumoFicha(f)});
   ligarVideo('kPg');
   const il=$('kPgL');if(il&&!il.dataset.lk){il.dataset.lk='1';il.addEventListener('input',()=>{const o=$('kPgLk');if(o)o.innerHTML=linkH(checarLink(il.value,{meta:S.meta[n],nick:S.cbNick}),esc)})}
-  const cx=b.closest('.kbox');if(cx&&!cx.dataset.noar){cx.dataset.noar='1';cx.addEventListener('click',e=>{if(e.target.closest('[data-noar]'))baixarZip()})}
+  const cx=b.closest('.kbox');if(cx&&!cx.dataset.noar){cx.dataset.noar='1';cx.addEventListener('click',e=>{if(e.target.closest('[data-noar]'))baixarZip();if(e.target.closest('[data-pgduv0]')){const v=(S.pgLink||{})[n];if(v){delete v.duv;save('zs_pglink',S.pgLink)}const el=$('kPgDuv');if(el)el.innerHTML='';toast('A página volta pra ordem normal.')}})}
   b.onclick=async()=>{
     const link=(($('kPgL')||{}).value||'').trim(),site=(($('kPgS')||{}).value||'').trim().slice(0,60);
     if(!linkOk(link)){toast('Cola o teu link de afiliado começando com https://.');return}
@@ -747,9 +777,10 @@ export function ligarPagina(n,tipo){
     if(ab.ordem==='ab'){const cv=campoVersao(link,ab.campoAB),cp=campoRede(link,($('kCvP')||{}).value);
       if(!cv){toast('Pro teste A/B, escreve o campo da versão na rede (o subid que sai no relatório dela).');$('kPgAbC').focus();return}
       if(cv===cp){toast(`O campo da versão não pode ser o mesmo da ponte (${cp}): escolhe outro subid.`);$('kPgAbC').focus();return}}
-    S.pgLink=S.pgLink||{};S.pgLink[n]={link,site,...ajuste,idioma,video,...ab,consent};save('zs_pglink',S.pgLink);
+    const duv=((S.pgLink||{})[n]||{}).duv;
+    S.pgLink=S.pgLink||{};S.pgLink[n]={link,site,...ajuste,idioma,video,...ab,consent,...(duv?{duv}:{})};save('zs_pglink',S.pgLink);
     const dados=dadosDe(await carregarFicha(n),ajuste);
-    const html=htmlPagina({nome:n,link,site,tipo,campo:($('kCvP')||{}).value,dados,rastreio,idioma,video,...ab,consent});
+    const html=htmlPagina({nome:n,link,site,tipo,campo:($('kCvP')||{}).value,dados,rastreio,idioma,video,...ab,consent,duvidas:duv&&duv.ids});
     const out=$('kPgR');if(out)out.innerHTML=`<p class="cnote">A página baixada passou pelo radar de política do ZenSpy:</p>`+htmlRadar(radar(html,n));
     baixarPagina(n,html);toast(avisoFalta(dados));
   };
