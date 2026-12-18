@@ -31,6 +31,7 @@ import {atualizarProdutor} from './produtor.js?v=3';
 import {iniciarPrimeiro,passoPrimeiro,reabrirPrimeiro} from './primeiro.js?v=2';
 import {ligarTour,tourPrimeiraVez} from './tour.js?v=1';
 import {ligarModo} from './modo.js?v=1';
+import {ligarGlossario} from './glossario.js?v=1';
 import {ligarPrints} from './referencia.js?v=13';
 import {ligarCasos,carregarCasos,casosVitrine} from './casos.js?v=1';
 import {ligarIA,mostrarIA} from './ia.js?v=2';
@@ -270,6 +271,7 @@ function ligarEventos(){
   $('guiaBtn').addEventListener('click',abreGuia);
   ligarTour({abrir:abrirComFoco,noDossie:irNoDossie});
   ligarModo();
+  ligarGlossario();   // termos técnicos com explicação curta ao tocar
   const fechaNovid=()=>{$('novid').hidden=true;save('zs_novid',NOVID)};
   $('novidX').addEventListener('click',fechaNovid);
   $('novidVer').addEventListener('click',()=>{fechaNovid();location.href='campeoes.html'});$('guiaX').addEventListener('click',fechaGuia);$('guiaOk').addEventListener('click',fechaGuia);
