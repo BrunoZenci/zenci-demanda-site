@@ -336,7 +336,7 @@ export function renderPiloto(n){
       <p class="kcsv"><button type="button" class="kbtn" data-cp="${esc(scriptAds())}">copiar o script</button> <button type="button" class="kbtn" id="pAuto">📡 usar os números da conta</button></p>
       <p class="cnote">A chave é tua senha pro script: não manda pra ninguém. Pra parar, pausa o script ou apaga a chave no botão 🤖 IA.</p></details>`:''}
      <div id="pRes" aria-live="polite"></div>
-     <p class="cnote">Os relatórios não saem do teu navegador. A conta usa a comissão que você pôs: upsell e reembolso não entram. A régua é ponto de partida, não garantia: o Google precisa de alguns dias e vendas pra aprender.</p></li>
+     <p class="cnote">Os relatórios não saem do teu navegador. A conta usa a comissão que você pôs: o upsell só entra se você puser a média que a rede pagou (o relatório de tráfego da rede mostra), e o reembolso entra pelo campo dele. A régua é ponto de partida, não garantia: o Google precisa de alguns dias e vendas pra aprender.</p></li>
    </ol></div>`;
   if(ult&&ult.n===n)mostrar(n);
   if(!S.demo&&S.sb)carregarComunidade();
@@ -397,7 +397,7 @@ function mostrar(n){
   const LEI=ult.lei?leilaoH(cruzar(ult.lei,{dom:S.dom,n}),{esc,fmt,cname}):'';
   const DEMs=ult.dem?leituraDemora(ult.dem):null;
   const crF=convRede(S.meta[n]),redeF=crF&&crF.carrinho?crF.pct:null;
-  const FUN0=ult.fun?funilH(leituraFunil(ult.fun,{redePct:redeF}),{esc,fmt}):'';
+  const FUN0=ult.fun?funilH(leituraFunil(ult.fun,{redePct:redeF,com:comAtual()}),{esc,fmt}):'';
   if(ult.lei&&!S.dom&&!concTentou){concTentou=true;carregarConc().then(()=>{if(S.aberto===n&&ult&&ult.lei)mostrar(n)})}
   if((IPS||DEMs||FUN0)&&!ult.kw&&!ult.termo&&!(ult.seg||[]).length&&!ult.par&&!ult.ads&&!ult.neg){out.innerHTML=FUN0+demoraH(DEMs,{esc,fmt})+IPS+LEI+'<p class="cnote">Pra ordem do dia e a decisão por palavra, escolhe também o relatório de Palavras-chave.</p>';return}
   const com0=comAtual(),gdR=dados()[n]||{},reemb=+gdR.reemb||0,taxa=+load('zs_taxa',0)||0,com=comReal(com0,reemb,taxa),comTxt=comRealTxt(com0,reemb,taxa);
@@ -435,7 +435,7 @@ function mostrar(n){
    <p><span class="dz ${dg[0]}">${dg[1]} o produto</span> ${esc(dg[2])}</p>
    ${semConv&&tot.custo>0?'<p class="cnote">Nenhuma conversão no relatório. Se já saiu venda na rede, a ponte ainda não subiu ela pro Google (passo 2): a decisão abaixo olha só o gasto sem venda.</p>':''}
    ${tot.vendas===0&&tot.custo>0?naoVendiH(porQueNaoVendi({kws,ter,tot,com,temConv:!!(ult.kw||ult.termo).temConv,chk,neg,am,n}),esc):''}
-   ${ult.fun?funilH(leituraFunil(ult.fun,{cliques:tot.cliques,redePct:cr&&cr.carrinho?cr.pct:null}),{esc,fmt}):''}
+   ${ult.fun?funilH(leituraFunil(ult.fun,{cliques:tot.cliques,redePct:cr&&cr.carrinho?cr.pct:null,com:com0}),{esc,fmt}):''}
    ${ult.par?parcelaH(leituraParcela(ult.par,{escalar:O.c==='e'&&!!(O.esc&&O.esc.ok),parar:O.c==='p',prox:(O.pais&&O.pais.cc)?cname(O.pais.cc):''}),esc):''}
    ${tot.vendas>0?caiuH(porQueCaiu({linhas:(ult.kw||ult.termo).linhas,cot,mercado:ult.ex?(ult.mercado||{}):{ck:checkoutTroca(n),prc:precoTroca(n),ads:delta(n)}}),esc):''}
    ${stAlvo&&stAgora!==stAlvo[0]?`<p class="kcsv"><button type="button" class="kbtn" data-pst="${stAlvo[0]}">marcar ${stAlvo[1]} no Meu teste</button></p>`:''}
@@ -573,7 +573,7 @@ function exemplo(n,com,semVenda=false,caiu=false){
   const dm=[['Campaign report'],[`${f(ini)} - ${f(d)}`],['Campaign','Days to conversion','Conversions'],
     ['ZenSpy · teste','<1 day','2'],['ZenSpy · teste','1 day','1'],['ZenSpy · teste','2 days','1'],['ZenSpy · teste','5 days','1']];
   // tráfego da rede (ClickBank Analytics, aba Traffic): 74 hops dos ~300 cliques, a página segura pouca gente
-  const fu=[['TID','Hops','Initial Impressions','Initial Sales','Hop Conversion Rate'],['zsA','40','23','3','7.50%'],['zsB','34','18','2','5.88%'],['Total','74','41','5','6.76%']];
+  const fu=[['TID','Hops','Initial Impressions','Initial Sales','Hop Conversion Rate','Upsells','Affiliate Earnings'],['zsA','40','23','3','7.50%','2','$552.00'],['zsB','34','18','2','5.88%','1','$346.00'],['Total','74','41','5','6.76%','3','$898.00']];
   // Insights do leilão: 3 sites que o radar conhece e 1 que ele nunca viu, acima de você na maioria das vezes
   const le=[['Auction insights'],[`${f(ini)} - ${f(d)}`],['Display URL domain','Impression share','Overlap rate','Position above rate','Top of page rate','Abs. Top of page rate','Outranking share'],
     ['You','61.20%','--','--','78.40%','32.10%','--'],['healthline-reviews.com','72.50%','68.30%','55.20%','85.10%','41.00%','28.40%'],
@@ -589,7 +589,7 @@ function exemplo(n,com,semVenda=false,caiu=false){
     }
   }
   if(semVenda)for(const A of [kw,te,rd,ap,lc,hr,iv,pc])for(const r of A.slice(3))r[A[2].indexOf('Conversions')]='0';
-  if(semVenda)for(const r of fu.slice(1))r[3]='0',r[4]='0%';
+  if(semVenda)for(const r of fu.slice(1))r[3]='0',r[4]='0%',r[5]='0',r[6]='$0.00';
   return{kw:lerRelatorio(csv(kw)),termo:lerRelatorio(csv(te)),seg:[rd,ap,lc,hr,iv].map(A=>lerSegmento(csv(A))),ads:lerAnuncios(csv(an)),rec:lerRecursos(csv(rc)),lei:lerLeilao(csv(le)),dem:lerDemora(csv(dm)),fun:lerFunil(csv(fu)),par:lerParcela(csv(pc)),neg:lerNegativas(csv(ng)).negativas,log:lerLog(logEx(d)),
     mercado:caiu?{ck:{em:f(new Date(d-4*864e5)),para:['checkout.exemplo.com']},ads:2}:null};
 }
@@ -699,6 +699,7 @@ export function ligarPiloto(opts={}){
       if(!/^\d{4}-\d{2}-\d{2}$/.test(dia)||dia>hoje){toast('Escolhe um dia até hoje.');return}
       guardar(n,'mud',anotar((dados()[n]||{}).mud,dia,ks));mostrar(n);toast('Anotado. Agora espera 3 dias antes de mexer de novo.');return}
     const mt=e.target.closest('[data-mtira]');if(mt){guardar(n,'mud',tirar((dados()[n]||{}).mud,mt.dataset.mtira));mostrar(n);return}
+    const pc=e.target.closest('[data-pcom]');if(pc){const i=$('pCom');if(i){i.value=pc.dataset.pcom;mostrar(n);toast('Comissão trocada pela média que a rede pagou. Reembolso e taxas seguem nos campos deles.')}return}
     if(e.target.closest('#pVooEx')){voo(n,vooExemplo(n));toast('Exemplo de campanha com erros de propósito.');return}
     if(e.target.closest('#pExCa')){ult={n,ex:true,...exemplo(n,comAtual(),false,true)};mostrar(n);toast('Exemplo de produto que vendia e caiu, com números e mercado inventados.');return}
     if(e.target.closest('#pExNv')){ult={n,ex:true,...exemplo(n,comAtual(),true)};mostrar(n);toast('Exemplo sem venda, com números inventados.');return}
