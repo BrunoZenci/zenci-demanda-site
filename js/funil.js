@@ -34,12 +34,13 @@ export function lerFunil(txt){
     if(r.some(x=>/^(total|totais|grand total)/i.test(String(x||'').trim())))continue;
     const a=n0(r[ch]),b=n0(r[ck]),c=n0(r[cv]);if(!a&&!b&&!c)continue;
     hops+=a;chk+=b;vendas+=c;linhas++;
-    if(temG)ganho+=cg>=0?din(r[cg]):din(r[ci])+(cu>=0?din(r[cu]):0);
+    const g=temG?(cg>=0?din(r[cg]):din(r[ci])+(cu>=0?din(r[cu]):0)):0;
     if(cs>=0)ups+=n0(r[cs]);
-    if(ct>=0){const t=String(r[ct]||'').trim()||'(sem tid)';const o=M.get(t)||{tid:t,hops:0,chk:0,vendas:0};o.hops+=a;o.chk+=b;o.vendas+=c;M.set(t,o)}
+    ganho+=g;
+    if(ct>=0){const t=String(r[ct]||'').trim()||'(sem tid)';const o=M.get(t)||{tid:t,hops:0,chk:0,vendas:0,ganho:0};o.hops+=a;o.chk+=b;o.vendas+=c;o.ganho+=g;M.set(t,o)}
   }
   if(!linhas)return{erro:'O relatório da rede não tem linhas com hops ou vendas no período.'};
-  return{funil:true,hops,chk,vendas,ganho:temG?ganho:null,ups:cs>=0?ups:null,tids:[...M.values()].sort((a,b)=>b.hops-a.hops)};
+  return{funil:true,hops,chk,vendas,ganho:temG?ganho:null,temG,ups:cs>=0?ups:null,tids:[...M.values()].sort((a,b)=>b.hops-a.hops)};
 }
 
 // Reembolso real pela rede: na ClickBank, Reporting → Analytics, aba Earnings (Gross Earnings, Refund Debits,
@@ -103,7 +104,7 @@ export function leituraFunil(F,{cliques=0,redePct=null,com=0}={}){
   const cedo=!escapa&&cliques<REG.pagina.min&&F.hops<REG.oferta.min;
   const tids=F.tids.filter(t=>t.hops>=20);
   const cm=comMedia(F);
-  return{cliques,hops:F.hops,chk:F.chk,vendas:F.vendas,pg,pk,pv,escapa,cedo,cm,com,outro:cliques>0&&F.hops>cliques*1.2,redePct,tids:tids.length>=2?tids.slice(0,6):[]};
+  return{cliques,hops:F.hops,chk:F.chk,vendas:F.vendas,pg,pk,pv,escapa,cedo,cm,com,outro:cliques>0&&F.hops>cliques*1.2,redePct,temG:!!F.temG,tids:tids.length>=2?tids.slice(0,6):[]};
 }
 
 const pct=x=>x==null?'':x<.01&&x>0?'menos de 1%':`${Math.round(x*100)}%`;
@@ -126,7 +127,13 @@ export function funilH(R,{esc,fmt}){
     const up=R.cm.ups?` e ${fmt(R.cm.ups)} ${R.cm.ups===1?'upsell':'upsells'}`:'';
     F.push(`💵 Pela rede, cada venda rendeu em média <b>${us(m)}</b> (${fmt(R.cm.vendas)} vendas${up}).${d==null?'':Math.abs(d)<.05?' Bate com a comissão do Piloto.':` No Piloto está ${us(R.com)}: ${d>0?'o upsell paga mais que isso, e a régua fica mais folgada com o número real':'rendeu menos que isso (pacote menor ou comissão diferente), e a régua fica mais apertada com o número real'}. <button type="button" class="kbtn" data-pcom="${Math.round(m*100)/100}">usar ${us(m)} como comissão</button>`}`);
   }
-  const tb=R.tids.length?`<table class="pdec fnt"><tr><th>tid</th><th>hops</th><th>checkout</th><th>vendas</th><th>chegou no checkout</th></tr>${R.tids.map(t=>`<tr><td>${esc(t.tid)}</td><td class="n">${fmt(t.hops)}</td><td class="n">${fmt(t.chk)}</td><td class="n">${fmt(t.vendas)}</td><td class="n">${pct(t.hops?t.chk/t.hops:null)}</td></tr>`).join('')}</table><p class="cnote">Com um tid por campanha ou por versão da página, dá pra ver qual leva mais gente ao checkout antes da venda chegar.</p>`:'';
+  const usd=x=>'US$ '+x.toFixed(2).replace('.',',').replace(/,00$/,'');
+  const G=R.temG&&R.tids.some(t=>t.ganho>0);
+  let lider='';
+  if(G){const T=R.tids.filter(t=>t.hops>=50).map(t=>({...t,epc:t.ganho/t.hops})).sort((a,b)=>b.epc-a.epc);
+    if(T.length>=2&&T[0].vendas>=3&&T[0].epc>=T[1].epc*1.3)lider=`<p>💰 <b>${esc(T[0].tid)}</b> rende ${usd(T[0].epc)} por hop, contra ${usd(T[1].epc)} de ${esc(T[1].tid)}. Pra dividir a verba, olha o quanto cada um rende por pessoa que chega na oferta, não só o número de vendas.</p>`;
+    else if(R.tids.filter(t=>t.ganho>0).length>=2)lider='<p class="cnote">Ainda não dá pra dizer qual tid rende mais por hop: precisa de 50 hops em cada e 3 vendas no da frente, com 30% de diferença.</p>';}
+  const tb=R.tids.length?`<table class="pdec fnt"><tr><th>tid</th><th>hops</th><th>checkout</th><th>vendas</th><th>chegou no checkout</th>${G?'<th>rendeu</th><th>por hop</th>':''}</tr>${R.tids.map(t=>`<tr><td>${esc(t.tid)}</td><td class="n">${fmt(t.hops)}</td><td class="n">${fmt(t.chk)}</td><td class="n">${fmt(t.vendas)}</td><td class="n">${pct(t.hops?t.chk/t.hops:null)}</td>${G?`<td class="n">${usd(t.ganho)}</td><td class="n">${t.hops?usd(t.ganho/t.hops):''}</td>`:''}</tr>`).join('')}</table>${lider}<p class="cnote">Com um tid por campanha ou por versão da página, dá pra ver qual leva mais gente ao checkout antes da venda chegar.</p>`:'';
   return`<div class="fun"><h4>🧭 Onde a venda escapa</h4>
    <div class="fpas">${R.cliques?passo(R.cliques,'cliques no anúncio',''):''}${passo(R.hops,'foram pra oferta',R.cliques?pct(R.pg):'')}${passo(R.chk,'abriram o checkout',pct(R.pk))}${passo(R.vendas,R.vendas===1?'comprou':'compraram',pct(R.pv))}</div>
    ${F.map(t=>`<p>${t}</p>`).join('')}${tb}
