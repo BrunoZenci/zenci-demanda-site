@@ -68,16 +68,22 @@ const LEIT={
   g:['p','gasta sem vender','Clica e não compra: confere se a página responde essa dúvida logo no começo.'],
   a:['a','pouco dado','Ainda pouco clique pra julgar.'],
 };
-export function perguntasH(R,{esc,us,fmt=String,levar=false}){
+const LN={en:'inglês',es:'espanhol',pt:'português',de:'alemão',fr:'francês',it:'italiano'};
+// ad(ids): títulos e descrição pras dúvidas do topo (js/duvanuncio.js); l: idioma da página do kit
+export function perguntasH(R,{esc,us,fmt=String,levar=false,ad=null,l='en'}){
   if(!R||!R.temas.length)return'';
   const T=R.temas,top=R.topo.map(id=>T.find(a=>a.id===id)).filter(Boolean);
   const sl=T.slice(0,6).map(a=>`${a.sl} → #${a.anc}`).join('\n');
+  const A=typeof ad==='function'&&R.topo.length?(ad(R.topo)||[]):[],nt=A.reduce((s,x)=>s+x.t.length,0),nd=A.filter(x=>x.d).length;
   return`<div class="pqs"><p><b>❓ O que as pessoas perguntam</b> <small>${fmt(T.reduce((s,a)=>s+a.termos,0))} termos com dúvida nos teus termos de pesquisa</small></p>
    <table class="pdec"><tr><th>Dúvida</th><th>cliques</th><th>gasto</th><th>vendas</th><th>leitura</th></tr>${T.map(a=>{const L=LEIT[a.dec];return`<tr><td><b>${esc(a.tit)}</b><br><small>ex.: ${esc(a.ex.slice(0,2).join(' / '))}</small></td><td>${fmt(a.cliques)}</td><td>${us(a.custo)}</td><td>${fmt(a.vendas)}${a.cpa!=null?`<br><small>${us(a.cpa)} por venda</small>`:''}</td><td><span class="dz ${L[0]}">${L[1]}</span></td></tr>`}).join('')}</table>
    ${top.length?`<p><b>Responde no começo da página:</b></p><ul class="negs">${top.map(a=>`<li><b>${esc(a.tit)}</b> ${esc(LEIT[a.dec][2])} <small>Mostra ${esc(a.dica)}. Seção #${esc(a.anc)} da página do kit.</small></li>`).join('')}</ul>`:''}
    <p class="kcsv"><button type="button" class="kbtn" data-cp="${esc(sl)}">copiar ${T.slice(0,6).length===1?'o sitelink':`os ${T.slice(0,6).length} sitelinks`} dessas dúvidas</button>${R.lit.length?` <button type="button" class="kbtn" data-cp="${esc(R.lit.map(a=>a.txt).join('\n'))}">copiar ${R.lit.length===1?'a pergunta':`as ${R.lit.length} perguntas`} pro FAQ</button>`:''}</p>
    ${levar&&R.topo.length?`<p class="kcsv"><button type="button" class="kbtn" data-pduv="${esc(R.topo.join(','))}"${levar==='ex'?' data-ex="1"':''}>🔎 abrir a página do kit por ${R.topo.length===1?'essa dúvida':'essas dúvidas'}</button> <small>atalhos no topo e as seções delas logo depois do topo</small></p>`:''}
+   ${A.length?`<div class="pqad"><p><b>📣 No anúncio, a mesma pergunta</b> <small>em ${esc(LN[l]||LN.en)}, o idioma da página</small></p><ul class="negs">${A.map(x=>{const a=T.find(y=>y.id===x.id);return`<li><b>${esc(a?a.tit:x.id)}</b> ${x.t.map(t=>`“${esc(t)}”`).join(' · ')}${x.d?`<br><small>${esc(x.d)}</small>`:''}</li>`}).join('')}</ul>
+    <p class="kcsv"><button type="button" class="kbtn" data-cp="${esc([...A.flatMap(x=>x.t),...A.map(x=>x.d).filter(Boolean)].join('\n'))}">copiar ${nt===1?'o título':`os ${nt} títulos`}${nd?` e ${nd===1?'a descrição':`as ${nd} descrições`}`:''}</button></p>
+    <p class="cnote">Quem busca uma dúvida e vê a mesma pergunta no anúncio clica mais, e o Google mede isso na relevância do anúncio. Põe esses no lugar dos títulos que o Google quase não mostra, no máximo 2 ou 3 por vez, e anota em “Uma mudança por vez”. O anúncio tem até 15 títulos e 4 descrições.</p></div>`:''}
    ${R.lit.length?`<p class="cnote">Perguntas que as pessoas digitaram: ${R.lit.slice(0,5).map(a=>`“${esc(a.txt)}” <small>(${fmt(a.cliques)} ${a.cliques===1?'clique':'cliques'}${a.vendas?`, ${fmt(a.vendas)} ${a.vendas===1?'venda':'vendas'}`:''})</small>`).join(' · ')}. Viram perguntas do FAQ com a resposta do produtor.</p>`:''}
    <p class="cnote">Um termo pode cair em mais de uma dúvida. Os sitelinks levam pras seções da página de review do kit; se a tua página é outra, troca o #. Responde só com o que o produtor e o rótulo dizem, sem prometer resultado.</p></div>`;
 }
-export const PQS_CSS='.pqs{margin:.8em 0}.pqs td small{opacity:.75}';
+export const PQS_CSS='.pqs{margin:.8em 0}.pqs td small{opacity:.75}.pqad{margin:.6em 0}.pqad li small{opacity:.8}';

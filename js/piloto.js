@@ -36,7 +36,8 @@ import {lerAnuncios,recado,recadoH,RECADO_CSS} from './recado.js?v=3';
 import {lerNegativas,conflitos,negativasH,NEG_CSS} from './negativas.js?v=2';
 import {lerEditor,campanhaDo,conferir,prevooH,PVOO_CSS} from './prevoo.js?v=5';
 import {pedacos,pedacosH,NGR_CSS} from './ngramas.js?v=1';
-import {perguntas,perguntasH,PQS_CSS} from './perguntas.js?v=2';
+import {perguntas,perguntasH,PQS_CSS} from './perguntas.js?v=3';
+import {anuncioDuvidas} from './duvanuncio.js?v=1';
 import {lerRecursos,fracos,fracosH,FRC_CSS} from './fracos.js?v=2';
 import {nomesDoRadar,outros,outrosH,OUT_CSS} from './outros.js?v=1';
 import {lerLeilao,cruzar,leilaoH,LCONTA_CSS} from './leilaoconta.js?v=1';
@@ -464,7 +465,7 @@ function mostrar(n){
    ${IPS}
    ${amB}
    ${ter.length?termosH(termosQueVenderam(ter,kws,n,com),esc,us):''}
-   ${ter.length?perguntasH(perguntas(ter,{meta:com*CPA_PCT,ja:t=>{const it=intencao(chave(t),nomeKw(n));return!!(it&&it[0]==='j')}}),{esc,us,fmt,levar:ult.ex?'ex':true}):''}
+   ${ter.length?perguntasH(perguntas(ter,{meta:com*CPA_PCT,ja:t=>{const it=intencao(chave(t),nomeKw(n));return!!(it&&it[0]==='j')}}),{esc,us,fmt,levar:ult.ex?'ex':true,ad:ids=>anuncioDuvidas(ids,n,idiomaInicial(n)),l:idiomaInicial(n)}):''}
    ${ter.length?pedacosH(pedacos(ter,{nome:nomeKw(n),meta:com*CPA_PCT,kws}),{esc,us}):''}
    ${ter.length?outrosH(outros(ter,{nomes:nomesDoRadar(Object.keys(S.products),n),kws}),{esc,us}):''}
    ${ter.length?(neg.length?`<p><b>Negativas pelos termos de pesquisa</b> ${`<button type="button" class="kbtn" data-cp="${esc(neg.map(t=>`[${t.txt}]`).join('\n'))}">copiar ${fmt(neg.length)}</button>`}</p><ul class="negs">${neg.slice(0,20).map(t=>`<li>[${esc(t.txt)}] <small>${esc(t.por)} · ${us(t.custo)}</small></li>`).join('')}</ul><p class="cnote">Em correspondência exata, pra não bloquear busca boa. Confere antes de pôr na campanha.</p>`:'<p class="cnote">Nenhum termo de pesquisa com cara de negativa: nada de quem já comprou nem de busca que não cita o produto.</p>'):(kws.length?'<p class="cnote">Escolhe também o relatório de Termos de pesquisa pra ver as negativas sugeridas.</p>':'')}
