@@ -4,7 +4,7 @@ import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save,fmtDat
 import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,ofertas,cpcRef,tend3m,pctTxt,saiaLongo,soCelular,comCelular,CELULAR_DESDE,quedaDe} from '../stats.js?v=14';
 import {nichoDe,rotuloNicho} from '../nicho.js';
 import {dadosExtra} from '../api.js?v=17';
-import {renderKit} from '../kit.js?v=20';
+import {renderKit} from '../kit.js?v=21';
 import {fraseMudou,chaveColeta} from '../mudou.js?v=7';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
 import {cmpBtn} from '../comparar.js?v=7';
@@ -25,7 +25,7 @@ import {provaTxt} from '../testes.js?v=2';
 import {renderNumeros,ligarNumeros,contaComunidade} from '../numeros.js?v=1';
 import {linkTransp,ESPIAO_TIT,ESPIAO_DICA} from '../espiao.js?v=1';
 import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=9';
-import {renderPiloto} from '../piloto.js?v=84';
+import {renderPiloto} from '../piloto.js?v=85';
 import {seloMarcaH,carregarMarca} from '../marca.js?v=3';
 import {caixaGerenteH} from '../gerente.js?v=1';
 ligarSazonal();ligarRelatorio();
