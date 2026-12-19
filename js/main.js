@@ -29,12 +29,13 @@ import {procuraFirme} from './firme.js';
 import {atualizarSaturacao} from './saturacao.js?v=10';
 import {atualizarProdutor} from './produtor.js?v=3';
 import {iniciarPrimeiro,passoPrimeiro,reabrirPrimeiro} from './primeiro.js?v=2';
-import {ligarTour,tourPrimeiraVez} from './tour.js?v=1';
+import {ligarTour,tourPrimeiraVez} from './tour.js?v=2';
 import {ligarModo} from './modo.js?v=1';
 import {ligarGlossario} from './glossario.js?v=1';
 import {ligarMapaPiloto} from './pilmapa.js?v=1';
 import {ligarPainelEnxuto,painelEnxuto} from './painelenx.js?v=1';
 import {ligarMapaKit} from './kitmapa.js?v=1';
+import {ligarTopoEnxuto,topoEnxuto} from './topoenx.js?v=1';
 import {ligarPrints} from './referencia.js?v=13';
 import {ligarCasos,carregarCasos,casosVitrine} from './casos.js?v=1';
 import {ligarIA,mostrarIA} from './ia.js?v=2';
@@ -278,6 +279,7 @@ function ligarEventos(){
   ligarMapaPiloto();  // no só o essencial, as leituras extras do Piloto viram atalhos
   ligarPainelEnxuto();  // no só o essencial, destaques, panorama e mapa da procura ficam guardados no painel
   ligarMapaKit();  // no só o essencial, as caixas extras do kit viram atalhos
+  ligarTopoEnxuto();  // no só o essencial, Campeões, Contas, IA e Como ler vão pro menu ☰ Mais do topo
   const fechaNovid=()=>{$('novid').hidden=true;save('zs_novid',NOVID)};
   $('novidX').addEventListener('click',fechaNovid);
   $('novidVer').addEventListener('click',()=>{fechaNovid();location.href='campeoes.html'});$('guiaX').addEventListener('click',fechaGuia);$('guiaOk').addEventListener('click',fechaGuia);
@@ -341,7 +343,7 @@ async function carregar(pre){
     sincronizarTestes();carregarProvas();carregarCasos();   // mesa de testes da conta e a contagem entre clientes (sem esperar)
     sincronizarBuscas();sincronizarConta(aplicarRegua);   // buscas salvas e régua na conta (vão pro resumo por e-mail)
     iniciarPrimeiro({aplicar:aplicarFiltros,abrir:abrirComFoco,noDossie:irNoDossie,guardar:mostrarGuardar});   // antes do guia marcar "ja viu"
-    if(!load('zs_guia',0)){save('zs_novid',NOVID);save('zs_guia',1);if(!load('zs_modo',''))save('zs_modo','ess');ligarModo();painelEnxuto();setTimeout(tourPrimeiraVez,900)}   // quem chega agora ve o tour do caminho principal; o guia completo fica no Como ler
+    if(!load('zs_guia',0)){save('zs_novid',NOVID);save('zs_guia',1);if(!load('zs_modo',''))save('zs_modo','ess');ligarModo();painelEnxuto();topoEnxuto();setTimeout(tourPrimeiraVez,900)}   // quem chega agora ve o tour do caminho principal; o guia completo fica no Como ler
     else if(load('zs_novid','')!==NOVID)$('novid').hidden=false;   // quem ja usava: aviso das novidades
   }catch(e){console.error(e);if(await sessaoInvalida(e))return;$('greetT').textContent='Deu ruim ao carregar.';$('greetS').textContent='Atualiza a página daqui a pouco.'}
   finally{document.documentElement.classList.remove('carregando','entrando')}
