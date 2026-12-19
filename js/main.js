@@ -38,6 +38,7 @@ import {ligarMapaKit} from './kitmapa.js?v=1';
 import {ligarTopoEnxuto,topoEnxuto} from './topoenx.js?v=1';
 import {ligarCartoesEnxutos,cartoesEnxutos} from './cardenx.js?v=1';
 import {ligarHeroEnxuto,heroEnxuto,verPrimeiroMesmo} from './heroenx.js?v=1';
+import {ligarAdsEnxutos} from './adsmapa.js?v=1';
 import {ligarPrints} from './referencia.js?v=13';
 import {ligarCasos,carregarCasos,casosVitrine} from './casos.js?v=1';
 import {ligarIA,mostrarIA} from './ia.js?v=2';
@@ -284,6 +285,7 @@ function ligarEventos(){
   ligarTopoEnxuto();  // no só o essencial, Campeões, Contas, IA e Como ler vão pro menu ☰ Mais do topo
   ligarCartoesEnxutos();  // no só o essencial, cada cartão da lista mostra só os selos que mudam a decisão
   ligarHeroEnxuto();  // no só o essencial, com o O que anunciar na tela, o Top 3 repetido e os Primeiros passos ficam guardados
+  ligarAdsEnxutos();  // no só o essencial, as leituras em volta dos anúncios do dossiê viram atalhos
   const fechaNovid=()=>{$('novid').hidden=true;save('zs_novid',NOVID)};
   $('novidX').addEventListener('click',fechaNovid);
   $('novidVer').addEventListener('click',()=>{fechaNovid();location.href='campeoes.html'});$('guiaX').addEventListener('click',fechaGuia);$('guiaOk').addEventListener('click',fechaGuia);
