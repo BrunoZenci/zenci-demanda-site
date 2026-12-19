@@ -13,9 +13,9 @@ export function emAndamento(D,max=3){
     .filter(o=>o.i>=0)
     .sort((a,b)=>b.em-a.em).slice(0,max);
 }
-export function faixaH(L){
+export function faixaH(L,ex=false){
   if(!L.length)return'';
-  return`<div class="cfaixa" data-cont="1"><p class="agkick">▶ Continuar de onde parou</p><ul>${L.map(o=>`<li><button type="button" data-p="${esc(o.n)}" data-gopil="1"><b>${esc(o.n)}</b><span>Próximo: passo ${o.i+1} de 4, ${esc(PASSOS[o.i].charAt(0).toLowerCase()+PASSOS[o.i].slice(1))}</span><small>${o.feitos} de 4 passos feitos no Piloto</small></button></li>`).join('')}</ul></div>`;
+  return`<div class="cfaixa" data-cont="1"><p class="agkick">▶ Continuar de onde parou${ex?' (exemplo)':''}</p><ul>${L.map(o=>`<li><button type="button" data-p="${esc(o.n)}" data-gopil="1"><b>${esc(o.n)}</b><span>Próximo: passo ${o.i+1} de 4, ${esc(PASSOS[o.i].charAt(0).toLowerCase()+PASSOS[o.i].slice(1))}</span><small>${ex?'exemplo: na tua conta aparece o produto que você começou no Piloto':`${o.feitos} de 4 passos feitos no Piloto`}</small></button></li>`).join('')}</ul></div>`;
 }
 function css(){
   if($('contCss'))return;
@@ -29,13 +29,15 @@ function css(){
 }
 export function continuar(){
   const el=$('agora');if(!el)return;
-  const L=emAndamento(load('zs_piloto',{}));
+  let L=emAndamento(load('zs_piloto',{})),ex=false;
+  // demonstração sem Piloto começado: mostra como fica com o primeiro produto do "O que anunciar"
+  if(!L.length&&S.demo){const c=el.querySelector('.aggrid [data-p]');if(c&&c.dataset.p){L=[{n:c.dataset.p,i:1,feitos:1,em:0}];ex=true}}
   const velha=el.querySelector(':scope>.cfaixa');
   if(!L.length){if(velha)velha.remove();return}
-  const k=L.map(o=>o.n+':'+o.i+':'+o.feitos).join('|');
+  const k=(ex?'ex|':'')+L.map(o=>o.n+':'+o.i+':'+o.feitos).join('|');
   if(velha){if(velha.dataset.k===k)return;velha.remove()}
   css();
-  const t=document.createElement('div');t.innerHTML=faixaH(L);const f=t.firstElementChild;f.dataset.k=k;
+  const t=document.createElement('div');t.innerHTML=faixaH(L,ex);const f=t.firstElementChild;f.dataset.k=k;
   const g=el.querySelector(':scope>.gfaixa');
   if(g)g.after(f);else el.insertBefore(f,el.firstChild);
 }
