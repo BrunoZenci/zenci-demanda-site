@@ -37,6 +37,7 @@ import {ligarPainelEnxuto,painelEnxuto} from './painelenx.js?v=1';
 import {ligarMapaKit} from './kitmapa.js?v=1';
 import {ligarTopoEnxuto,topoEnxuto} from './topoenx.js?v=1';
 import {ligarCartoesEnxutos,cartoesEnxutos} from './cardenx.js?v=1';
+import {ligarHeroEnxuto,heroEnxuto,verPrimeiroMesmo} from './heroenx.js?v=1';
 import {ligarPrints} from './referencia.js?v=13';
 import {ligarCasos,carregarCasos,casosVitrine} from './casos.js?v=1';
 import {ligarIA,mostrarIA} from './ia.js?v=2';
@@ -174,7 +175,7 @@ let paleta=null;
 async function abrePaleta(inicial){
   if(!Object.keys(S.products).length)return;
   try{paleta=paleta||await import('./paleta.js?v=19')}catch(e){console.error(e);return}
-  paleta.abrirPaleta({abrir:abrirComFoco,aplicar:aplicarFiltros,comparar:abrirComparacao,tema:()=>$('temaBtn').click(),guia:abreGuia,primeiro:reabrirPrimeiro,
+  paleta.abrirPaleta({abrir:abrirComFoco,aplicar:aplicarFiltros,comparar:abrirComparacao,tema:()=>$('temaBtn').click(),guia:abreGuia,primeiro:()=>{verPrimeiroMesmo();reabrirPrimeiro()},
     vista:v=>{S.vista=v;save('zs_vista',v);renderLista();irPraLista()},pedir:t=>{$('q').value=t;pedir()},dominio:verDominio},inicial);
 }
 
@@ -282,6 +283,7 @@ function ligarEventos(){
   ligarMapaKit();  // no só o essencial, as caixas extras do kit viram atalhos
   ligarTopoEnxuto();  // no só o essencial, Campeões, Contas, IA e Como ler vão pro menu ☰ Mais do topo
   ligarCartoesEnxutos();  // no só o essencial, cada cartão da lista mostra só os selos que mudam a decisão
+  ligarHeroEnxuto();  // no só o essencial, com o O que anunciar na tela, o Top 3 repetido e os Primeiros passos ficam guardados
   const fechaNovid=()=>{$('novid').hidden=true;save('zs_novid',NOVID)};
   $('novidX').addEventListener('click',fechaNovid);
   $('novidVer').addEventListener('click',()=>{fechaNovid();location.href='campeoes.html'});$('guiaX').addEventListener('click',fechaGuia);$('guiaOk').addEventListener('click',fechaGuia);
@@ -345,7 +347,7 @@ async function carregar(pre){
     sincronizarTestes();carregarProvas();carregarCasos();   // mesa de testes da conta e a contagem entre clientes (sem esperar)
     sincronizarBuscas();sincronizarConta(aplicarRegua);   // buscas salvas e régua na conta (vão pro resumo por e-mail)
     iniciarPrimeiro({aplicar:aplicarFiltros,abrir:abrirComFoco,noDossie:irNoDossie,guardar:mostrarGuardar});   // antes do guia marcar "ja viu"
-    if(!load('zs_guia',0)){save('zs_novid',NOVID);save('zs_guia',1);if(!load('zs_modo',''))save('zs_modo','ess');ligarModo();painelEnxuto();topoEnxuto();cartoesEnxutos();setTimeout(tourPrimeiraVez,900)}   // quem chega agora ve o tour do caminho principal; o guia completo fica no Como ler
+    if(!load('zs_guia',0)){save('zs_novid',NOVID);save('zs_guia',1);if(!load('zs_modo',''))save('zs_modo','ess');ligarModo();painelEnxuto();topoEnxuto();cartoesEnxutos();heroEnxuto();setTimeout(tourPrimeiraVez,900)}   // quem chega agora ve o tour do caminho principal; o guia completo fica no Como ler
     else if(load('zs_novid','')!==NOVID)$('novid').hidden=false;   // quem ja usava: aviso das novidades
   }catch(e){console.error(e);if(await sessaoInvalida(e))return;$('greetT').textContent='Deu ruim ao carregar.';$('greetS').textContent='Atualiza a página daqui a pouco.'}
   finally{document.documentElement.classList.remove('carregando','entrando')}
