@@ -40,6 +40,7 @@ import {ligarCartoesEnxutos,cartoesEnxutos} from './cardenx.js?v=1';
 import {ligarHeroEnxuto,heroEnxuto,verPrimeiroMesmo} from './heroenx.js?v=1';
 import {ligarAdsEnxutos} from './adsmapa.js?v=1';
 import {ligarOfertasEnxutas} from './ofenx.js?v=1';
+import {ligarPilotoPassos} from './pilpasso.js?v=1';
 import {ligarPrints} from './referencia.js?v=13';
 import {ligarCasos,carregarCasos,casosVitrine} from './casos.js?v=1';
 import {ligarIA,mostrarIA} from './ia.js?v=2';
@@ -288,6 +289,7 @@ function ligarEventos(){
   ligarHeroEnxuto();  // no só o essencial, com o O que anunciar na tela, o Top 3 repetido e os Primeiros passos ficam guardados
   ligarAdsEnxutos();  // no só o essencial, as leituras em volta dos anúncios do dossiê viram atalhos
   ligarOfertasEnxutas();  // no só o essencial, Onde promover mostra a melhor oferta e guarda as outras plataformas
+  ligarPilotoPassos();  // no só o essencial, o Piloto abre só o passo em que a pessoa está
   const fechaNovid=()=>{$('novid').hidden=true;save('zs_novid',NOVID)};
   $('novidX').addEventListener('click',fechaNovid);
   $('novidVer').addEventListener('click',()=>{fechaNovid();location.href='campeoes.html'});$('guiaX').addEventListener('click',fechaGuia);$('guiaOk').addEventListener('click',fechaGuia);
