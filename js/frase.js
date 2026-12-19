@@ -19,6 +19,7 @@ import {linhaForca} from './forca.js?v=3';
 import {aprendeuDe,levarPara,levarTxt} from './levar.js?v=4';
 import {palavrasLocais,negativasLocais,NOME_LINGUA} from './idioma/palavras.js?v=2';
 import {bloqueadaPor} from './negativas.js?v=2';
+import {essencial} from './modo.js?v=1';
 
 /* ---------- leitura da frase (sem IA) ---------- */
 export const normaliza=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
@@ -277,7 +278,7 @@ async function rodar(txt){
     const m=S.meta[c.n]||{};
     const radarH=await radarTxt(K.pagina,c.n);
     await passo('pagina',`<div class="frpg"><iframe id="frPgV" title="Prévia da página de review de ${esc(c.n)}" sandbox="" loading="lazy" srcdoc="${esc(K.pagina)}"></iframe></div><div id="frRad">${radarH}</div>
-      <p class="cnote">Presell de review <span id="frIdN">${esc(NOME_IDI[ctx.idioma]||'em inglês')}</span> (o idioma troca no fim), pronta pra subir na tua hospedagem. No formato das reviews que aprovam em saúde, no tema do produto, já com foto, preços, rótulo e garantia lidos na página do produtor.</p>${resumoFicha((S.ficha||{})[c.n])}`,1300,r);prog(3);
+      <p class="cnote">Presell de review <span id="frIdN">${esc(NOME_IDI[ctx.idioma]||'em inglês')}</span> (o idioma troca no fim, em Mais ajustes da página), pronta pra subir na tua hospedagem. No formato das reviews que aprovam em saúde, no tema do produto, já com foto, preços, rótulo e garantia lidos na página do produtor.</p>${resumoFicha((S.ficha||{})[c.n])}`,1300,r);prog(3);
     await passo('palavras',`<p>${fmt(K.kws.length)} palavras pra ${esc(cname(c.cc))}${K.medidas?`, ${fmt(Math.min(K.medidas,K.kws.length))} delas medidas na coleta`:''}, em [exata] e "frase", e ${fmt(K.negs.length)} negativas (loja, quem já comprou, quem não compra).</p>${K.lev?`<p class="chk ok">🧳 ${esc(levarTxt(K.lev,cname))}</p>`:''}
       <div id="frKw">${kwsH(K)}</div>`,1100,r);prog(4);
     await passo('anuncio',`<p>${fmt(K.T.length)} títulos (até 30 letras) e ${fmt(K.D.length)} descrições (até 90) <span id="frIdA">${esc(NOME_IDI[ctx.idioma]||'em inglês')}</span>, no idioma da página, dentro das regras de saúde do Google Ads, mais ${fmt(K.R.sl.length)} sitelinks e ${fmt(K.R.co.length)} frases de destaque.</p>
@@ -295,18 +296,23 @@ async function radarTxt(html,n){
   try{const{radar}=await import('./radar.js?v=5');const rd=radar(html,n);const rr=(rd.achados||[]).filter(a=>a.nivel==='r').length;
     return rr?`<p class="chk a">${rr} ponto pra revisar na régua de política.</p>`:`<p class="chk ok">Passou no radar de política do ZenSpy: sem promessa de cura, com aviso de afiliado, da FDA, privacidade e termos.</p>`}catch(e){console.error(e);return''}
 }
+// No "só o essencial", os ajustes da página (idioma, vídeo, rastreio, dados do site, ordem e consentimento) ficam
+// numa caixa fechada: à vista só o link, a URL e os dois botões. Os campos continuam no lugar e com o mesmo valor.
+function maisAjustes(html){
+  return`<details class="frmais"${essencial()?'':' open'}><summary>⚙ Mais ajustes da página <small>(idioma, vídeo, rastreio, dados do site, ordem e consentimento)</small></summary>${html}</details>`;
+}
 function fimH(c,K,ped,seg){
   return`<div class="frfim"><span class="stk g frpronta">Pronta</span>
     <p class="frseg">Campanha de <b>${esc(c.n)}</b> ${esc(emPais(c.cc))} montada em <b>${esc(seg)} s</b>.</p>
     <div class="convg"><label>Teu link de afiliado <small>(pra página)</small><input id="frLink" type="url" inputmode="url" placeholder="https://..." spellcheck="false"></label>
       <label>URL da tua página de review <small>(pro anúncio, opcional)</small><input id="frUrl" type="url" inputmode="url" placeholder="https://teusite.com/review" spellcheck="false"></label></div>
     <div id="frLinkLk" aria-live="polite"></div>
-    ${seletorIdioma('frI',ctx.idioma||'en')}
+    ${maisAjustes(`${seletorIdioma('frI',ctx.idioma||'en')}
     ${campoVideo('frD',c.n,((S.pgLink||{})[c.n]||{}).video)}
     ${campoRastreio('frD')}
     ${camposPagina('frD',(S.pgLink||{})[c.n]||{})}
     ${campoOrdem('frD',(S.pgLink||{})[c.n]||{})}
-    ${campoConsent('frD',((S.pgLink||{})[c.n]||{}).consent!=null?(S.pgLink||{})[c.n].consent:ehEuropa(ped.europa||c.cc))}
+    ${campoConsent('frD',((S.pgLink||{})[c.n]||{}).consent!=null?(S.pgLink||{})[c.n].consent:ehEuropa(ped.europa||c.cc))}`)}
     <p class="frbtns"><button type="button" class="btn sig" id="frPg"><b>1 ⬇ Página de review (.html)</b></button><button type="button" class="btn ghost" id="frCsv"><b>2 ⬇ Campanha pro Google Ads Editor</b></button></p>
     ${guiaNoAr()}
     <p class="frbtns"><button type="button" class="kbtn" id="frAbre">abrir ${esc(c.n)} no ZenSpy</button><button type="button" class="kbtn" id="frNova">montar outra</button></p>

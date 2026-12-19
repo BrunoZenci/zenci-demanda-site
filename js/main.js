@@ -2,8 +2,8 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,pl,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=14';
-import {renderAgora,ligarAgora} from './agora.js?v=60';
-import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=82';
+import {renderAgora,ligarAgora} from './agora.js?v=61';
+import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=83';
 import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos,renderProd} from './views/dossie.js?v=134';
 import {ligarPiloto} from './piloto.js?v=86';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou,chaveColeta} from './mudou.js?v=7';
@@ -33,6 +33,8 @@ import {ligarTour,tourPrimeiraVez} from './tour.js?v=1';
 import {ligarModo} from './modo.js?v=1';
 import {ligarGlossario} from './glossario.js?v=1';
 import {ligarMapaPiloto} from './pilmapa.js?v=1';
+import {ligarPainelEnxuto,painelEnxuto} from './painelenx.js?v=1';
+import {ligarMapaKit} from './kitmapa.js?v=1';
 import {ligarPrints} from './referencia.js?v=13';
 import {ligarCasos,carregarCasos,casosVitrine} from './casos.js?v=1';
 import {ligarIA,mostrarIA} from './ia.js?v=2';
@@ -274,6 +276,8 @@ function ligarEventos(){
   ligarModo();
   ligarGlossario();   // termos técnicos com explicação curta ao tocar
   ligarMapaPiloto();  // no só o essencial, as leituras extras do Piloto viram atalhos
+  ligarPainelEnxuto();  // no só o essencial, destaques, panorama e mapa da procura ficam guardados no painel
+  ligarMapaKit();  // no só o essencial, as caixas extras do kit viram atalhos
   const fechaNovid=()=>{$('novid').hidden=true;save('zs_novid',NOVID)};
   $('novidX').addEventListener('click',fechaNovid);
   $('novidVer').addEventListener('click',()=>{fechaNovid();location.href='campeoes.html'});$('guiaX').addEventListener('click',fechaGuia);$('guiaOk').addEventListener('click',fechaGuia);
@@ -299,7 +303,7 @@ function ligarEventos(){
   const ids={tGreen:S.th.g,tYellow:S.th.y,tNoise:S.th.n,tMin:S.th.m};
   Object.keys(ids).forEach(id=>{$(id).value=ids[id];$(id).addEventListener('input',()=>{S.th={g:+$('tGreen').value||1000,y:+$('tYellow').value||300,n:+$('tNoise').value||30,m:+$('tMin').value||300};renderTudo()})});
   // da frase a campanha (js/frase.js): carrega so quando abre
-  const abreFrase=t=>import('./frase.js?v=46').then(m=>m.abrirFrase({abrir:abrirComFoco},t||'')).catch(e=>{console.error(e);toast('Não deu pra abrir agora. Recarrega a página.')});
+  const abreFrase=t=>import('./frase.js?v=47').then(m=>m.abrirFrase({abrir:abrirComFoco},t||'')).catch(e=>{console.error(e);toast('Não deu pra abrir agora. Recarrega a página.')});
   $('fraseBtn').addEventListener('click',()=>abreFrase(''));
   // socorro de conta suspensa ou anúncio reprovado (js/socorro.js): carrega so quando abre
   $('contasBtn').addEventListener('click',()=>import('./contas.js?v=24').then(m=>m.abrirContas()).catch(e=>{console.error(e);toast('Não deu pra abrir agora. Recarrega a página.')}));
@@ -337,7 +341,7 @@ async function carregar(pre){
     sincronizarTestes();carregarProvas();carregarCasos();   // mesa de testes da conta e a contagem entre clientes (sem esperar)
     sincronizarBuscas();sincronizarConta(aplicarRegua);   // buscas salvas e régua na conta (vão pro resumo por e-mail)
     iniciarPrimeiro({aplicar:aplicarFiltros,abrir:abrirComFoco,noDossie:irNoDossie,guardar:mostrarGuardar});   // antes do guia marcar "ja viu"
-    if(!load('zs_guia',0)){save('zs_novid',NOVID);save('zs_guia',1);if(!load('zs_modo',''))save('zs_modo','ess');ligarModo();setTimeout(tourPrimeiraVez,900)}   // quem chega agora ve o tour do caminho principal; o guia completo fica no Como ler
+    if(!load('zs_guia',0)){save('zs_novid',NOVID);save('zs_guia',1);if(!load('zs_modo',''))save('zs_modo','ess');ligarModo();painelEnxuto();setTimeout(tourPrimeiraVez,900)}   // quem chega agora ve o tour do caminho principal; o guia completo fica no Como ler
     else if(load('zs_novid','')!==NOVID)$('novid').hidden=false;   // quem ja usava: aviso das novidades
   }catch(e){console.error(e);if(await sessaoInvalida(e))return;$('greetT').textContent='Deu ruim ao carregar.';$('greetS').textContent='Atualiza a página daqui a pouco.'}
   finally{document.documentElement.classList.remove('carregando','entrando')}
