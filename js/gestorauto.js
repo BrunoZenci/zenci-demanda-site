@@ -5,6 +5,9 @@
 // Piloto automático (config pilotoAuto:true, depois de supabase/gestor_acoes.sql): o script v3 com SO_LER = false
 // também aplica as ordens que o assinante APROVOU no painel, com travas (até 20 por dia, orçamento no máximo +20%
 // e só se ninguém mexeu nele, lance só em CPC manual, negativa sempre exata). Sem aprovação, não muda nada.
+// Campanha direto na conta (config campanhaAuto, depois de supabase/gestor_campanhas.sql): o script v4 também cria
+// a campanha do kit que o assinante aprovou (js/subirconta.js), sempre PAUSADA, numa só chamada AdsApp.mutateAll
+// (tudo ou nada; developers.google.com/google-ads/scripts/docs/campaigns/search/required-components).
 import {S} from './state.js';
 
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
@@ -14,7 +17,7 @@ const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zen
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v3';
+export const VERSAO='v4';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
   const so=!(aplica&&pilotoLigado());
@@ -24,7 +27,9 @@ export function scriptAds(chave='',aplica=false){
 // SO_LER = true: só lê a conta, não pausa, não muda lance, não cria nada.
 // SO_LER = false: também aplica as ordens que VOCÊ aprovou no painel do ZenSpy (botão Aplicar na conta), com travas:
 // até 20 por dia, orçamento sobe no máximo 20% e só se ninguém mexeu nele desde a ordem, lance só em CPC manual,
-// negativa sempre em correspondência exata. Sem a tua aprovação no painel, nada muda. No modo Visualizar, nada se aplica.
+// negativa sempre em correspondência exata. Também cria a campanha do kit que você aprovou no ZenSpy (botão Subir
+// direto na conta), sempre PAUSADA: ela só roda quando você ativar no Google Ads. Sem a tua aprovação no painel, nada
+// muda. No modo Visualizar, nada se aplica.
 var SO_LER = ${so};
 var CHAVE = '${k}'; // tua chave do ZenSpy: não mostra pra ninguém
 var ENDERECO = '${endereco()}';
@@ -82,6 +87,48 @@ function aplicar(a) {
   }
   return feito ? { ok: true, msg: 'Feito em ' + feito + (feito === 1 ? ' item.' : ' itens.') } : { ok: false, msg: 'Nada pra mudar: já estava assim ou a palavra não foi encontrada.' };
 }
+var GEO = { US: 2840, GB: 2826, CA: 2124, AU: 2036, NZ: 2554, IE: 2372 };
+var LINGUA = { en: 1000, de: 1001, fr: 1002, es: 1003, it: 1004, pt: 1014 };
+function aspas(s) { return String(s).replace(/\\\\/g, '\\\\\\\\').replace(/'/g, "\\\\'"); }
+function micros(v) { return String(Math.round(Number(v) * 1e6)); }
+function criarCampanha(p) {
+  var conta = AdsApp.currentAccount(), moeda = conta.getCurrencyCode();
+  if (!p || !p.nome || !GEO[p.pais] || !LINGUA[p.idioma]) return { ok: false, msg: 'Plano incompleto.' };
+  if (p.moeda !== moeda) return { ok: false, msg: 'A conta é em ' + moeda + ' e o plano veio em ' + p.moeda + '. Monta de novo no ZenSpy com a moeda da conta.' };
+  if (!(p.orc > 0) || !(p.cpc > 0) || p.cpc > p.orc) return { ok: false, msg: 'Orçamento ou lance fora da trava.' };
+  if (AdsApp.search("SELECT campaign.id FROM campaign WHERE campaign.name = '" + aspas(p.nome) + "' AND campaign.status != 'REMOVED'").hasNext())
+    return { ok: false, msg: 'Já existe uma campanha com esse nome na conta: nada foi criado.' };
+  var cid = conta.getCustomerId().replace(/-/g, ''), id = -1, ops = [], i;
+  function tmp(tipo) { return 'customers/' + cid + '/' + tipo + '/' + (id--); }
+  var orc = tmp('campaignBudgets'), camp = tmp('campaigns'), grupo = tmp('adGroups');
+  ops.push({ campaignBudgetOperation: { create: { resourceName: orc, name: p.nome + ' · ' + new Date().getTime(), amountMicros: micros(p.orc), deliveryMethod: 'STANDARD', explicitlyShared: false } } });
+  ops.push({ campaignOperation: { create: { resourceName: camp, name: p.nome, status: 'PAUSED', advertisingChannelType: 'SEARCH', campaignBudget: orc,
+    manualCpc: { enhancedCpcEnabled: false }, networkSettings: { targetGoogleSearch: true, targetSearchNetwork: false, targetContentNetwork: false, targetPartnerSearchNetwork: false },
+    geoTargetTypeSetting: { positiveGeoTargetType: 'PRESENCE' }, containsEuPoliticalAdvertising: 'DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING' } } });
+  ops.push({ campaignCriterionOperation: { create: { campaign: camp, location: { geoTargetConstant: 'geoTargetConstants/' + GEO[p.pais] } } } });
+  ops.push({ campaignCriterionOperation: { create: { campaign: camp, language: { languageConstant: 'languageConstants/' + LINGUA[p.idioma] } } } });
+  for (i = 0; i < (p.negs || []).length; i++) ops.push({ campaignCriterionOperation: { create: { campaign: camp, negative: true, keyword: { text: p.negs[i], matchType: 'BROAD' } } } });
+  ops.push({ adGroupOperation: { create: { resourceName: grupo, name: p.grupo, status: 'ENABLED', campaign: camp, type: 'SEARCH_STANDARD', cpcBidMicros: micros(p.cpc) } } });
+  for (i = 0; i < p.kws.length; i++) ops.push({ adGroupCriterionOperation: { create: { adGroup: grupo, status: 'ENABLED', keyword: { text: p.kws[i].t, matchType: p.kws[i].m } } } });
+  var tit = [], des = [];
+  for (i = 0; i < p.tit.length; i++) tit.push(i === 0 && p.fixa ? { text: p.tit[i], pinnedField: 'HEADLINE_1' } : { text: p.tit[i] });
+  for (i = 0; i < p.des.length; i++) des.push({ text: p.des[i] });
+  ops.push({ adGroupAdOperation: { create: { adGroup: grupo, status: 'ENABLED', ad: { finalUrls: [p.url], responsiveSearchAd: { headlines: tit, descriptions: des, path1: p.path1 || '' } } } } });
+  for (i = 0; i < (p.sl || []).length; i++) {
+    var a = tmp('assets'), s = p.sl[i], sl = { linkText: s.t };
+    if (s.d1 && s.d2) { sl.description1 = s.d1; sl.description2 = s.d2; }
+    ops.push({ assetOperation: { create: { resourceName: a, finalUrls: [s.u], sitelinkAsset: sl } } });
+    ops.push({ campaignAssetOperation: { create: { campaign: camp, asset: a, fieldType: 'SITELINK' } } });
+  }
+  for (i = 0; i < (p.co || []).length; i++) {
+    var b = tmp('assets');
+    ops.push({ assetOperation: { create: { resourceName: b, calloutAsset: { calloutText: p.co[i] } } } });
+    ops.push({ campaignAssetOperation: { create: { campaign: camp, asset: b, fieldType: 'CALLOUT' } } });
+  }
+  var R = AdsApp.mutateAll(ops, { partialFailure: false });
+  for (i = 0; i < R.length; i++) if (!R[i].isSuccessful()) return { ok: false, msg: 'O Google recusou, nada foi criado: ' + String(R[i].getErrorMessages().join('; ')).slice(0, 220) };
+  return { ok: true, msg: 'Campanha criada pausada: ' + p.nome + '. Confere e ativa no Google Ads.' };
+}
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var kw = [], termo = [], camp = [], it, r;
@@ -109,7 +156,14 @@ function main() {
     Logger.log('Ordem ' + A[i].id + ' (' + A[i].tipo + '): ' + x.msg);
     res.push({ id: A[i].id, ok: x.ok, msg: x.msg });
   }
-  if (res.length) enviar({ resultados: res });
+  var N = (aplica && R && R.novas) || [], rc = [];
+  for (var j = 0; j < N.length && j < 3; j++) {
+    var y;
+    try { y = criarCampanha(N[j].plano); } catch (e) { y = { ok: false, msg: String(e && e.message || e).slice(0, 200) }; }
+    Logger.log('Campanha ' + N[j].id + ': ' + y.msg);
+    rc.push({ id: N[j].id, ok: y.ok, msg: y.msg });
+  }
+  if (res.length || rc.length) enviar({ resultados: res, resultados_camp: rc });
 }
 `;
 }

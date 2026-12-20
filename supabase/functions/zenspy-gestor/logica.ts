@@ -82,3 +82,41 @@ export function resultados(L: unknown) {
   }
   return out;
 }
+
+// Campanha direto na conta (supabase/gestor_campanhas.sql): o plano que o assinante aprovou no kit vira o que o
+// Script v4 recebe, conferido de novo aqui (país e idioma conhecidos, moeda, orçamento e lance com trava, URL https,
+// tamanhos do Google). Plano fora da régua não vai pra conta.
+export const MAX_NOVAS = 3;
+export const GEO_OK = new Set(["US", "GB", "CA", "AU", "NZ", "IE"]);
+export const LINGUA_OK = new Set(["en", "de", "fr", "es", "it", "pt"]);
+const URL_OK = /^https:\/\/[^\s/<>"]+\.[^\s<>"]+$/i;
+const host = (u: string) => { try { return new URL(u).host.toLowerCase(); } catch { return ""; } };
+const textos = (v: unknown, max: number, n: number) => [...new Set((Array.isArray(v) ? v : []).map((x) => limpa(x, 400)).filter((x) => x && x.length <= max))].slice(0, n);
+export function paraCampanha(r: any) {
+  const p = r && r.plano;
+  if (!r || !Number.isInteger(Number(r.id)) || !p || typeof p !== "object" || Array.isArray(p)) return null;
+  const nome = limpa(p.nome, 120), grupo = limpa(p.grupo, 120);
+  const pais = String(p.pais || ""), idioma = String(p.idioma || ""), moeda = moedaOk(p.moeda);
+  const orc = Math.round(Number(p.orc) * 100) / 100, cpc = Math.round(Number(p.cpc) * 100) / 100;
+  const url = String(p.url || "").trim();
+  if (!nome || !grupo || !GEO_OK.has(pais) || !LINGUA_OK.has(idioma) || !moeda) return null;
+  if (!(orc > 0 && orc <= 100000 && cpc > 0 && cpc <= orc)) return null;
+  if (url.length > 2048 || !URL_OK.test(url)) return null;
+  const kws: { t: string; m: string }[] = [], vistos = new Set<string>();
+  for (const k of (Array.isArray(p.kws) ? p.kws : []).slice(0, 200)) {
+    const t = limpa(k && k.t, 80).toLowerCase().replace(/[\[\]"+]/g, " ").replace(/\s+/g, " ").trim(), m = String(k && k.m);
+    if (!t || !["EXACT", "PHRASE"].includes(m) || vistos.has(t + m)) continue;
+    vistos.add(t + m); kws.push({ t, m });
+    if (kws.length >= 160) break;
+  }
+  const tit = textos(p.tit, 30, 15), des = textos(p.des, 90, 4);
+  if (!kws.length || tit.length < 3 || des.length < 2) return null;
+  const h = host(url);
+  const sl = (Array.isArray(p.sl) ? p.sl : []).slice(0, 8).map((s: any) => ({ t: limpa(s && s.t, 25), d1: limpa(s && s.d1, 35), d2: limpa(s && s.d2, 35), u: String(s && s.u || "").trim() }))
+    .filter((s: any) => s.t && s.u.length <= 2048 && URL_OK.test(s.u) && host(s.u) === h);
+  return {
+    id: Number(r.id),
+    plano: { nome, grupo, pais, idioma, moeda, orc, cpc, url, path1: limpa(p.path1, 15).replace(/[^\p{L}\p{N}-]/gu, ""), kws,
+      negs: textos(p.negs, 80, 200).map((x) => x.toLowerCase()), tit, fixa: p.fixa === true, des, sl, co: textos(p.co, 25, 10) },
+  };
+}

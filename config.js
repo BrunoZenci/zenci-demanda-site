@@ -36,6 +36,9 @@ window.ZENCI_CONFIG = {
   // Piloto automático (aplicar a ordem do dia na conta depois que o assinante aprova). true SÓ depois de rodar
   // supabase/gestor_acoes.sql e publicar a zenspy-gestor nova. false = a faixa da conta só lê.
   pilotoAuto: true,
+  // Campanha direto na conta (o script v4 cria a campanha do kit, pausada, depois que o assinante aprova). true SÓ
+  // depois de rodar supabase/gestor_campanhas.sql e publicar a zenspy-gestor nova. false = só o arquivo do Editor.
+  campanhaAuto: true,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,
   // true = toca sozinho no primeiro toque na pagina, ate pra quem nunca ligou. false = so quando a pessoa liga.

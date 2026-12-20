@@ -9,7 +9,7 @@
 // textos das palavras ficam salvos no aparelho. Lá a procura e o preço do clique são outros, então é ponto de
 // partida e o Piloto julga de novo com o relatório de lá.
 import {bloqueia} from './negativas.js?v=2';
-import {NEGATIVAS} from './kit.js?v=22';
+import {NEGATIVAS} from './kit.js?v=23';
 
 const K='zs_aprende',MAX=30,MEM={};
 const ld=()=>{try{const v=JSON.parse(localStorage.getItem(K)||'{}');return v&&typeof v==='object'?v:{}}catch(e){return{}}};
