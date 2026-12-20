@@ -45,6 +45,9 @@ window.ZENCI_CONFIG = {
   // Freio automático (o script v6 pausa sozinho as campanhas do produto quando o prejuízo chega na trava). true SÓ
   // depois de rodar supabase/gestor_freios.sql e publicar a zenspy-gestor nova. false = a trava só vira ordem do dia.
   freioAuto: true,
+  // Reprovação avisa sozinha (o script v7 manda os anúncios que o Google reprovou ou limitou; a faixa da conta mostra e
+  // abre o Socorro). true SÓ depois de rodar supabase/gestor_politica.sql e publicar a zenspy-gestor nova.
+  polAuto: true,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,
   // true = toca sozinho no primeiro toque na pagina, ate pra quem nunca ligou. false = so quando a pessoa liga.

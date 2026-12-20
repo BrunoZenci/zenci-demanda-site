@@ -18,9 +18,11 @@
 // uma chamada leve {leve:true}; a resposta traz os freios armados e diz se o resumo completo já foi hoje (completo).
 // O Script confere o prejuízo de cada freio, pausa quando chega na trava e devolve {resultados_freios:[{id,perda,disparou,msg}]}.
 // Com o Script de hora em hora, o resumo de 14 dias continua indo 1x por dia (a cada 20 h); nas outras horas, só o freio.
+// Reprovação avisa sozinha (supabase/gestor_politica.sql, SÓ COM O SIM DO BRUNO): o Script v7 manda na chamada leve
+// {pol:[[campanha, status, [tópicos]]]}, os anúncios ativos reprovados ou limitados, e a função troca as linhas 'pol'.
 // "Verify JWT" DESLIGADO (o Script do Google Ads não tem JWT do Supabase; a chave no endereço é a senha).
 // Sem segredo novo e sem custo (plano grátis: 500 mil chamadas por mês; 1 chamada por assinante por dia).
-import { linhas, campanhas, envio, moedaOk, paraScript, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS, paraFreio, resultadosFreio, MAX_FREIOS, precisaCompleto } from "./logica.ts";
+import { linhas, campanhas, envio, moedaOk, paraScript, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS, paraFreio, resultadosFreio, MAX_FREIOS, precisaCompleto, politicas, assinaturaPol } from "./logica.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -146,6 +148,15 @@ async function vendasLigadas(email: string) {
 }
 const V5 = /^v([5-9]|\d{2,})(\D|$)/;
 const V6 = /^v([6-9]|\d{2,})(\D|$)/;
+const V7 = /^v([7-9]|\d{2,})(\D|$)/;
+// anúncios reprovados ou limitados que o Script v7 viu agora: troca as linhas 'pol' do assinante só quando mudou
+async function gravarPoliticas(email: string, P: any[]) {
+  const e = enc(email);
+  const velhas = (await rest(`gestor_dias?email=eq.${e}&rel=eq.pol&select=campanha,corresp,txt,cliques`)) || [];
+  if (assinaturaPol(velhas) === assinaturaPol(P)) return;
+  await rest(`gestor_dias?email=eq.${e}&rel=eq.pol`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+  if (P.length) await rest("gestor_dias?on_conflict=email,rel,dia,campanha,txt,corresp", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(P) });
+}
 async function freiosDe(email: string, moeda: string) {
   const A = (await rest(`gestor_freios?email=eq.${enc(email)}&estado=eq.armado&select=id,campanhas,limite,comissao,moeda,desde,estado&order=id.asc&limit=${MAX_FREIOS}`)) || [];
   return A.map((r: any) => paraFreio(r, moeda)).filter(Boolean);
@@ -178,6 +189,10 @@ Deno.serve(async (req) => {
       completo = precisaCompleto(u[0] && u[0].em);
       if (b.aplica === true && V6.test(String(b.versao || ""))) freios = await freiosDe(email, moedaOk(b.moeda));
     } catch { return json({ ok: false, erro: "Banco indisponível, o Script tenta de novo na próxima execução." }, 503); }
+    if (V7.test(String(b.versao || ""))) {   // falhar aqui (tabela sem 'pol' ainda) não atrapalha o freio
+      const P = politicas(b.pol, email, moedaOk(b.moeda));
+      if (P) await gravarPoliticas(email, P).catch(() => {});
+    }
     return json({ ok: true, leve: true, completo, freios });
   }
   if (b && (Array.isArray(b.resultados) || Array.isArray(b.resultados_camp) || Array.isArray(b.resultados_freios) || (b.resultados_vendas && typeof b.resultados_vendas === "object")) && !b.kw && !b.termo && !b.camp) {   // segunda chamada: o que o Script conseguiu aplicar

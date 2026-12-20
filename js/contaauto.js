@@ -10,12 +10,13 @@
 // campanhas quando o prejuízo chega na trava do Piloto.
 import {S} from './state.js';
 import {esc,fmt,load,save,toast} from './util.js';
-import {nomeKw} from './kit.js?v=25';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem} from './piloto.js?v=92';
+import {nomeKw} from './kit.js?v=26';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem} from './piloto.js?v=93';
 import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=10';
-import {leituraParcela} from './parcela.js?v=6';
-import {autoLigado,pilotoLigado,freioLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=7';
+import {leituraParcela} from './parcela.js?v=7';
+import {autoLigado,pilotoLigado,freioLigado,polLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=8';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=1';
+import {lerPoliticas,politicaH,textoSocorro,demoPoliticas} from './politica.js?v=1';
 
 const KV='zs_campprod';   // {campanha: produto} escolhido pelo assinante; '-' = não é de produto
 const KD='zs_contaoff';   // "agora não" no convite de ligar a conta
@@ -236,6 +237,7 @@ export function convidarH(){
 }
 
 let ULT=[];   // ordens da última faixa desenhada (o clique em Aplicar pega daqui)
+let POL=[];   // reprovações da última faixa desenhada (o botão do Socorro pega daqui)
 // faixa do painel: a conta lida, com a ordem do dia de cada produto
 export function contaH(C,nomes,{ex=false}={}){
   const L=lerConta(C.rows,nomes);
@@ -253,9 +255,11 @@ export function contaH(C,nomes,{ex=false}={}){
   const fazer=itens.filter(x=>x.O&&x.O.c!=='a').length;
   const ont=L.ontem.dia?`<p class="gcontem">${esc(dm(L.ontem.dia))}: ${esc(dinheiro(L.ontem.custo,L.moeda||'USD'))} gastos e ${fmt(Math.round(L.ontem.conv*10)/10)} ${Math.round(L.ontem.conv)===1?'venda':'vendas'} em ${fmt(L.ontem.camps)} ${L.ontem.camps===1?'campanha':'campanhas'}.</p>`:'';
   const aviso=sd.st==='parado'?`<p class="gcaviso">⚠ O script não manda nada desde ${esc(hora(L.em))}. No Google Ads, abre <b>Scripts</b> e confere se ele está ativo, com frequência <b>Diariamente</b>, e se a última execução deu erro (link <b>Registros</b>). A ordem abaixo é de números velhos.</p>`:'';
+  POL=polLigado()?lerPoliticas(C.rows):[];
+  const pol=politicaH(POL,{hora,ex});
   const tit=fazer?`${fazer} ${fazer===1?'produto pede':'produtos pedem'} uma ação hoje`:itens.length?'Nada pra mexer hoje':'Nenhuma campanha com produto do ZenSpy ainda';
   return`<div class="gfaixa gconta"><p class="agkick">📡 Tua conta do Google Ads${ex?' (exemplo)':''} <small>${L.em?`lida ${esc(hora(L.em))}`:''}</small></p>
-  <p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
+  ${pol}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
   ${itens.length?`<ul>${itens.map(x=>linhaProduto(x,ex)).join('')}</ul>`:''}
   ${L.soltas.length?`<ul class="gsoltas">${L.soltas.slice(0,3).map(c=>soltaH(c,nomes,L.moeda)).join('')}</ul>`:''}
   <p class="cnote">Números que o script mandou da tua conta${pilotoLigado()?'':' (só leitura)'}. Cada ordem usa a comissão do Piloto e a mesma régua dele; uma mudança por vez e uns 3 dias pra ver o efeito.${ex?' Na tua conta, vêm os teus números todo dia.':''}${pilotoLigado()?' Com ✅ Aplicar na conta, o script faz a mudança por você depois que você confirma.':''}</p></div>`;
@@ -265,7 +269,7 @@ export function contaH(C,nomes,{ex=false}={}){
 export function painelContaH(nomes){
   const C=MEM;
   if(!C)return'';
-  if(C.demo){if(!C.rows&&nomes&&nomes.length){nomesDemo(nomes);C.rows=demoRows(nomes);C.freios=demoFreios(nomes,{[nomes[0]]:`${nomes[0]} · US`,[nomes[2]]:`${nomes[2]} · teste`})}return C.rows?contaH(C,Object.keys(S.products),{ex:true}):''}
+  if(C.demo){if(!C.rows&&nomes&&nomes.length){nomesDemo(nomes);C.rows=demoRows(nomes);C.freios=demoFreios(nomes,{[nomes[0]]:`${nomes[0]} · US`,[nomes[2]]:`${nomes[2]} · teste`});if(polLigado())C.rows.push(...demoPoliticas(nomes))}return C.rows?contaH(C,Object.keys(S.products),{ex:true}):''}
   if(C.rows&&C.rows.length)return contaH(C,Object.keys(S.products));
   if(C.off||load(KD,0))return'';
   return convidarH();
@@ -353,6 +357,12 @@ export async function desligarFreio(id,btn,rerender){
   }catch(e){toast('Não consegui desligar agora.');if(btn)btn.disabled=false}
 }
 
+// anúncio reprovado -> Socorro já com o motivo e o produto da campanha
+function abrirSocorroPol(P){
+  if(!P)return;
+  const n=produtoDaCampanha(P.campanha,Object.keys(S.products||{}));
+  import('./socorro.js?v=29').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
+}
 // cliques e escolhas na faixa (el = o bloco do painel)
 export function ligarConta(el,rerender){
   el.addEventListener('click',e=>{
@@ -367,6 +377,7 @@ export function ligarConta(el,rerender){
     if(e.target.closest('[data-fnao]')){const c=e.target.closest('[data-fconf]');if(c)c.hidden=true;return}
     const fo=e.target.closest('[data-fok]');if(fo){ligarFreio(fo.dataset.fok,fo,rerender);return}
     const fd=e.target.closest('[data-fdesl]');if(fd){desligarFreio(fd.dataset.fdesl,fd,rerender);return}
+    const ps=e.target.closest('[data-polsoc]');if(ps){abrirSocorroPol(POL[+ps.dataset.polsoc]);return}
     if(e.target.closest('[data-crecarr]')){limparConta();carregarConta().then(C=>{rerender();toast(C.rows&&C.rows.length?'Chegou! A ordem do dia está no painel.':'Ainda não chegou nada. Executa o script uma vez no Google Ads e confere de novo.')});return}
   });
   el.addEventListener('change',e=>{

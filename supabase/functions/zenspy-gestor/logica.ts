@@ -196,3 +196,28 @@ export function precisaCompleto(ultimoEm: unknown, agora = Date.now()) {
   const t = Date.parse(String(ultimoEm || ""));
   return !Number.isFinite(t) || agora - t >= COMPLETO_H * 36e5;
 }
+
+// Reprovação avisa sozinha (supabase/gestor_politica.sql): o Script v7 manda, em toda execução, os anúncios ativos que o
+// Google reprovou ou limitou: [campanha, status de aprovação, [tópicos da política]]. Vira linhas rel 'pol' na
+// gestor_dias (corresp = status, txt = tópicos, cliques = quantos anúncios), sempre do dia da execução.
+export const MAX_POL = 200;
+const APROV = new Set(["DISAPPROVED", "APPROVED_LIMITED", "AREA_OF_INTEREST_ONLY"]);
+const TOPICO = /^[A-Z0-9_]{1,60}$/;
+export function politicas(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const dia = hoje.toISOString().slice(0, 10), M = new Map<string, any>();
+  for (const r of L.slice(0, MAX_POL)) {
+    if (!Array.isArray(r)) continue;
+    const campanha = limpa(r[0], 255), st = String(r[1] || "").toUpperCase();
+    if (!campanha || !APROV.has(st)) continue;
+    const T = [...new Set((Array.isArray(r[2]) ? r[2] : []).map((x: unknown) => String(x || "").toUpperCase()).filter((x: string) => TOPICO.test(x)))].sort();
+    let txt = "";
+    for (const t of T) { const n = txt ? txt + "," + t : t; if (n.length > 200) break; txt = n; }
+    txt = txt || "SEM_MOTIVO";
+    const k = campanha + "|" + st + "|" + txt, a = M.get(k);
+    if (a) a.cliques++; else M.set(k, { email, rel: "pol", dia, campanha, txt, corresp: st, cliques: 1, custo: 0, conv: 0, imp: 0, moeda, em });
+  }
+  return [...M.values()];
+}
+// mudou alguma coisa desde a última leitura? (sem mudança, a função não regrava)
+export const assinaturaPol = (L: any[]) => (L || []).map((r) => [r.campanha, r.corresp, r.txt, +r.cliques || 0].join("|")).sort().join("\n");

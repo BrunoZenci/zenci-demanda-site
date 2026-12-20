@@ -16,17 +16,20 @@
 // perguntando à função os freios armados; soma o gasto das campanhas do produto desde o dia do freio, tira vendas ×
 // comissão e, quando o prejuízo chega na trava, pausa as campanhas sozinho. De hora em hora, o resumo de 14 dias segue
 // indo 1x por dia (a função diz quando: completo).
+// Reprovação avisa sozinha (config polAuto, depois de supabase/gestor_politica.sql): o script v7 lê em toda execução, também
+// no modo só leitura, os anúncios ativos que o Google reprovou ou limitou e manda na chamada leve (js/politica.js mostra).
 import {S} from './state.js';
 
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
 export const autoLigado=()=>!!(cfg().gestorAuto&&cfg().url);
 export const pilotoLigado=()=>!!(autoLigado()&&cfg().pilotoAuto);
 export const freioLigado=()=>!!(pilotoLigado()&&cfg().freioAuto);
+export const polLigado=()=>!!(autoLigado()&&cfg().polAuto);
 const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zenspy-gestor/`;
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v6';
+export const VERSAO='v7';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -43,7 +46,8 @@ export function scriptAds(chave='',aplica=false){
 // muda. Se você ligou as vendas automáticas no ZenSpy, também sobe as vendas da rede como conversão na ação
 // "ZenSpy - Compra" (cria a ação se faltar). Se você ligou o freio automático num produto, o script pausa sozinho as
 // campanhas dele quando o prejuízo desde o dia do freio (gasto menos vendas × comissão) chega na tua trava; ele não
-// liga nada de volta. No modo Visualizar, nada se aplica.
+// liga nada de volta. A cada execução ele também avisa o ZenSpy dos anúncios que o Google reprovou ou limitou, pra o
+// painel mostrar na hora. No modo Visualizar, nada se aplica.
 var SO_LER = ${so};
 var CHAVE = '${k}'; // tua chave do ZenSpy: não mostra pra ninguém
 var ENDERECO = '${endereco()}';
@@ -184,10 +188,28 @@ function frear(F) {
   return { id: F.id, perda: perda, disparou: true, msg: 'O prejuízo chegou a ' + perda + ' (trava ' + F.limite + '): pausei ' + p + ' campanha(s).' };
 }
 
+// anúncios ativos que o Google reprovou ou limitou agora: [campanha, status, [tópicos da política]]
+function politica() {
+  var out = [], it;
+  try {
+    it = AdsApp.search("SELECT campaign.name, ad_group_ad.policy_summary.approval_status, ad_group_ad.policy_summary.policy_topic_entries FROM ad_group_ad WHERE ad_group_ad.status = 'ENABLED' AND ad_group.status != 'REMOVED' AND campaign.status != 'REMOVED' AND ad_group_ad.policy_summary.approval_status IN ('DISAPPROVED', 'APPROVED_LIMITED', 'AREA_OF_INTEREST_ONLY')");
+    while (it.hasNext() && out.length < 200) {
+      var r = it.next(), ps = (r.adGroupAd && r.adGroupAd.policySummary) || {}, E = ps.policyTopicEntries || [], t = [];
+      for (var i = 0; i < E.length && t.length < 5; i++) {
+        if (!E[i] || !E[i].topic || /^(DESCRIPTIVE|BROADENING)$/.test(String(E[i].type || ''))) continue;
+        t.push(String(E[i].topic));
+      }
+      out.push([r.campaign.name, String(ps.approvalStatus || ''), t]);
+    }
+  } catch (e) { Logger.log('Não consegui ler os anúncios reprovados: ' + (e && e.message || e)); return null; }
+  if (out.length) Logger.log(out.length + ' anúncio(s) reprovado(s) ou limitado(s): o ZenSpy mostra no painel.');
+  return out;
+}
+
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
-  var R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda });
+  var R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: politica() });
   var F = (aplica && R0 && R0.freios) || [], rf = [];
   for (var f = 0; f < F.length && f < 20; f++) {
     var z;

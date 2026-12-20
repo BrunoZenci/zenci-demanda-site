@@ -3,7 +3,8 @@
 -- conversões; por campanha também status, orçamento e parcela de impressões) pra função zenspy-gestor, que grava
 -- aqui. O painel e o Piloto leem estas linhas e dão a ordem do dia de cada produto sem subir .csv.
 -- rel: kw (palavra), termo (termo de pesquisa), camp (campanha: txt='campanha', estado=status),
---      env (uma linha por dia que o Script mandou: txt='script', corresp=versão, cliques=linhas recebidas).
+--      env (uma linha por dia que o Script mandou: txt='script', corresp=versão, cliques=linhas recebidas),
+--      pol (anúncios reprovados ou limitados agora: corresp=status, txt=tópicos da política, cliques=quantos).
 -- Guarda só números de anúncio. Nada de senha, e-mail de login, cartão ou dado de cliente final.
 -- Cada assinante vê só as próprias linhas; só a função (service role) grava. Linhas com mais de 60 dias
 -- são apagadas pela própria função. Pode rodar mais de uma vez.
@@ -11,7 +12,7 @@
 
 create table if not exists public.gestor_dias (
   email   text not null,
-  rel     text not null check (rel in ('kw','termo','camp','env')),
+  rel     text not null check (rel in ('kw','termo','camp','env','pol')),
   dia     date not null,
   campanha text not null default '' check (char_length(campanha) <= 255),
   txt     text not null check (char_length(txt) between 1 and 200),
@@ -37,7 +38,7 @@ alter table public.gestor_dias add column if not exists perd_orc numeric(5,4) ch
 alter table public.gestor_dias add column if not exists perd_rank numeric(5,4) check (perd_rank between 0 and 1);
 alter table public.gestor_dias add column if not exists estado text not null default '' check (char_length(estado) <= 20);
 alter table public.gestor_dias drop constraint if exists gestor_dias_rel_check;
-alter table public.gestor_dias add constraint gestor_dias_rel_check check (rel in ('kw','termo','camp','env'));
+alter table public.gestor_dias add constraint gestor_dias_rel_check check (rel in ('kw','termo','camp','env','pol'));
 create index if not exists gestor_dias_email_dia on public.gestor_dias (email, dia);
 
 alter table public.gestor_dias enable row level security;
