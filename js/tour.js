@@ -35,7 +35,9 @@ export function paradasDaTela(){
     if(el&&el===ult)continue;
     if(!el&&p.k!=='piloto'&&p.k!=='ajuda')continue;
     const sem=p.k==='agora'&&sel==='#fraseBtn';
-    out.push({...p,el,d:sem&&p.dSem?p.dSem:p.d,acao:el?p.acao:''});
+    let d=sem&&p.dSem?p.dSem:p.d;
+    if(p.k==='ajuda'&&qs('#maisBtn'))d=d.replace('e o Como ler explica','e o Como ler, no ☰ Mais, explica');
+    out.push({...p,el,d,acao:el?p.acao:''});
     if(el)ult=el;
   }
   return out;
