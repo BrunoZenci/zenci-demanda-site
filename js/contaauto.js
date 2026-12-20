@@ -11,12 +11,12 @@
 import {S} from './state.js';
 import {esc,fmt,load,save,toast} from './util.js';
 import {nomeKw} from './kit.js?v=28';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem} from './piloto.js?v=95';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem} from './piloto.js?v=96';
 import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=10';
 import {leituraParcela} from './parcela.js?v=9';
 import {autoLigado,pilotoLigado,freioLigado,polLigado,mudLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=10';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=1';
-import {lerPoliticas,politicaH,textoSocorro,demoPoliticas} from './politica.js?v=1';
+import {lerPoliticas,politicaH,textoSocorro,demoPoliticas} from './politica.js?v=2';
 import {lerMudancas,mudouH,demoMudancas} from './gmexeu.js?v=1';
 
 const KV='zs_campprod';   // {campanha: produto} escolhido pelo assinante; '-' = não é de produto

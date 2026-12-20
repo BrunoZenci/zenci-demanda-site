@@ -24,9 +24,9 @@ export function motivo(t){
   return{id:'',pt:T.toLowerCase().replace(/_/g,' '),en:''};
 }
 
-const ST={DISAPPROVED:{g:3,ic:'⛔',um:'anúncio reprovado',v:'anúncios reprovados',fim:'não aparece até corrigir'},
-  APPROVED_LIMITED:{g:2,ic:'⚠',um:'anúncio com exibição limitada',v:'anúncios com exibição limitada',fim:'aparece menos que o normal'},
-  AREA_OF_INTEREST_ONLY:{g:1,ic:'⚠',um:'anúncio aprovado só em parte dos locais',v:'anúncios aprovados só em parte dos locais',fim:'não aparece em todos os países da campanha'}};
+const ST={DISAPPROVED:{g:3,ic:'⛔',um:'anúncio reprovado',v:'anúncios reprovados',fim:'não aparece até corrigir',fimP:'não aparecem até corrigir'},
+  APPROVED_LIMITED:{g:2,ic:'⚠',um:'anúncio com exibição limitada',v:'anúncios com exibição limitada',fim:'aparece menos que o normal',fimP:'aparecem menos que o normal'},
+  AREA_OF_INTEREST_ONLY:{g:1,ic:'⚠',um:'anúncio aprovado só em parte dos locais',v:'anúncios aprovados só em parte dos locais',fim:'não aparece em todos os países da campanha',fimP:'não aparecem em todos os países da campanha'}};
 
 // linhas 'pol' -> uma por campanha e status, com os motivos juntos (mais grave primeiro)
 export function lerPoliticas(rows){
@@ -64,7 +64,7 @@ export function politicaH(P,{hora=()=>'',ex=false}={}){
   const em=P.reduce((a,p)=>p.em>a?p.em:a,'');
   const li=P.slice(0,5).map((p,i)=>{
     const s=ST[p.st],m=p.motivos.map(x=>x.pt).join('; ')||'o Google não disse o motivo';
-    return`<li class="gpol ${p.st==='DISAPPROVED'?'p':'a'}"><span>${s.ic} <b>${p.n} ${esc(p.n===1?s.um:s.v)}</b> na campanha <b>${esc(p.campanha)}</b>: ${esc(m)}. ${esc(p.n===1?'Ele':'Eles')} ${esc(s.fim)}.</span> <button type="button" class="kbtn" data-polsoc="${i}">🛟 Ver como corrigir</button></li>`;
+    return`<li class="gpol ${p.st==='DISAPPROVED'?'p':'a'}"><span>${s.ic} <b>${p.n} ${esc(p.n===1?s.um:s.v)}</b> na campanha <b>${esc(p.campanha)}</b>: ${esc(m)}. ${esc(p.n===1?'Ele':'Eles')} ${esc(p.n===1?s.fim:s.fimP)}.</span> <button type="button" class="kbtn" data-polsoc="${i}">🛟 Ver como corrigir</button></li>`;
   }).join('');
   const mais=P.length>5?`<p class="cnote">E mais ${P.length-5} ${P.length-5===1?'campanha':'campanhas'} com aviso. No Google Ads, a coluna <b>Status</b> dos anúncios mostra todos.</p>`:'';
   return`<div class="gpolb"><p class="gctit"><b>${esc(tit)}</b>${em?` <small>visto ${esc(hora(em))}</small>`:''}</p><ul>${li}</ul>${mais}
