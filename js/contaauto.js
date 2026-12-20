@@ -164,6 +164,7 @@ export function convidarH(){
   <div class="gcpassos" hidden><ol><li>No Google Ads, abre <b>Ferramentas → Ações em massa → Scripts</b> e toca no <b>+</b> (Novo script).</li>
   <li>Apaga o que vier na caixa, cola o script (já está copiado, com a tua chave) e toca em <b>Autorizar</b>.</li>
   <li>Toca em <b>Executar</b> uma vez. Depois, em <b>Frequência</b>, escolhe <b>Diariamente</b> e salva.</li></ol>
+  <p class="cnote">Se ao autorizar o Google disser que o app está bloqueado (<i>This app is blocked</i>), autoriza com a conta do Google que administra o Google Ads; em conta de empresa, quem cuida dela pode liberar.</p>
   <p class="cnote">Pronto. Volta aqui depois de executar: a ordem do dia aparece neste lugar. Se a cópia não funcionou, copia daqui:</p>
   <textarea class="gcscript" readonly rows="4" aria-label="Script do ZenSpy pro Google Ads"></textarea>
   <p class="kcsv"><button type="button" class="kbtn" data-crecarr>já executei, conferir</button></p>
