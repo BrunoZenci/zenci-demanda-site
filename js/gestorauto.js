@@ -20,7 +20,10 @@
 // no modo só leitura, os anúncios ativos que o Google reprovou ou limitou e manda na chamada leve (js/politica.js mostra).
 // O Google mexeu sozinho (config mudAuto, depois de supabase/gestor_mudancas.sql): o script v8 lê o histórico de alterações
 // (change_event) dos últimos 14 dias e manda só o que não foi o assinante: recomendação aplicada sozinha ou na aba
-// Recomendações, regra automática e equipe do Google (js/mudou.js mostra).
+// Recomendações, regra automática e equipe do Google (js/gmexeu.js mostra).
+// Desfazer (supabase/gestor_desfazer.sql): o script v10 que aplica também desfaz, quando o assinante aprova, o que uma
+// recomendação aplicada SOZINHA fez numa campanha: desliga parceiros de pesquisa ou Display e pausa as palavras que ela
+// criou nos últimos 14 dias (lidas de novo no histórico de alterações, nunca as do assinante).
 import {S} from './state.js';
 
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
@@ -33,7 +36,7 @@ const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zen
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v9';
+export const VERSAO='v10';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -52,7 +55,9 @@ export function scriptAds(chave='',aplica=false){
 // campanhas dele quando o prejuízo desde o dia do freio (gasto menos vendas × comissão) chega na tua trava; ele não
 // liga nada de volta. A cada execução ele também avisa o ZenSpy dos anúncios que o Google reprovou ou limitou e do que
 // o próprio Google mudou sozinho na conta nos últimos 14 dias (recomendação aplicada automaticamente, regra automática),
-// pra o painel mostrar na hora. No modo Visualizar, nada se aplica.
+// pra o painel mostrar na hora. Se você aprovar o ↩️ Desfazer no painel, ele desliga os parceiros de pesquisa ou o
+// Display e pausa as palavras que a recomendação aplicada sozinha criou nos últimos 14 dias naquela campanha (as tuas
+// ficam). No modo Visualizar, nada se aplica.
 var SO_LER = ${so};
 var CHAVE = '${k}'; // tua chave do ZenSpy: não mostra pra ninguém
 var ENDERECO = '${endereco()}';
@@ -102,6 +107,7 @@ function aplicar(a) {
       while (itf.hasNext()) { nf = itf.next(); if (String(nf.getMatchType()) === 'PHRASE') temf[semSinal(nf.getText())] = 1; }
       for (j = 0; j < a.itens.length; j++) { var tf = semSinal(a.itens[j]); if (tf && !temf[tf]) { c.createNegativeKeyword('"' + tf + '"'); temf[tf] = 1; feito++; } }
     }
+    else if (a.tipo === 'desfazer') { var rd = desfazer(c, a.itens || []); if (!rd.ok) return rd; feito += rd.n; }
     else if (a.tipo === 'pausar_kw') { K = palavrasDe(c, a.itens); for (j = 0; j < K.length; j++) { K[j].pause(); feito++; } }
     else if (a.tipo === 'lance') {
       if (c.bidding().getStrategyType() !== 'MANUAL_CPC') return { ok: false, msg: 'A campanha não usa CPC manual: lance não muda por palavra.' };
@@ -114,6 +120,37 @@ function aplicar(a) {
     }
   }
   return feito ? { ok: true, msg: 'Feito em ' + feito + (feito === 1 ? ' item.' : ' itens.') } : { ok: false, msg: 'Nada pra mudar: já estava assim ou a palavra não foi encontrada.' };
+}
+// desfaz só o que recomendação aplicada sozinha pelo Google fez nesta campanha nos últimos 14 dias
+function desfazer(c, itens) {
+  var cid = AdsApp.currentAccount().getCustomerId().replace(/-/g, ''), id = String(c.getId()), quer = {}, feito = 0, it, r, i;
+  for (i = 0; i < itens.length; i++) quer[itens[i]] = 1;
+  if (quer.parceiros || quer.display) {
+    it = AdsApp.search('SELECT campaign.network_settings.target_search_network, campaign.network_settings.target_content_network FROM campaign WHERE campaign.id = ' + id);
+    var st = it.hasNext() ? ((it.next().campaign || {}).networkSettings || {}) : {}, ns = {}, mask = [];
+    if (quer.parceiros && st.targetSearchNetwork) { ns.targetSearchNetwork = false; mask.push('network_settings.target_search_network'); }
+    if (quer.display && st.targetContentNetwork) { ns.targetContentNetwork = false; mask.push('network_settings.target_content_network'); }
+    if (mask.length) {
+      r = AdsApp.mutate({ campaignOperation: { update: { resourceName: 'customers/' + cid + '/campaigns/' + id, networkSettings: ns }, updateMask: mask.join(',') } });
+      if (!r.isSuccessful()) return { ok: false, msg: 'O Google recusou: ' + String(r.getErrorMessages().join('; ')).slice(0, 200) };
+      feito += mask.length;
+    }
+  }
+  if (quer.palavras) {
+    var tz = AdsApp.currentAccount().getTimeZone(), de = Utilities.formatDate(new Date(Date.now() - 13 * 864e5), tz, 'yyyy-MM-dd'), ate = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss'), rns = [], alvo = [];
+    it = AdsApp.search("SELECT change_event.change_resource_name, change_event.campaign FROM change_event WHERE change_event.change_date_time >= '" + de + "' AND change_event.change_date_time <= '" + ate + "' AND change_event.client_type = 'GOOGLE_ADS_RECOMMENDATIONS_SUBSCRIPTION' AND change_event.change_resource_type = 'AD_GROUP_CRITERION' AND change_event.resource_change_operation = 'CREATE' LIMIT 1000");
+    while (it.hasNext() && rns.length < 200) { var e = it.next().changeEvent || {}; if (String(e.campaign || '').split('/').pop() === id && e.changeResourceName) rns.push(String(e.changeResourceName)); }
+    for (i = 0; i < rns.length; i += 50) {
+      var lote = rns.slice(i, i + 50).map(function (s) { return "'" + aspas(s) + "'"; }).join(', ');
+      it = AdsApp.search("SELECT ad_group_criterion.resource_name FROM ad_group_criterion WHERE ad_group_criterion.resource_name IN (" + lote + ") AND ad_group_criterion.type = 'KEYWORD' AND ad_group_criterion.negative = FALSE AND ad_group_criterion.status = 'ENABLED'");
+      while (it.hasNext()) alvo.push(it.next().adGroupCriterion.resourceName);
+    }
+    for (i = 0; i < alvo.length; i++) {
+      r = AdsApp.mutate({ adGroupCriterionOperation: { update: { resourceName: alvo[i], status: 'PAUSED' }, updateMask: 'status' } });
+      if (r.isSuccessful()) feito++;
+    }
+  }
+  return { ok: true, n: feito };
 }
 var GEO = { US: 2840, GB: 2826, CA: 2124, AU: 2036, NZ: 2554, IE: 2372 };
 var LINGUA = { en: 1000, de: 1001, fr: 1002, es: 1003, it: 1004, pt: 1014 };

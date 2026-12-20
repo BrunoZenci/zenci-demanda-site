@@ -10,15 +10,15 @@
 // campanhas quando o prejuízo chega na trava do Piloto.
 import {S} from './state.js';
 import {esc,fmt,load,save,toast} from './util.js';
-import {nomeKw} from './kit.js?v=29';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem} from './piloto.js?v=98';
+import {nomeKw} from './kit.js?v=30';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem} from './piloto.js?v=99';
 import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=10';
-import {leituraParcela} from './parcela.js?v=10';
-import {autoLigado,pilotoLigado,freioLigado,polLigado,mudLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=11';
+import {leituraParcela} from './parcela.js?v=11';
+import {autoLigado,pilotoLigado,freioLigado,polLigado,mudLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=12';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=1';
 import {lerPoliticas,politicaH,textoSocorro,demoPoliticas} from './politica.js?v=2';
-import {lerMudancas,mudouH,demoMudancas} from './gmexeu.js?v=1';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=3';
+import {lerMudancas,mudouH,demoMudancas,acaoDesfazer} from './gmexeu.js?v=2';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=4';
 
 const KV='zs_campprod';   // {campanha: produto} escolhido pelo assinante; '-' = não é de produto
 const KD='zs_contaoff';   // "agora não" no convite de ligar a conta
@@ -126,7 +126,7 @@ export function textoAcao(a,moeda='USD'){
 }
 // estado da última ação aprovada de cada produto (a mais nova vale)
 const ESTADO={aprovada:'⏳ Aprovado: entra na próxima execução do script (ele roda 1x por dia).',enviada:'📤 O script recebeu e está aplicando.',aplicada:'✅ Aplicado na conta',falhou:'⚠ Não aplicou',vencida:'⌛ Venceu sem sair em 3 dias (os números mudaram): confere a ordem de hoje.'};
-export function ultimaAcao(acoes,n){return(acoes||[]).filter(a=>a.produto===n&&!ehLimpeza(a)).reduce((a,b)=>!a||b.id>a.id?b:a,null)}
+export function ultimaAcao(acoes,n){return(acoes||[]).filter(a=>a.produto===n&&!ehLimpeza(a)&&a.tipo!=='desfazer').reduce((a,b)=>!a||b.id>a.id?b:a,null)}
 export function estadoH(A){
   if(!A)return'';
   const q=A.aplicado_em?` em ${dm(String(A.aplicado_em).slice(0,10))}`:'';
@@ -145,6 +145,12 @@ export function scriptFrase(rows){
   const v=String(e&&e.corresp||'');
   return/^v(9|\d{2,})(\D|$)/.test(v)&&/aplica/.test(v);
 }
+// script v10+ que aplica: desfaz o que a recomendação automática do Google fez
+export function scriptDesfaz(rows){
+  const e=(rows||[]).filter(r=>r.rel==='env').reduce((a,r)=>!a||r.em>a.em?r:a,null);
+  const v=String(e&&e.corresp||'');
+  return/^v\d{2,}(\D|$)/.test(v)&&/aplica/.test(v);
+}
 
 // o Script parou? (horas desde o último envio)
 export function saude(em,agora=Date.now()){
@@ -154,7 +160,7 @@ export function saude(em,agora=Date.now()){
 }
 
 /* ---------- carga (banco ou demo) ---------- */
-let MEM=null,carregando=null;
+let MEM=null,carregando=null,MUD=[];   // MUD: mudanças do Google na tela (o botão Desfazer usa o índice)
 export const contaCache=()=>MEM;
 export function limparConta(){MEM=null;carregando=null}
 export function carregarConta(){
@@ -168,7 +174,7 @@ export function carregarConta(){
 
 async function carregarAcoes(){
   if(!pilotoLigado()||!S.sb||!S.email)return[];
-  try{const{data,error}=await S.sb.from('gestor_acoes').select('id,produto,tipo,itens,estado,texto,criado_em,aplicado_em,resposta').order('id',{ascending:false}).limit(60);return error?[]:(data||[])}catch(e){return[]}
+  try{const{data,error}=await S.sb.from('gestor_acoes').select('id,produto,tipo,campanhas,itens,estado,texto,criado_em,aplicado_em,resposta').order('id',{ascending:false}).limit(60);return error?[]:(data||[])}catch(e){return[]}
 }
 
 async function carregarFreios(){
@@ -278,7 +284,8 @@ export function contaH(C,nomes,{ex=false}={}){
   const aviso=sd.st==='parado'?`<p class="gcaviso">⚠ O script não manda nada desde ${esc(hora(L.em))}. No Google Ads, abre <b>Scripts</b> e confere se ele está ativo, com frequência <b>Diariamente</b>, e se a última execução deu erro (link <b>Registros</b>). A ordem abaixo é de números velhos.</p>`:'';
   POL=polLigado()?lerPoliticas(C.rows):[];
   const pol=politicaH(POL,{hora,ex});
-  const mud=mudLigado()?mudouH(lerMudancas(C.rows),{ex}):'';
+  MUD=mudLigado()?lerMudancas(C.rows):[];
+  const mud=mudLigado()?mudouH(MUD,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptDesfaz(C.rows),acoes:acoesDe(),est:estadoH}):'';
   const tit=fazer?`${fazer} ${fazer===1?'produto pede':'produtos pedem'} uma ação hoje`:itens.length?'Nada pra mexer hoje':'Nenhuma campanha com produto do ZenSpy ainda';
   return`<div class="gfaixa gconta"><p class="agkick">📡 Tua conta do Google Ads${ex?' (exemplo)':''} <small>${L.em?`lida ${esc(hora(L.em))}`:''}</small></p>
   ${pol}${mud}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
@@ -355,6 +362,17 @@ export async function aprovarLimpeza(n,btn,rerender){
     MEM.acoes=[...data,...acoesDe()];rerender();toast(X.podeAplicar?'Aprovado. O script põe as negativas na próxima execução.':'Aprovado. Troca o script na conta pelo novo pra ele aplicar.');
   }catch(e){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false}
 }
+// aprova o desfazer de uma mudança do Google (na demo fica só na tela)
+export async function aprovarDesfazer(i,btn,rerender){
+  const linha=acaoDesfazer(MUD[+i]);if(!linha)return;
+  if(btn)btn.disabled=true;
+  if(S.demo||(MEM&&MEM.demo)){MEM.acoes=[{...linha,id:Date.now(),estado:'aprovada',criado_em:new Date().toISOString()},...acoesDe()];rerender();toast('Na demo nada vai pra conta. Na tua, o script desfaz na próxima execução.');return}
+  if(!S.sb||!S.email){toast('Entra com a tua conta do ZenSpy pra aprovar.');if(btn)btn.disabled=false;return}
+  try{const{data,error}=await S.sb.from('gestor_acoes').insert(linha).select('id,produto,tipo,campanhas,itens,estado,texto,criado_em,aplicado_em,resposta').single();
+    if(error||!data){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false;return}
+    MEM.acoes=[data,...acoesDe()];rerender();toast(scriptDesfaz(MEM.rows)?'Aprovado. O script desfaz na próxima execução.':'Aprovado. Troca o script na conta pelo novo pra ele desfazer.');
+  }catch(e){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false}
+}
 export async function cancelar(id,btn,rerender){
   if(btn)btn.disabled=true;
   if(S.demo||(MEM&&MEM.demo)){MEM.acoes=acoesDe().filter(a=>String(a.id)!==String(id));rerender();toast('Cancelado.');return}
@@ -396,7 +414,7 @@ export async function desligarFreio(id,btn,rerender){
 function abrirSocorroPol(P){
   if(!P)return;
   const n=produtoDaCampanha(P.campanha,Object.keys(S.products||{}));
-  import('./socorro.js?v=32').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
+  import('./socorro.js?v=33').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
 }
 // cliques e escolhas na faixa (el = o bloco do painel)
 export function ligarConta(el,rerender){
@@ -410,6 +428,9 @@ export function ligarConta(el,rerender){
     const li=e.target.closest('[data-limp]');if(li){const c=li.closest('.glimp').querySelector('[data-lconf]');if(c)c.hidden=!c.hidden;return}
     if(e.target.closest('[data-lnao]')){const c=e.target.closest('[data-lconf]');if(c)c.hidden=true;return}
     const lo=e.target.closest('[data-lok]');if(lo){aprovarLimpeza(lo.dataset.lok,lo,rerender);return}
+    const md=e.target.closest('[data-mdesf]');if(md){const c=md.closest('li').querySelector('[data-mconf]');if(c)c.hidden=!c.hidden;return}
+    if(e.target.closest('[data-mnao]')){const c=e.target.closest('[data-mconf]');if(c)c.hidden=true;return}
+    const mo=e.target.closest('[data-mok]');if(mo){aprovarDesfazer(mo.dataset.mok,mo,rerender);return}
     const ca=e.target.closest('[data-acanc]');if(ca){cancelar(ca.dataset.acanc,ca,rerender);return}
     const fl=e.target.closest('[data-fliga]');if(fl){const c=fl.closest('li').querySelector('[data-fconf]');if(c)c.hidden=!c.hidden;return}
     if(e.target.closest('[data-fnao]')){const c=e.target.closest('[data-fconf]');if(c)c.hidden=true;return}
