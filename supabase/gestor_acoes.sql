@@ -13,7 +13,7 @@ create table if not exists public.gestor_acoes (
   email       text not null default lower(coalesce(auth.jwt() ->> 'email', '')),
   criado_em   timestamptz not null default now(),
   produto     text not null check (char_length(produto) between 1 and 120),
-  tipo        text not null check (tipo in ('pausar_camp','pausar_kw','negativa','lance','orcamento')),
+  tipo        text not null check (tipo in ('pausar_camp','pausar_kw','negativa','negativa_frase','lance','orcamento')),
   campanhas   jsonb not null check (jsonb_typeof(campanhas) = 'array' and jsonb_array_length(campanhas) between 1 and 20),
   itens       jsonb not null default '[]'::jsonb check (jsonb_typeof(itens) = 'array' and jsonb_array_length(itens) <= 20),
   pct         numeric(4,3) check (pct between -0.5 and 0.2),

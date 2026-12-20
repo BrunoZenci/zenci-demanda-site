@@ -10,14 +10,15 @@
 // campanhas quando o prejuízo chega na trava do Piloto.
 import {S} from './state.js';
 import {esc,fmt,load,save,toast} from './util.js';
-import {nomeKw} from './kit.js?v=28';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem} from './piloto.js?v=96';
+import {nomeKw} from './kit.js?v=29';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem} from './piloto.js?v=98';
 import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=10';
-import {leituraParcela} from './parcela.js?v=9';
-import {autoLigado,pilotoLigado,freioLigado,polLigado,mudLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=10';
+import {leituraParcela} from './parcela.js?v=10';
+import {autoLigado,pilotoLigado,freioLigado,polLigado,mudLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=11';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=1';
 import {lerPoliticas,politicaH,textoSocorro,demoPoliticas} from './politica.js?v=2';
 import {lerMudancas,mudouH,demoMudancas} from './gmexeu.js?v=1';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=3';
 
 const KV='zs_campprod';   // {campanha: produto} escolhido pelo assinante; '-' = não é de produto
 const KD='zs_contaoff';   // "agora não" no convite de ligar a conta
@@ -79,7 +80,7 @@ export function parcelaDe(rows,camps){
 }
 
 // ordem do dia de um produto, com a régua do Piloto
-export function ordemDoProduto(P,rows,{com0,cot=1,gd={},taxa=0,prox=null,cc=null}={}){
+export function ordemDoProduto(P,rows,{com0,cot=1,gd={},taxa=0,prox=null,cc=null,feitas=[]}={}){
   const com=comReal(com0,+gd.reemb||0,taxa);
   if(!com)return{n:P.n,falta:'com'};
   const kw=paraRelatorio(rows,'kw',P.camps),termo=paraRelatorio(rows,'termo',P.camps);
@@ -87,12 +88,14 @@ export function ordemDoProduto(P,rows,{com0,cot=1,gd={},taxa=0,prox=null,cc=null
   const kws=kw?juntar(kw.linhas,cot):[],ter=termo?juntar(termo.linhas,cot):[];
   const lista=kws.length?kws:ter;
   const tot=lista.reduce((a,k)=>({custo:a.custo+k.custo,vendas:a.vendas+k.vendas,cliques:a.cliques+k.cliques}),{custo:0,vendas:0,cliques:0});
-  const neg=ter.length?negativasDe(ter,P.n):[];
+  const fe=new Set(feitas),neg=ter.length?negativasDe(ter,P.n).filter(t=>!fe.has(t.txt)):[];
   const pr=prox||proximos(P.n).map(p=>p.x);
   const ccC=cc||gd.cc||paisDaCampanha(P.n);
   const O=ordemDoDia({n:P.n,lista,neg,tot,com,dec:k=>decidir(k,com),trava:+gd.trava||0,dias:porDia((kw||termo).linhas,cot),cc:ccC,prox:pr,chk:+gd.chk||0});
   const par=leituraParcela(parcelaDe(rows,P.camps),{escalar:O.c==='e',parar:O.c==='p',prox:O.pais?O.pais.cc:''});
-  return{n:P.n,O,tot,com,lucro:tot.vendas*com-tot.custo,par,camps:P.camps,ac:acaoDe(O,P,rows)};
+  const ac=acaoDe(O,P,rows);
+  const lim=limpezaDe({n:P.n,ter,kws,com,fora:[...feitas,...(ac&&ac.tipo==='negativa'?ac.itens:[])]});
+  return{n:P.n,O,tot,com,lucro:tot.vendas*com-tot.custo,par,camps:P.camps,ac,lim};
 }
 
 // a ordem no formato que o Script aplica: campanhas do produto e, pro orçamento, o valor de agora (o Script só
@@ -123,7 +126,7 @@ export function textoAcao(a,moeda='USD'){
 }
 // estado da última ação aprovada de cada produto (a mais nova vale)
 const ESTADO={aprovada:'⏳ Aprovado: entra na próxima execução do script (ele roda 1x por dia).',enviada:'📤 O script recebeu e está aplicando.',aplicada:'✅ Aplicado na conta',falhou:'⚠ Não aplicou',vencida:'⌛ Venceu sem sair em 3 dias (os números mudaram): confere a ordem de hoje.'};
-export function ultimaAcao(acoes,n){return(acoes||[]).filter(a=>a.produto===n).reduce((a,b)=>!a||b.id>a.id?b:a,null)}
+export function ultimaAcao(acoes,n){return(acoes||[]).filter(a=>a.produto===n&&!ehLimpeza(a)).reduce((a,b)=>!a||b.id>a.id?b:a,null)}
 export function estadoH(A){
   if(!A)return'';
   const q=A.aplicado_em?` em ${dm(String(A.aplicado_em).slice(0,10))}`:'';
@@ -135,6 +138,12 @@ export function estadoH(A){
 export function scriptAplica(rows){
   const e=(rows||[]).filter(r=>r.rel==='env').reduce((a,r)=>!a||r.em>a.em?r:a,null);
   return!!(e&&/aplica/.test(String(e.corresp||'')));
+}
+// script v9+ que aplica: põe negativa de frase (limpeza de termos)
+export function scriptFrase(rows){
+  const e=(rows||[]).filter(r=>r.rel==='env').reduce((a,r)=>!a||r.em>a.em?r:a,null);
+  const v=String(e&&e.corresp||'');
+  return/^v(9|\d{2,})(\D|$)/.test(v)&&/aplica/.test(v);
 }
 
 // o Script parou? (horas desde o último envio)
@@ -159,7 +168,7 @@ export function carregarConta(){
 
 async function carregarAcoes(){
   if(!pilotoLigado()||!S.sb||!S.email)return[];
-  try{const{data,error}=await S.sb.from('gestor_acoes').select('id,produto,tipo,estado,texto,criado_em,aplicado_em,resposta').order('id',{ascending:false}).limit(60);return error?[]:(data||[])}catch(e){return[]}
+  try{const{data,error}=await S.sb.from('gestor_acoes').select('id,produto,tipo,itens,estado,texto,criado_em,aplicado_em,resposta').order('id',{ascending:false}).limit(60);return error?[]:(data||[])}catch(e){return[]}
 }
 
 async function carregarFreios(){
@@ -180,7 +189,9 @@ export function demoRows(nomes=DEMO_NOMES,hoje=new Date()){
   if(a){const camp=`${a} · US`,k=kw(a);   // vende dentro da meta nos 3 últimos dias, perde busca por orçamento
     for(let i=14;i>=1;i--){const cli=i<=3?28:18,custo=i<=3?96:62,conv=i<=3?2:(i%3===0?1:0);
       add('kw',i,camp,`${k} review`,'EXACT',cli,custo,conv,cli*9);
-      add('camp',i,camp,'campanha','',cli,custo,conv,cli*9,{estado:'ENABLED',orc:100,parc:.52,perd_orc:.36,perd_rank:.12})}}
+      add('camp',i,camp,'campanha','',cli,custo,conv,cli*9,{estado:'ENABLED',orc:100,parc:.52,perd_orc:.36,perd_rank:.12})}
+    // termos que gastam sem vender: "free" em 3 termos (negativa de frase) e uma busca que não cita o produto (exata)
+    for(const[i,t,cli,custo]of[[3,`${k} free sample`,6,19],[6,`free ${k} trial`,5,17],[10,`${k} free pills`,5,16],[8,'blood sugar home remedy',4,12]])add('termo',i,camp,t,'BROAD',cli,custo,0,cli*10);}
   if(b){const camp=`${b} · Search`,k=kw(b);   // lucra pouco e tem termo de quem já comprou gastando
     for(let i=14;i>=1;i--){add('kw',i,camp,`${k} review`,'PHRASE',9,21,i===4||i===9?1:0,80);
       add('camp',i,camp,'campanha','',11,27,i===4||i===9?1:0,95,{estado:'ENABLED',orc:30,parc:.71,perd_orc:.04,perd_rank:.25})}
@@ -211,7 +222,16 @@ function linhaProduto(X,ex){
   const bt=O.cp||ap?`<p class="kcsv gcbt">${O.cp?`<button type="button" class="kbtn" data-cp="${esc(O.cp)}">${esc(O.cpRot)}</button>`:''}${ap}</p>`:'';
   const cf=ap?`<div class="gcconf" data-conf="${esc(X.n)}" hidden><p><b>O ZenSpy vai fazer na tua conta:</b> ${esc(textoAcao(X.ac,X.moeda))}</p>${X.podeAplicar?'':`<p class="cnote">O script que está na tua conta só lê. Pra ele aplicar, troca pelo script novo: o botão abaixo gera e copia, aí no Google Ads abre <b>Scripts</b>, edita o do ZenSpy, apaga tudo, cola e salva.</p>`}<p class="cnote">Entra na próxima execução do script (1x por dia) e dá pra cancelar até lá. Uma mudança por vez e uns 3 dias pra ver o efeito.</p><p class="kcsv">${X.podeAplicar?'':`<button type="button" class="kbtn" data-agera>🔑 Gerar e copiar o script novo</button> `}<button type="button" class="kbtn on" data-aok="${esc(X.n)}">Confirmar</button> <button type="button" class="kbtn" data-anao>agora não</button></p></div>`:'';
   const fr=freioLigado()?freioH(X,{F:freiosDe(),trava:+dadosPiloto(X.n).trava||0,cot:X.cot||1,freia:X.freia,din:dinheiro,hora}):'';
-  return`<li class="gl ${O.c}"><button type="button" data-p="${esc(X.n)}" data-gopil="1"><b>${esc(X.n)}</b><span>${esc(O.t)}</span><small>${esc(O.p)}</small><small class="gcres">${esc(res+pf)}</small></button>${bt}${cf}${A?estadoH(A):''}${fr}</li>`;
+  const lim=limpezaLinha(X);
+  return`<li class="gl ${O.c}"><button type="button" data-p="${esc(X.n)}" data-gopil="1"><b>${esc(X.n)}</b><span>${esc(O.t)}</span><small>${esc(O.p)}</small><small class="gcres">${esc(res+pf)}</small></button>${bt}${cf}${A?estadoH(A):''}${lim}${fr}</li>`;
+}
+// limpeza de termos do produto: negativas juntas, com o estado das que já foram aprovadas (aplicada some em 3 dias)
+function limpezaLinha(X){
+  const ag=Date.now(),vivas=pilotoLigado()?acoesDe().filter(a=>a.produto===X.n&&ehLimpeza(a)&&(a.estado==='aprovada'||a.estado==='enviada'||((a.estado==='aplicada'||a.estado==='falhou')&&ag-Date.parse(a.aplicado_em||a.criado_em||0)<3*864e5))):[];
+  const pend=vivas.some(a=>a.estado==='aprovada'||a.estado==='enviada');
+  const ativas=vivas.slice(0,2).map(estadoH);
+  if(!X.lim)return ativas.length?`<div class="glimp">${ativas.join('')}</div>`:'';
+  return limpezaH(X.n,X.lim,X.camps,{esc,din:v=>dinheiro(v,'USD'),aplica:pilotoLigado()&&!pend,podeAplicar:X.podeAplicar,frase:X.frase,ativas});
 }
 const acoesDe=()=>(MEM&&MEM.acoes)||[];
 
@@ -247,11 +267,11 @@ export function contaH(C,nomes,{ex=false}={}){
   const itens=L.prods.map(P=>{
     if(!cot)return{n:P.n,falta:'cot'};
     const g=gd(P.n),com0=+g.com||+((S.meta[P.n]||{}).payout)||0;
-    return ordemDoProduto(P,C.rows,{com0,cot,gd:g,taxa});
+    return ordemDoProduto(P,C.rows,{com0,cot,gd:g,taxa,feitas:negativasFeitas(acoesDe(),P.n)});
   });
   const ord={p:0,r:1,e:2,a:3};
   itens.sort((a,b)=>(a.O?ord[a.O.c]:4)-(b.O?ord[b.O.c]:4)||((b.tot||{}).custo||0)-((a.tot||{}).custo||0));
-  const pa=ex||scriptAplica(C.rows),fz=ex||scriptFreia(C.rows);for(const x of itens){x.moeda=L.moeda||'USD';x.podeAplicar=pa;x.freia=fz;x.cot=cot}
+  const pa=ex||scriptAplica(C.rows),fz=ex||scriptFreia(C.rows),fr=ex||scriptFrase(C.rows);for(const x of itens){x.moeda=L.moeda||'USD';x.podeAplicar=pa;x.freia=fz;x.frase=fr;x.cot=cot}
   ULT=itens;
   const fazer=itens.filter(x=>x.O&&x.O.c!=='a').length;
   const ont=L.ontem.dia?`<p class="gcontem">${esc(dm(L.ontem.dia))}: ${esc(dinheiro(L.ontem.custo,L.moeda||'USD'))} gastos e ${fmt(Math.round(L.ontem.conv*10)/10)} ${Math.round(L.ontem.conv)===1?'venda':'vendas'} em ${fmt(L.ontem.camps)} ${L.ontem.camps===1?'campanha':'campanhas'}.</p>`:'';
@@ -322,6 +342,19 @@ export async function aprovar(n,btn,rerender){
     MEM.acoes=[data,...acoesDe()];rerender();toast(X.podeAplicar?'Aprovado. O script aplica na próxima execução.':'Aprovado. Troca o script na conta pelo novo pra ele aplicar.');
   }catch(e){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false}
 }
+// aprova a limpeza de termos: até 2 linhas (exatas e frases) pro script aplicar (na demo fica só na tela)
+export async function aprovarLimpeza(n,btn,rerender){
+  const X=ULT.find(x=>x.n===n);if(!X||!X.lim)return;
+  const L=acoesDaLimpeza(X.lim,X.camps).map(a=>({...a,produto:String(n).slice(0,120)}));if(!L.length)return;
+  if(btn)btn.disabled=true;
+  const cols='id,produto,tipo,itens,estado,texto,criado_em,aplicado_em,resposta';
+  if(S.demo||(MEM&&MEM.demo)){MEM.acoes=[...L.map((a,i)=>({...a,id:Date.now()+i,estado:'aprovada',criado_em:new Date().toISOString()})),...acoesDe()];rerender();toast('Na demo nada vai pra conta. Na tua, o script põe as negativas na próxima execução.');return}
+  if(!S.sb||!S.email){toast('Entra com a tua conta do ZenSpy pra aprovar.');if(btn)btn.disabled=false;return}
+  try{const{data,error}=await S.sb.from('gestor_acoes').insert(L).select(cols);
+    if(error||!data||!data.length){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false;return}
+    MEM.acoes=[...data,...acoesDe()];rerender();toast(X.podeAplicar?'Aprovado. O script põe as negativas na próxima execução.':'Aprovado. Troca o script na conta pelo novo pra ele aplicar.');
+  }catch(e){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false}
+}
 export async function cancelar(id,btn,rerender){
   if(btn)btn.disabled=true;
   if(S.demo||(MEM&&MEM.demo)){MEM.acoes=acoesDe().filter(a=>String(a.id)!==String(id));rerender();toast('Cancelado.');return}
@@ -363,7 +396,7 @@ export async function desligarFreio(id,btn,rerender){
 function abrirSocorroPol(P){
   if(!P)return;
   const n=produtoDaCampanha(P.campanha,Object.keys(S.products||{}));
-  import('./socorro.js?v=31').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
+  import('./socorro.js?v=32').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
 }
 // cliques e escolhas na faixa (el = o bloco do painel)
 export function ligarConta(el,rerender){
@@ -374,6 +407,9 @@ export function ligarConta(el,rerender){
     if(e.target.closest('[data-anao]')){const c=e.target.closest('[data-conf]');if(c)c.hidden=true;return}
     if(e.target.closest('[data-agera]')){gerarECopiar(true);return}
     const ok=e.target.closest('[data-aok]');if(ok){aprovar(ok.dataset.aok,ok,rerender);return}
+    const li=e.target.closest('[data-limp]');if(li){const c=li.closest('.glimp').querySelector('[data-lconf]');if(c)c.hidden=!c.hidden;return}
+    if(e.target.closest('[data-lnao]')){const c=e.target.closest('[data-lconf]');if(c)c.hidden=true;return}
+    const lo=e.target.closest('[data-lok]');if(lo){aprovarLimpeza(lo.dataset.lok,lo,rerender);return}
     const ca=e.target.closest('[data-acanc]');if(ca){cancelar(ca.dataset.acanc,ca,rerender);return}
     const fl=e.target.closest('[data-fliga]');if(fl){const c=fl.closest('li').querySelector('[data-fconf]');if(c)c.hidden=!c.hidden;return}
     if(e.target.closest('[data-fnao]')){const c=e.target.closest('[data-fconf]');if(c)c.hidden=true;return}

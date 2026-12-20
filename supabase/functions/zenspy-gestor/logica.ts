@@ -56,7 +56,7 @@ export const moedaOk = (m: unknown) => (/^[A-Z]{3}$/.test(String(m || "")) ? Str
 // Piloto automático (modo aprovação, supabase/gestor_acoes.sql). O Script só recebe ação quando diz que pode
 // aplicar (aplica: true, Script v3 com SO_LER = false); o Script antigo e o de só leitura nunca recebem nada.
 export const MAX_ACOES = 20;
-const TIPOS = new Set(["pausar_camp", "pausar_kw", "negativa", "lance", "orcamento"]);
+const TIPOS = new Set(["pausar_camp", "pausar_kw", "negativa", "lance", "orcamento", "negativa_frase"]);
 const lista = (v: unknown, max: number) => (Array.isArray(v) ? v : []).map((x) => limpa(x, 200)).filter(Boolean).slice(0, max);
 // linha do banco -> o que o Script recebe (só o necessário, já limpo de novo)
 export function paraScript(r: any) {
@@ -64,7 +64,7 @@ export function paraScript(r: any) {
   const campanhas = lista(r.campanhas, 20);
   if (!campanhas.length) return null;
   const itens = lista(r.itens, 20).map((s) => s.toLowerCase());
-  if (["pausar_kw", "negativa", "lance"].includes(r.tipo) && !itens.length) return null;
+  if (["pausar_kw", "negativa", "lance", "negativa_frase"].includes(r.tipo) && !itens.length) return null;
   const pct = r.pct === null || r.pct === undefined ? null : Number(r.pct);
   if (r.tipo === "orcamento" && !(pct! > 0 && pct! <= 0.2 && Number(r.de) > 0)) return null;
   if (r.tipo === "lance" && !(Number.isFinite(pct) && pct! >= -0.5 && pct! <= 0.2 && pct !== 0)) return null;
