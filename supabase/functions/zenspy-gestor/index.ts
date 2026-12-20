@@ -92,12 +92,12 @@ const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo
 
 // aprovadas com mais de 3 dias vencem (os números mudaram); enviada sem resposta em 2 dias vira falhou; o resto
 // vai pro Script e passa a "enviada" (só quem ainda está "aprovada": um cancelamento no meio do caminho vence)
-async function entregar(email: string) {
+async function entregar(email: string, frase = false) {   // negativa de frase só pro Script v9
   const e = enc(email), agora = Date.now();
   const d3 = new Date(agora - 3 * 864e5).toISOString(), d2 = new Date(agora - 2 * 864e5).toISOString();
   await rest(`gestor_acoes?email=eq.${e}&estado=eq.aprovada&criado_em=lt.${d3}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: "vencida" }) });
   await rest(`gestor_acoes?email=eq.${e}&estado=eq.enviada&enviado_em=lt.${d2}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: "falhou", resposta: "O Script não confirmou se aplicou." }) });
-  const A = (await rest(`gestor_acoes?email=eq.${e}&estado=eq.aprovada&select=id,tipo,campanhas,itens,pct,de&order=id.asc&limit=${MAX_ACOES}`)) || [];
+  const A = (await rest(`gestor_acoes?email=eq.${e}&estado=eq.aprovada${frase ? "" : "&tipo=neq.negativa_frase"}&select=id,tipo,campanhas,itens,pct,de&order=id.asc&limit=${MAX_ACOES}`)) || [];
   const ok = A.map(paraScript).filter(Boolean) as any[];
   if (!ok.length) return [];
   const marcadas = (await rest(`gestor_acoes?email=eq.${e}&estado=eq.aprovada&id=in.(${ok.map((a) => a.id).join(",")})&select=id`, {
@@ -159,7 +159,7 @@ async function gravarPoliticas(email: string, P: any[]) {
   await rest(`gestor_dias?email=eq.${e}&rel=eq.pol`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   if (P.length) await rest("gestor_dias?on_conflict=email,rel,dia,campanha,txt,corresp", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(P) });
 }
-const V8 = /^v([8-9]|\d{2,})(\D|$)/;
+const V8 = /^v([8-9]|\d{2,})(\D|$)/; const V9 = /^v(9|\d{2,})(\D|$)/;
 // o que o Google mudou sozinho nos últimos 14 dias (Script v8): troca as linhas 'mud' do assinante só quando mudou
 async function gravarMudancas(email: string, P: any[]) {
   const e = enc(email);
@@ -251,7 +251,7 @@ Deno.serve(async (req) => {
     await rest(`gestor_dias?email=eq.${enc(email)}&dia=lt.${corte}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   } catch { return json({ ok: false, erro: "Não consegui gravar agora, o Script tenta de novo amanhã." }, 503); }
   let acoes: any[] = [], novas: any[] = [];
-  if (b && b.aplica === true) acoes = await entregar(email).catch(() => []);   // falhar aqui não perde o resumo do dia
+  if (b && b.aplica === true) acoes = await entregar(email, V9.test(String(b.versao || ""))).catch(() => []);   // falhar aqui não perde o resumo do dia
   if (b && b.aplica === true && V4.test(String(b.versao || ""))) novas = await entregarCampanhas(email).catch(() => []);
   let vendas: any[] = [], ligadas = false;
   if (b && b.aplica === true && V5.test(String(b.versao || ""))) {

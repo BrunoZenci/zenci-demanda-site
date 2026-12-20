@@ -4,7 +4,7 @@
 // Ligado com config gestorAuto:true, só depois de rodar supabase/gestor.sql e publicar a função (sim do Bruno).
 // Piloto automático (config pilotoAuto:true, depois de supabase/gestor_acoes.sql): o script v3 com SO_LER = false
 // também aplica as ordens que o assinante APROVOU no painel, com travas (até 20 por dia, orçamento no máximo +20%
-// e só se ninguém mexeu nele, lance só em CPC manual, negativa sempre exata). Sem aprovação, não muda nada.
+// e só se ninguém mexeu nele, lance só em CPC manual, negativa exata; de frase só no v9, pela limpeza de termos). Sem aprovação, não muda nada.
 // Campanha direto na conta (config campanhaAuto, depois de supabase/gestor_campanhas.sql): o script v4 também cria
 // a campanha do kit que o assinante aprovou (js/subirconta.js), sempre PAUSADA, numa só chamada AdsApp.mutateAll
 // (tudo ou nada; developers.google.com/google-ads/scripts/docs/campaigns/search/required-components).
@@ -33,7 +33,7 @@ const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zen
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v8';
+export const VERSAO='v9';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -45,7 +45,7 @@ export function scriptAds(chave='',aplica=false){
 // SO_LER = true: só lê a conta, não pausa, não muda lance, não cria nada.
 // SO_LER = false: também aplica as ordens que VOCÊ aprovou no painel do ZenSpy (botão Aplicar na conta), com travas:
 // até 20 por dia, orçamento sobe no máximo 20% e só se ninguém mexeu nele desde a ordem, lance só em CPC manual,
-// negativa sempre em correspondência exata. Também cria a campanha do kit que você aprovou no ZenSpy (botão Subir
+// negativa exata (de frase só a palavra solta que você aprovou na limpeza de termos). Também cria a campanha do kit que você aprovou no ZenSpy (botão Subir
 // direto na conta), sempre PAUSADA: ela só roda quando você ativar no Google Ads. Sem a tua aprovação no painel, nada
 // muda. Se você ligou as vendas automáticas no ZenSpy, também sobe as vendas da rede como conversão na ação
 // "ZenSpy - Compra" (cria a ação se faltar). Se você ligou o freio automático num produto, o script pausa sozinho as
@@ -96,6 +96,11 @@ function aplicar(a) {
       var tem = {}, itn = c.negativeKeywords().get();
       while (itn.hasNext()) tem[semSinal(itn.next().getText())] = 1;
       for (j = 0; j < a.itens.length; j++) { var t = semSinal(a.itens[j]); if (t && !tem[t]) { c.createNegativeKeyword('[' + t + ']'); tem[t] = 1; feito++; } }
+    }
+    else if (a.tipo === 'negativa_frase') {
+      var temf = {}, itf = c.negativeKeywords().get(), nf;
+      while (itf.hasNext()) { nf = itf.next(); if (String(nf.getMatchType()) === 'PHRASE') temf[semSinal(nf.getText())] = 1; }
+      for (j = 0; j < a.itens.length; j++) { var tf = semSinal(a.itens[j]); if (tf && !temf[tf]) { c.createNegativeKeyword('"' + tf + '"'); temf[tf] = 1; feito++; } }
     }
     else if (a.tipo === 'pausar_kw') { K = palavrasDe(c, a.itens); for (j = 0; j < K.length; j++) { K[j].pause(); feito++; } }
     else if (a.tipo === 'lance') {
