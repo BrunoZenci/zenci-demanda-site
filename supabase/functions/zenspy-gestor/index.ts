@@ -6,9 +6,11 @@
 // Cada chamada confere: chave existe + assinante ativo e não vencido. Apaga as linhas dele com mais de 60 dias.
 //
 // Publicar (SÓ COM O SIM DO BRUNO): rodar supabase/gestor.sql no SQL Editor e criar a função zenspy-gestor com
+// Piloto automático (supabase/gestor_acoes.sql, também SÓ COM O SIM DO BRUNO): o Script v3 com SO_LER = false manda
+// aplica: true e recebe as ordens que o assinante aprovou no painel; depois devolve {resultados:[{id,ok,msg}]}.
 // "Verify JWT" DESLIGADO (o Script do Google Ads não tem JWT do Supabase; a chave no endereço é a senha).
 // Sem segredo novo e sem custo (plano grátis: 500 mil chamadas por mês; 1 chamada por assinante por dia).
-import { linhas, campanhas, envio, moedaOk } from "./logica.ts";
+import { linhas, campanhas, envio, moedaOk, paraScript, resultados, MAX_ACOES } from "./logica.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -44,6 +46,23 @@ async function quemE(chave: string): Promise<string | null> {
 }
 const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
 
+// aprovadas com mais de 3 dias vencem (os números mudaram); enviada sem resposta em 2 dias vira falhou; o resto
+// vai pro Script e passa a "enviada" (só quem ainda está "aprovada": um cancelamento no meio do caminho vence)
+async function entregar(email: string) {
+  const e = enc(email), agora = Date.now();
+  const d3 = new Date(agora - 3 * 864e5).toISOString(), d2 = new Date(agora - 2 * 864e5).toISOString();
+  await rest(`gestor_acoes?email=eq.${e}&estado=eq.aprovada&criado_em=lt.${d3}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: "vencida" }) });
+  await rest(`gestor_acoes?email=eq.${e}&estado=eq.enviada&enviado_em=lt.${d2}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: "falhou", resposta: "O Script não confirmou se aplicou." }) });
+  const A = (await rest(`gestor_acoes?email=eq.${e}&estado=eq.aprovada&select=id,tipo,campanhas,itens,pct,de&order=id.asc&limit=${MAX_ACOES}`)) || [];
+  const ok = A.map(paraScript).filter(Boolean) as any[];
+  if (!ok.length) return [];
+  const marcadas = (await rest(`gestor_acoes?email=eq.${e}&estado=eq.aprovada&id=in.(${ok.map((a) => a.id).join(",")})&select=id`, {
+    method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ estado: "enviada", enviado_em: new Date().toISOString() }),
+  })) || [];
+  const ids = new Set(marcadas.map((m: any) => Number(m.id)));
+  return ok.filter((a) => ids.has(a.id));
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Use POST (Script do Google Ads).", { status: 405, headers: { Allow: "POST" } });
   const chave = new URL(req.url).pathname.split("/").filter(Boolean).pop() || "";
@@ -54,6 +73,17 @@ Deno.serve(async (req) => {
   if (tam > MAX_BYTES) return json({ ok: false, erro: "Resumo grande demais." }, 413);
   let b: any;
   try { b = await req.json(); } catch { return json({ ok: false, erro: "JSON inválido." }, 400); }
+  if (b && Array.isArray(b.resultados) && !b.kw && !b.termo && !b.camp) {   // segunda chamada: o que o Script conseguiu aplicar
+    const R = resultados(b.resultados), em = new Date().toISOString();
+    try {
+      for (const r of R) {
+        await rest(`gestor_acoes?id=eq.${r.id}&email=eq.${enc(email)}&estado=eq.enviada`, {
+          method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: r.estado, resposta: r.resposta, aplicado_em: em }),
+        });
+      }
+    } catch { return json({ ok: false, erro: "Não consegui gravar o resultado agora." }, 503); }
+    return json({ ok: true, resultados: R.length });
+  }
   const moeda = moedaOk(b && b.moeda);
   const agora = new Date(), em = agora.toISOString();
   const L = [...linhas("kw", b && b.kw, email, moeda, agora, em), ...linhas("termo", b && b.termo, email, moeda, agora, em)];
@@ -71,5 +101,7 @@ Deno.serve(async (req) => {
     const corte = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
     await rest(`gestor_dias?email=eq.${enc(email)}&dia=lt.${corte}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   } catch { return json({ ok: false, erro: "Não consegui gravar agora, o Script tenta de novo amanhã." }, 503); }
-  return json({ ok: true, linhas: L.length - 1, campanhas: C.length });
+  let acoes: any[] = [];
+  if (b && b.aplica === true) acoes = await entregar(email).catch(() => []);   // falhar aqui não perde o resumo do dia
+  return json({ ok: true, linhas: L.length - 1, campanhas: C.length, acoes });
 });

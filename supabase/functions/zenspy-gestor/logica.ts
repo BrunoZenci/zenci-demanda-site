@@ -52,3 +52,33 @@ export function envio(email: string, moeda: string, versao: unknown, total: numb
   return { email, rel: "env", dia: hoje.toISOString().slice(0, 10), campanha: "", txt: "script", corresp: limpa(versao, 30) || "v1", cliques: Math.max(0, Math.round(total)), custo: 0, conv: 0, imp: 0, moeda, em };
 }
 export const moedaOk = (m: unknown) => (/^[A-Z]{3}$/.test(String(m || "")) ? String(m) : "");
+
+// Piloto automático (modo aprovação, supabase/gestor_acoes.sql). O Script só recebe ação quando diz que pode
+// aplicar (aplica: true, Script v3 com SO_LER = false); o Script antigo e o de só leitura nunca recebem nada.
+export const MAX_ACOES = 20;
+const TIPOS = new Set(["pausar_camp", "pausar_kw", "negativa", "lance", "orcamento"]);
+const lista = (v: unknown, max: number) => (Array.isArray(v) ? v : []).map((x) => limpa(x, 200)).filter(Boolean).slice(0, max);
+// linha do banco -> o que o Script recebe (só o necessário, já limpo de novo)
+export function paraScript(r: any) {
+  if (!r || !TIPOS.has(r.tipo) || !Number.isInteger(Number(r.id))) return null;
+  const campanhas = lista(r.campanhas, 20);
+  if (!campanhas.length) return null;
+  const itens = lista(r.itens, 20).map((s) => s.toLowerCase());
+  if (["pausar_kw", "negativa", "lance"].includes(r.tipo) && !itens.length) return null;
+  const pct = r.pct === null || r.pct === undefined ? null : Number(r.pct);
+  if (r.tipo === "orcamento" && !(pct! > 0 && pct! <= 0.2 && Number(r.de) > 0)) return null;
+  if (r.tipo === "lance" && !(Number.isFinite(pct) && pct! >= -0.5 && pct! <= 0.2 && pct !== 0)) return null;
+  return { id: Number(r.id), tipo: r.tipo, campanhas, itens, pct, de: r.de === null || r.de === undefined ? null : Number(r.de) };
+}
+// resposta do Script depois de aplicar: [{id, ok, msg}] -> linhas pra gravar (só ids que ele recebeu)
+export function resultados(L: unknown) {
+  if (!Array.isArray(L)) return [];
+  const vistos = new Set<number>(), out: { id: number; estado: string; resposta: string }[] = [];
+  for (const r of L.slice(0, MAX_ACOES * 3)) {
+    const id = Number(r && r.id);
+    if (!Number.isInteger(id) || id <= 0 || vistos.has(id)) continue;
+    vistos.add(id);
+    out.push({ id, estado: r.ok === true ? "aplicada" : "falhou", resposta: limpa(r.msg, 300) });
+  }
+  return out;
+}

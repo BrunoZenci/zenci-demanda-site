@@ -2,24 +2,86 @@
 // os números dos últimos 14 dias pra função zenspy-gestor (supabase/functions/zenspy-gestor), e o Piloto lê
 // daqui a ordem do dia sem subir .csv. O Script só LÊ a conta (AdsApp.search) e não muda nada nela.
 // Ligado com config gestorAuto:true, só depois de rodar supabase/gestor.sql e publicar a função (sim do Bruno).
+// Piloto automático (config pilotoAuto:true, depois de supabase/gestor_acoes.sql): o script v3 com SO_LER = false
+// também aplica as ordens que o assinante APROVOU no painel, com travas (até 20 por dia, orçamento no máximo +20%
+// e só se ninguém mexeu nele, lance só em CPC manual, negativa sempre exata). Sem aprovação, não muda nada.
 import {S} from './state.js';
 
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
 export const autoLigado=()=>!!(cfg().gestorAuto&&cfg().url);
+export const pilotoLigado=()=>!!(autoLigado()&&cfg().pilotoAuto);
 const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zenspy-gestor/`;
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v2';
-export function scriptAds(chave=''){
+export const VERSAO='v3';
+export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
+  const so=!(aplica&&pilotoLigado());
   return `// ZenSpy: manda pro teu painel os números dos últimos 14 dias desta conta (campanha, palavra, termo de pesquisa,
-// dia, impressões, cliques, custo, conversões, orçamento e parcela de impressões). Só LÊ a conta: não pausa,
-// não muda lance, não cria nada. Programação: diariamente. Pra parar, é só pausar ou apagar o script.
+// dia, impressões, cliques, custo, conversões, orçamento e parcela de impressões). Programação: diariamente.
+// Pra parar, é só pausar ou apagar o script.
+// SO_LER = true: só lê a conta, não pausa, não muda lance, não cria nada.
+// SO_LER = false: também aplica as ordens que VOCÊ aprovou no painel do ZenSpy (botão Aplicar na conta), com travas:
+// até 20 por dia, orçamento sobe no máximo 20% e só se ninguém mexeu nele desde a ordem, lance só em CPC manual,
+// negativa sempre em correspondência exata. Sem a tua aprovação no painel, nada muda. No modo Visualizar, nada se aplica.
+var SO_LER = ${so};
 var CHAVE = '${k}'; // tua chave do ZenSpy: não mostra pra ninguém
 var ENDERECO = '${endereco()}';
 
 function n(x) { var v = Number(x); return isFinite(v) ? v : null; }
+function limpa(s) { return String(s === null || s === undefined ? '' : s).replace(/[\\u0000-\\u001f<>]+/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 255); }
+function semSinal(t) { return limpa(String(t).replace(/[\\[\\]"+]/g, ' ')).toLowerCase(); }
+function enviar(corpo) {
+  var resp = UrlFetchApp.fetch(ENDERECO + CHAVE, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify(corpo) });
+  Logger.log('ZenSpy respondeu ' + resp.getResponseCode() + ': ' + resp.getContentText().slice(0, 500));
+  if (resp.getResponseCode() !== 200) throw new Error('O ZenSpy não recebeu: ' + resp.getContentText());
+  return JSON.parse(resp.getContentText());
+}
+function campanhasPorNome(nomes) {
+  var quer = {}, achou = [], it = AdsApp.campaigns().get(), c;
+  for (var i = 0; i < nomes.length; i++) quer[limpa(nomes[i])] = 1;
+  while (it.hasNext()) { c = it.next(); if (quer[limpa(c.getName())]) achou.push(c); }
+  return achou;
+}
+function palavrasDe(c, itens) {
+  var quer = {}, achou = [], it = c.keywords().withCondition("ad_group_criterion.status = ENABLED").get(), k;
+  for (var i = 0; i < itens.length; i++) quer[semSinal(itens[i])] = 1;
+  while (it.hasNext()) { k = it.next(); if (quer[semSinal(k.getText())]) achou.push(k); }
+  return achou;
+}
+function aplicar(a) {
+  var C = campanhasPorNome(a.campanhas || []), feito = 0, i, j, K;
+  if (!C.length) return { ok: false, msg: 'Campanha não encontrada com esse nome.' };
+  for (i = 0; i < C.length; i++) {
+    var c = C[i];
+    if (a.tipo === 'pausar_camp') { if (c.isEnabled()) { c.pause(); feito++; } }
+    else if (a.tipo === 'orcamento') {
+      var b = c.getBudget();
+      if (b.isExplicitlyShared()) return { ok: false, msg: 'Orçamento compartilhado: muda no Google Ads.' };
+      var atual = b.getAmount();
+      if (!(a.pct > 0 && a.pct <= 0.2)) return { ok: false, msg: 'Aumento fora da trava.' };
+      if (a.de && Math.abs(atual - a.de) > 0.01) return { ok: false, msg: 'O orçamento mudou desde a ordem (' + atual + ').' };
+      b.setAmount(Math.round(atual * (1 + a.pct) * 100) / 100); feito++;
+    }
+    else if (a.tipo === 'negativa') {
+      var tem = {}, itn = c.negativeKeywords().get();
+      while (itn.hasNext()) tem[semSinal(itn.next().getText())] = 1;
+      for (j = 0; j < a.itens.length; j++) { var t = semSinal(a.itens[j]); if (t && !tem[t]) { c.createNegativeKeyword('[' + t + ']'); tem[t] = 1; feito++; } }
+    }
+    else if (a.tipo === 'pausar_kw') { K = palavrasDe(c, a.itens); for (j = 0; j < K.length; j++) { K[j].pause(); feito++; } }
+    else if (a.tipo === 'lance') {
+      if (c.bidding().getStrategyType() !== 'MANUAL_CPC') return { ok: false, msg: 'A campanha não usa CPC manual: lance não muda por palavra.' };
+      if (!(a.pct >= -0.5 && a.pct <= 0.2)) return { ok: false, msg: 'Mudança de lance fora da trava.' };
+      K = palavrasDe(c, a.itens);
+      for (j = 0; j < K.length; j++) {
+        var cpc = K[j].bidding().getCpc() || K[j].getAdGroup().bidding().getCpc();
+        if (cpc) { K[j].bidding().setCpc(Math.max(0.01, Math.round(cpc * (1 + a.pct) * 100) / 100)); feito++; }
+      }
+    }
+  }
+  return feito ? { ok: true, msg: 'Feito em ' + feito + (feito === 1 ? ' item.' : ' itens.') } : { ok: false, msg: 'Nada pra mudar: já estava assim ou a palavra não foi encontrada.' };
+}
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var kw = [], termo = [], camp = [], it, r;
@@ -38,12 +100,16 @@ function main() {
     r = it.next();
     termo.push([r.segments.date, r.campaign.name, r.searchTermView.searchTerm, r.segments.searchTermMatchType, n(r.metrics.clicks), n(r.metrics.costMicros) / 1e6, n(r.metrics.conversions), n(r.metrics.impressions)]);
   }
-  var resp = UrlFetchApp.fetch(ENDERECO + CHAVE, {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    payload: JSON.stringify({ versao: '${VERSAO}', moeda: AdsApp.currentAccount().getCurrencyCode(), camp: camp, kw: kw, termo: termo })
-  });
-  Logger.log('ZenSpy respondeu ' + resp.getResponseCode() + ': ' + resp.getContentText());
-  if (resp.getResponseCode() !== 200) throw new Error('O ZenSpy não recebeu: ' + resp.getContentText());
+  var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview();
+  var R = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), aplica: aplica, moeda: AdsApp.currentAccount().getCurrencyCode(), camp: camp, kw: kw, termo: termo });
+  var A = (aplica && R && R.acoes) || [], res = [];
+  for (var i = 0; i < A.length && i < 20; i++) {
+    var x;
+    try { x = aplicar(A[i]); } catch (e) { x = { ok: false, msg: String(e && e.message || e).slice(0, 200) }; }
+    Logger.log('Ordem ' + A[i].id + ' (' + A[i].tipo + '): ' + x.msg);
+    res.push({ id: A[i].id, ok: x.ok, msg: x.msg });
+  }
+  if (res.length) enviar({ resultados: res });
 }
 `;
 }

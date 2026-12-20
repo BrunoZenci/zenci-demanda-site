@@ -1884,4 +1884,6 @@ html[data-tema=claro] .gfaixa{background:#f2fffc;border-color:#b5eee5}
 .gconta .kbtn.on{background:var(--teal);color:#071a18;border-color:var(--teal)}
 .gconta .gsoltas{margin-top:8px}.gconta .gsolta{font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .gconta .gsolta select{font:inherit;font-size:13px;max-width:220px}
+.gconta .gcconf{margin:6px 0 2px 4px;padding:8px 12px;border-radius:10px;background:rgba(45,212,191,.08);border:1px solid rgba(45,212,191,.4);font-size:14px}.gconta .gcconf p{margin:4px 0}
+.gconta .gcest{margin:4px 0 0 4px;font-size:13px;opacity:.9}.gconta .gcest.falhou{color:#ffb347}.gconta .gcest .kbtn{padding:2px 10px;font-size:12px}
 .gconta .gcpassos ol{margin:6px 0;padding-left:20px;font-size:14px}.gconta .gcscript{width:100%;font:12px/1.4 ui-monospace,monospace;resize:vertical}
