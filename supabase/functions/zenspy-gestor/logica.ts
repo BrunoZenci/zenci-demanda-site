@@ -163,3 +163,87 @@ export function daPostback(q: URLSearchParams, agora = Date.now()) {
   if (!Number.isFinite(ms) || ms > agora + 864e5 || ms < agora - 89 * 864e5) ms = agora;
   return { linha: { clique, hora: new Date(ms).toISOString(), valor, moeda: moedaOk(pega("moeda", "currency").toUpperCase()) || "USD", pedido: limpa(pega("pedido", "order", "orderid", "transaction"), 100), origem: "postback" } };
 }
+
+// Freio automático (supabase/gestor_freios.sql): o freio armado vira o que o Script v6 confere a cada execução.
+// Só vai freio na moeda da conta (a trava foi convertida no painel com a cotação do assinante).
+export const MAX_FREIOS = 20;
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+export function paraFreio(r: any, moeda = "") {
+  if (!r || !Number.isInteger(Number(r.id)) || r.estado !== "armado") return null;
+  const campanhas = lista(r.campanhas, 20);
+  const limite = Math.round(Number(r.limite) * 100) / 100, comissao = Math.round(Number(r.comissao) * 100) / 100;
+  const desde = String(r.desde || "").slice(0, 10);
+  if (!campanhas.length || !(limite > 0 && limite <= 1e6) || !(comissao >= 0 && comissao <= 1e6) || !DATA.test(desde)) return null;
+  if (moeda && moedaOk(r.moeda) !== moeda) return null;
+  return { id: Number(r.id), campanhas, limite, comissao, desde };
+}
+// resposta do Script: [{id, perda, disparou, msg}] -> o que gravar (só ids novos, perda com 2 casas)
+export function resultadosFreio(L: unknown) {
+  if (!Array.isArray(L)) return [];
+  const vistos = new Set<number>(), out: { id: number; perda: number | null; disparou: boolean; resposta: string }[] = [];
+  for (const r of L.slice(0, MAX_FREIOS * 3)) {
+    const id = Number(r && r.id);
+    if (!Number.isInteger(id) || id <= 0 || vistos.has(id)) continue;
+    vistos.add(id);
+    const p = Math.round(Number(r.perda) * 100) / 100;
+    out.push({ id, perda: Number.isFinite(p) && Math.abs(p) <= 1e9 ? p : null, disparou: r.disparou === true, resposta: limpa(r.msg, 300) });
+  }
+  return out;
+}
+// execução de hora em hora: o resumo completo (14 dias) vai 1x a cada ~20 h; nas outras, só o freio
+export const COMPLETO_H = 20;
+export function precisaCompleto(ultimoEm: unknown, agora = Date.now()) {
+  const t = Date.parse(String(ultimoEm || ""));
+  return !Number.isFinite(t) || agora - t >= COMPLETO_H * 36e5;
+}
+
+// Reprovação avisa sozinha (supabase/gestor_politica.sql): o Script v7 manda, em toda execução, os anúncios ativos que o
+// Google reprovou ou limitou: [campanha, status de aprovação, [tópicos da política]]. Vira linhas rel 'pol' na
+// gestor_dias (corresp = status, txt = tópicos, cliques = quantos anúncios), sempre do dia da execução.
+export const MAX_POL = 200;
+const APROV = new Set(["DISAPPROVED", "APPROVED_LIMITED", "AREA_OF_INTEREST_ONLY"]);
+const TOPICO = /^[A-Z0-9_]{1,60}$/;
+export function politicas(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const dia = hoje.toISOString().slice(0, 10), M = new Map<string, any>();
+  for (const r of L.slice(0, MAX_POL)) {
+    if (!Array.isArray(r)) continue;
+    const campanha = limpa(r[0], 255), st = String(r[1] || "").toUpperCase();
+    if (!campanha || !APROV.has(st)) continue;
+    const T = [...new Set((Array.isArray(r[2]) ? r[2] : []).map((x: unknown) => String(x || "").toUpperCase()).filter((x: string) => TOPICO.test(x)))].sort();
+    let txt = "";
+    for (const t of T) { const n = txt ? txt + "," + t : t; if (n.length > 200) break; txt = n; }
+    txt = txt || "SEM_MOTIVO";
+    const k = campanha + "|" + st + "|" + txt, a = M.get(k);
+    if (a) a.cliques++; else M.set(k, { email, rel: "pol", dia, campanha, txt, corresp: st, cliques: 1, custo: 0, conv: 0, imp: 0, moeda, em });
+  }
+  return [...M.values()];
+}
+// mudou alguma coisa desde a última leitura? (sem mudança, a função não regrava)
+export const assinaturaPol = (L: any[]) => (L || []).map((r) => [r.campanha, r.corresp, r.txt, +r.cliques || 0].join("|")).sort().join("\n");
+
+// O Google mexeu sozinho (supabase/gestor_mudancas.sql): o Script v8 manda, na chamada leve, o histórico de alterações
+// (change_event) dos últimos 14 dias feito por recomendação automática, aba Recomendações, regra automática ou equipe do
+// Google: [quando, quem, recurso, operação, campanha, [campos]]. Vira linhas rel 'mud' na gestor_dias (dia = dia da
+// mudança, corresp = quem, txt = recurso|operação|campos, cliques = quantas iguais).
+export const MAX_MUD = 100;
+const QUEM: Record<string, string> = { GOOGLE_ADS_RECOMMENDATIONS_SUBSCRIPTION: "auto", GOOGLE_ADS_RECOMMENDATIONS: "rec", GOOGLE_ADS_AUTOMATED_RULE: "regra", INTERNAL_TOOL: "google" };
+const RECURSO = /^[A-Z_]{1,40}$/, OPER = /^(CREATE|UPDATE|REMOVE)$/, CAMPO = /^[a-z0-9_.]{1,80}$/;
+export function mudancas(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const min = new Date(hoje.getTime() - 31 * 864e5).toISOString().slice(0, 10), max = new Date(hoje.getTime() + 864e5).toISOString().slice(0, 10);
+  const M = new Map<string, any>();
+  for (const r of L.slice(0, MAX_MUD)) {
+    if (!Array.isArray(r)) continue;
+    const dia = String(r[0] || "").slice(0, 10), quem = QUEM[String(r[1] || "")], rec = String(r[2] || "").toUpperCase(), op = String(r[3] || "").toUpperCase();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || dia < min || dia > max || !quem || !RECURSO.test(rec) || !OPER.test(op)) continue;
+    const campanha = limpa(r[4], 255) || "";
+    const C = [...new Set((Array.isArray(r[5]) ? r[5] : []).map((x: unknown) => String(x || "").trim()).filter((x: string) => CAMPO.test(x)))].sort();
+    let txt = rec + "|" + op + "|";
+    for (const c of C) { const n = txt.endsWith("|") ? txt + c : txt + "," + c; if (n.length > 200) break; txt = n; }
+    const k = dia + "|" + campanha + "|" + quem + "|" + txt, a = M.get(k);
+    if (a) a.cliques++; else M.set(k, { email, rel: "mud", dia, campanha, txt, corresp: quem, cliques: 1, custo: 0, conv: 0, imp: 0, moeda, em });
+  }
+  return [...M.values()];
+}
+export const assinaturaMud = (L: any[]) => (L || []).map((r) => [r.dia, r.campanha, r.corresp, r.txt, +r.cliques || 0].join("|")).sort().join("\n");

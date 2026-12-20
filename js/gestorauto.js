@@ -12,22 +12,35 @@
 // sobe as vendas que a rede mandou por postback (ou o assinante mandou do relatório) como conversão off-line, na ação
 // "ZenSpy - Compra", que ele cria se faltar (importação de cliques, Compra, contagem Todas, janela de 90 dias)
 // (AdsApp.bulkUploads().newCsvUpload(...).forOfflineConversions(); developers.google.com/google-ads/scripts/docs/concepts/bulk-upload).
+// Freio automático (config freioAuto, depois de supabase/gestor_freios.sql): o script v6 que aplica começa cada execução
+// perguntando à função os freios armados; soma o gasto das campanhas do produto desde o dia do freio, tira vendas ×
+// comissão e, quando o prejuízo chega na trava, pausa as campanhas sozinho. De hora em hora, o resumo de 14 dias segue
+// indo 1x por dia (a função diz quando: completo).
+// Reprovação avisa sozinha (config polAuto, depois de supabase/gestor_politica.sql): o script v7 lê em toda execução, também
+// no modo só leitura, os anúncios ativos que o Google reprovou ou limitou e manda na chamada leve (js/politica.js mostra).
+// O Google mexeu sozinho (config mudAuto, depois de supabase/gestor_mudancas.sql): o script v8 lê o histórico de alterações
+// (change_event) dos últimos 14 dias e manda só o que não foi o assinante: recomendação aplicada sozinha ou na aba
+// Recomendações, regra automática e equipe do Google (js/mudou.js mostra).
 import {S} from './state.js';
 
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
 export const autoLigado=()=>!!(cfg().gestorAuto&&cfg().url);
 export const pilotoLigado=()=>!!(autoLigado()&&cfg().pilotoAuto);
+export const freioLigado=()=>!!(pilotoLigado()&&cfg().freioAuto);
+export const polLigado=()=>!!(autoLigado()&&cfg().polAuto);
+export const mudLigado=()=>!!(autoLigado()&&cfg().mudAuto);
 const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zenspy-gestor/`;
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v5';
+export const VERSAO='v8';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
   const so=!(aplica&&pilotoLigado());
   return `// ZenSpy: manda pro teu painel os números dos últimos 14 dias desta conta (campanha, palavra, termo de pesquisa,
-// dia, impressões, cliques, custo, conversões, orçamento e parcela de impressões). Programação: diariamente.
+// dia, impressões, cliques, custo, conversões, orçamento e parcela de impressões). Programação: de hora em hora (o
+// resumo completo vai 1x por dia; nas outras horas o script só confere o freio) ou diariamente.
 // Pra parar, é só pausar ou apagar o script.
 // SO_LER = true: só lê a conta, não pausa, não muda lance, não cria nada.
 // SO_LER = false: também aplica as ordens que VOCÊ aprovou no painel do ZenSpy (botão Aplicar na conta), com travas:
@@ -35,7 +48,11 @@ export function scriptAds(chave='',aplica=false){
 // negativa sempre em correspondência exata. Também cria a campanha do kit que você aprovou no ZenSpy (botão Subir
 // direto na conta), sempre PAUSADA: ela só roda quando você ativar no Google Ads. Sem a tua aprovação no painel, nada
 // muda. Se você ligou as vendas automáticas no ZenSpy, também sobe as vendas da rede como conversão na ação
-// "ZenSpy - Compra" (cria a ação se faltar). No modo Visualizar, nada se aplica.
+// "ZenSpy - Compra" (cria a ação se faltar). Se você ligou o freio automático num produto, o script pausa sozinho as
+// campanhas dele quando o prejuízo desde o dia do freio (gasto menos vendas × comissão) chega na tua trava; ele não
+// liga nada de volta. A cada execução ele também avisa o ZenSpy dos anúncios que o Google reprovou ou limitou e do que
+// o próprio Google mudou sozinho na conta nos últimos 14 dias (recomendação aplicada automaticamente, regra automática),
+// pra o painel mostrar na hora. No modo Visualizar, nada se aplica.
 var SO_LER = ${so};
 var CHAVE = '${k}'; // tua chave do ZenSpy: não mostra pra ninguém
 var ENDERECO = '${endereco()}';
@@ -161,8 +178,74 @@ function subirVendas(V) {
   return n;
 }
 
+// freio: prejuízo das campanhas do produto desde o dia do freio (gasto menos vendas × comissão, na moeda da conta)
+function frear(F) {
+  var hoje = Utilities.formatDate(new Date(), AdsApp.currentAccount().getTimeZone(), 'yyyy-MM-dd');
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(F.desde)) || !(F.limite > 0) || !(F.comissao >= 0)) return { id: F.id, perda: null, disparou: false, msg: 'Freio com dado inválido.' };
+  var desde = F.desde > hoje ? hoje : F.desde, quer = {}, custo = 0, vendas = 0, it, r, k;
+  for (k = 0; k < F.campanhas.length; k++) quer[limpa(F.campanhas[k])] = 1;
+  it = AdsApp.search("SELECT campaign.name, metrics.cost_micros, metrics.conversions FROM campaign WHERE segments.date BETWEEN '" + desde + "' AND '" + hoje + "'");
+  while (it.hasNext()) { r = it.next(); if (quer[limpa(r.campaign.name)]) { custo += (n(r.metrics.costMicros) || 0) / 1e6; vendas += n(r.metrics.conversions) || 0; } }
+  var perda = Math.round((custo - vendas * F.comissao) * 100) / 100;
+  if (perda < F.limite) return { id: F.id, perda: perda, disparou: false, msg: 'Prejuízo de ' + perda + ' de ' + F.limite + ' desde ' + desde + '.' };
+  var C = campanhasPorNome(F.campanhas), p = 0;
+  for (k = 0; k < C.length; k++) if (C[k].isEnabled()) { C[k].pause(); p++; }
+  return { id: F.id, perda: perda, disparou: true, msg: 'O prejuízo chegou a ' + perda + ' (trava ' + F.limite + '): pausei ' + p + ' campanha(s).' };
+}
+
+// anúncios ativos que o Google reprovou ou limitou agora: [campanha, status, [tópicos da política]]
+function politica() {
+  var out = [], it;
+  try {
+    it = AdsApp.search("SELECT campaign.name, ad_group_ad.policy_summary.approval_status, ad_group_ad.policy_summary.policy_topic_entries FROM ad_group_ad WHERE ad_group_ad.status = 'ENABLED' AND ad_group.status != 'REMOVED' AND campaign.status != 'REMOVED' AND ad_group_ad.policy_summary.approval_status IN ('DISAPPROVED', 'APPROVED_LIMITED', 'AREA_OF_INTEREST_ONLY')");
+    while (it.hasNext() && out.length < 200) {
+      var r = it.next(), ps = (r.adGroupAd && r.adGroupAd.policySummary) || {}, E = ps.policyTopicEntries || [], t = [];
+      for (var i = 0; i < E.length && t.length < 5; i++) {
+        if (!E[i] || !E[i].topic || /^(DESCRIPTIVE|BROADENING)$/.test(String(E[i].type || ''))) continue;
+        t.push(String(E[i].topic));
+      }
+      out.push([r.campaign.name, String(ps.approvalStatus || ''), t]);
+    }
+  } catch (e) { Logger.log('Não consegui ler os anúncios reprovados: ' + (e && e.message || e)); return null; }
+  if (out.length) Logger.log(out.length + ' anúncio(s) reprovado(s) ou limitado(s): o ZenSpy mostra no painel.');
+  return out;
+}
+
+// o que o Google (não você) mudou na conta nos últimos 14 dias: [quando, quem, recurso, operação, campanha, [campos]]
+function mudancas() {
+  var out = [], nomes = {}, it, tz, de, ate;
+  try {
+    tz = AdsApp.currentAccount().getTimeZone();
+    de = Utilities.formatDate(new Date(Date.now() - 13 * 864e5), tz, 'yyyy-MM-dd'); ate = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss');
+    it = AdsApp.search("SELECT campaign.id, campaign.name FROM campaign");
+    while (it.hasNext()) { var c = it.next(); nomes[String(c.campaign.id)] = c.campaign.name; }
+    it = AdsApp.search("SELECT change_event.change_date_time, change_event.client_type, change_event.change_resource_type, change_event.resource_change_operation, change_event.changed_fields, change_event.campaign FROM change_event WHERE change_event.change_date_time >= '" + de + "' AND change_event.change_date_time <= '" + ate + "' AND change_event.client_type IN ('GOOGLE_ADS_RECOMMENDATIONS_SUBSCRIPTION', 'GOOGLE_ADS_RECOMMENDATIONS', 'GOOGLE_ADS_AUTOMATED_RULE', 'INTERNAL_TOOL') ORDER BY change_event.change_date_time DESC LIMIT 500");
+    while (it.hasNext() && out.length < 100) {
+      var r = it.next(), e = r.changeEvent || {}, f = e.changedFields, id = String(e.campaign || '').split('/').pop();
+      if (f && typeof f === 'object') f = (f.paths || []).join(',');
+      out.push([String(e.changeDateTime || ''), String(e.clientType || ''), String(e.changeResourceType || ''), String(e.resourceChangeOperation || ''), nomes[id] || '', String(f || '').split(',').slice(0, 8)]);
+    }
+  } catch (x) { Logger.log('Não consegui ler o histórico de alterações: ' + (x && x.message || x)); return null; }
+  if (out.length) Logger.log(out.length + ' mudança(s) que o Google fez sozinho: o ZenSpy mostra no painel.');
+  return out;
+}
+
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
+  var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
+  var R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: politica(), mud: mudancas() });
+  var F = (aplica && R0 && R0.freios) || [], rf = [];
+  for (var f = 0; f < F.length && f < 20; f++) {
+    var z;
+    try { z = frear(F[f]); } catch (e) { z = { id: F[f].id, perda: null, disparou: false, msg: String(e && e.message || e).slice(0, 200) }; }
+    Logger.log('Freio ' + F[f].id + ': ' + z.msg);
+    rf.push(z);
+  }
+  if (R0 && R0.completo === false) {   // o resumo do dia já foi: nesta hora, só o freio
+    if (rf.length) enviar({ resultados_freios: rf });
+    Logger.log('O resumo de hoje já foi. Nesta execução só conferi o freio.');
+    return;
+  }
   var kw = [], termo = [], camp = [], it, r;
   it = AdsApp.search("SELECT segments.date, campaign.name, campaign.status, campaign_budget.amount_micros, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions, metrics.search_impression_share, metrics.search_budget_lost_impression_share, metrics.search_rank_lost_impression_share FROM campaign WHERE segments.date DURING LAST_14_DAYS AND campaign.advertising_channel_type = 'SEARCH' AND metrics.impressions > 0");
   while (it.hasNext() && camp.length < 1000) {
@@ -179,7 +262,6 @@ function main() {
     r = it.next();
     termo.push([r.segments.date, r.campaign.name, r.searchTermView.searchTerm, r.segments.searchTermMatchType, n(r.metrics.clicks), n(r.metrics.costMicros) / 1e6, n(r.metrics.conversions), n(r.metrics.impressions)]);
   }
-  var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
   var conv = aplica ? convStatus() : 'nao';
   var R = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), aplica: aplica, conv: conv, moeda: moeda, camp: camp, kw: kw, termo: termo });
   var A = (aplica && R && R.acoes) || [], res = [];
@@ -208,7 +290,7 @@ function main() {
     catch (e) { rv = { ids: ids, ok: false, msg: String(e && e.message || e).slice(0, 200) }; }
     Logger.log('Vendas: ' + rv.msg);
   }
-  if (res.length || rc.length || rv) enviar({ resultados: res, resultados_camp: rc, resultados_vendas: rv });
+  if (res.length || rc.length || rv || rf.length) enviar({ resultados: res, resultados_camp: rc, resultados_vendas: rv, resultados_freios: rf });
 }
 `;
 }

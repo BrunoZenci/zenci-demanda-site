@@ -14,9 +14,17 @@
 // GET .../zenspy-gestor/venda/<zsv_...>?clique=&valor=&moeda=&pedido=&tipo= a cada venda (o endereço secreto é a senha,
 // até 500 por dia); o Script v5 que aplica avisa se a ação "ZenSpy - Compra" existe (conv:"ok") e recebe {vendas},
 // sobe como conversão off-line e devolve {resultados_vendas:{ids,ok,msg}}.
+// Freio automático (supabase/gestor_freios.sql, SÓ COM O SIM DO BRUNO): o Script v6 que aplica começa cada execução com
+// uma chamada leve {leve:true}; a resposta traz os freios armados e diz se o resumo completo já foi hoje (completo).
+// O Script confere o prejuízo de cada freio, pausa quando chega na trava e devolve {resultados_freios:[{id,perda,disparou,msg}]}.
+// Com o Script de hora em hora, o resumo de 14 dias continua indo 1x por dia (a cada 20 h); nas outras horas, só o freio.
+// Reprovação avisa sozinha (supabase/gestor_politica.sql, SÓ COM O SIM DO BRUNO): o Script v7 manda na chamada leve
+// {pol:[[campanha, status, [tópicos]]]}, os anúncios ativos reprovados ou limitados, e a função troca as linhas 'pol'.
+// O Google mexeu sozinho (supabase/gestor_mudancas.sql, SÓ COM O SIM DO BRUNO): o Script v8 manda na chamada leve
+// {mud:[[quando, quem, recurso, operação, campanha, [campos]]]}, e a função troca as linhas 'mud' quando mudou.
 // "Verify JWT" DESLIGADO (o Script do Google Ads não tem JWT do Supabase; a chave no endereço é a senha).
 // Sem segredo novo e sem custo (plano grátis: 500 mil chamadas por mês; 1 chamada por assinante por dia).
-import { linhas, campanhas, envio, moedaOk, paraScript, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS } from "./logica.ts";
+import { linhas, campanhas, envio, moedaOk, paraScript, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS, paraFreio, resultadosFreio, MAX_FREIOS, precisaCompleto, politicas, assinaturaPol, mudancas, assinaturaMud } from "./logica.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -141,6 +149,37 @@ async function vendasLigadas(email: string) {
   return ((await rest(`gestor_vendas?email=eq.${e}&select=id&limit=1`)) || []).length > 0;
 }
 const V5 = /^v([5-9]|\d{2,})(\D|$)/;
+const V6 = /^v([6-9]|\d{2,})(\D|$)/;
+const V7 = /^v([7-9]|\d{2,})(\D|$)/;
+// anúncios reprovados ou limitados que o Script v7 viu agora: troca as linhas 'pol' do assinante só quando mudou
+async function gravarPoliticas(email: string, P: any[]) {
+  const e = enc(email);
+  const velhas = (await rest(`gestor_dias?email=eq.${e}&rel=eq.pol&select=campanha,corresp,txt,cliques`)) || [];
+  if (assinaturaPol(velhas) === assinaturaPol(P)) return;
+  await rest(`gestor_dias?email=eq.${e}&rel=eq.pol`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+  if (P.length) await rest("gestor_dias?on_conflict=email,rel,dia,campanha,txt,corresp", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(P) });
+}
+const V8 = /^v([8-9]|\d{2,})(\D|$)/;
+// o que o Google mudou sozinho nos últimos 14 dias (Script v8): troca as linhas 'mud' do assinante só quando mudou
+async function gravarMudancas(email: string, P: any[]) {
+  const e = enc(email);
+  const velhas = (await rest(`gestor_dias?email=eq.${e}&rel=eq.mud&select=dia,campanha,corresp,txt,cliques`)) || [];
+  if (assinaturaMud(velhas) === assinaturaMud(P)) return;
+  await rest(`gestor_dias?email=eq.${e}&rel=eq.mud`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+  if (P.length) await rest("gestor_dias?on_conflict=email,rel,dia,campanha,txt,corresp", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(P) });
+}
+async function freiosDe(email: string, moeda: string) {
+  const A = (await rest(`gestor_freios?email=eq.${enc(email)}&estado=eq.armado&select=id,campanhas,limite,comissao,moeda,desde,estado&order=id.asc&limit=${MAX_FREIOS}`)) || [];
+  return A.map((r: any) => paraFreio(r, moeda)).filter(Boolean);
+}
+async function gravarFreios(email: string, L: ReturnType<typeof resultadosFreio>) {
+  const em = new Date().toISOString();
+  for (const r of L) {
+    const corpo: any = { perda: r.perda, conferido_em: em };
+    if (r.disparou) Object.assign(corpo, { estado: "disparou", disparou_em: em, resposta: r.resposta });
+    await rest(`gestor_freios?id=eq.${r.id}&email=eq.${enc(email)}&estado=eq.armado`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(corpo) });
+  }
+}
 
 Deno.serve(async (req) => {
   const partes = new URL(req.url).pathname.split("/").filter(Boolean);
@@ -154,7 +193,24 @@ Deno.serve(async (req) => {
   if (tam > MAX_BYTES) return json({ ok: false, erro: "Resumo grande demais." }, 413);
   let b: any;
   try { b = await req.json(); } catch { return json({ ok: false, erro: "JSON inválido." }, 400); }
-  if (b && (Array.isArray(b.resultados) || Array.isArray(b.resultados_camp) || (b.resultados_vendas && typeof b.resultados_vendas === "object")) && !b.kw && !b.termo && !b.camp) {   // segunda chamada: o que o Script conseguiu aplicar
+  if (b && b.leve === true) {   // começo de cada execução do Script v6: freios armados e se o resumo completo já foi
+    let completo = true, freios: any[] = [];
+    try {
+      const u = (await rest(`gestor_dias?email=eq.${enc(email)}&rel=eq.env&select=em&order=em.desc&limit=1`)) || [];
+      completo = precisaCompleto(u[0] && u[0].em);
+      if (b.aplica === true && V6.test(String(b.versao || ""))) freios = await freiosDe(email, moedaOk(b.moeda));
+    } catch { return json({ ok: false, erro: "Banco indisponível, o Script tenta de novo na próxima execução." }, 503); }
+    if (V7.test(String(b.versao || ""))) {   // falhar aqui (tabela sem 'pol' ainda) não atrapalha o freio
+      const P = politicas(b.pol, email, moedaOk(b.moeda));
+      if (P) await gravarPoliticas(email, P).catch(() => {});
+    }
+    if (V8.test(String(b.versao || ""))) {   // falhar aqui (tabela sem 'mud' ainda) não atrapalha o resto
+      const D = mudancas(b.mud, email, moedaOk(b.moeda));
+      if (D) await gravarMudancas(email, D).catch(() => {});
+    }
+    return json({ ok: true, leve: true, completo, freios });
+  }
+  if (b && (Array.isArray(b.resultados) || Array.isArray(b.resultados_camp) || Array.isArray(b.resultados_freios) || (b.resultados_vendas && typeof b.resultados_vendas === "object")) && !b.kw && !b.termo && !b.camp) {   // segunda chamada: o que o Script conseguiu aplicar
     const R = resultados(b.resultados), RC = resultados(b.resultados_camp).map((r) => ({ ...r, estado: r.estado === "aplicada" ? "criada" : r.estado }));
     const em = new Date().toISOString();
     try {
@@ -173,6 +229,7 @@ Deno.serve(async (req) => {
           body: JSON.stringify({ estado: RV.ok === true ? "subiu" : "falhou", resposta: String(RV.msg || "").replace(/[\u0000-\u001f<>]+/g, " ").slice(0, 300) }),
         });
       }
+      await gravarFreios(email, resultadosFreio(b.resultados_freios));
     } catch { return json({ ok: false, erro: "Não consegui gravar o resultado agora." }, 503); }
     return json({ ok: true, resultados: R.length + RC.length });
   }
