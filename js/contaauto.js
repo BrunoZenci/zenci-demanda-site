@@ -6,7 +6,7 @@
 import {S} from './state.js';
 import {esc,fmt,load,save,toast} from './util.js';
 import {nomeKw} from './kit.js?v=22';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem} from './piloto.js?v=87';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem} from './piloto.js?v=88';
 import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=9';
 import {leituraParcela} from './parcela.js?v=4';
 import {autoLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=3';
@@ -102,7 +102,7 @@ export function carregarConta(){
   if(MEM)return Promise.resolve(MEM);
   if(carregando)return carregando;
   if(S.demo){MEM={rows:null,demo:true};return Promise.resolve(MEM)}   // os produtos da demo chegam no painelContaH
-  if(!autoLigado()||!S.sb||!S.email){MEM={rows:null,off:true};return Promise.resolve(MEM)}
+  if(!autoLigado()||!S.sb||!S.email)return Promise.resolve({rows:null,off:true});   // sem guardar: o painel liga antes do login e da demo, e pede de novo depois
   carregando=carregarDaConta().then(r=>{MEM=r.rows?{rows:r.rows}:{rows:null,vazio:!!r.vazio,erro:r.vazio?'':r.erro};carregando=null;return MEM});
   return carregando;
 }

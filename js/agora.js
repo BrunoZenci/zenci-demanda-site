@@ -18,7 +18,7 @@ import {temAprov,aprovEm} from './oculto.js?v=2';
 import {marcaDe} from './marca.js?v=3';
 import {caixaGerenteH} from './gerente.js?v=1';
 import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=9';
-import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta} from './contaauto.js?v=2';
+import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache} from './contaauto.js?v=3';
 
 export const CPA_PCT=.6;          // meta do CPA desejado: 60% da comissão (o mesmo do kit, do planejador e do Piloto)
 export const PAUSA=3,REVISA=2;    // régua do Piloto do teste: múltiplos da meta gastos sem venda
@@ -169,13 +169,13 @@ export function renderAgora(){
       :`<p class="agvaz">${paisSel?`Nenhum produto com folga e procura ${esc(emPais(paisSel))} nesta coleta. Olha em “Todos os países”.`:'Aparece quando a coleta tiver procura e anunciantes medidos.'}</p>`}
     <p class="agnota">“Mais chance” não é venda garantida: é a leitura dos dados de fora (busca, anúncios, rede). O que decide é o teu teste, com a régua de pausa. Anúncio sem promessa de cura ou de resultado, dentro das regras do Google.</p>`;
   el.hidden=false;
+  if(!contaCache())carregarConta().then(C=>{if(C&&!C.off){guardarOrdens();renderAgora()}}).catch(()=>{});   // depois do login ou da demo
 }
 
 export function ligarAgora(opts){
   ctx=opts;const el=$('agora');if(!el)return;
   // resultado dos assinantes chega depois: redesenha quando vier
   try{Promise.resolve(carregarComunidade()).then(()=>renderAgora()).catch(()=>{})}catch(e){}
-  try{carregarConta().then(()=>{guardarOrdens();renderAgora()}).catch(()=>{})}catch(e){}
   ligarConta(el,()=>{renderAgora()});
   el.addEventListener('click',e=>{
     const p=e.target.closest('[data-agpais]');
