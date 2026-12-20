@@ -4,7 +4,7 @@
 // Fonte dos nomes das colunas: support.clickbank.com/en/articles/10535317 (aba Traffic e Checkout; desde 30/05/2024
 // as impressões contam pessoa única). A régua de cada degrau é do ZenSpy, ponto de partida, não número da rede.
 // Só lê o arquivo, nada sai do navegador.
-import {lerCsv,numero} from './conversoes.js?v=5';
+import {lerCsv,numero} from './conversoes.js?v=6';
 
 const tira=s=>String(s||'').toLowerCase().replace(/^\uFEFF/,'').replace(/["']/g,'').replace(/\s+/g,' ').trim();
 const RX={

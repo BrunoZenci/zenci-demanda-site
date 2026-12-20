@@ -163,3 +163,36 @@ export function daPostback(q: URLSearchParams, agora = Date.now()) {
   if (!Number.isFinite(ms) || ms > agora + 864e5 || ms < agora - 89 * 864e5) ms = agora;
   return { linha: { clique, hora: new Date(ms).toISOString(), valor, moeda: moedaOk(pega("moeda", "currency").toUpperCase()) || "USD", pedido: limpa(pega("pedido", "order", "orderid", "transaction"), 100), origem: "postback" } };
 }
+
+// Freio automático (supabase/gestor_freios.sql): o freio armado vira o que o Script v6 confere a cada execução.
+// Só vai freio na moeda da conta (a trava foi convertida no painel com a cotação do assinante).
+export const MAX_FREIOS = 20;
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+export function paraFreio(r: any, moeda = "") {
+  if (!r || !Number.isInteger(Number(r.id)) || r.estado !== "armado") return null;
+  const campanhas = lista(r.campanhas, 20);
+  const limite = Math.round(Number(r.limite) * 100) / 100, comissao = Math.round(Number(r.comissao) * 100) / 100;
+  const desde = String(r.desde || "").slice(0, 10);
+  if (!campanhas.length || !(limite > 0 && limite <= 1e6) || !(comissao >= 0 && comissao <= 1e6) || !DATA.test(desde)) return null;
+  if (moeda && moedaOk(r.moeda) !== moeda) return null;
+  return { id: Number(r.id), campanhas, limite, comissao, desde };
+}
+// resposta do Script: [{id, perda, disparou, msg}] -> o que gravar (só ids novos, perda com 2 casas)
+export function resultadosFreio(L: unknown) {
+  if (!Array.isArray(L)) return [];
+  const vistos = new Set<number>(), out: { id: number; perda: number | null; disparou: boolean; resposta: string }[] = [];
+  for (const r of L.slice(0, MAX_FREIOS * 3)) {
+    const id = Number(r && r.id);
+    if (!Number.isInteger(id) || id <= 0 || vistos.has(id)) continue;
+    vistos.add(id);
+    const p = Math.round(Number(r.perda) * 100) / 100;
+    out.push({ id, perda: Number.isFinite(p) && Math.abs(p) <= 1e9 ? p : null, disparou: r.disparou === true, resposta: limpa(r.msg, 300) });
+  }
+  return out;
+}
+// execução de hora em hora: o resumo completo (14 dias) vai 1x a cada ~20 h; nas outras, só o freio
+export const COMPLETO_H = 20;
+export function precisaCompleto(ultimoEm: unknown, agora = Date.now()) {
+  const t = Date.parse(String(ultimoEm || ""));
+  return !Number.isFinite(t) || agora - t >= COMPLETO_H * 36e5;
+}
