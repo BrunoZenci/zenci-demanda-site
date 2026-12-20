@@ -46,7 +46,7 @@ import {lerFunil,leituraFunil,funilH,FUN_CSS,lerGanhosRede,reembRede,reembH} fro
 import {carregarConc} from './concorrentes.js?v=12';
 import {amplas,amplasH,ONDE_DESLIGA,AUT_CSS} from './autoaplic.js?v=1';
 import {lerParcela,leituraParcela,parcelaH} from './parcela.js?v=4';
-import {autoLigado,scriptAds,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=2';
+import {autoLigado,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=3';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao,resultadosDe} from './comunidade.js?v=1';
 import {versus,versusH,VS_CSS} from './versus.js?v=1';
 import {aprendizado,guardar as guardarAp,levarH,LEV_CSS} from './levar.js?v=4';
@@ -256,6 +256,9 @@ export function proximos(n,max=3){
 const K='zs_piloto';
 let P=null;const dados=()=>{if(!P){P=load(K,{});if(!P||typeof P!=='object'||Array.isArray(P))P={}}return P};
 const passos=n=>{const v=dados()[n];return Array.isArray(v&&v.p)?v.p:[]};
+// o painel (js/contaauto.js) lê a comissão e guarda a ordem do dia pelo mesmo objeto, pra um não apagar o do outro
+export const dadosPiloto=n=>dados()[n]||{};
+export function guardarOrdem(n,O){const D=dados();D[n]={...(D[n]||{p:[]}),ordem:O};save(K,D)}
 let tr=null;   // treino em andamento (só na memória)
 const treinoBox=()=>treinoH(tr,{esc,us,fmt,dec:decidir,melhor:+load('zs_treino',0)||0});
 let ult=null;   // último resultado lido: {n, kw, termo}
@@ -298,7 +301,7 @@ function css(){
 export function renderPiloto(n){
   const box=$('dPiloto');if(!box)return;
   css();
-  const m=S.meta[n]||{},com=Math.round(+m.payout||0),meta=com?Math.round(com*CPA_PCT):0,pp=passos(n),feitos=pp.filter(Boolean).length;
+  const m=S.meta[n]||{},com=Math.round(+(dados()[n]||{}).com||+m.payout||0),meta=com?Math.round(com*CPA_PCT):0,pp=passos(n),feitos=pp.filter(Boolean).length;
   const v=(S.pgLink&&S.pgLink[n])||{},url=(S.kitUrl&&S.kitUrl[n])||'';
   const g=dados()[n]||{},trava=+g.trava||0,cc=ALVOS.includes(g.cc)?g.cc:paisDaCampanha(n);
   const orc=+S.orc||10,dias=meta?Math.max(1,Math.ceil(PAUSA*meta/orc)):0;
@@ -333,19 +336,18 @@ export function renderPiloto(n){
     <li class="${pp[3]?'ok':''}">${ch(3,'4. Ler o resultado e decidir')}
      <p>No Google Ads, abre <b>Palavras-chave</b>, escolhe o período do teste, liga <b>Segmento → Tempo → Dia</b> e baixa em <b>⬇ → .csv</b>. O ZenSpy te dá uma ordem só pro dia, com a conta da comissão feita. Se quiser as negativas, baixa também <b>Termos de pesquisa</b>. Pra saber se corta parceiros de pesquisa, aparelho ou local, baixa <b>Campanhas</b> com <b>Segmento → Rede (com parceiros de pesquisa)</b> ou <b>Segmento → Dispositivo</b>, e a tela <b>Locais → Onde estavam as pessoas</b>. Pra ver se algum horário ou dia só gasta, baixa Campanhas com <b>Segmento → Tempo → Hora do dia</b> ou <b>Dia da semana</b>: o ZenSpy já converte pro fuso do país. Com medo de clique inválido? Baixa Campanhas com a coluna <b>Cliques inválidos</b>. Pra achar robô e clique repetido, baixa também o <b>log de acesso</b> do teu site no painel da hospedagem (o arquivo .log, ou o texto colado num .txt): o ZenSpy acha os IPs que clicaram no anúncio 3 vezes ou se dizem robô e monta a lista pra <b>Exclusões de IP</b>, sem mudar a página pra ninguém. Pra ver se o anúncio fala o que a pessoa buscou, baixa a tela <b>Anúncios</b>. Pra saber qual título trocar, abre o anúncio em <b>Ver detalhes do recurso</b> e baixa também. Pra saber se alguma negativa tua bloqueia palavra boa, baixa a tela <b>Palavras-chave negativas</b> (ou a lista de negativas). Antes de subir o orçamento, baixa Campanhas com <b>Parcela de impressões de pesquisa</b> e as duas de <b>parcela perdida</b> (orçamento e classificação): o ZenSpy diz se escala pela verba ou pelo lance. Pra saber quanto a venda demora pra chegar, baixa Campanhas com <b>Segmento → Conversões → Dias até a conversão</b>: o ZenSpy diz quantos dias esperar antes de julgar. Pra ver quem divide o leilão contigo, baixa também <b>Insights do leilão</b> (Campanhas → Insights do leilão): o ZenSpy cruza cada site com o radar. Pra ver em que degrau a venda escapa (tua página, página do produtor ou checkout), traz o relatório de tráfego da rede: na ClickBank, <b>Reporting → Analytics → Traffic</b>, com Hops, Initial Impressions e Initial Sales do mesmo período (se não tiver botão de baixar, copia a tabela numa planilha e salva em .csv). Pra saber quanto volta em reembolso de verdade, traz também a aba <b>Earnings</b> (Refund Debits e Chargeback Debits). Escolhe todos aqui de uma vez.</p>
      <div class="convg"><label>Comissão por venda (US$)<input id="pCom" type="number" inputmode="decimal" min="0" step="1" value="${com||''}"></label>
-     <label>Cotação, se a conta não for em dólar<input id="pCot" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ex.: 5,40 (R$ por US$)"></label>
+     <label>Cotação, se a conta não for em dólar<input id="pCot" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ex.: 5,40 (R$ por US$)" value="${+load('zs_cot',0)||''}"></label>
      <label>Reembolso esperado (%) <small>(opcional, desse produto)</small><input id="pReemb" type="number" inputmode="decimal" min="0" max="90" step="0.5" placeholder="o painel da rede mostra a tua taxa" value="${+g.reemb||''}"></label>
      <label>Taxas e câmbio (%) <small>(opcional: IOF, spread, saque)</small><input id="pTaxa" type="number" inputmode="decimal" min="0" max="90" step="0.5" placeholder="ex.: quanto some entre a rede e a tua conta" value="${+load('zs_taxa',0)||''}"></label>
      <label>Checkouts até agora (opcional, da rede ou do FlowSpy)<input id="pChk" type="number" inputmode="numeric" min="0" step="1" placeholder="quantos chegaram no carrinho" value="${+g.chk||''}"></label></div>
      <p class="kcsv"><label class="kbtn convf">escolher relatório(s) (.csv)<input type="file" id="pArq" multiple accept=".csv,.tsv,.txt,.log,text/csv,text/plain"></label> <button type="button" class="kbtn" id="pEx">ver um exemplo</button> <button type="button" class="kbtn" id="pExNv">exemplo sem venda</button> <button type="button" class="kbtn" id="pExCa">exemplo que caiu</button></p>
-     ${autoLigado()||S.demo?`<details class="gauto"><summary>📡 Sem subir relatório: números da conta todo dia</summary>
-      <p>Um script que você cola na tua conta do Google Ads manda, 1x por dia, os números dos últimos 14 dias pro ZenSpy. Ele só lê a conta: não pausa, não muda lance, não cria nada.</p>
-      <ol><li>No ZenSpy, cria uma chave no botão <b>🤖 IA</b> lá em cima (a mesma serve pros dois).</li>
-      <li>No Google Ads: <b>Ferramentas → Ações em massa → Scripts → +</b>, apaga o que vier e cola o script.</li>
-      <li>Troca <b>COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY</b> pela tua chave, autoriza, roda uma vez e põe a programação em <b>Diariamente</b>.</li>
-      <li>Volta aqui e aperta o botão abaixo.</li></ol>
-      <p class="kcsv"><button type="button" class="kbtn" data-cp="${esc(scriptAds())}">copiar o script</button> <button type="button" class="kbtn" id="pAuto">📡 usar os números da conta</button></p>
-      <p class="cnote">A chave é tua senha pro script: não manda pra ninguém. Pra parar, pausa o script ou apaga a chave no botão 🤖 IA.</p></details>`:''}
+     ${autoLigado()||S.demo?`<details class="gauto"><summary>📡 Sem subir relatório: a conta lida todo dia</summary>
+      <p>Um script que você cola uma vez na tua conta do Google Ads manda, todo dia, os números dos últimos 14 dias pro ZenSpy, e a ordem do dia de cada produto aparece sozinha no painel. Ele só lê a conta: não pausa, não muda lance, não cria nada.</p>
+      <ol><li>Toca em <b>gerar e copiar o meu script</b> (ele já vem com a tua chave).</li>
+      <li>No Google Ads: <b>Ferramentas → Ações em massa → Scripts → +</b>, apaga o que vier, cola e toca em <b>Autorizar</b>.</li>
+      <li>Toca em <b>Executar</b> uma vez e põe a <b>Frequência</b> em <b>Diariamente</b>.</li></ol>
+      <p class="kcsv"><button type="button" class="kbtn" id="pGera">🔑 gerar e copiar o meu script</button> <button type="button" class="kbtn" id="pAuto">📡 usar os números da conta aqui</button></p>
+      <p class="cnote">A chave é a senha do script: não manda pra ninguém. Pra parar, pausa o script ou apaga a chave no botão 🤖 IA.</p></details>`:''}
      <div id="pRes" aria-live="polite"></div>
      <p class="cnote">Os relatórios não saem do teu navegador. A conta usa a comissão que você pôs: o upsell só entra se você puser a média que a rede pagou (o relatório de tráfego da rede mostra), e o reembolso entra pelo campo dele. A régua é ponto de partida, não garantia: o Google precisa de alguns dias e vendas pra aprender.</p></li>
    </ol></div>`;
@@ -437,7 +439,7 @@ function mostrar(n){
   const gd=dados()[n]||{},ccC=ALVOS.includes(gd.cc)?gd.cc:paisDaCampanha(n);
   const cr=convRede(S.meta[n]),chk=ult.fun&&!+gd.chk?Math.round(ult.fun.chk):ult.ex?Math.max(+gd.chk||0,Math.round(tot.vendas*9)):(+gd.chk||0);
   const O=ordemDoDia({n,lista,neg,tot,com,dec:k=>decidir(k,com),trava:+gd.trava||0,dias:porDia((ult.kw||ult.termo).linhas,cot),cc:ccC,prox:prox.map(p=>p.x),chk,redePct:cr&&cr.carrinho?cr.pct:null,lance:lanceDe(gd,ult),conta:ult.ex?null:contaDoProduto(n)});
-  if(!ult.ex){const D=dados();D[n]={...(D[n]||{p:[]}),ordem:{t:O.t,c:O.c,em:new Date().toISOString().slice(0,10)}};save(K,D)}
+  if(!ult.ex)guardarOrdem(n,{t:O.t,c:O.c,em:new Date().toISOString().slice(0,10)});
   // uma mudança por vez: no exemplo, lance e anúncio mexidos juntos no penúltimo dia do relatório
   const hoje=hojeIso(),dias=diasDe((ult.kw||ult.termo).linhas,cot);
   // o que o teste ensinou, pra campanha do próximo país (Da frase à campanha usa)
@@ -690,7 +692,8 @@ export function ligarPiloto(opts={}){
     if(e.target.id==='pVoo'){const f=(e.target.files||[])[0];if(!f)return;
       if(f.size>MAX){toast(`${f.name} passa de 20 MB.`);return}
       f.arrayBuffer().then(b=>voo(n,decodificar(b))).catch(()=>{const o=$('pVooR');if(o)o.innerHTML='<p>Não consegui ler esse arquivo. Exporta de novo pelo Editor.</p>'});return}
-    if(e.target.id==='pCom'||e.target.id==='pCot')mostrar(n);
+    if(e.target.id==='pCom'){const x=comAtual();guardar(n,'com',x?Math.round(x*100)/100:0);mostrar(n)}
+    if(e.target.id==='pCot'){const x=cotAtual();save('zs_cot',x?Math.round(x*10000)/10000:0);mostrar(n)}
     if(e.target.id==='pTrava'){const x=parseFloat(String(e.target.value||'').replace(',','.'));guardar(n,'trava',Number.isFinite(x)&&x>0?Math.round(x):0);mostrar(n)}
     if(e.target.id==='pChk'){const x=parseInt(String(e.target.value||'').replace(/\D/g,''),10);guardar(n,'chk',Number.isFinite(x)&&x>0?x:0);mostrar(n)}
     if(e.target.id==='pReemb'){const x=pct(e.target.value);guardar(n,'reemb',x?Math.round(x*10)/10:0);mostrar(n)}
@@ -706,6 +709,7 @@ export function ligarPiloto(opts={}){
   box.addEventListener('click',e=>{
     const n=S.aberto;if(!n)return;
     if(e.target.closest('#pPack')){pacote(n);return}
+    if(e.target.closest('#pGera')){import('./contaauto.js?v=2').then(m=>m.gerarECopiar()).catch(()=>toast('Não consegui gerar agora. Tenta de novo.'));return}
     const pp=e.target.closest('[data-proxpais]');if(pp&&opts.frase){if(ALVOS.includes(pp.dataset.proxpais))opts.frase(`${n} ${cname(pp.dataset.proxpais)}`);return}
     const trb=e.target.closest('[data-tr]');if(trb){const a=trb.dataset.tr;
       if(a==='start')tr=treinoNovo();else if(a==='next')tr=tr&&seguir(tr);else if(tr&&a.startsWith('op:'))tr=responder(tr,a.slice(3),decidir);

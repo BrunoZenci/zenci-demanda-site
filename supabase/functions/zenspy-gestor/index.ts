@@ -1,5 +1,6 @@
 // Gestor de tráfego automático do ZenSpy: recebe o resumo diário que o Script do Google Ads do assinante
-// manda (só leitura da conta dele: palavra/termo, campanha, dia, cliques, custo, conversões) e grava em
+// manda (só leitura da conta dele: palavra/termo, campanha, dia, impressões, cliques, custo, conversões; por
+// campanha, status, orçamento e parcela de impressões) e grava em
 // public.gestor_dias (supabase/gestor.sql). O Piloto lê de lá e dá a ordem do dia sem subir relatório.
 // Endereço: https://<projeto>.supabase.co/functions/v1/zenspy-gestor/<chave zs_...> (a mesma do Acesso por IA).
 // Cada chamada confere: chave existe + assinante ativo e não vencido. Apaga as linhas dele com mais de 60 dias.
@@ -7,7 +8,7 @@
 // Publicar (SÓ COM O SIM DO BRUNO): rodar supabase/gestor.sql no SQL Editor e criar a função zenspy-gestor com
 // "Verify JWT" DESLIGADO (o Script do Google Ads não tem JWT do Supabase; a chave no endereço é a senha).
 // Sem segredo novo e sem custo (plano grátis: 500 mil chamadas por mês; 1 chamada por assinante por dia).
-import { linhas, moedaOk } from "./logica.ts";
+import { linhas, campanhas, envio, moedaOk } from "./logica.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -54,15 +55,21 @@ Deno.serve(async (req) => {
   let b: any;
   try { b = await req.json(); } catch { return json({ ok: false, erro: "JSON inválido." }, 400); }
   const moeda = moedaOk(b && b.moeda);
-  const L = [...linhas("kw", b && b.kw, email, moeda), ...linhas("termo", b && b.termo, email, moeda)];
+  const agora = new Date(), em = agora.toISOString();
+  const L = [...linhas("kw", b && b.kw, email, moeda, agora, em), ...linhas("termo", b && b.termo, email, moeda, agora, em)];
+  const C = campanhas(b && b.camp, email, moeda, agora, em);
+  L.push(envio(email, moeda, b && b.versao, L.length + C.length, agora, em));   // o painel sabe que o Script rodou hoje
   try {
-    for (let i = 0; i < L.length; i += 1000) {
-      await rest("gestor_dias?on_conflict=email,rel,dia,campanha,txt,corresp", {
-        method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(L.slice(i, i + 1000)),
-      });
+    // PostgREST pede as mesmas colunas em cada lote: palavras, termos e envio num; campanhas no outro
+    for (const G of [L, C]) {
+      for (let i = 0; i < G.length; i += 1000) {
+        await rest("gestor_dias?on_conflict=email,rel,dia,campanha,txt,corresp", {
+          method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(G.slice(i, i + 1000)),
+        });
+      }
     }
     const corte = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
     await rest(`gestor_dias?email=eq.${enc(email)}&dia=lt.${corte}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   } catch { return json({ ok: false, erro: "Não consegui gravar agora, o Script tenta de novo amanhã." }, 503); }
-  return json({ ok: true, linhas: L.length });
+  return json({ ok: true, linhas: L.length - 1, campanhas: C.length });
 });

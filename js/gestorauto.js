@@ -8,32 +8,42 @@ const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
 export const autoLigado=()=>!!(cfg().gestorAuto&&cfg().url);
 const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zenspy-gestor/`;
 
-// texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). A chave fica a cargo do assinante.
-export function scriptAds(){
-  return `// ZenSpy: manda pro teu Piloto os números dos últimos 14 dias desta conta (palavra, termo de pesquisa,
-// campanha, dia, cliques, custo e conversões). Só LÊ a conta: não pausa, não muda lance, não cria nada.
-// Programação: diariamente. Pra parar, é só pausar ou apagar o script.
-var CHAVE = 'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY'; // a chave zs_... que você cria no botão 🤖 IA do ZenSpy
+// texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
+// hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
+export const VERSAO='v2';
+export function scriptAds(chave=''){
+  const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
+  return `// ZenSpy: manda pro teu painel os números dos últimos 14 dias desta conta (campanha, palavra, termo de pesquisa,
+// dia, impressões, cliques, custo, conversões, orçamento e parcela de impressões). Só LÊ a conta: não pausa,
+// não muda lance, não cria nada. Programação: diariamente. Pra parar, é só pausar ou apagar o script.
+var CHAVE = '${k}'; // tua chave do ZenSpy: não mostra pra ninguém
 var ENDERECO = '${endereco()}';
 
+function n(x) { var v = Number(x); return isFinite(v) ? v : null; }
 function main() {
-  if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Cola a tua chave do ZenSpy na linha CHAVE.');
-  var kw = [], termo = [], it, r;
+  if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
+  var kw = [], termo = [], camp = [], it, r;
+  it = AdsApp.search("SELECT segments.date, campaign.name, campaign.status, campaign_budget.amount_micros, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions, metrics.search_impression_share, metrics.search_budget_lost_impression_share, metrics.search_rank_lost_impression_share FROM campaign WHERE segments.date DURING LAST_14_DAYS AND campaign.advertising_channel_type = 'SEARCH' AND metrics.impressions > 0");
+  while (it.hasNext() && camp.length < 1000) {
+    r = it.next();
+    camp.push([r.segments.date, r.campaign.name, r.campaign.status, n(r.campaignBudget.amountMicros) / 1e6, n(r.metrics.clicks), n(r.metrics.costMicros) / 1e6, n(r.metrics.conversions), n(r.metrics.impressions), n(r.metrics.searchImpressionShare), n(r.metrics.searchBudgetLostImpressionShare), n(r.metrics.searchRankLostImpressionShare)]);
+  }
   it = AdsApp.search("SELECT segments.date, campaign.name, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions FROM keyword_view WHERE segments.date DURING LAST_14_DAYS AND metrics.impressions > 0");
   while (it.hasNext() && kw.length < 5000) {
     r = it.next();
-    kw.push([r.segments.date, r.campaign.name, r.adGroupCriterion.keyword.text, r.adGroupCriterion.keyword.matchType, Number(r.metrics.clicks), Number(r.metrics.costMicros) / 1e6, Number(r.metrics.conversions)]);
+    kw.push([r.segments.date, r.campaign.name, r.adGroupCriterion.keyword.text, r.adGroupCriterion.keyword.matchType, n(r.metrics.clicks), n(r.metrics.costMicros) / 1e6, n(r.metrics.conversions), n(r.metrics.impressions)]);
   }
-  it = AdsApp.search("SELECT segments.date, campaign.name, search_term_view.search_term, segments.search_term_match_type, metrics.clicks, metrics.cost_micros, metrics.conversions FROM search_term_view WHERE segments.date DURING LAST_14_DAYS AND metrics.cost_micros > 0");
+  it = AdsApp.search("SELECT segments.date, campaign.name, search_term_view.search_term, segments.search_term_match_type, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions FROM search_term_view WHERE segments.date DURING LAST_14_DAYS AND metrics.cost_micros > 0");
   while (it.hasNext() && termo.length < 5000) {
     r = it.next();
-    termo.push([r.segments.date, r.campaign.name, r.searchTermView.searchTerm, r.segments.searchTermMatchType, Number(r.metrics.clicks), Number(r.metrics.costMicros) / 1e6, Number(r.metrics.conversions)]);
+    termo.push([r.segments.date, r.campaign.name, r.searchTermView.searchTerm, r.segments.searchTermMatchType, n(r.metrics.clicks), n(r.metrics.costMicros) / 1e6, n(r.metrics.conversions), n(r.metrics.impressions)]);
   }
   var resp = UrlFetchApp.fetch(ENDERECO + CHAVE, {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    payload: JSON.stringify({ moeda: AdsApp.currentAccount().getCurrencyCode(), kw: kw, termo: termo })
+    payload: JSON.stringify({ versao: '${VERSAO}', moeda: AdsApp.currentAccount().getCurrencyCode(), camp: camp, kw: kw, termo: termo })
   });
   Logger.log('ZenSpy respondeu ' + resp.getResponseCode() + ': ' + resp.getContentText());
+  if (resp.getResponseCode() !== 200) throw new Error('O ZenSpy não recebeu: ' + resp.getContentText());
 }
 `;
 }
@@ -45,7 +55,7 @@ export function paraRelatorio(rows,rel,campanhas){
   if(!L.length)return null;
   const mo=new Map();for(const r of L)if(r.moeda)mo.set(r.moeda,(mo.get(r.moeda)||0)+1);
   return{tipo:rel,moeda:[...mo].sort((a,b)=>b[1]-a[1])[0]?.[0]||'',temDia:true,temConv:true,temQs:false,
-    linhas:L.map(r=>({txt:String(r.txt),tipo:MATCH[r.corresp]||String(r.corresp||''),cliques:+r.cliques||0,custo:+r.custo||0,vendas:+r.conv||0,camp:String(r.campanha||''),dia:String(r.dia||''),qs:0,ctr:0,rel:0,pag:0}))};
+    linhas:L.map(r=>({txt:String(r.txt),tipo:MATCH[r.corresp]||String(r.corresp||''),cliques:+r.cliques||0,impr:+r.imp||0,custo:+r.custo||0,vendas:+r.conv||0,camp:String(r.campanha||''),dia:String(r.dia||''),qs:0,ctr:0,rel:0,pag:0}))};
 }
 // campanhas que parecem do produto (o nome da campanha cita o nome do produto); senão todas
 export function campanhasDo(rows,kwNome){
@@ -54,14 +64,21 @@ export function campanhasDo(rows,kwNome){
   const doP=C.filter(c=>p.length&&p.every(x=>c.toLowerCase().includes(x)));
   return{todas:C,doProduto:doP};
 }
+// cria uma chave nova (a mesma do Acesso por IA, js/ia.js) pra já vir dentro do script copiado
+export async function chaveNova(){
+  if(!S.sb||!S.email)return{erro:'Entra com a tua conta do ZenSpy pra gerar o script.'};
+  try{const{data,error}=await S.sb.rpc('criar_chave_ia');
+    if(error||!data)return{erro:/limite/i.test(error&&error.message||'')?'Você já tem 3 chaves. Apaga uma no botão 🤖 IA e gera de novo.':'Não deu pra gerar a chave agora. Tenta de novo daqui a pouco.'};
+    return{chave:String(data)}}catch(e){return{erro:'Não deu pra gerar a chave agora. Tenta de novo daqui a pouco.'}}
+}
 // busca os números da conta do assinante (só as linhas dele: RLS)
 export async function carregarDaConta(){
   if(!S.sb||!S.email)return{erro:'Entra com a tua conta do ZenSpy pra usar os números automáticos.'};
   const desde=new Date(Date.now()-15*864e5).toISOString().slice(0,10);
   try{
-    const{data,error}=await S.sb.from('gestor_dias').select('rel,dia,campanha,txt,corresp,cliques,custo,conv,moeda,em').gte('dia',desde).order('dia').limit(20000);
+    const{data,error}=await S.sb.from('gestor_dias').select('rel,dia,campanha,txt,corresp,cliques,custo,conv,imp,orc,parc,perd_orc,perd_rank,estado,moeda,em').gte('dia',desde).order('dia').limit(20000);
     if(error)return{erro:'Não consegui ler os números agora. Tenta de novo daqui a pouco.'};
-    if(!data||!data.length)return{erro:'Ainda não chegou nada do Script. Confere se ele rodou na conta (Scripts → Registros) e se a chave está certa.'};
+    if(!data||!data.length)return{vazio:true,erro:'Ainda não chegou nada do Script. Confere se ele rodou na conta (Scripts → Registros) e se a chave está certa.'};
     const ult=data.reduce((a,r)=>r.em>a?r.em:a,'');
     return{rows:data,em:ult};
   }catch(e){return{erro:'Não consegui ler os números agora. Tenta de novo daqui a pouco.'}}

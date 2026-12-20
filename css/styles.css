@@ -1875,3 +1875,13 @@ html[data-tema=claro] .gfaixa{background:#f2fffc;border-color:#b5eee5}
 .lkchk{list-style:none;margin:6px 0 10px;padding:0;font-size:.86rem;line-height:1.45}
 .lkchk li{margin:3px 0;padding:6px 9px;border-radius:8px;background:var(--card2)}
 .lkchk .lkerr{border-left:3px solid var(--pink)}.lkchk .lkav{border-left:3px solid var(--gold)}.lkchk .lkok{border-left:3px solid var(--teal)}.lkchk .lkt{border-left:3px solid #6fb6ff}
+/* Conta ligada (js/contaauto.js): faixa da conta do Google Ads lida pelo script */
+.gconta .agkick small{font-weight:600;opacity:.7;margin-left:6px}
+.gconta .gctit{margin:4px 0 2px;font-size:15px}.gconta .gcontem{margin:0 0 6px;font-size:13px;opacity:.85}
+.gconta .gcaviso{margin:6px 0;padding:6px 10px;border-radius:10px;background:rgba(255,179,71,.12);border:1px solid rgba(255,179,71,.45);font-size:13px}
+.gconta .gl small.gcres{opacity:.65}
+.gconta .gcbt{margin:4px 0 0 4px}.gconta .gcbt .kbtn,.gconta .kcsv .kbtn{display:inline-block;width:auto;border-left-width:1px;border-left-color:var(--line);border-radius:999px;padding:4px 12px;grid-template-columns:none}
+.gconta .kbtn.on{background:var(--teal);color:#071a18;border-color:var(--teal)}
+.gconta .gsoltas{margin-top:8px}.gconta .gsolta{font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.gconta .gsolta select{font:inherit;font-size:13px;max-width:220px}
+.gconta .gcpassos ol{margin:6px 0;padding-left:20px;font-size:14px}.gconta .gcscript{width:100%;font:12px/1.4 ui-monospace,monospace;resize:vertical}

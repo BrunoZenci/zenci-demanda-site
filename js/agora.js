@@ -18,6 +18,7 @@ import {temAprov,aprovEm} from './oculto.js?v=2';
 import {marcaDe} from './marca.js?v=3';
 import {caixaGerenteH} from './gerente.js?v=1';
 import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=9';
+import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta} from './contaauto.js?v=2';
 
 export const CPA_PCT=.6;          // meta do CPA desejado: 60% da comissão (o mesmo do kit, do planejador e do Piloto)
 export const PAUSA=3,REVISA=2;    // régua do Piloto do teste: múltiplos da meta gastos sem venda
@@ -157,11 +158,12 @@ export function renderAgora(){
   const orc=+S.orc||20,dias=diasDesde(S.ultima);
   const abas=PAISES.map(cc=>`<button type="button" class="agpais${cc===paisSel?' on':''}" data-agpais="${cc}" aria-pressed="${cc===paisSel}">${cc?esc(cname(cc)):'Todos os países'}</button>`).join('');
   const quando=S.ultima?`Pelos dados da coleta de ${fmtData(S.ultima)}${dias!=null&&dias>VELHA?` (há ${fmt(dias)} dias: a próxima pode mudar a escolha)`:''}.`:'';
-  let ords=ordensSalvas(load('zs_piloto',{})),ex=false;
+  const CONTA=painelContaH(R.top.map(c=>c.n)),cob=cobertos();   // conta do Google Ads lida sozinha (js/contaauto.js)
+  let ords=ordensSalvas(load('zs_piloto',{})).filter(o=>!cob.includes(o.n)),ex=false;
   let sem=ordensSalvas(load('zs_piloto',{}),20);
-  if(!ords.length&&S.demo&&R.top[0]){ords=[{n:R.top[0].n,t:'⏸ Pausa a palavra "'+R.top[0].n.toLowerCase()+'"',c:'p',em:''}];ex=true;   // demo: mostra como fica
+  if(!ords.length&&!CONTA&&S.demo&&R.top[0]){ords=[{n:R.top[0].n,t:'⏸ Pausa a palavra "'+R.top[0].n.toLowerCase()+'"',c:'p',em:''}];ex=true;   // demo: mostra como fica
     const tt=['🚀 Pode escalar','⏸ Esse produto não deu: pausa a campanha','⏳ Hoje não mexe em nada'];sem=R.top.slice(0,3).map((c,i)=>({n:c.n,t:tt[i],c:'epa'[i],em:''}))}
-  el.innerHTML=`${faixaOrdensH(ords,esc,ex,semanaDe(sem))}<div class="aghead"><div><p class="agkick">🎯 O que anunciar agora</p><h2>${R.top.length?`${R.top.length===1?'O produto':`Os ${R.top.length} produtos`} com mais chance de vender ${paisSel?esc(emPais(paisSel)):'agora'}`:'Nada com folga '+(paisSel?esc(emPais(paisSel)):'nesta coleta')}</h2><p class="agquando">${esc(quando)} Espaço pra anunciar, procura, conta do clique, tendência, concorrência entrando, página do produtor, conversão da rede e o resultado dos assinantes.</p></div>
+  el.innerHTML=`${CONTA}${faixaOrdensH(ords,esc,ex,semanaDe(sem))}<div class="aghead"><div><p class="agkick">🎯 O que anunciar agora</p><h2>${R.top.length?`${R.top.length===1?'O produto':`Os ${R.top.length} produtos`} com mais chance de vender ${paisSel?esc(emPais(paisSel)):'agora'}`:'Nada com folga '+(paisSel?esc(emPais(paisSel)):'nesta coleta')}</h2><p class="agquando">${esc(quando)} Espaço pra anunciar, procura, conta do clique, tendência, concorrência entrando, página do produtor, conversão da rede e o resultado dos assinantes.</p></div>
     <div class="agpaises" role="group" aria-label="País">${abas}</div></div>
     ${R.top.length?`<div class="aggrid">${R.top.map((c,i)=>cardH(c,i,orc)).join('')}</div>`
       :`<p class="agvaz">${paisSel?`Nenhum produto com folga e procura ${esc(emPais(paisSel))} nesta coleta. Olha em “Todos os países”.`:'Aparece quando a coleta tiver procura e anunciantes medidos.'}</p>`}
@@ -173,6 +175,8 @@ export function ligarAgora(opts){
   ctx=opts;const el=$('agora');if(!el)return;
   // resultado dos assinantes chega depois: redesenha quando vier
   try{Promise.resolve(carregarComunidade()).then(()=>renderAgora()).catch(()=>{})}catch(e){}
+  try{carregarConta().then(()=>{guardarOrdens();renderAgora()}).catch(()=>{})}catch(e){}
+  ligarConta(el,()=>{renderAgora()});
   el.addEventListener('click',e=>{
     const p=e.target.closest('[data-agpais]');
     if(p){paisSel=p.dataset.agpais;save('zs_agora_pais',paisSel);renderAgora();return}
