@@ -20,9 +20,11 @@
 // Com o Script de hora em hora, o resumo de 14 dias continua indo 1x por dia (a cada 20 h); nas outras horas, só o freio.
 // Reprovação avisa sozinha (supabase/gestor_politica.sql, SÓ COM O SIM DO BRUNO): o Script v7 manda na chamada leve
 // {pol:[[campanha, status, [tópicos]]]}, os anúncios ativos reprovados ou limitados, e a função troca as linhas 'pol'.
+// O Google mexeu sozinho (supabase/gestor_mudancas.sql, SÓ COM O SIM DO BRUNO): o Script v8 manda na chamada leve
+// {mud:[[quando, quem, recurso, operação, campanha, [campos]]]}, e a função troca as linhas 'mud' quando mudou.
 // "Verify JWT" DESLIGADO (o Script do Google Ads não tem JWT do Supabase; a chave no endereço é a senha).
 // Sem segredo novo e sem custo (plano grátis: 500 mil chamadas por mês; 1 chamada por assinante por dia).
-import { linhas, campanhas, envio, moedaOk, paraScript, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS, paraFreio, resultadosFreio, MAX_FREIOS, precisaCompleto, politicas, assinaturaPol } from "./logica.ts";
+import { linhas, campanhas, envio, moedaOk, paraScript, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS, paraFreio, resultadosFreio, MAX_FREIOS, precisaCompleto, politicas, assinaturaPol, mudancas, assinaturaMud } from "./logica.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -157,6 +159,15 @@ async function gravarPoliticas(email: string, P: any[]) {
   await rest(`gestor_dias?email=eq.${e}&rel=eq.pol`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   if (P.length) await rest("gestor_dias?on_conflict=email,rel,dia,campanha,txt,corresp", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(P) });
 }
+const V8 = /^v([8-9]|\d{2,})(\D|$)/;
+// o que o Google mudou sozinho nos últimos 14 dias (Script v8): troca as linhas 'mud' do assinante só quando mudou
+async function gravarMudancas(email: string, P: any[]) {
+  const e = enc(email);
+  const velhas = (await rest(`gestor_dias?email=eq.${e}&rel=eq.mud&select=dia,campanha,corresp,txt,cliques`)) || [];
+  if (assinaturaMud(velhas) === assinaturaMud(P)) return;
+  await rest(`gestor_dias?email=eq.${e}&rel=eq.mud`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+  if (P.length) await rest("gestor_dias?on_conflict=email,rel,dia,campanha,txt,corresp", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(P) });
+}
 async function freiosDe(email: string, moeda: string) {
   const A = (await rest(`gestor_freios?email=eq.${enc(email)}&estado=eq.armado&select=id,campanhas,limite,comissao,moeda,desde,estado&order=id.asc&limit=${MAX_FREIOS}`)) || [];
   return A.map((r: any) => paraFreio(r, moeda)).filter(Boolean);
@@ -192,6 +203,10 @@ Deno.serve(async (req) => {
     if (V7.test(String(b.versao || ""))) {   // falhar aqui (tabela sem 'pol' ainda) não atrapalha o freio
       const P = politicas(b.pol, email, moedaOk(b.moeda));
       if (P) await gravarPoliticas(email, P).catch(() => {});
+    }
+    if (V8.test(String(b.versao || ""))) {   // falhar aqui (tabela sem 'mud' ainda) não atrapalha o resto
+      const D = mudancas(b.mud, email, moedaOk(b.moeda));
+      if (D) await gravarMudancas(email, D).catch(() => {});
     }
     return json({ ok: true, leve: true, completo, freios });
   }

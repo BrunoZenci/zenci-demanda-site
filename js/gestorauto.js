@@ -18,6 +18,9 @@
 // indo 1x por dia (a função diz quando: completo).
 // Reprovação avisa sozinha (config polAuto, depois de supabase/gestor_politica.sql): o script v7 lê em toda execução, também
 // no modo só leitura, os anúncios ativos que o Google reprovou ou limitou e manda na chamada leve (js/politica.js mostra).
+// O Google mexeu sozinho (config mudAuto, depois de supabase/gestor_mudancas.sql): o script v8 lê o histórico de alterações
+// (change_event) dos últimos 14 dias e manda só o que não foi o assinante: recomendação aplicada sozinha ou na aba
+// Recomendações, regra automática e equipe do Google (js/mudou.js mostra).
 import {S} from './state.js';
 
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
@@ -25,11 +28,12 @@ export const autoLigado=()=>!!(cfg().gestorAuto&&cfg().url);
 export const pilotoLigado=()=>!!(autoLigado()&&cfg().pilotoAuto);
 export const freioLigado=()=>!!(pilotoLigado()&&cfg().freioAuto);
 export const polLigado=()=>!!(autoLigado()&&cfg().polAuto);
+export const mudLigado=()=>!!(autoLigado()&&cfg().mudAuto);
 const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zenspy-gestor/`;
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v7';
+export const VERSAO='v8';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -46,8 +50,9 @@ export function scriptAds(chave='',aplica=false){
 // muda. Se você ligou as vendas automáticas no ZenSpy, também sobe as vendas da rede como conversão na ação
 // "ZenSpy - Compra" (cria a ação se faltar). Se você ligou o freio automático num produto, o script pausa sozinho as
 // campanhas dele quando o prejuízo desde o dia do freio (gasto menos vendas × comissão) chega na tua trava; ele não
-// liga nada de volta. A cada execução ele também avisa o ZenSpy dos anúncios que o Google reprovou ou limitou, pra o
-// painel mostrar na hora. No modo Visualizar, nada se aplica.
+// liga nada de volta. A cada execução ele também avisa o ZenSpy dos anúncios que o Google reprovou ou limitou e do que
+// o próprio Google mudou sozinho na conta nos últimos 14 dias (recomendação aplicada automaticamente, regra automática),
+// pra o painel mostrar na hora. No modo Visualizar, nada se aplica.
 var SO_LER = ${so};
 var CHAVE = '${k}'; // tua chave do ZenSpy: não mostra pra ninguém
 var ENDERECO = '${endereco()}';
@@ -206,10 +211,29 @@ function politica() {
   return out;
 }
 
+// o que o Google (não você) mudou na conta nos últimos 14 dias: [quando, quem, recurso, operação, campanha, [campos]]
+function mudancas() {
+  var out = [], nomes = {}, it, tz, de, ate;
+  try {
+    tz = AdsApp.currentAccount().getTimeZone();
+    de = Utilities.formatDate(new Date(Date.now() - 13 * 864e5), tz, 'yyyy-MM-dd'); ate = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss');
+    it = AdsApp.search("SELECT campaign.id, campaign.name FROM campaign");
+    while (it.hasNext()) { var c = it.next(); nomes[String(c.campaign.id)] = c.campaign.name; }
+    it = AdsApp.search("SELECT change_event.change_date_time, change_event.client_type, change_event.change_resource_type, change_event.resource_change_operation, change_event.changed_fields, change_event.campaign FROM change_event WHERE change_event.change_date_time >= '" + de + "' AND change_event.change_date_time <= '" + ate + "' AND change_event.client_type IN ('GOOGLE_ADS_RECOMMENDATIONS_SUBSCRIPTION', 'GOOGLE_ADS_RECOMMENDATIONS', 'GOOGLE_ADS_AUTOMATED_RULE', 'INTERNAL_TOOL') ORDER BY change_event.change_date_time DESC LIMIT 500");
+    while (it.hasNext() && out.length < 100) {
+      var r = it.next(), e = r.changeEvent || {}, f = e.changedFields, id = String(e.campaign || '').split('/').pop();
+      if (f && typeof f === 'object') f = (f.paths || []).join(',');
+      out.push([String(e.changeDateTime || ''), String(e.clientType || ''), String(e.changeResourceType || ''), String(e.resourceChangeOperation || ''), nomes[id] || '', String(f || '').split(',').slice(0, 8)]);
+    }
+  } catch (x) { Logger.log('Não consegui ler o histórico de alterações: ' + (x && x.message || x)); return null; }
+  if (out.length) Logger.log(out.length + ' mudança(s) que o Google fez sozinho: o ZenSpy mostra no painel.');
+  return out;
+}
+
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
-  var R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: politica() });
+  var R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: politica(), mud: mudancas() });
   var F = (aplica && R0 && R0.freios) || [], rf = [];
   for (var f = 0; f < F.length && f < 20; f++) {
     var z;

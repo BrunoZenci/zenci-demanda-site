@@ -48,6 +48,10 @@ window.ZENCI_CONFIG = {
   // Reprovação avisa sozinha (o script v7 manda os anúncios que o Google reprovou ou limitou; a faixa da conta mostra e
   // abre o Socorro). true SÓ depois de rodar supabase/gestor_politica.sql e publicar a zenspy-gestor nova.
   polAuto: true,
+  // O Google mexeu sozinho (o script v8 manda o que recomendação automática, regra ou equipe do Google mudou na conta
+  // nos últimos 14 dias; a faixa da conta mostra). true SÓ depois de rodar supabase/gestor_mudancas.sql e publicar a
+  // zenspy-gestor nova.
+  mudAuto: true,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,
   // true = toca sozinho no primeiro toque na pagina, ate pra quem nunca ligou. false = so quando a pessoa liga.

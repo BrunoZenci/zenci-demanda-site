@@ -221,3 +221,29 @@ export function politicas(L: unknown, email: string, moeda: string, hoje = new D
 }
 // mudou alguma coisa desde a última leitura? (sem mudança, a função não regrava)
 export const assinaturaPol = (L: any[]) => (L || []).map((r) => [r.campanha, r.corresp, r.txt, +r.cliques || 0].join("|")).sort().join("\n");
+
+// O Google mexeu sozinho (supabase/gestor_mudancas.sql): o Script v8 manda, na chamada leve, o histórico de alterações
+// (change_event) dos últimos 14 dias feito por recomendação automática, aba Recomendações, regra automática ou equipe do
+// Google: [quando, quem, recurso, operação, campanha, [campos]]. Vira linhas rel 'mud' na gestor_dias (dia = dia da
+// mudança, corresp = quem, txt = recurso|operação|campos, cliques = quantas iguais).
+export const MAX_MUD = 100;
+const QUEM: Record<string, string> = { GOOGLE_ADS_RECOMMENDATIONS_SUBSCRIPTION: "auto", GOOGLE_ADS_RECOMMENDATIONS: "rec", GOOGLE_ADS_AUTOMATED_RULE: "regra", INTERNAL_TOOL: "google" };
+const RECURSO = /^[A-Z_]{1,40}$/, OPER = /^(CREATE|UPDATE|REMOVE)$/, CAMPO = /^[a-z0-9_.]{1,80}$/;
+export function mudancas(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const min = new Date(hoje.getTime() - 31 * 864e5).toISOString().slice(0, 10), max = new Date(hoje.getTime() + 864e5).toISOString().slice(0, 10);
+  const M = new Map<string, any>();
+  for (const r of L.slice(0, MAX_MUD)) {
+    if (!Array.isArray(r)) continue;
+    const dia = String(r[0] || "").slice(0, 10), quem = QUEM[String(r[1] || "")], rec = String(r[2] || "").toUpperCase(), op = String(r[3] || "").toUpperCase();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || dia < min || dia > max || !quem || !RECURSO.test(rec) || !OPER.test(op)) continue;
+    const campanha = limpa(r[4], 255) || "";
+    const C = [...new Set((Array.isArray(r[5]) ? r[5] : []).map((x: unknown) => String(x || "").trim()).filter((x: string) => CAMPO.test(x)))].sort();
+    let txt = rec + "|" + op + "|";
+    for (const c of C) { const n = txt.endsWith("|") ? txt + c : txt + "," + c; if (n.length > 200) break; txt = n; }
+    const k = dia + "|" + campanha + "|" + quem + "|" + txt, a = M.get(k);
+    if (a) a.cliques++; else M.set(k, { email, rel: "mud", dia, campanha, txt, corresp: quem, cliques: 1, custo: 0, conv: 0, imp: 0, moeda, em });
+  }
+  return [...M.values()];
+}
+export const assinaturaMud = (L: any[]) => (L || []).map((r) => [r.dia, r.campanha, r.corresp, r.txt, +r.cliques || 0].join("|")).sort().join("\n");
