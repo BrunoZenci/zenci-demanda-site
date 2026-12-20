@@ -31,7 +31,9 @@ create index if not exists gestor_acoes_email_estado on public.gestor_acoes (ema
 
 alter table public.gestor_acoes enable row level security;
 revoke all on public.gestor_acoes from anon, authenticated;
-grant select, insert, delete on public.gestor_acoes to authenticated;
+grant select, delete on public.gestor_acoes to authenticated;
+-- o assinante só escolhe o que aprova; email, datas e estado vêm do padrão da tabela
+grant insert (produto, tipo, campanhas, itens, pct, de, texto) on public.gestor_acoes to authenticated;
 grant all on public.gestor_acoes to service_role;
 drop policy if exists "cliente ve suas acoes" on public.gestor_acoes;
 create policy "cliente ve suas acoes" on public.gestor_acoes for select to authenticated
