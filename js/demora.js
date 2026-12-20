@@ -3,7 +3,7 @@
 // então os últimos dias do relatório ainda vão crescer: é isso que diz quanto esperar antes de julgar ou pausar.
 // Fonte: support.google.com/google-ads/answer/6239119 (o segmento divide só as colunas de conversão em até 19 faixas;
 // o período precisa terminar 30+ dias atrás, ou mais se a janela de conversão for maior). Só lê o arquivo.
-import {lerCsv,numero} from './conversoes.js?v=4';
+import {lerCsv,numero} from './conversoes.js?v=5';
 
 const tira=s=>String(s||'').toLowerCase().replace(/^\uFEFF/,'').replace(/["']/g,'').replace(/\s+/g,' ').trim();
 const RX={

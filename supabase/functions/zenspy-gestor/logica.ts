@@ -120,3 +120,46 @@ export function paraCampanha(r: any) {
       negs: textos(p.negs, 80, 200).map((x) => x.toLowerCase()), tit, fixa: p.fixa === true, des, sl, co: textos(p.co, 25, 10) },
   };
 }
+
+// Vendas voltam sozinhas (supabase/gestor_vendas.sql): a venda que a rede mandou por postback, ou que o assinante
+// mandou do relatório, vira linha de conversão off-line pro Script v5 (hora em UTC, que o Script declara no upload).
+export const MAX_VENDAS = 1000;
+export const NOME_CONV = "ZenSpy - Compra";
+export const GCLID = /^[A-Za-z0-9_-]{20,256}$/;
+const REEMB = /refund|chargeback|reembols|estorn|cancel|rfnd|cgbk|void|revers/i;
+const z2 = (n: number) => String(n).padStart(2, "0");
+export function horaUtc(ms: number) {
+  const d = new Date(ms);
+  return `${d.getUTCFullYear()}-${z2(d.getUTCMonth() + 1)}-${z2(d.getUTCDate())} ${z2(d.getUTCHours())}:${z2(d.getUTCMinutes())}:${z2(d.getUTCSeconds())}`;
+}
+const valorOk = (v: unknown) => {
+  if (v === null || v === undefined || v === "") return null;
+  const x = Math.round(Number(v) * 100) / 100;
+  return Number.isFinite(x) && x >= 0 && x <= 100000 ? x : undefined;
+};
+// linha do banco -> o que o Script sobe; fora da janela de 90 dias do Google ou com dado ruim fica de fora
+export function paraVenda(r: any, agora = Date.now()) {
+  if (!r || !Number.isInteger(Number(r.id))) return null;
+  const c = String(r.clique || ""), ms = Date.parse(String(r.hora || "")), m = moedaOk(r.moeda), v = valorOk(r.valor);
+  if (!GCLID.test(c) || !Number.isFinite(ms) || !m || v === undefined) return null;
+  if (ms < agora - 89 * 864e5 || ms > agora + 864e5) return null;
+  return { id: Number(r.id), c, t: horaUtc(Math.min(ms, agora)), v, m };
+}
+// parâmetros do postback da rede -> linha nova (ou o motivo de não gravar). Aceita os nomes que o ZenSpy mostra
+// (clique, valor, moeda, pedido, tipo) e alguns comuns (gclid, payout, commission, order, currency).
+export function daPostback(q: URLSearchParams, agora = Date.now()) {
+  const pega = (...k: string[]) => { for (const x of k) { const v = q.get(x); if (v !== null && v.trim() !== "" && !/^\{.*\}$/.test(v.trim())) return v.trim(); } return ""; };
+  const tipo = pega("tipo", "type", "status");
+  if (tipo && REEMB.test(tipo)) return { ignorar: "reembolso ou estorno: não vira conversão" };
+  const clique = pega("clique", "gclid", "subid", "sub1");
+  if (!GCLID.test(clique)) return { erro: "Sem o clique do anúncio (gclid) no postback. Confere o campo da rede." };
+  const bruto = pega("valor", "payout", "commission", "amount");
+  const num = bruto ? Number(bruto.replace(/[^\d.,-]/g, "").replace(/,(?=\d{3}\b)/g, "").replace(",", ".")) : NaN;
+  if (Number.isFinite(num) && num < 0) return { ignorar: "valor negativo: reembolso, não vira conversão" };
+  const valor = bruto ? valorOk(num) : null;
+  if (valor === undefined) return { erro: "Valor da comissão fora do normal." };
+  const hs = pega("hora", "time");
+  let ms = hs ? (/^\d{10}$/.test(hs) ? Number(hs) * 1e3 : Date.parse(hs)) : agora;
+  if (!Number.isFinite(ms) || ms > agora + 864e5 || ms < agora - 89 * 864e5) ms = agora;
+  return { linha: { clique, hora: new Date(ms).toISOString(), valor, moeda: moedaOk(pega("moeda", "currency").toUpperCase()) || "USD", pedido: limpa(pega("pedido", "order", "orderid", "transaction"), 100), origem: "postback" } };
+}

@@ -8,6 +8,10 @@
 // Campanha direto na conta (config campanhaAuto, depois de supabase/gestor_campanhas.sql): o script v4 também cria
 // a campanha do kit que o assinante aprovou (js/subirconta.js), sempre PAUSADA, numa só chamada AdsApp.mutateAll
 // (tudo ou nada; developers.google.com/google-ads/scripts/docs/campaigns/search/required-components).
+// Vendas voltam sozinhas (config vendasAuto, depois de supabase/gestor_vendas.sql): o script v5 que aplica também
+// sobe as vendas que a rede mandou por postback (ou o assinante mandou do relatório) como conversão off-line, na ação
+// "ZenSpy - Compra", que ele cria se faltar (importação de cliques, Compra, contagem Todas, janela de 90 dias)
+// (AdsApp.bulkUploads().newCsvUpload(...).forOfflineConversions(); developers.google.com/google-ads/scripts/docs/concepts/bulk-upload).
 import {S} from './state.js';
 
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
@@ -17,7 +21,8 @@ const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zen
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v4';
+export const VERSAO='v5';
+export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
   const so=!(aplica&&pilotoLigado());
@@ -29,7 +34,8 @@ export function scriptAds(chave='',aplica=false){
 // até 20 por dia, orçamento sobe no máximo 20% e só se ninguém mexeu nele desde a ordem, lance só em CPC manual,
 // negativa sempre em correspondência exata. Também cria a campanha do kit que você aprovou no ZenSpy (botão Subir
 // direto na conta), sempre PAUSADA: ela só roda quando você ativar no Google Ads. Sem a tua aprovação no painel, nada
-// muda. No modo Visualizar, nada se aplica.
+// muda. Se você ligou as vendas automáticas no ZenSpy, também sobe as vendas da rede como conversão na ação
+// "ZenSpy - Compra" (cria a ação se faltar). No modo Visualizar, nada se aplica.
 var SO_LER = ${so};
 var CHAVE = '${k}'; // tua chave do ZenSpy: não mostra pra ninguém
 var ENDERECO = '${endereco()}';
@@ -129,6 +135,32 @@ function criarCampanha(p) {
   for (i = 0; i < R.length; i++) if (!R[i].isSuccessful()) return { ok: false, msg: 'O Google recusou, nada foi criado: ' + String(R[i].getErrorMessages().join('; ')).slice(0, 220) };
   return { ok: true, msg: 'Campanha criada pausada: ' + p.nome + '. Confere e ativa no Google Ads.' };
 }
+var CONV = '${NOME_CONV}';
+function convStatus() {
+  var it = AdsApp.search("SELECT conversion_action.id FROM conversion_action WHERE conversion_action.name = '" + CONV + "' AND conversion_action.status != 'REMOVED'");
+  return it.hasNext() ? 'ok' : 'falta';
+}
+function criarConv(moeda) {
+  var r = AdsApp.mutate({ conversionActionOperation: { create: { name: CONV, type: 'UPLOAD_CLICKS', category: 'PURCHASE', status: 'ENABLED',
+    countingType: 'MANY_PER_CLICK', clickThroughLookbackWindowDays: 90, valueSettings: { defaultValue: 0, defaultCurrencyCode: moeda, alwaysUseDefaultValue: false } } } });
+  if (!r.isSuccessful()) throw new Error(r.getErrorMessages().join('; '));
+}
+// vendas da rede -> conversões off-line (hora em UTC, como a função manda)
+function subirVendas(V) {
+  var up = AdsApp.bulkUploads().newCsvUpload(['Google Click ID', 'Conversion Name', 'Conversion Time', 'Conversion Value', 'Conversion Currency'], { timeZone: 'UTC' });
+  up.forOfflineConversions();
+  up.setFileName('ZenSpy vendas ' + Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd HH:mm'));
+  var n = 0;
+  for (var i = 0; i < V.length; i++) {
+    var v = V[i], tem = typeof v.v === 'number' && isFinite(v.v) && v.v >= 0;
+    if (!/^[A-Za-z0-9_-]{20,256}$/.test(String(v.c)) || !/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/.test(String(v.t)) || !/^[A-Z]{3}$/.test(String(v.m))) continue;
+    up.append({ 'Google Click ID': v.c, 'Conversion Name': CONV, 'Conversion Time': v.t, 'Conversion Value': tem ? String(v.v) : '', 'Conversion Currency': tem ? v.m : '' });
+    n++;
+  }
+  if (n) up.apply();
+  return n;
+}
+
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var kw = [], termo = [], camp = [], it, r;
@@ -147,8 +179,9 @@ function main() {
     r = it.next();
     termo.push([r.segments.date, r.campaign.name, r.searchTermView.searchTerm, r.segments.searchTermMatchType, n(r.metrics.clicks), n(r.metrics.costMicros) / 1e6, n(r.metrics.conversions), n(r.metrics.impressions)]);
   }
-  var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview();
-  var R = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), aplica: aplica, moeda: AdsApp.currentAccount().getCurrencyCode(), camp: camp, kw: kw, termo: termo });
+  var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
+  var conv = aplica ? convStatus() : 'nao';
+  var R = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), aplica: aplica, conv: conv, moeda: moeda, camp: camp, kw: kw, termo: termo });
   var A = (aplica && R && R.acoes) || [], res = [];
   for (var i = 0; i < A.length && i < 20; i++) {
     var x;
@@ -163,7 +196,19 @@ function main() {
     Logger.log('Campanha ' + N[j].id + ': ' + y.msg);
     rc.push({ id: N[j].id, ok: y.ok, msg: y.msg });
   }
-  if (res.length || rc.length) enviar({ resultados: res, resultados_camp: rc });
+  if (aplica && R && R.vendas_ligadas === true && conv === 'falta') {
+    // ação nova: o Google pede umas horas antes do primeiro upload, então as vendas sobem na próxima execução
+    try { criarConv(moeda); Logger.log('Criei a ação de conversão ' + CONV + '. As vendas sobem amanhã.'); } catch (e) { Logger.log('Não consegui criar a ação ' + CONV + ': ' + (e && e.message || e)); }
+  }
+  var V = (aplica && R && R.vendas) || [], rv = null;
+  if (V.length) {
+    var ids = [];
+    for (var k = 0; k < V.length; k++) ids.push(V[k].id);
+    try { var q = subirVendas(V); rv = { ids: ids, ok: true, msg: q + ' venda(s) enviada(s) ao Google. Aparecem em até 48 horas.' }; }
+    catch (e) { rv = { ids: ids, ok: false, msg: String(e && e.message || e).slice(0, 200) }; }
+    Logger.log('Vendas: ' + rv.msg);
+  }
+  if (res.length || rc.length || rv) enviar({ resultados: res, resultados_camp: rc, resultados_vendas: rv });
 }
 `;
 }

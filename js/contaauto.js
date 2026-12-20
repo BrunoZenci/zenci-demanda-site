@@ -8,11 +8,11 @@
 // execução e devolve o resultado, que aparece aqui. Sem o clique do assinante nada muda na conta.
 import {S} from './state.js';
 import {esc,fmt,load,save,toast} from './util.js';
-import {nomeKw} from './kit.js?v=23';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem} from './piloto.js?v=90';
+import {nomeKw} from './kit.js?v=24';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem} from './piloto.js?v=91';
 import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=10';
-import {leituraParcela} from './parcela.js?v=4';
-import {autoLigado,pilotoLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=5';
+import {leituraParcela} from './parcela.js?v=5';
+import {autoLigado,pilotoLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=6';
 
 const KV='zs_campprod';   // {campanha: produto} escolhido pelo assinante; '-' = não é de produto
 const KD='zs_contaoff';   // "agora não" no convite de ligar a conta
