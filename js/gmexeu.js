@@ -4,6 +4,10 @@
 // desligar, porque recomendação aplicada sozinha pode abrir correspondência, ligar parceiros ou mexer no lance e no
 // orçamento sem o assinante saber, e a ordem do dia passa a ler números de uma campanha que já não é a dele.
 // Ligado com config mudAuto, depois de supabase/gestor_mudancas.sql e da função zenspy-gestor nova (sim do Bruno).
+// Desfazer (Script v10, supabase/gestor_desfazer.sql): o que uma recomendação aplicada SOZINHA fez (ligar parceiros de
+// pesquisa ou Display, criar palavras, inclusive em ampla) vira um botão; o assinante confirma, a ação vai pra
+// gestor_acoes (tipo desfazer) e o Script desliga a rede e pausa só as palavras que o Google criou nos últimos 14 dias.
+// Regra automática, aceite na aba Recomendações e equipe do Google ficam de fora: alguém da conta escolheu.
 import {esc} from './util.js';
 
 const QUEM={auto:'recomendação aplicada sozinha pelo Google',rec:'recomendação aceita na aba Recomendações',regra:'regra automática da conta',google:'a equipe do Google'};
@@ -32,6 +36,28 @@ export function oQueMudou(txt){
 }
 const dm=d=>{const[,m,dd]=String(d||'').split('-');return dd&&m?`${dd}/${m}`:''};
 
+// o que dá pra desfazer de uma mudança feita por recomendação aplicada sozinha
+export const DESF=['parceiros','display','palavras'];
+export function desfazivel(txt){
+  const t=String(txt||'');
+  if(/target_search_network/.test(t))return'parceiros';
+  if(/target_content_network/.test(t))return'display';
+  if(/^AD_GROUP_CRITERION\|CREATE/.test(t))return'palavras';
+  return'';
+}
+const DESF_PT={parceiros:'desligar os parceiros de pesquisa',display:'desligar a rede de Display',palavras:'pausar as palavras que o Google criou sozinho nos últimos 14 dias'};
+export function textoDesfazer(itens,campanha){
+  const L=DESF.filter(x=>(itens||[]).includes(x)).map(x=>DESF_PT[x]);
+  if(!L.length)return'';
+  const t=lista(L);
+  return`${t[0].toUpperCase()}${t.slice(1)} na campanha "${campanha}".`;
+}
+// linha pra gestor_acoes (o Script v10 aplica)
+export function acaoDesfazer(d){
+  if(!d||!d.campanha||!d.desf||!d.desf.length)return null;
+  return{produto:String(d.campanha).slice(0,120),tipo:'desfazer',campanhas:[String(d.campanha).slice(0,200)],itens:d.desf.slice(),texto:textoDesfazer(d.desf,d.campanha).slice(0,300)};
+}
+
 // linhas 'mud' -> uma por campanha e quem mudou, com o que mudou junto e o dia mais recente
 export function lerMudancas(rows){
   const L=(rows||[]).filter(r=>r.rel==='mud'&&QUEM[r.corresp]);
@@ -39,26 +65,40 @@ export function lerMudancas(rows){
   const M=new Map();
   for(const r of L){
     const k=(r.campanha||'')+'|'+r.corresp;
-    const a=M.get(k)||{campanha:String(r.campanha||''),quem:r.corresp,n:0,oque:new Map(),dia:'',gasto:false};
+    const a=M.get(k)||{campanha:String(r.campanha||''),quem:r.corresp,n:0,oque:new Map(),dia:'',gasto:false,desf:new Set()};
     a.n+=+r.cliques||1;
+    if(r.corresp==='auto'){const x=desfazivel(r.txt);if(x)a.desf.add(x)}
     const o=oQueMudou(r.txt);a.oque.set(o.pt,o.g);if(o.g)a.gasto=true;
     if(String(r.dia||'')>a.dia)a.dia=String(r.dia||'');
     M.set(k,a);
   }
-  return[...M.values()].map(a=>({...a,oque:[...a.oque.keys()].sort((x,y)=>(a.oque.get(y)?1:0)-(a.oque.get(x)?1:0))}))
+  return[...M.values()].map(a=>({...a,desf:DESF.filter(x=>a.desf.has(x)),oque:[...a.oque.keys()].sort((x,y)=>(a.oque.get(y)?1:0)-(a.oque.get(x)?1:0))}))
     .sort((x,y)=>(y.gasto?1:0)-(x.gasto?1:0)||(y.dia>x.dia?1:y.dia<x.dia?-1:0));
 }
 const lista=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' e '+L[L.length-1];
 
+// ação de desfazer ainda viva pra essa campanha (aprovada, enviada, ou aplicada/falhou há menos de 3 dias)
+export function desfazerVivo(acoes,campanha,ag=Date.now()){
+  return(acoes||[]).filter(a=>a.tipo==='desfazer'&&Array.isArray(a.campanhas)&&a.campanhas[0]===campanha&&(a.estado==='aprovada'||a.estado==='enviada'||((a.estado==='aplicada'||a.estado==='falhou')&&ag-Date.parse(a.aplicado_em||a.criado_em||0)<3*864e5)))
+    .reduce((a,b)=>!a||b.id>a.id?b:a,null);
+}
+// botão "Desfazer" (só recomendação aplicada sozinha, só com o Piloto que aplica) e a confirmação
+function desfazerH(d,i,{aplica,podeAplicar,acoes,est}){
+  if(!aplica||!d.campanha||!d.desf||!d.desf.length)return'';
+  const A=desfazerVivo(acoes,d.campanha);
+  if(A&&(A.estado==='aprovada'||A.estado==='enviada'))return est?est(A):'';
+  const feito=A&&est?est(A):'';
+  return`${feito}<p class="kcsv gcbt"><button type="button" class="kbtn on" data-mdesf="${i}">↩️ Desfazer</button></p><div class="gcconf" data-mconf="${i}" hidden><p><b>O ZenSpy vai fazer na tua conta:</b> ${esc(textoDesfazer(d.desf,d.campanha))}</p>${podeAplicar?'':`<p class="cnote">O script que está na tua conta ainda não desfaz. Troca pelo script novo: o botão gera e copia, aí no Google Ads abre <b>Scripts</b>, edita o do ZenSpy, apaga tudo, cola e salva.</p>`}<p class="cnote">Só volta o que a recomendação aplicada sozinha fez; o que você mesmo mudou fica como está. Entra na próxima execução do script e dá pra cancelar até lá. Pra o Google não fazer de novo, desliga a aplicação automática em <b>Recomendações</b>.</p><p class="kcsv">${podeAplicar?'':`<button type="button" class="kbtn" data-agera>🔑 Gerar e copiar o script novo</button> `}<button type="button" class="kbtn on" data-mok="${i}">Confirmar</button> <button type="button" class="kbtn" data-mnao>agora não</button></p></div>`;
+}
 // bloco da faixa da conta
-export function mudouH(D,{ex=false}={}){
+export function mudouH(D,{ex=false,aplica=false,podeAplicar=false,acoes=[],est=null}={}){
   if(!D||!D.length)return'';
   const tot=D.reduce((a,d)=>a+d.n,0);
-  const li=D.slice(0,5).map(d=>`<li class="gmud${d.gasto?' g':''}"><span>${d.gasto?'💸':'✏️'} ${d.campanha?`Na campanha <b>${esc(d.campanha)}</b>`:'Na conta'}, ${esc(QUEM[d.quem])} mudou <b>${esc(lista(d.oque.slice(0,3)))}</b>${d.dia?` (até ${esc(dm(d.dia))})`:''}.${d.gasto?' Isso mexe no gasto ou em quem vê o anúncio.':''}</span></li>`).join('');
+  const li=D.slice(0,5).map((d,i)=>`<li class="gmud${d.gasto?' g':''}"><span>${d.gasto?'💸':'✏️'} ${d.campanha?`Na campanha <b>${esc(d.campanha)}</b>`:'Na conta'}, ${esc(QUEM[d.quem])} mudou <b>${esc(lista(d.oque.slice(0,3)))}</b>${d.dia?` (até ${esc(dm(d.dia))})`:''}.${d.gasto?' Isso mexe no gasto ou em quem vê o anúncio.':''}</span>${desfazerH(d,i,{aplica,podeAplicar,acoes,est})}</li>`).join('');
   const mais=D.length>5?`<p class="cnote">E mais ${D.length-5} ${D.length-5===1?'campanha':'campanhas'}. O Histórico de alterações do Google Ads mostra todas.</p>`:'';
   const auto=D.some(d=>d.quem==='auto');
   return`<div class="gmudb"><p class="gctit"><b>🤖 O Google mexeu sozinho na tua conta: ${tot} ${tot===1?'mudança':'mudanças'} nos últimos 14 dias</b></p><ul>${li}</ul>${mais}
-  <p class="cnote">Não foi você${ex?' (aqui é um exemplo)':''}. No Google Ads, <b>Histórico de alterações</b> mostra o antes e o depois de cada uma, pra desfazer o que não quer.${auto?' Pra parar, abre <b>Recomendações → Configurações de aplicação automática</b> e desliga as que não quer.':''} Se o custo ou as vendas mudaram depois dessas datas, essa pode ser a causa: a ordem do dia compara dias com campanhas diferentes, então espera uns 3 dias antes de decidir.</p></div>`;
+  <p class="cnote">Não foi você${ex?' (aqui é um exemplo)':''}. No Google Ads, <b>Histórico de alterações</b> mostra o antes e o depois de cada uma${aplica&&D.some(d=>d.desf&&d.desf.length&&d.campanha)?'; o ↩️ Desfazer volta o que a recomendação automática ligou ou criou':', pra desfazer o que não quer'}.${auto?' Pra parar, abre <b>Recomendações → Configurações de aplicação automática</b> e desliga as que não quer.':''} Se o custo ou as vendas mudaram depois dessas datas, essa pode ser a causa: a ordem do dia compara dias com campanhas diferentes, então espera uns 3 dias antes de decidir.</p></div>`;
 }
 
 // demo: recomendação automática no 1º produto (parceiros e correspondência) e regra no 3º (orçamento)
