@@ -4,11 +4,11 @@ import {$,esc,fmt,nf,usd,cname,listPt,load,save,toast,fmtData} from './util.js';
 import {sinalPais,perTxt,ofertas} from './stats.js?v=14';
 import {checar,htmlChecagem} from './checador.js?v=4';
 import {caixaRadar,ligarRadar} from './radar.js?v=5';
-import {caixaConversoes,ligarConversoes} from './conversoes.js?v=4';
+import {caixaConversoes,ligarConversoes} from './conversoes.js?v=5';
 import {caixaPrevia,ligarPrevia} from './previa.js?v=3';
 import {recursos,caixaRecursos,textoRecursos,linhasRecursos} from './recursos.js?v=3';
-import {caixaPagina,ligarPagina,idiomaInicial,carregarFicha,dadosDe} from './pagina.js?v=18';
-import {recursoPreco,caixaPreco} from './preco.js?v=3';
+import {caixaPagina,ligarPagina,idiomaInicial,carregarFicha,dadosDe} from './pagina.js?v=19';
+import {recursoPreco,caixaPreco} from './preco.js?v=4';
 import {nomeEmpresa,caixaNome,resultadoNome} from './nomeemp.js?v=1';
 import {ANUNCIO,IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {palavrasLocais,negativasLocais,NOME_LINGUA} from './idioma/palavras.js?v=2';
@@ -19,7 +19,8 @@ import {caixaAntes,ligarAntes} from './antes.js?v=5';
 import {caixaForca} from './forca.js?v=3';
 import {bloqueadaPor} from './negativas.js?v=2';
 import {ONDE_DESLIGA} from './autoaplic.js?v=1';
-import {PAIS_EN} from './prevoo.js?v=5';
+import {PAIS_EN} from './prevoo.js?v=6';
+import {caixaSubir,ligarSubir,subirLigado} from './subirconta.js?v=3';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
@@ -132,6 +133,33 @@ export function planilhaEditor({nome,pais,kws,negs,titulos:T,descricoes:D,url,or
   for(const c of(FD||[])){const x=limpa(c);if(x&&x.length<=25)lin({Campaign:camp,'Callout text':x})}
   return[COLS,...L].map(r=>r.join('\t')).join('\r\n')+'\r\n';
 }
+// A mesma campanha do arquivo do Editor, mas como plano pro Script da conta criar sozinho (js/subirconta.js):
+// campanha de pesquisa PAUSADA, um grupo, cada palavra em exata e frase, as negativas, o anúncio responsivo, os
+// sitelinks e as frases de destaque. Orçamento e lance na moeda da conta. Sem URL https não tem anúncio, então
+// não tem plano. A função zenspy-gestor confere tudo de novo antes de entregar.
+export const PAISES_CONTA=['US','GB','CA','AU','NZ','IE'];
+export function planoCampanha({nome,pais,idioma='en',kws,negs,titulos:T,descricoes:D,url,orc,cpc,moeda='USD',sitelinks:SL,frases:FD,fixaDom}){
+  const u=String(url||'').trim();
+  if(!/^https:\/\/[^\s/]+\.[^\s]+$/i.test(u))return{erro:'Põe a URL da tua página de review (com https://): sem ela a campanha sobe sem anúncio.'};
+  if(!PAISES_CONTA.includes(pais))return{erro:pais?'Esse país ainda não sobe direto pela conta. Usa o arquivo do Google Ads Editor.':'Ainda não tem um país bom pra este produto na coleta. Usa o arquivo do Google Ads Editor e escolhe o país lá.'};
+  const o=Math.round((+orc||0)*100)/100,c=Math.round((+cpc||0)*100)/100;
+  if(!(o>0))return{erro:'Põe o orçamento por dia.'};
+  if(!(c>0)||c>o)return{erro:'Põe o lance máximo por clique (maior que zero e até o orçamento do dia).'};
+  const nomeC=`ZenSpy · ${limpa(nome)}${pais?' · '+pais:''}`.slice(0,120),grupo=`${limpa(nome)} review`.slice(0,120);
+  const P=[],vistas=new Set();
+  for(const k of kws||[]){const kk=limpa(k).toLowerCase().replace(/[[\]"+]/g,' ').replace(/\s+/g,' ').trim().slice(0,80);
+    if(!kk||vistas.has(kk)||bloqueadaPor(kk,negs||[]))continue;vistas.add(kk);P.push({t:kk,m:'EXACT'},{t:kk,m:'PHRASE'});if(P.length>=160)break}
+  if(!P.length)return{erro:'Nenhuma palavra sobrou depois das negativas.'};
+  const dom=fixaDom?tituloDominio(u):'';
+  const tit=[...new Set((dom?[dom,...(T||[]).filter(x=>x.toLowerCase()!==dom)]:(T||[])).map(limpa).filter(x=>x&&x.length<=30))].slice(0,15);
+  const des=[...new Set((D||[]).map(limpa).filter(x=>x&&x.length<=90))].slice(0,4);
+  if(tit.length<3||des.length<2)return{erro:'O anúncio precisa de pelo menos 3 títulos e 2 descrições.'};
+  const base=u.replace(/#.*$/,'');
+  const sl=(SL||[]).filter(s=>s&&s.t&&s.a).slice(0,8).map(s=>({t:limpa(s.t).slice(0,25),d1:limpa(s.d1).slice(0,35),d2:limpa(s.d2).slice(0,35),u:`${base}#${s.a}`}));
+  const co=(FD||[]).map(limpa).filter(x=>x&&x.length<=25).slice(0,10);
+  return{plano:{v:1,nome:nomeC,grupo,pais,idioma:ANUNCIO[idioma]||idioma==='en'?idioma:'en',moeda:/^[A-Z]{3}$/.test(moeda)?moeda:'USD',orc:o,cpc:c,url:u,path1:'review',
+    kws:P,negs:[...new Set((negs||[]).map(x=>limpa(x).toLowerCase().slice(0,80)).filter(Boolean))].slice(0,200),tit,fixa:!!dom,des,sl,co}};
+}
 function baixarUtf16(txt,arquivo){
   const b=new Uint8Array(2+txt.length*2);b[0]=0xFF;b[1]=0xFE;
   for(let i=0;i<txt.length;i++){const c=txt.charCodeAt(i);b[2+i*2]=c&255;b[3+i*2]=c>>8}
@@ -225,7 +253,7 @@ export function renderKit(n,s,X){
      <ol style="margin:8px 0 10px;padding-left:20px"><li>Baixa o arquivo no botão aqui embaixo (ele termina em .csv, o formato que o Editor lê; não precisa abrir).</li><li>No Editor, abre a tua conta e vai em <b>Conta → Importar → Do arquivo…</b> e escolhe o arquivo.</li><li>Clica em <b>Importar</b> e depois em <b>Manter as mudanças propostas</b>.</li><li>Confere o lance (o do item Lance, aqui em cima), o país, o idioma e o orçamento, e publica a conta pelo Editor.</li></ol>
      <label class="kurl">URL da tua página de review <small>(opcional: sem ela, o anúncio fica de fora)</small><input id="kUrl" type="url" inputmode="url" placeholder="https://teusite.com/review" autocomplete="off" value="${esc(S.kitUrl&&S.kitUrl[n]||'')}"></label>
      <label class="kfix"><input type="checkbox" id="kFix"${S.fixaDom?' checked':''}> Conta nova ou com pouco histórico: fixar o endereço do teu site no título 1 <small>(o Google recomenda pra mostrar quem anuncia e não limitar o anúncio; os outros títulos ficam soltos)</small></label>
-     <p class="kcsv"><button type="button" class="kbtn" id="kCsv">⬇ baixar campanha pro Google Ads Editor</button></p>
+     <p class="kcsv"><button type="button" class="kbtn" id="kCsv">⬇ baixar campanha pro Google Ads Editor</button></p>${subirLigado()?caixaSubir():''}
      <p class="cnote">Depois de importar, confere no Editor o país${p1?` (${esc(cname(p1.cc))})`:''}, o idioma (<span id="kIdN">${esc(IDIOMA_ADS[idi]||'inglês')}</span>) e o orçamento de US$ ${esc(fmt(S.orc||10))}/dia. A campanha entra pausada: nada roda antes de você ativar. Confere também que o AI Max para Pesquisa ficou desligado. Os sitelinks levam pras seções da página de review que o ZenSpy gera (#ingredients, #price…); se a tua página é outra, ajusta os links no Editor.</p>`))
    +`<div id="kAds">${blocoAds()}</div>`
    +caixaPagina(n,p1&&p1.cc)
@@ -274,4 +302,11 @@ export function renderKit(n,s,X){
     baixarUtf16(txt,`zenspy-${puro.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'campanha'}-editor.csv`);
     toast(url.trim()?'Campanha baixada. No Google Ads Editor: Conta → Importar → Do arquivo…':'Campanha baixada sem o anúncio (faltou a URL). No Google Ads Editor: Conta → Importar → Do arquivo…');
   };
+  // mesma campanha, direto na conta pelo script (js/subirconta.js): URL e "fixar domínio" lidos na hora do clique
+  if(subirLigado())ligarSubir(n,()=>{
+    const url=(($('kUrl')||{}).value||'').trim(),fx=$('kFix');
+    if(url&&/^https:\/\/[^\s/]+\.[^\s]+$/i.test(url)){S.kitUrl=S.kitUrl||{};S.kitUrl[n]=url;save('zs_kiturl',S.kitUrl)}
+    if(fx){S.fixaDom=fx.checked;save('zs_fixadom',S.fixaDom)}
+    return{nome:n,pais:p1?p1.cc:'',idioma:idi,kws:[...lista.map(([k])=>k),...locaisDe()],negs:negsDe(),titulos:T,descricoes:D,url,cpc:p1&&p1.cpc,sitelinks:R.sl,frases:R.co,fixaDom:fx?fx.checked:S.fixaDom};
+  },planoCampanha);
 }

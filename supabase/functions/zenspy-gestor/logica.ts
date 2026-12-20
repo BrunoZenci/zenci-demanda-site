@@ -82,3 +82,84 @@ export function resultados(L: unknown) {
   }
   return out;
 }
+
+// Campanha direto na conta (supabase/gestor_campanhas.sql): o plano que o assinante aprovou no kit vira o que o
+// Script v4 recebe, conferido de novo aqui (país e idioma conhecidos, moeda, orçamento e lance com trava, URL https,
+// tamanhos do Google). Plano fora da régua não vai pra conta.
+export const MAX_NOVAS = 3;
+export const GEO_OK = new Set(["US", "GB", "CA", "AU", "NZ", "IE"]);
+export const LINGUA_OK = new Set(["en", "de", "fr", "es", "it", "pt"]);
+const URL_OK = /^https:\/\/[^\s/<>"]+\.[^\s<>"]+$/i;
+const host = (u: string) => { try { return new URL(u).host.toLowerCase(); } catch { return ""; } };
+const textos = (v: unknown, max: number, n: number) => [...new Set((Array.isArray(v) ? v : []).map((x) => limpa(x, 400)).filter((x) => x && x.length <= max))].slice(0, n);
+export function paraCampanha(r: any) {
+  const p = r && r.plano;
+  if (!r || !Number.isInteger(Number(r.id)) || !p || typeof p !== "object" || Array.isArray(p)) return null;
+  const nome = limpa(p.nome, 120), grupo = limpa(p.grupo, 120);
+  const pais = String(p.pais || ""), idioma = String(p.idioma || ""), moeda = moedaOk(p.moeda);
+  const orc = Math.round(Number(p.orc) * 100) / 100, cpc = Math.round(Number(p.cpc) * 100) / 100;
+  const url = String(p.url || "").trim();
+  if (!nome || !grupo || !GEO_OK.has(pais) || !LINGUA_OK.has(idioma) || !moeda) return null;
+  if (!(orc > 0 && orc <= 100000 && cpc > 0 && cpc <= orc)) return null;
+  if (url.length > 2048 || !URL_OK.test(url)) return null;
+  const kws: { t: string; m: string }[] = [], vistos = new Set<string>();
+  for (const k of (Array.isArray(p.kws) ? p.kws : []).slice(0, 200)) {
+    const t = limpa(k && k.t, 80).toLowerCase().replace(/[\[\]"+]/g, " ").replace(/\s+/g, " ").trim(), m = String(k && k.m);
+    if (!t || !["EXACT", "PHRASE"].includes(m) || vistos.has(t + m)) continue;
+    vistos.add(t + m); kws.push({ t, m });
+    if (kws.length >= 160) break;
+  }
+  const tit = textos(p.tit, 30, 15), des = textos(p.des, 90, 4);
+  if (!kws.length || tit.length < 3 || des.length < 2) return null;
+  const h = host(url);
+  const sl = (Array.isArray(p.sl) ? p.sl : []).slice(0, 8).map((s: any) => ({ t: limpa(s && s.t, 25), d1: limpa(s && s.d1, 35), d2: limpa(s && s.d2, 35), u: String(s && s.u || "").trim() }))
+    .filter((s: any) => s.t && s.u.length <= 2048 && URL_OK.test(s.u) && host(s.u) === h);
+  return {
+    id: Number(r.id),
+    plano: { nome, grupo, pais, idioma, moeda, orc, cpc, url, path1: limpa(p.path1, 15).replace(/[^\p{L}\p{N}-]/gu, ""), kws,
+      negs: textos(p.negs, 80, 200).map((x) => x.toLowerCase()), tit, fixa: p.fixa === true, des, sl, co: textos(p.co, 25, 10) },
+  };
+}
+
+// Vendas voltam sozinhas (supabase/gestor_vendas.sql): a venda que a rede mandou por postback, ou que o assinante
+// mandou do relatório, vira linha de conversão off-line pro Script v5 (hora em UTC, que o Script declara no upload).
+export const MAX_VENDAS = 1000;
+export const NOME_CONV = "ZenSpy - Compra";
+export const GCLID = /^[A-Za-z0-9_-]{20,256}$/;
+const REEMB = /refund|chargeback|reembols|estorn|cancel|rfnd|cgbk|void|revers/i;
+const z2 = (n: number) => String(n).padStart(2, "0");
+export function horaUtc(ms: number) {
+  const d = new Date(ms);
+  return `${d.getUTCFullYear()}-${z2(d.getUTCMonth() + 1)}-${z2(d.getUTCDate())} ${z2(d.getUTCHours())}:${z2(d.getUTCMinutes())}:${z2(d.getUTCSeconds())}`;
+}
+const valorOk = (v: unknown) => {
+  if (v === null || v === undefined || v === "") return null;
+  const x = Math.round(Number(v) * 100) / 100;
+  return Number.isFinite(x) && x >= 0 && x <= 100000 ? x : undefined;
+};
+// linha do banco -> o que o Script sobe; fora da janela de 90 dias do Google ou com dado ruim fica de fora
+export function paraVenda(r: any, agora = Date.now()) {
+  if (!r || !Number.isInteger(Number(r.id))) return null;
+  const c = String(r.clique || ""), ms = Date.parse(String(r.hora || "")), m = moedaOk(r.moeda), v = valorOk(r.valor);
+  if (!GCLID.test(c) || !Number.isFinite(ms) || !m || v === undefined) return null;
+  if (ms < agora - 89 * 864e5 || ms > agora + 864e5) return null;
+  return { id: Number(r.id), c, t: horaUtc(Math.min(ms, agora)), v, m };
+}
+// parâmetros do postback da rede -> linha nova (ou o motivo de não gravar). Aceita os nomes que o ZenSpy mostra
+// (clique, valor, moeda, pedido, tipo) e alguns comuns (gclid, payout, commission, order, currency).
+export function daPostback(q: URLSearchParams, agora = Date.now()) {
+  const pega = (...k: string[]) => { for (const x of k) { const v = q.get(x); if (v !== null && v.trim() !== "" && !/^\{.*\}$/.test(v.trim())) return v.trim(); } return ""; };
+  const tipo = pega("tipo", "type", "status");
+  if (tipo && REEMB.test(tipo)) return { ignorar: "reembolso ou estorno: não vira conversão" };
+  const clique = pega("clique", "gclid", "subid", "sub1");
+  if (!GCLID.test(clique)) return { erro: "Sem o clique do anúncio (gclid) no postback. Confere o campo da rede." };
+  const bruto = pega("valor", "payout", "commission", "amount");
+  const num = bruto ? Number(bruto.replace(/[^\d.,-]/g, "").replace(/,(?=\d{3}\b)/g, "").replace(",", ".")) : NaN;
+  if (Number.isFinite(num) && num < 0) return { ignorar: "valor negativo: reembolso, não vira conversão" };
+  const valor = bruto ? valorOk(num) : null;
+  if (valor === undefined) return { erro: "Valor da comissão fora do normal." };
+  const hs = pega("hora", "time");
+  let ms = hs ? (/^\d{10}$/.test(hs) ? Number(hs) * 1e3 : Date.parse(hs)) : agora;
+  if (!Number.isFinite(ms) || ms > agora + 864e5 || ms < agora - 89 * 864e5) ms = agora;
+  return { linha: { clique, hora: new Date(ms).toISOString(), valor, moeda: moedaOk(pega("moeda", "currency").toUpperCase()) || "USD", pedido: limpa(pega("pedido", "order", "orderid", "transaction"), 100), origem: "postback" } };
+}

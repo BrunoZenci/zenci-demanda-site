@@ -8,9 +8,15 @@
 // Publicar (SÓ COM O SIM DO BRUNO): rodar supabase/gestor.sql no SQL Editor e criar a função zenspy-gestor com
 // Piloto automático (supabase/gestor_acoes.sql, também SÓ COM O SIM DO BRUNO): o Script v3 com SO_LER = false manda
 // aplica: true e recebe as ordens que o assinante aprovou no painel; depois devolve {resultados:[{id,ok,msg}]}.
+// Campanha direto na conta (supabase/gestor_campanhas.sql, SÓ COM O SIM DO BRUNO): o Script v4 que aplica recebe também
+// as campanhas do kit aprovadas ({novas:[{id,plano}]}, até 3 por execução), cria pausadas e devolve {resultados_camp}.
+// Vendas voltam sozinhas (supabase/gestor_vendas.sql, SÓ COM O SIM DO BRUNO): a rede chama
+// GET .../zenspy-gestor/venda/<zsv_...>?clique=&valor=&moeda=&pedido=&tipo= a cada venda (o endereço secreto é a senha,
+// até 500 por dia); o Script v5 que aplica avisa se a ação "ZenSpy - Compra" existe (conv:"ok") e recebe {vendas},
+// sobe como conversão off-line e devolve {resultados_vendas:{ids,ok,msg}}.
 // "Verify JWT" DESLIGADO (o Script do Google Ads não tem JWT do Supabase; a chave no endereço é a senha).
 // Sem segredo novo e sem custo (plano grátis: 500 mil chamadas por mês; 1 chamada por assinante por dia).
-import { linhas, campanhas, envio, moedaOk, paraScript, resultados, MAX_ACOES } from "./logica.ts";
+import { linhas, campanhas, envio, moedaOk, paraScript, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS } from "./logica.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -44,6 +50,36 @@ async function quemE(chave: string): Promise<string | null> {
   rest(`chaves_ia?id=eq.${k.id}`, { method: "PATCH", body: JSON.stringify({ usado_em: new Date().toISOString() }) }).catch(() => {});
   return String(k.email).toLowerCase();
 }
+async function donoPostback(tok: string): Promise<string | null> {
+  if (!/^zsv_[0-9a-f]{48}$/.test(tok)) return null;
+  const ks = await rest(`gestor_postback?hash=eq.${await sha256(tok)}&select=email`);
+  const k = ks && ks[0];
+  if (!k) return null;
+  const cs = await rest(`clientes?email=ilike.${enc(String(k.email).replace(/[\\%_*]/g, (c: string) => "\\" + c))}&select=ativo,expira_em&limit=1`);
+  if (!ativo(cs && cs[0])) return null;
+  rest(`gestor_postback?email=eq.${enc(k.email)}`, { method: "PATCH", body: JSON.stringify({ usado_em: new Date().toISOString() }) }).catch(() => {});
+  return String(k.email).toLowerCase();
+}
+const texto = (t: string, status = 200) => new Response(t, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+// postback da rede: responde 200 mesmo pra venda repetida (senão a rede tenta de novo sem parar)
+async function receberVenda(req: Request, tok: string) {
+  let email: string | null = null;
+  try { email = await donoPostback(tok); } catch { return texto("banco indisponível", 503); }
+  if (!email) return texto("endereço inválido ou assinatura sem acesso", 401);
+  const x: any = daPostback(new URL(req.url).searchParams);
+  if (x.ignorar) return texto("ok: " + x.ignorar);
+  if (x.erro) return texto(x.erro, 400);
+  const e = enc(email), L = x.linha;
+  try {
+    const hoje = new Date(Date.now() - 864e5).toISOString();
+    const n = (await rest(`gestor_vendas?email=eq.${e}&origem=eq.postback&criado_em=gt.${hoje}&select=id&limit=501`)) || [];
+    if (n.length > 500) return texto("limite de 500 vendas por dia", 429);
+    if (L.pedido && ((await rest(`gestor_vendas?email=eq.${e}&pedido=eq.${enc(L.pedido)}&select=id&limit=1`)) || []).length) return texto("ok: já tinha");
+    await rest("gestor_vendas?on_conflict=email,clique,hora", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify([{ ...L, email }]) });
+  } catch { return texto("não consegui gravar agora", 503); }
+  return texto("ok");
+}
+
 const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
 
 // aprovadas com mais de 3 dias vencem (os números mudaram); enviada sem resposta em 2 dias vira falhou; o resto
@@ -63,7 +99,52 @@ async function entregar(email: string) {
   return ok.filter((a) => ids.has(a.id));
 }
 
+// mesma régua das ações: aprovada há mais de 3 dias vence, enviada sem resposta em 2 dias vira falhou. Só o Script v4
+// ou mais novo sabe criar campanha; plano que não passa na conferência falha aqui e não vai pra conta.
+const V4 = /^v([4-9]|\d{2,})(\D|$)/;
+async function entregarCampanhas(email: string) {
+  const e = enc(email), agora = Date.now();
+  const d3 = new Date(agora - 3 * 864e5).toISOString(), d2 = new Date(agora - 2 * 864e5).toISOString();
+  await rest(`gestor_campanhas?email=eq.${e}&estado=eq.aprovada&criado_em=lt.${d3}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: "vencida" }) });
+  await rest(`gestor_campanhas?email=eq.${e}&estado=eq.enviada&enviado_em=lt.${d2}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: "falhou", resposta: "O Script não confirmou se criou." }) });
+  const A = (await rest(`gestor_campanhas?email=eq.${e}&estado=eq.aprovada&select=id,plano&order=id.asc&limit=${MAX_NOVAS}`)) || [];
+  const ok: any[] = [], ruins: number[] = [];
+  for (const r of A) { const x = paraCampanha(r); if (x) ok.push(x); else if (Number.isInteger(Number(r.id))) ruins.push(Number(r.id)); }
+  if (ruins.length) await rest(`gestor_campanhas?email=eq.${e}&estado=eq.aprovada&id=in.(${ruins.join(",")})`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: "falhou", resposta: "O plano não passou na conferência. Monta de novo no kit." }) });
+  if (!ok.length) return [];
+  const marcadas = (await rest(`gestor_campanhas?email=eq.${e}&estado=eq.aprovada&id=in.(${ok.map((a) => a.id).join(",")})&select=id`, {
+    method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ estado: "enviada", enviado_em: new Date().toISOString() }),
+  })) || [];
+  const ids = new Set(marcadas.map((m: any) => Number(m.id)));
+  return ok.filter((a) => ids.has(a.id));
+}
+
+// vendas "nova" vão pro Script (mais antigas primeiro); enviada sem resposta em 2 dias vira falhou
+async function entregarVendas(email: string) {
+  const e = enc(email), d2 = new Date(Date.now() - 2 * 864e5).toISOString();
+  await rest(`gestor_vendas?email=eq.${e}&estado=eq.enviada&enviado_em=lt.${d2}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: "falhou", resposta: "O Script não confirmou se subiu." }) });
+  const A = (await rest(`gestor_vendas?email=eq.${e}&estado=eq.nova&select=id,clique,hora,valor,moeda&order=hora.asc&limit=${MAX_VENDAS}`)) || [];
+  const ok: any[] = [], ruins: number[] = [];
+  for (const r of A) { const x = paraVenda(r); if (x) ok.push(x); else if (Number.isInteger(Number(r.id))) ruins.push(Number(r.id)); }
+  if (ruins.length) await rest(`gestor_vendas?email=eq.${e}&estado=eq.nova&id=in.(${ruins.join(",")})`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: "falhou", resposta: "Fora dos 90 dias que o Google aceita ou com dado inválido." }) });
+  if (!ok.length) return [];
+  const marcadas = (await rest(`gestor_vendas?email=eq.${e}&estado=eq.nova&id=in.(${ok.map((a) => a.id).join(",")})&select=id`, {
+    method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ estado: "enviada", enviado_em: new Date().toISOString() }),
+  })) || [];
+  const ids = new Set(marcadas.map((m: any) => Number(m.id)));
+  return ok.filter((a) => ids.has(a.id));
+}
+async function vendasLigadas(email: string) {
+  const e = enc(email);
+  const a = (await rest(`gestor_postback?email=eq.${e}&select=email&limit=1`)) || [];
+  if (a.length) return true;
+  return ((await rest(`gestor_vendas?email=eq.${e}&select=id&limit=1`)) || []).length > 0;
+}
+const V5 = /^v([5-9]|\d{2,})(\D|$)/;
+
 Deno.serve(async (req) => {
+  const partes = new URL(req.url).pathname.split("/").filter(Boolean);
+  if (partes[partes.length - 2] === "venda" && (req.method === "GET" || req.method === "POST")) return receberVenda(req, partes[partes.length - 1] || "");
   if (req.method !== "POST") return new Response("Use POST (Script do Google Ads).", { status: 405, headers: { Allow: "POST" } });
   const chave = new URL(req.url).pathname.split("/").filter(Boolean).pop() || "";
   let email: string | null = null;
@@ -73,16 +154,27 @@ Deno.serve(async (req) => {
   if (tam > MAX_BYTES) return json({ ok: false, erro: "Resumo grande demais." }, 413);
   let b: any;
   try { b = await req.json(); } catch { return json({ ok: false, erro: "JSON inválido." }, 400); }
-  if (b && Array.isArray(b.resultados) && !b.kw && !b.termo && !b.camp) {   // segunda chamada: o que o Script conseguiu aplicar
-    const R = resultados(b.resultados), em = new Date().toISOString();
+  if (b && (Array.isArray(b.resultados) || Array.isArray(b.resultados_camp) || (b.resultados_vendas && typeof b.resultados_vendas === "object")) && !b.kw && !b.termo && !b.camp) {   // segunda chamada: o que o Script conseguiu aplicar
+    const R = resultados(b.resultados), RC = resultados(b.resultados_camp).map((r) => ({ ...r, estado: r.estado === "aplicada" ? "criada" : r.estado }));
+    const em = new Date().toISOString();
     try {
-      for (const r of R) {
-        await rest(`gestor_acoes?id=eq.${r.id}&email=eq.${enc(email)}&estado=eq.enviada`, {
-          method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: r.estado, resposta: r.resposta, aplicado_em: em }),
+      for (const [tab, L] of [["gestor_acoes", R], ["gestor_campanhas", RC]] as const) {
+        for (const r of L) {
+          await rest(`${tab}?id=eq.${r.id}&email=eq.${enc(email)}&estado=eq.enviada`, {
+            method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: r.estado, resposta: r.resposta, aplicado_em: em }),
+          });
+        }
+      }
+      const RV = b.resultados_vendas;
+      const ids = (RV && Array.isArray(RV.ids) ? RV.ids : []).map(Number).filter((n: number) => Number.isInteger(n) && n > 0).slice(0, MAX_VENDAS);
+      if (ids.length) {
+        await rest(`gestor_vendas?email=eq.${enc(email)}&estado=eq.enviada&id=in.(${ids.join(",")})`, {
+          method: "PATCH", headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({ estado: RV.ok === true ? "subiu" : "falhou", resposta: String(RV.msg || "").replace(/[\u0000-\u001f<>]+/g, " ").slice(0, 300) }),
         });
       }
     } catch { return json({ ok: false, erro: "Não consegui gravar o resultado agora." }, 503); }
-    return json({ ok: true, resultados: R.length });
+    return json({ ok: true, resultados: R.length + RC.length });
   }
   const moeda = moedaOk(b && b.moeda);
   const agora = new Date(), em = agora.toISOString();
@@ -101,7 +193,13 @@ Deno.serve(async (req) => {
     const corte = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
     await rest(`gestor_dias?email=eq.${enc(email)}&dia=lt.${corte}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   } catch { return json({ ok: false, erro: "Não consegui gravar agora, o Script tenta de novo amanhã." }, 503); }
-  let acoes: any[] = [];
+  let acoes: any[] = [], novas: any[] = [];
   if (b && b.aplica === true) acoes = await entregar(email).catch(() => []);   // falhar aqui não perde o resumo do dia
-  return json({ ok: true, linhas: L.length - 1, campanhas: C.length, acoes });
+  if (b && b.aplica === true && V4.test(String(b.versao || ""))) novas = await entregarCampanhas(email).catch(() => []);
+  let vendas: any[] = [], ligadas = false;
+  if (b && b.aplica === true && V5.test(String(b.versao || ""))) {
+    ligadas = await vendasLigadas(email).catch(() => false);
+    if (ligadas && b.conv === "ok") vendas = await entregarVendas(email).catch(() => []);
+  }
+  return json({ ok: true, linhas: L.length - 1, campanhas: C.length, acoes, novas, vendas, vendas_ligadas: ligadas });
 });

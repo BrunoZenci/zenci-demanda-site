@@ -5,6 +5,13 @@
 // Piloto automático (config pilotoAuto:true, depois de supabase/gestor_acoes.sql): o script v3 com SO_LER = false
 // também aplica as ordens que o assinante APROVOU no painel, com travas (até 20 por dia, orçamento no máximo +20%
 // e só se ninguém mexeu nele, lance só em CPC manual, negativa sempre exata). Sem aprovação, não muda nada.
+// Campanha direto na conta (config campanhaAuto, depois de supabase/gestor_campanhas.sql): o script v4 também cria
+// a campanha do kit que o assinante aprovou (js/subirconta.js), sempre PAUSADA, numa só chamada AdsApp.mutateAll
+// (tudo ou nada; developers.google.com/google-ads/scripts/docs/campaigns/search/required-components).
+// Vendas voltam sozinhas (config vendasAuto, depois de supabase/gestor_vendas.sql): o script v5 que aplica também
+// sobe as vendas que a rede mandou por postback (ou o assinante mandou do relatório) como conversão off-line, na ação
+// "ZenSpy - Compra", que ele cria se faltar (importação de cliques, Compra, contagem Todas, janela de 90 dias)
+// (AdsApp.bulkUploads().newCsvUpload(...).forOfflineConversions(); developers.google.com/google-ads/scripts/docs/concepts/bulk-upload).
 import {S} from './state.js';
 
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
@@ -14,7 +21,8 @@ const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zen
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v3';
+export const VERSAO='v5';
+export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
   const so=!(aplica&&pilotoLigado());
@@ -24,7 +32,10 @@ export function scriptAds(chave='',aplica=false){
 // SO_LER = true: só lê a conta, não pausa, não muda lance, não cria nada.
 // SO_LER = false: também aplica as ordens que VOCÊ aprovou no painel do ZenSpy (botão Aplicar na conta), com travas:
 // até 20 por dia, orçamento sobe no máximo 20% e só se ninguém mexeu nele desde a ordem, lance só em CPC manual,
-// negativa sempre em correspondência exata. Sem a tua aprovação no painel, nada muda. No modo Visualizar, nada se aplica.
+// negativa sempre em correspondência exata. Também cria a campanha do kit que você aprovou no ZenSpy (botão Subir
+// direto na conta), sempre PAUSADA: ela só roda quando você ativar no Google Ads. Sem a tua aprovação no painel, nada
+// muda. Se você ligou as vendas automáticas no ZenSpy, também sobe as vendas da rede como conversão na ação
+// "ZenSpy - Compra" (cria a ação se faltar). No modo Visualizar, nada se aplica.
 var SO_LER = ${so};
 var CHAVE = '${k}'; // tua chave do ZenSpy: não mostra pra ninguém
 var ENDERECO = '${endereco()}';
@@ -82,6 +93,74 @@ function aplicar(a) {
   }
   return feito ? { ok: true, msg: 'Feito em ' + feito + (feito === 1 ? ' item.' : ' itens.') } : { ok: false, msg: 'Nada pra mudar: já estava assim ou a palavra não foi encontrada.' };
 }
+var GEO = { US: 2840, GB: 2826, CA: 2124, AU: 2036, NZ: 2554, IE: 2372 };
+var LINGUA = { en: 1000, de: 1001, fr: 1002, es: 1003, it: 1004, pt: 1014 };
+function aspas(s) { return String(s).replace(/\\\\/g, '\\\\\\\\').replace(/'/g, "\\\\'"); }
+function micros(v) { return String(Math.round(Number(v) * 1e6)); }
+function criarCampanha(p) {
+  var conta = AdsApp.currentAccount(), moeda = conta.getCurrencyCode();
+  if (!p || !p.nome || !GEO[p.pais] || !LINGUA[p.idioma]) return { ok: false, msg: 'Plano incompleto.' };
+  if (p.moeda !== moeda) return { ok: false, msg: 'A conta é em ' + moeda + ' e o plano veio em ' + p.moeda + '. Monta de novo no ZenSpy com a moeda da conta.' };
+  if (!(p.orc > 0) || !(p.cpc > 0) || p.cpc > p.orc) return { ok: false, msg: 'Orçamento ou lance fora da trava.' };
+  if (AdsApp.search("SELECT campaign.id FROM campaign WHERE campaign.name = '" + aspas(p.nome) + "' AND campaign.status != 'REMOVED'").hasNext())
+    return { ok: false, msg: 'Já existe uma campanha com esse nome na conta: nada foi criado.' };
+  var cid = conta.getCustomerId().replace(/-/g, ''), id = -1, ops = [], i;
+  function tmp(tipo) { return 'customers/' + cid + '/' + tipo + '/' + (id--); }
+  var orc = tmp('campaignBudgets'), camp = tmp('campaigns'), grupo = tmp('adGroups');
+  ops.push({ campaignBudgetOperation: { create: { resourceName: orc, name: p.nome + ' · ' + new Date().getTime(), amountMicros: micros(p.orc), deliveryMethod: 'STANDARD', explicitlyShared: false } } });
+  ops.push({ campaignOperation: { create: { resourceName: camp, name: p.nome, status: 'PAUSED', advertisingChannelType: 'SEARCH', campaignBudget: orc,
+    manualCpc: { enhancedCpcEnabled: false }, networkSettings: { targetGoogleSearch: true, targetSearchNetwork: false, targetContentNetwork: false, targetPartnerSearchNetwork: false },
+    geoTargetTypeSetting: { positiveGeoTargetType: 'PRESENCE' }, containsEuPoliticalAdvertising: 'DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING' } } });
+  ops.push({ campaignCriterionOperation: { create: { campaign: camp, location: { geoTargetConstant: 'geoTargetConstants/' + GEO[p.pais] } } } });
+  ops.push({ campaignCriterionOperation: { create: { campaign: camp, language: { languageConstant: 'languageConstants/' + LINGUA[p.idioma] } } } });
+  for (i = 0; i < (p.negs || []).length; i++) ops.push({ campaignCriterionOperation: { create: { campaign: camp, negative: true, keyword: { text: p.negs[i], matchType: 'BROAD' } } } });
+  ops.push({ adGroupOperation: { create: { resourceName: grupo, name: p.grupo, status: 'ENABLED', campaign: camp, type: 'SEARCH_STANDARD', cpcBidMicros: micros(p.cpc) } } });
+  for (i = 0; i < p.kws.length; i++) ops.push({ adGroupCriterionOperation: { create: { adGroup: grupo, status: 'ENABLED', keyword: { text: p.kws[i].t, matchType: p.kws[i].m } } } });
+  var tit = [], des = [];
+  for (i = 0; i < p.tit.length; i++) tit.push(i === 0 && p.fixa ? { text: p.tit[i], pinnedField: 'HEADLINE_1' } : { text: p.tit[i] });
+  for (i = 0; i < p.des.length; i++) des.push({ text: p.des[i] });
+  ops.push({ adGroupAdOperation: { create: { adGroup: grupo, status: 'ENABLED', ad: { finalUrls: [p.url], responsiveSearchAd: { headlines: tit, descriptions: des, path1: p.path1 || '' } } } } });
+  for (i = 0; i < (p.sl || []).length; i++) {
+    var a = tmp('assets'), s = p.sl[i], sl = { linkText: s.t };
+    if (s.d1 && s.d2) { sl.description1 = s.d1; sl.description2 = s.d2; }
+    ops.push({ assetOperation: { create: { resourceName: a, finalUrls: [s.u], sitelinkAsset: sl } } });
+    ops.push({ campaignAssetOperation: { create: { campaign: camp, asset: a, fieldType: 'SITELINK' } } });
+  }
+  for (i = 0; i < (p.co || []).length; i++) {
+    var b = tmp('assets');
+    ops.push({ assetOperation: { create: { resourceName: b, calloutAsset: { calloutText: p.co[i] } } } });
+    ops.push({ campaignAssetOperation: { create: { campaign: camp, asset: b, fieldType: 'CALLOUT' } } });
+  }
+  var R = AdsApp.mutateAll(ops, { partialFailure: false });
+  for (i = 0; i < R.length; i++) if (!R[i].isSuccessful()) return { ok: false, msg: 'O Google recusou, nada foi criado: ' + String(R[i].getErrorMessages().join('; ')).slice(0, 220) };
+  return { ok: true, msg: 'Campanha criada pausada: ' + p.nome + '. Confere e ativa no Google Ads.' };
+}
+var CONV = '${NOME_CONV}';
+function convStatus() {
+  var it = AdsApp.search("SELECT conversion_action.id FROM conversion_action WHERE conversion_action.name = '" + CONV + "' AND conversion_action.status != 'REMOVED'");
+  return it.hasNext() ? 'ok' : 'falta';
+}
+function criarConv(moeda) {
+  var r = AdsApp.mutate({ conversionActionOperation: { create: { name: CONV, type: 'UPLOAD_CLICKS', category: 'PURCHASE', status: 'ENABLED',
+    countingType: 'MANY_PER_CLICK', clickThroughLookbackWindowDays: 90, valueSettings: { defaultValue: 0, defaultCurrencyCode: moeda, alwaysUseDefaultValue: false } } } });
+  if (!r.isSuccessful()) throw new Error(r.getErrorMessages().join('; '));
+}
+// vendas da rede -> conversões off-line (hora em UTC, como a função manda)
+function subirVendas(V) {
+  var up = AdsApp.bulkUploads().newCsvUpload(['Google Click ID', 'Conversion Name', 'Conversion Time', 'Conversion Value', 'Conversion Currency'], { timeZone: 'UTC' });
+  up.forOfflineConversions();
+  up.setFileName('ZenSpy vendas ' + Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd HH:mm'));
+  var n = 0;
+  for (var i = 0; i < V.length; i++) {
+    var v = V[i], tem = typeof v.v === 'number' && isFinite(v.v) && v.v >= 0;
+    if (!/^[A-Za-z0-9_-]{20,256}$/.test(String(v.c)) || !/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/.test(String(v.t)) || !/^[A-Z]{3}$/.test(String(v.m))) continue;
+    up.append({ 'Google Click ID': v.c, 'Conversion Name': CONV, 'Conversion Time': v.t, 'Conversion Value': tem ? String(v.v) : '', 'Conversion Currency': tem ? v.m : '' });
+    n++;
+  }
+  if (n) up.apply();
+  return n;
+}
+
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var kw = [], termo = [], camp = [], it, r;
@@ -100,8 +179,9 @@ function main() {
     r = it.next();
     termo.push([r.segments.date, r.campaign.name, r.searchTermView.searchTerm, r.segments.searchTermMatchType, n(r.metrics.clicks), n(r.metrics.costMicros) / 1e6, n(r.metrics.conversions), n(r.metrics.impressions)]);
   }
-  var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview();
-  var R = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), aplica: aplica, moeda: AdsApp.currentAccount().getCurrencyCode(), camp: camp, kw: kw, termo: termo });
+  var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
+  var conv = aplica ? convStatus() : 'nao';
+  var R = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), aplica: aplica, conv: conv, moeda: moeda, camp: camp, kw: kw, termo: termo });
   var A = (aplica && R && R.acoes) || [], res = [];
   for (var i = 0; i < A.length && i < 20; i++) {
     var x;
@@ -109,7 +189,26 @@ function main() {
     Logger.log('Ordem ' + A[i].id + ' (' + A[i].tipo + '): ' + x.msg);
     res.push({ id: A[i].id, ok: x.ok, msg: x.msg });
   }
-  if (res.length) enviar({ resultados: res });
+  var N = (aplica && R && R.novas) || [], rc = [];
+  for (var j = 0; j < N.length && j < 3; j++) {
+    var y;
+    try { y = criarCampanha(N[j].plano); } catch (e) { y = { ok: false, msg: String(e && e.message || e).slice(0, 200) }; }
+    Logger.log('Campanha ' + N[j].id + ': ' + y.msg);
+    rc.push({ id: N[j].id, ok: y.ok, msg: y.msg });
+  }
+  if (aplica && R && R.vendas_ligadas === true && conv === 'falta') {
+    // ação nova: o Google pede umas horas antes do primeiro upload, então as vendas sobem na próxima execução
+    try { criarConv(moeda); Logger.log('Criei a ação de conversão ' + CONV + '. As vendas sobem amanhã.'); } catch (e) { Logger.log('Não consegui criar a ação ' + CONV + ': ' + (e && e.message || e)); }
+  }
+  var V = (aplica && R && R.vendas) || [], rv = null;
+  if (V.length) {
+    var ids = [];
+    for (var k = 0; k < V.length; k++) ids.push(V[k].id);
+    try { var q = subirVendas(V); rv = { ids: ids, ok: true, msg: q + ' venda(s) enviada(s) ao Google. Aparecem em até 48 horas.' }; }
+    catch (e) { rv = { ids: ids, ok: false, msg: String(e && e.message || e).slice(0, 200) }; }
+    Logger.log('Vendas: ' + rv.msg);
+  }
+  if (res.length || rc.length || rv) enviar({ resultados: res, resultados_camp: rc, resultados_vendas: rv });
 }
 `;
 }

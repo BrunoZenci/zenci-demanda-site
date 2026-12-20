@@ -7,6 +7,7 @@
 //    de conversões off-line no formato do Google Ads (Ferramentas → Conversões → Uploads).
 // Tudo roda no navegador: o arquivo é lido com FileReader e nada sai daqui.
 import {$,esc,fmt,toast} from './util.js';
+import {vendasLigado,caixaVendas,ligarVendas,mandarArquivo} from './vendasauto.js?v=2';
 
 const MAX=2e7; // 20 MB de CSV é muito mais que um relatório de vendas
 // gclid (e os irmãos gbraid/wbraid) usam letras, números, - e _; os de hoje têm dezenas de caracteres
@@ -163,6 +164,7 @@ export function caixaConversoes(){
     document.head.appendChild(s)}
   return`<div class="kbox"><h4>Ponte de conversões (venda da rede → Google Ads)</h4>
    <p>A venda cai no painel da rede e o Google Ads não fica sabendo. Sem conversão, o CPA desejado não tem do que aprender e você não descobre qual palavra vende. A ponte resolve em dois passos, sem ferramenta paga.</p>
+   ${vendasLigado()?caixaVendas():''}
    <p><b>1. Na presell:</b> cola este script antes do &lt;/body&gt;. Ele pega o gclid do anúncio e põe no teu link de afiliado. Na ClickBank o campo é o <b>extclid</b> (aceita até 256 caracteres e sai no relatório de transações). Em outra rede, troca pelo campo de rastreio que o painel dela mostrar.</p>
    <div class="convg"><label>Campo da rede<input id="kCvP" value="extclid" autocomplete="off" spellcheck="false"></label><label>Domínio do link de afiliado<input id="kCvD" value="hop.clickbank.net" autocomplete="off" spellcheck="false"></label></div>
    <pre class="convs" id="kCvS">${esc(scriptPresell())}</pre>
@@ -251,9 +253,12 @@ function mostrar(txt,arquivo){
      ${R.velhas?`<p>⚠ ${fmt(R.velhas)} venda${R.velhas>1?'s':''} com mais de 90 dias: o Google vai recusar essas.</p>`:''}
      ${R.multi?`<p>⚠ ${fmt(R.multi)} clique${R.multi>1?'s':''} com mais de uma venda (upsell ou outro pacote). Confere na ação de conversão: <b>Contagem = Todas</b>. Com “Uma”, o Google conta só a primeira venda de cada clique.</p>`:''}
      ${R.consent?`<p>Consentimento: todas as linhas vão com <b>Ad user data = ${esc(R.consent)}</b>.</p>`:''}
-     <p class="kcsv"><button type="button" class="kbtn" id="kCvB">⬇ baixar arquivo do Google Ads (.csv)</button></p>
+     <p class="kcsv">${vendasLigado()?'<button type="button" class="kbtn on" id="kCvV">⚡ Mandar estas vendas pela conta</button> ':''}<button type="button" class="kbtn" id="kCvB">⬇ baixar arquivo do Google Ads (.csv)</button></p>
+     ${vendasLigado()?'<p class="cnote">Pela conta: o script do ZenSpy sobe na próxima execução, na ação “ZenSpy - Compra”, sem Uploads e sem arquivo.</p>':''}
      <p class="cnote">Reembolso não sai daqui. Se quiser descontar, o Google tem os ajustes de conversão.</p>`
    :`<p>Nenhuma venda com gclid nesse arquivo.${fora.length?` Fiquei de fora: ${esc(fora.join('; '))}.`:''} O script da presell precisa estar no ar antes da venda.</p>`);
+  const vb=$('kCvV');
+  if(vb){const tz=($('kCvZ')||{}).value,ls=R.linhas;vb.onclick=async()=>{vb.disabled=true;try{const r=await mandarArquivo(ls,tz);if(r&&(r.n||r.rep)){vb.textContent='✓ Na fila do script'}else vb.disabled=false}catch(e){vb.disabled=false}}}
   const b=$('kCvB');
   if(b)b.onclick=()=>{
     const blob=new Blob([ultimo.csv],{type:'text/csv;charset=utf-8'});
@@ -267,6 +272,7 @@ export function ligarConversoes(){
   const P=$('kCvP'),D=$('kCvD'),S=$('kCvS');
   const atu=()=>{if(S)S.textContent=scriptPresell(P&&P.value,D&&D.value)};
   if(P)P.oninput=atu;if(D)D.oninput=atu;
+  if(vendasLigado())ligarVendas((campo,dom)=>{if(P)P.value=campo;if(D)D.value=dom;atu()});
   const cp=$('kCvCp');
   if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(S.textContent);toast('Script copiado. Cola antes do </body> da presell.')}catch(e){toast('Não deu pra copiar. Seleciona o script e copia na mão.')}};
   const f=$('kCvF');
