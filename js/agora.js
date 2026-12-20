@@ -17,8 +17,8 @@ import {convRede} from './carrinho.js?v=1';
 import {temAprov,aprovEm} from './oculto.js?v=2';
 import {marcaDe} from './marca.js?v=3';
 import {caixaGerenteH} from './gerente.js?v=1';
-import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=9';
-import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache} from './contaauto.js?v=3';
+import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=10';
+import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache} from './contaauto.js?v=4';
 
 export const CPA_PCT=.6;          // meta do CPA desejado: 60% da comissão (o mesmo do kit, do planejador e do Piloto)
 export const PAUSA=3,REVISA=2;    // régua do Piloto do teste: múltiplos da meta gastos sem venda

@@ -33,6 +33,9 @@ window.ZENCI_CONFIG = {
   // Gestor de tráfego automático (Script do Google Ads -> função zenspy-gestor -> Piloto). true SÓ depois de rodar
   // supabase/gestor.sql e publicar a função zenspy-gestor (Verify JWT desligado). false = só o .csv (na demo aparece).
   gestorAuto: true,
+  // Piloto automático (aplicar a ordem do dia na conta depois que o assinante aprova). true SÓ depois de rodar
+  // supabase/gestor_acoes.sql e publicar a zenspy-gestor nova. false = a faixa da conta só lê.
+  pilotoAuto: true,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,
   // true = toca sozinho no primeiro toque na pagina, ate pra quem nunca ligou. false = so quando a pessoa liga.

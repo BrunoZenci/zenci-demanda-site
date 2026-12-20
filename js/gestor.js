@@ -111,6 +111,8 @@ export function horaLance({tipo='',alvo=0,tot,com}){
 // Conta nova (menos de 30 dias): sobe a verba pela metade do passo. Afiliados relatam revisão e bloqueio em conta
 // nova que muda o gasto de uma vez (blackhatworld.com/posts/21065634); é relato de fórum, não regra do Google.
 export const CONTA_NOVA=30;
+// ac: a mesma ordem num formato que o Script do Google Ads sabe aplicar quando o assinante aprova no painel
+// (js/contaauto.js põe as campanhas e o orçamento de agora). Só sai pra pausar, negativar, lance e orçamento.
 export function ordemDoDia({n,lista,neg=[],tot,com,dec,trava=0,dias=[],cc,prox=[],chk=0,redePct=null,lance=null,conta:cn=null}){
   const meta=com*CPA_PCT,perda=Math.max(0,tot.custo-tot.vendas*com),cpa=tot.vendas?tot.custo/tot.vendas:null;
   const conta=`Comissão de ${us(com)} = custo por venda de equilíbrio (acima disso, cada venda dá prejuízo). Meta: ${us(meta)} por venda. Até agora: ${us(tot.custo)} gastos, ${fmt(tot.vendas)} ${tot.vendas===1?'venda':'vendas'}${cpa!=null?`, ${us(cpa)} por venda`:''}.`;
@@ -120,17 +122,17 @@ export function ordemDoDia({n,lista,neg=[],tot,com,dec,trava=0,dias=[],cc,prox=[
   const E=podeEscalar(dias,com);
   const HL=lance?horaLance({...lance,tot,com}):null;
   const o=(c,t,p,x={})=>({c,t,p:p+avisoTrava,conta,trava:tv,esc:E,teto:T,lance:HL,...x});
-  if(tv&&perda>=trava)return o('p','⛔ Pausa a campanha hoje',`O prejuízo chegou a ${us(perda)}, a trava que você pôs é ${us(trava)}. Pausa e não põe mais dinheiro nesse produto agora.`,{prox:prox[0]||null,avisoTrava:''});
+  if(tv&&perda>=trava)return o('p','⛔ Pausa a campanha hoje',`O prejuízo chegou a ${us(perda)}, a trava que você pôs é ${us(trava)}. Pausa e não põe mais dinheiro nesse produto agora.`,{prox:prox[0]||null,avisoTrava:'',ac:{tipo:'pausar_camp'}});
   const dg=dec(tot);
-  if(dg[0]==='p')return o('p','⏸ Esse produto não deu: pausa a campanha',`${dg[2]}${prox[0]?` O próximo parecido pra testar é ${prox[0]}.`:''}`,{prox:prox[0]||null});
+  if(dg[0]==='p')return o('p','⏸ Esse produto não deu: pausa a campanha',`${dg[2]}${prox[0]?` O próximo parecido pra testar é ${prox[0]}.`:''}`,{prox:prox[0]||null,ac:{tipo:'pausar_camp'}});
   if(E.ok){const pp=proximoPais(n,cc);
-    return o('e','🚀 Pode escalar',`O custo por venda ficou dentro da meta de ${us(meta)} nos 3 últimos dias. ${cn&&cn.idade!=null&&cn.idade<CONTA_NOVA?`A conta${cn.apelido?` ${cn.apelido}`:''} tem só ${cn.idade} ${cn.idade===1?'dia':'dias'}: sobe o orçamento em até 10% e espera uns 3 dias antes do próximo aumento. Conta nova que muda o gasto de uma vez costuma chamar revisão.`:'Sobe o orçamento em até 20% e espera uns 3 dias antes do próximo aumento.'}${pp?` E já dá pra levar ${emPais(pp.cc)}: a campanha sai pronta, traduzida no idioma de lá.`:''}`,{pais:pp})}
+    return o('e','🚀 Pode escalar',`O custo por venda ficou dentro da meta de ${us(meta)} nos 3 últimos dias. ${cn&&cn.idade!=null&&cn.idade<CONTA_NOVA?`A conta${cn.apelido?` ${cn.apelido}`:''} tem só ${cn.idade} ${cn.idade===1?'dia':'dias'}: sobe o orçamento em até 10% e espera uns 3 dias antes do próximo aumento. Conta nova que muda o gasto de uma vez costuma chamar revisão.`:'Sobe o orçamento em até 20% e espera uns 3 dias antes do próximo aumento.'}${pp?` E já dá pra levar ${emPais(pp.cc)}: a campanha sai pronta, traduzida no idioma de lá.`:''}`,{pais:pp,ac:{tipo:'orcamento',pct:cn&&cn.idade!=null&&cn.idade<CONTA_NOVA?.1:.2}})}
   const by=c=>lista.filter(k=>dec(k)[0]===c);   // a lista já vem do maior custo pro menor
-  const P=by('p');if(P.length)return o('p',`⏸ Pausa a palavra "${P[0].txt}"`,dec(P[0])[2]+(P.length>1?` Tem mais ${fmt(P.length-1)} pra pausar na tabela.`:''),{cp:P.map(k=>k.txt).join('\n'),cpRot:P.length>1?`copiar as ${fmt(P.length)}`:'copiar a palavra'});
+  const P=by('p');if(P.length)return o('p',`⏸ Pausa a palavra "${P[0].txt}"`,dec(P[0])[2]+(P.length>1?` Tem mais ${fmt(P.length-1)} pra pausar na tabela.`:''),{cp:P.map(k=>k.txt).join('\n'),cpRot:P.length>1?`copiar as ${fmt(P.length)}`:'copiar a palavra',ac:{tipo:'pausar_kw',itens:P.slice(0,20).map(k=>k.txt)}});
   if(neg.length){const g=[...neg].sort((a,b)=>b.custo-a.custo);
-    return o('r',`🚫 Põe a negativa [${g[0].txt}]`,`Gastou ${us(g[0].custo)} sem vender: ${g[0].por}. Em correspondência exata, pra não bloquear busca boa.${g.length>1?` Tem mais ${fmt(g.length-1)} na lista.`:''}`,{cp:g.map(t=>`[${t.txt}]`).join('\n'),cpRot:g.length>1?`copiar as ${fmt(g.length)}`:'copiar a negativa'})}
-  const R=by('r');if(R.length)return o('r',`⬇ Baixa o lance da palavra "${R[0].txt}" em 15 a 20%`,dec(R[0])[2],{cp:R[0].txt,cpRot:'copiar a palavra'});
-  const U=by('e');if(U.length)return o('e',`⬆ Sobe o lance da palavra "${U[0].txt}" em até 20%`,dec(U[0])[2],{cp:U[0].txt,cpRot:'copiar a palavra'});
+    return o('r',`🚫 Põe a negativa [${g[0].txt}]`,`Gastou ${us(g[0].custo)} sem vender: ${g[0].por}. Em correspondência exata, pra não bloquear busca boa.${g.length>1?` Tem mais ${fmt(g.length-1)} na lista.`:''}`,{cp:g.map(t=>`[${t.txt}]`).join('\n'),cpRot:g.length>1?`copiar as ${fmt(g.length)}`:'copiar a negativa',ac:{tipo:'negativa',itens:g.slice(0,20).map(t=>t.txt)}})}
+  const R=by('r');if(R.length)return o('r',`⬇ Baixa o lance da palavra "${R[0].txt}" em 15 a 20%`,dec(R[0])[2],{cp:R[0].txt,cpRot:'copiar a palavra',ac:{tipo:'lance',itens:[R[0].txt],pct:-.15}});
+  const U=by('e');if(U.length)return o('e',`⬆ Sobe o lance da palavra "${U[0].txt}" em até 20%`,dec(U[0])[2],{cp:U[0].txt,cpRot:'copiar a palavra',ac:{tipo:'lance',itens:[U[0].txt],pct:.2}});
   const falta=Math.max(0,3*meta-(tot.vendas?0:tot.custo));
   // sem venda ainda, mas com checkouts: o teto diz cedo se o clique leva gente ao carrinho por um preço que fecha
   if(!tot.vendas&&T&&T.custo!=null){

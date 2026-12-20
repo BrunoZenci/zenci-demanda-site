@@ -3,13 +3,16 @@
 // (ou pelo que o assinante escolheu), monta a ordem do dia de cada produto com a mesma régua do Piloto (pausar,
 // negativar, baixar ou subir lance, escalar, próximo país), soma o dia de ontem e diz se o corte é orçamento ou lance
 // pela parcela de impressões. Avisa quando o Script para de mandar. Só lê: não muda nada na conta.
+// Piloto automático (config pilotoAuto): cada ordem que dá pra aplicar ganha "✅ Aplicar na conta". O assinante
+// confere o que vai mudar, aprova, e a linha vai pra gestor_acoes; o Script (SO_LER = false) aplica na próxima
+// execução e devolve o resultado, que aparece aqui. Sem o clique do assinante nada muda na conta.
 import {S} from './state.js';
 import {esc,fmt,load,save,toast} from './util.js';
 import {nomeKw} from './kit.js?v=22';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem} from './piloto.js?v=88';
-import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=9';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem} from './piloto.js?v=89';
+import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=10';
 import {leituraParcela} from './parcela.js?v=4';
-import {autoLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=3';
+import {autoLigado,pilotoLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=4';
 
 const KV='zs_campprod';   // {campanha: produto} escolhido pelo assinante; '-' = não é de produto
 const KD='zs_contaoff';   // "agora não" no convite de ligar a conta
@@ -84,7 +87,49 @@ export function ordemDoProduto(P,rows,{com0,cot=1,gd={},taxa=0,prox=null,cc=null
   const ccC=cc||gd.cc||paisDaCampanha(P.n);
   const O=ordemDoDia({n:P.n,lista,neg,tot,com,dec:k=>decidir(k,com),trava:+gd.trava||0,dias:porDia((kw||termo).linhas,cot),cc:ccC,prox:pr,chk:+gd.chk||0});
   const par=leituraParcela(parcelaDe(rows,P.camps),{escalar:O.c==='e',parar:O.c==='p',prox:O.pais?O.pais.cc:''});
-  return{n:P.n,O,tot,com,lucro:tot.vendas*com-tot.custo,par,camps:P.camps};
+  return{n:P.n,O,tot,com,lucro:tot.vendas*com-tot.custo,par,camps:P.camps,ac:acaoDe(O,P,rows)};
+}
+
+// a ordem no formato que o Script aplica: campanhas do produto e, pro orçamento, o valor de agora (o Script só
+// sobe se ninguém mexeu nele desde a ordem). Orçamento só com 1 campanha (cada uma tem o seu).
+export function orcamentoAtual(rows,camp){
+  const L=(rows||[]).filter(r=>r.rel==='camp'&&r.campanha===camp&&+r.orc>0);
+  if(!L.length)return null;
+  return +L.reduce((a,r)=>String(r.dia)>String(a.dia)?r:a).orc;
+}
+export function acaoDe(O,P,rows){
+  const a=O&&O.ac;if(!a||!P||!P.camps||!P.camps.length)return null;
+  const camps=P.camps.slice(0,20),itens=(a.itens||[]).slice(0,20);
+  if(a.tipo==='orcamento'){if(camps.length!==1)return null;const de=orcamentoAtual(rows,camps[0]);if(!de)return null;return{tipo:a.tipo,campanhas:camps,itens:[],pct:a.pct,de}}
+  if(['pausar_kw','negativa','lance'].includes(a.tipo)&&!itens.length)return null;
+  return{tipo:a.tipo,campanhas:camps,itens,pct:a.pct==null?null:a.pct,de:null};
+}
+const lst=(L,f=x=>x)=>L.length<=3?L.map(f).join(', '):L.slice(0,3).map(f).join(', ')+` e mais ${L.length-3}`;
+// o que o assinante confirma antes de aprovar (em palavras, sem jargão)
+export function textoAcao(a,moeda='USD'){
+  const c=a.campanhas,cn=`${c.length===1?'a campanha':'as campanhas'} ${lst(c,x=>`"${x}"`)}`,em=` em ${cn}`;
+  const pc=x=>`${Math.round(Math.abs(x)*100)}%`;
+  if(a.tipo==='pausar_camp')return`Pausar ${cn}.`;
+  if(a.tipo==='orcamento')return`Subir o orçamento diário d${cn} de ${dinheiro(a.de,moeda)} pra ${dinheiro(Math.round(a.de*(1+a.pct)*100)/100,moeda)} (+${pc(a.pct)}).`;
+  if(a.tipo==='pausar_kw')return`Pausar ${a.itens.length===1?'a palavra':`${a.itens.length} palavras:`} ${lst(a.itens,x=>`"${x}"`)}${em}.`;
+  if(a.tipo==='negativa')return`Pôr ${a.itens.length===1?'a negativa exata':`${a.itens.length} negativas exatas:`} ${lst(a.itens,x=>`[${x}]`)}${em}.`;
+  if(a.tipo==='lance')return`${a.pct<0?'Baixar':'Subir'} em ${pc(a.pct)} o lance de "${a.itens[0]}"${em} (só se a campanha usa CPC manual).`;
+  return'';
+}
+// estado da última ação aprovada de cada produto (a mais nova vale)
+const ESTADO={aprovada:'⏳ Aprovado: entra na próxima execução do script (ele roda 1x por dia).',enviada:'📤 O script recebeu e está aplicando.',aplicada:'✅ Aplicado na conta',falhou:'⚠ Não aplicou',vencida:'⌛ Venceu sem sair em 3 dias (os números mudaram): confere a ordem de hoje.'};
+export function ultimaAcao(acoes,n){return(acoes||[]).filter(a=>a.produto===n).reduce((a,b)=>!a||b.id>a.id?b:a,null)}
+export function estadoH(A){
+  if(!A)return'';
+  const q=A.aplicado_em?` em ${dm(String(A.aplicado_em).slice(0,10))}`:'';
+  const txt=A.estado==='aplicada'||A.estado==='falhou'?`${ESTADO[A.estado]}${q}${A.resposta?`: ${A.resposta}`:'.'}`:ESTADO[A.estado]||'';
+  const cancel=A.estado==='aprovada'?` <button type="button" class="kbtn" data-acanc="${esc(String(A.id))}">cancelar</button>`:'';
+  return`<p class="gcest ${esc(A.estado)}">${esc(A.texto?`${A.texto} `:'')}${esc(txt)}${cancel}</p>`;
+}
+// script da conta já aplica? (o v3 com SO_LER = false manda a versão "v3-aplica")
+export function scriptAplica(rows){
+  const e=(rows||[]).filter(r=>r.rel==='env').reduce((a,r)=>!a||r.em>a.em?r:a,null);
+  return!!(e&&/aplica/.test(String(e.corresp||'')));
 }
 
 // o Script parou? (horas desde o último envio)
@@ -103,8 +148,13 @@ export function carregarConta(){
   if(carregando)return carregando;
   if(S.demo){MEM={rows:null,demo:true};return Promise.resolve(MEM)}   // os produtos da demo chegam no painelContaH
   if(!autoLigado()||!S.sb||!S.email)return Promise.resolve({rows:null,off:true});   // sem guardar: o painel liga antes do login e da demo, e pede de novo depois
-  carregando=carregarDaConta().then(r=>{MEM=r.rows?{rows:r.rows}:{rows:null,vazio:!!r.vazio,erro:r.vazio?'':r.erro};carregando=null;return MEM});
+  carregando=Promise.all([carregarDaConta(),carregarAcoes()]).then(([r,a])=>{MEM=r.rows?{rows:r.rows,acoes:a}:{rows:null,vazio:!!r.vazio,erro:r.vazio?'':r.erro};carregando=null;return MEM});
   return carregando;
+}
+
+async function carregarAcoes(){
+  if(!pilotoLigado()||!S.sb||!S.email)return[];
+  try{const{data,error}=await S.sb.from('gestor_acoes').select('id,produto,tipo,estado,texto,criado_em,aplicado_em,resposta').order('id',{ascending:false}).limit(60);return error?[]:(data||[])}catch(e){return[]}
 }
 
 // demo: uma conta fictícia com 3 produtos da tela e uma campanha sem produto, lida hoje cedo
@@ -145,9 +195,13 @@ function linhaProduto(X,ex){
   const O=X.O,t=X.tot;
   const res=`14 dias: ${us(t.custo)} gastos, ${fmt(t.vendas)} ${t.vendas===1?'venda':'vendas'}, ${X.lucro>=0?'lucro':'prejuízo'} de ${us(Math.abs(X.lucro))}`;
   const pf=X.par&&X.par.frases[0]?` · 📈 ${X.par.frases[1]||X.par.frases[0]}`:'';
-  const bt=O.cp?`<p class="kcsv gcbt"><button type="button" class="kbtn" data-cp="${esc(O.cp)}">${esc(O.cpRot)}</button></p>`:'';
-  return`<li class="gl ${O.c}"><button type="button" data-p="${esc(X.n)}" data-gopil="1"><b>${esc(X.n)}</b><span>${esc(O.t)}</span><small>${esc(O.p)}</small><small class="gcres">${esc(res+pf)}</small></button>${bt}</li>`;
+  const A=pilotoLigado()?ultimaAcao(acoesDe(),X.n):null,ativa=A&&(A.estado==='aprovada'||A.estado==='enviada');
+  const ap=pilotoLigado()&&X.ac&&!ativa?` <button type="button" class="kbtn on" data-aplic="${esc(X.n)}">✅ Aplicar na conta</button>`:'';
+  const bt=O.cp||ap?`<p class="kcsv gcbt">${O.cp?`<button type="button" class="kbtn" data-cp="${esc(O.cp)}">${esc(O.cpRot)}</button>`:''}${ap}</p>`:'';
+  const cf=ap?`<div class="gcconf" data-conf="${esc(X.n)}" hidden><p><b>O ZenSpy vai fazer na tua conta:</b> ${esc(textoAcao(X.ac,X.moeda))}</p>${X.podeAplicar?'':`<p class="cnote">O script que está na tua conta só lê. Pra ele aplicar, troca pelo script novo: o botão abaixo gera e copia, aí no Google Ads abre <b>Scripts</b>, edita o do ZenSpy, apaga tudo, cola e salva.</p>`}<p class="cnote">Entra na próxima execução do script (1x por dia) e dá pra cancelar até lá. Uma mudança por vez e uns 3 dias pra ver o efeito.</p><p class="kcsv">${X.podeAplicar?'':`<button type="button" class="kbtn" data-agera>🔑 Gerar e copiar o script novo</button> `}<button type="button" class="kbtn on" data-aok="${esc(X.n)}">Confirmar</button> <button type="button" class="kbtn" data-anao>agora não</button></p></div>`:'';
+  return`<li class="gl ${O.c}"><button type="button" data-p="${esc(X.n)}" data-gopil="1"><b>${esc(X.n)}</b><span>${esc(O.t)}</span><small>${esc(O.p)}</small><small class="gcres">${esc(res+pf)}</small></button>${bt}${cf}${A?estadoH(A):''}</li>`;
 }
+const acoesDe=()=>(MEM&&MEM.acoes)||[];
 
 function soltaH(c,nomes,moeda){
   const ops=nomes.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
@@ -159,7 +213,7 @@ export function convidarH(){
   const ger=load(KG,'');
   const esperando=ger?`<p class="cnote">Script gerado em ${esc(dm(ger))}. Ainda não chegou nada: no Google Ads, abre <b>Scripts</b>, confere se ele está com frequência <b>Diariamente</b> e se a última execução deu certo (link <b>Registros</b>). <button type="button" class="kbtn" data-crecarr>conferir agora</button></p>`:'';
   return`<div class="gfaixa gconta gliga"><p class="agkick">📡 Liga a tua conta do Google Ads em 1 minuto</p>
-  <p>O ZenSpy lê a conta todo dia e te entrega aqui a ordem do dia de cada produto: o que pausar, que negativa pôr, onde escalar e quando levar pro próximo país. Sem baixar relatório. O script só lê: não pausa, não muda lance, não cria nada.</p>
+  <p>O ZenSpy lê a conta todo dia e te entrega aqui a ordem do dia de cada produto: o que pausar, que negativa pôr, onde escalar e quando levar pro próximo país. Sem baixar relatório. ${pilotoLigado()?'O script só muda alguma coisa na conta depois que você aprova a ordem aqui no painel.':'O script só lê: não pausa, não muda lance, não cria nada.'}</p>
   <p class="kcsv"><button type="button" class="kbtn on" data-cgera>🔑 Gerar e copiar o meu script</button> <button type="button" class="kbtn" data-cdesl>agora não</button></p>
   <div class="gcpassos" hidden><ol><li>No Google Ads, abre <b>Ferramentas → Ações em massa → Scripts</b> e toca no <b>+</b> (Novo script).</li>
   <li>Apaga o que vier na caixa, cola o script (já está copiado, com a tua chave) e toca em <b>Autorizar</b>.</li>
@@ -171,6 +225,7 @@ export function convidarH(){
   <p class="cnote">A chave dentro do script é a senha dele: não manda pra ninguém. Pra parar, pausa o script ou apaga a chave no botão 🤖 IA.</p></div>${esperando}</div>`;
 }
 
+let ULT=[];   // ordens da última faixa desenhada (o clique em Aplicar pega daqui)
 // faixa do painel: a conta lida, com a ordem do dia de cada produto
 export function contaH(C,nomes,{ex=false}={}){
   const L=lerConta(C.rows,nomes);
@@ -183,6 +238,8 @@ export function contaH(C,nomes,{ex=false}={}){
   });
   const ord={p:0,r:1,e:2,a:3};
   itens.sort((a,b)=>(a.O?ord[a.O.c]:4)-(b.O?ord[b.O.c]:4)||((b.tot||{}).custo||0)-((a.tot||{}).custo||0));
+  const pa=ex||scriptAplica(C.rows);for(const x of itens){x.moeda=L.moeda||'USD';x.podeAplicar=pa}
+  ULT=itens;
   const fazer=itens.filter(x=>x.O&&x.O.c!=='a').length;
   const ont=L.ontem.dia?`<p class="gcontem">${esc(dm(L.ontem.dia))}: ${esc(dinheiro(L.ontem.custo,L.moeda||'USD'))} gastos e ${fmt(Math.round(L.ontem.conv*10)/10)} ${Math.round(L.ontem.conv)===1?'venda':'vendas'} em ${fmt(L.ontem.camps)} ${L.ontem.camps===1?'campanha':'campanhas'}.</p>`:'';
   const aviso=sd.st==='parado'?`<p class="gcaviso">⚠ O script não manda nada desde ${esc(hora(L.em))}. No Google Ads, abre <b>Scripts</b> e confere se ele está ativo, com frequência <b>Diariamente</b>, e se a última execução deu erro (link <b>Registros</b>). A ordem abaixo é de números velhos.</p>`:'';
@@ -191,7 +248,7 @@ export function contaH(C,nomes,{ex=false}={}){
   <p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
   ${itens.length?`<ul>${itens.map(x=>linhaProduto(x,ex)).join('')}</ul>`:''}
   ${L.soltas.length?`<ul class="gsoltas">${L.soltas.slice(0,3).map(c=>soltaH(c,nomes,L.moeda)).join('')}</ul>`:''}
-  <p class="cnote">Números que o script mandou da tua conta (só leitura). Cada ordem usa a comissão do Piloto e a mesma régua dele; uma mudança por vez e uns 3 dias pra ver o efeito.${ex?' Na tua conta, vêm os teus números todo dia.':''}</p></div>`;
+  <p class="cnote">Números que o script mandou da tua conta${pilotoLigado()?'':' (só leitura)'}. Cada ordem usa a comissão do Piloto e a mesma régua dele; uma mudança por vez e uns 3 dias pra ver o efeito.${ex?' Na tua conta, vêm os teus números todo dia.':''}${pilotoLigado()?' Com ✅ Aplicar na conta, o script faz a mudança por você depois que você confirma.':''}</p></div>`;
 }
 
 // o que o painel mostra: faixa da conta, convite ou nada
@@ -230,11 +287,33 @@ async function gerar(box,rerender){
 }
 function mostrarPassos(box,sc){const p=box.querySelector('.gcpassos');if(!p)return;p.hidden=false;const t=p.querySelector('textarea');if(t)t.value=sc}
 async function copiar(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
-export async function gerarECopiar(){   // botão do Piloto
-  if(S.demo){await copiar(scriptAds());toast('Na demo, o script vem sem chave. Na tua conta, ele já vem com a tua chave.');return}
+export async function gerarECopiar(aplica=false){   // botão do Piloto (e o do Aplicar na conta, com aplica)
+  if(S.demo){await copiar(scriptAds('',aplica));toast('Na demo, o script vem sem chave. Na tua conta, ele já vem com a tua chave.');return}
   const r=await chaveNova();if(r.erro){toast(r.erro);return}
   save(KG,new Date().toISOString().slice(0,10));
-  toast(await copiar(scriptAds(r.chave))?'Script copiado, já com a tua chave. Agora cola no Google Ads.':'Não consegui copiar. Usa o botão 📡 Ligar a conta no painel.');
+  toast(await copiar(scriptAds(r.chave,aplica))?'Script copiado, já com a tua chave. Agora cola no Google Ads.':'Não consegui copiar. Usa o botão 📡 Ligar a conta no painel.');
+}
+
+// aprova: grava a ordem pro script aplicar (na demo fica só na tela)
+export async function aprovar(n,btn,rerender){
+  const X=ULT.find(x=>x.n===n);if(!X||!X.ac)return;
+  const linha={produto:String(n).slice(0,120),tipo:X.ac.tipo,campanhas:X.ac.campanhas,itens:X.ac.itens,pct:X.ac.pct,de:X.ac.de,texto:String(X.O.t).slice(0,300)};
+  if(btn)btn.disabled=true;
+  if(S.demo||(MEM&&MEM.demo)){MEM.acoes=[{...linha,id:Date.now(),estado:'aprovada',criado_em:new Date().toISOString()},...acoesDe()];rerender();toast('Na demo nada vai pra conta. Na tua, o script aplica na próxima execução.');return}
+  if(!S.sb||!S.email){toast('Entra com a tua conta do ZenSpy pra aprovar.');if(btn)btn.disabled=false;return}
+  try{const{data,error}=await S.sb.from('gestor_acoes').insert(linha).select('id,produto,tipo,estado,texto,criado_em,aplicado_em,resposta').single();
+    if(error||!data){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false;return}
+    MEM.acoes=[data,...acoesDe()];rerender();toast(X.podeAplicar?'Aprovado. O script aplica na próxima execução.':'Aprovado. Troca o script na conta pelo novo pra ele aplicar.');
+  }catch(e){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false}
+}
+export async function cancelar(id,btn,rerender){
+  if(btn)btn.disabled=true;
+  if(S.demo||(MEM&&MEM.demo)){MEM.acoes=acoesDe().filter(a=>String(a.id)!==String(id));rerender();toast('Cancelado.');return}
+  try{const{data,error}=await S.sb.from('gestor_acoes').delete().eq('id',+id).eq('estado','aprovada').select('id');
+    if(error){toast('Não consegui cancelar agora.');if(btn)btn.disabled=false;return}
+    if(!data||!data.length){toast('O script já pegou essa ordem: não dá mais pra cancelar.');limparConta();carregarConta().then(rerender);return}
+    MEM.acoes=acoesDe().filter(a=>String(a.id)!==String(id));rerender();toast('Cancelado. Nada vai mudar na conta.');
+  }catch(e){toast('Não consegui cancelar agora.');if(btn)btn.disabled=false}
 }
 
 // cliques e escolhas na faixa (el = o bloco do painel)
@@ -242,6 +321,11 @@ export function ligarConta(el,rerender){
   el.addEventListener('click',e=>{
     const g=e.target.closest('[data-cgera]');if(g){gerar(g.closest('.gconta'),rerender);return}
     if(e.target.closest('[data-cdesl]')){save(KD,1);rerender();toast('Tudo bem. Dá pra ligar depois pelo Piloto, no passo 4.');return}
+    const ap=e.target.closest('[data-aplic]');if(ap){const c=ap.closest('li').querySelector('[data-conf]');if(c)c.hidden=!c.hidden;return}
+    if(e.target.closest('[data-anao]')){const c=e.target.closest('[data-conf]');if(c)c.hidden=true;return}
+    if(e.target.closest('[data-agera]')){gerarECopiar(true);return}
+    const ok=e.target.closest('[data-aok]');if(ok){aprovar(ok.dataset.aok,ok,rerender);return}
+    const ca=e.target.closest('[data-acanc]');if(ca){cancelar(ca.dataset.acanc,ca,rerender);return}
     if(e.target.closest('[data-crecarr]')){limparConta();carregarConta().then(C=>{rerender();toast(C.rows&&C.rows.length?'Chegou! A ordem do dia está no painel.':'Ainda não chegou nada. Executa o script uma vez no Google Ads e confere de novo.')});return}
   });
   el.addEventListener('change',e=>{
