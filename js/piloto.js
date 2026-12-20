@@ -709,7 +709,7 @@ export function ligarPiloto(opts={}){
   box.addEventListener('click',e=>{
     const n=S.aberto;if(!n)return;
     if(e.target.closest('#pPack')){pacote(n);return}
-    if(e.target.closest('#pGera')){import('./contaauto.js?v=10').then(m=>m.gerarECopiar()).catch(()=>toast('Não consegui gerar agora. Tenta de novo.'));return}
+    if(e.target.closest('#pGera')){import('./contaauto.js?v=11').then(m=>m.gerarECopiar()).catch(()=>toast('Não consegui gerar agora. Tenta de novo.'));return}
     const pp=e.target.closest('[data-proxpais]');if(pp&&opts.frase){if(ALVOS.includes(pp.dataset.proxpais))opts.frase(`${n} ${cname(pp.dataset.proxpais)}`);return}
     const trb=e.target.closest('[data-tr]');if(trb){const a=trb.dataset.tr;
       if(a==='start')tr=treinoNovo();else if(a==='next')tr=tr&&seguir(tr);else if(tr&&a.startsWith('op:'))tr=responder(tr,a.slice(3),decidir);
