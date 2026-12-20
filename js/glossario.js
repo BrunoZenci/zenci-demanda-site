@@ -37,12 +37,14 @@ export const TERMOS=[
   ['fda','FDA','Aviso da FDA','Frase que diz que o que a página fala do suplemento não foi avaliado pela FDA, o órgão de saúde dos Estados Unidos.'],
 ].map(([id,s,t,d,i])=>({id,re:r(s,i),t,d}));
 
+// só o termo marcado (span.gl com data-gl): a classe gl sozinha também está nas linhas da ordem do dia (gestor.js, contaauto.js)
+const TERMO='.gl[data-gl]';
 const PULA='script,style,textarea,select,option,button,a,code,pre,label,input,h1,h2,h3,h4,summary,svg,[hidden],[contenteditable],[role=button],.gl,.gltip,.tourx,.dmodo,details:not([open])>:not(summary)';
 
 // embrulha a primeira vez de cada termo dentro de "raiz"; devolve quantos marcou
 export function marcar(raiz){
   if(!raiz)return 0;
-  const tem=new Set([...raiz.querySelectorAll('.gl')].map(e=>e.dataset.gl));
+  const tem=new Set([...raiz.querySelectorAll(TERMO)].map(e=>e.dataset.gl));
   const falta=TERMOS.filter(t=>!tem.has(t.id));if(!falta.length)return 0;
   const w=document.createTreeWalker(raiz,4,{acceptNode:n=>(!n.nodeValue.trim()||!n.parentElement||n.parentElement.closest(PULA))?2:1});
   const nos=[];while(w.nextNode())nos.push(w.currentNode);
@@ -75,8 +77,8 @@ let tip=null,alvo=null;
 function css(){
   if($('glCss'))return;
   const s=document.createElement('style');s.id='glCss';
-  s.textContent='.gl{border-bottom:1px dotted currentColor;cursor:help;text-decoration:none}'
-   +'.gl:focus-visible{outline:2px solid var(--teal,#00e5c8);outline-offset:2px;border-radius:3px}'
+  s.textContent='.gl[data-gl]{border-bottom:1px dotted currentColor;cursor:help;text-decoration:none}'
+   +'.gl[data-gl]:focus-visible{outline:2px solid var(--teal,#00e5c8);outline-offset:2px;border-radius:3px}'
    +'.gltip{position:fixed;z-index:2147483000;max-width:300px;background:var(--card,#12182b);color:var(--ink,#eef);border:1px solid var(--line,#334);border-radius:12px;padding:10px 12px;box-shadow:0 12px 36px rgba(0,0,0,.45);font-size:14px;line-height:1.45}'
    +'.gltip b{display:block;margin-bottom:4px;color:var(--teal,#00e5c8)}.gltip p{margin:0}';
   document.head.appendChild(s);
@@ -101,13 +103,13 @@ export function ligarGlossario(){
   if(document.documentElement.dataset.gl)return;document.documentElement.dataset.gl='1';
   css();
   document.addEventListener('click',e=>{
-    const g=e.target.closest&&e.target.closest('.gl');
+    const g=e.target.closest&&e.target.closest(TERMO);
     if(g){e.stopPropagation();e.preventDefault();abrirTip(g);return}
     if(tip&&!e.target.closest('.gltip'))fecharTip();
   },true);
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&tip){e.stopPropagation();fecharTip(true);return}
-    const g=e.target.closest&&e.target.closest('.gl');
+    const g=e.target.closest&&e.target.closest(TERMO);
     if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();abrirTip(g)}
   },true);
   window.addEventListener('scroll',()=>{if(tip)fecharTip()},true);
