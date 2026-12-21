@@ -10,21 +10,21 @@
 // campanhas quando o prejuízo chega na trava do Piloto.
 import {S} from './state.js';
 import {esc,fmt,load,save,toast,cname} from './util.js';
-import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=33';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=105';
+import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=34';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=106';
 import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=10';
-import {leituraParcela} from './parcela.js?v=14';
-import {autoLigado,pilotoLigado,freioLigado,acelLigado,polLigado,mudLigado,funLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=15';
+import {leituraParcela} from './parcela.js?v=15';
+import {autoLigado,pilotoLigado,freioLigado,acelLigado,polLigado,mudLigado,funLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=16';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=3';
 import {lerPoliticas,politicaH,textoSocorro,demoPoliticas} from './politica.js?v=2';
 import {lerMudancas,mudouH,demoMudancas,acaoDesfazer} from './gmexeu.js?v=2';
 import {lerFunil,funilH,demoFunil} from './foradoar.js?v=1';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=10';
-import {aprendizado} from './levar.js?v=15';
-import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=3';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=11';
+import {aprendizado} from './levar.js?v=16';
+import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=4';
 import {nomesDoRadar} from './outros.js?v=1';
-import {subirLigado,scriptCria} from './subirconta.js?v=12';
-import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=5';
+import {subirLigado,scriptCria} from './subirconta.js?v=13';
+import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=6';
 import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=2';
 
 const KV='zs_campprod';   // {campanha: produto} escolhido pelo assinante; '-' = não é de produto
@@ -526,7 +526,7 @@ export async function desligarAcel(id,btn,rerender){
 function abrirSocorroPol(P){
   if(!P)return;
   const n=produtoDaCampanha(P.campanha,Object.keys(S.products||{}));
-  import('./socorro.js?v=36').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
+  import('./socorro.js?v=37').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
 }
 // cliques e escolhas na faixa (el = o bloco do painel)
 export function ligarConta(el,rerender,{frase}={}){

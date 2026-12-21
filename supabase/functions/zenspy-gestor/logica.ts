@@ -159,12 +159,12 @@ export function paraVenda(r: any, agora = Date.now()) {
 export function daPostback(q: URLSearchParams, agora = Date.now()) {
   const pega = (...k: string[]) => { for (const x of k) { const v = q.get(x); if (v !== null && v.trim() !== "" && !/^\{.*\}$/.test(v.trim())) return v.trim(); } return ""; };
   const tipo = pega("tipo", "type", "status");
-  if (tipo && REEMB.test(tipo)) return { ignorar: "reembolso ou estorno: não vira conversão" };
+  if (tipo && REEMB.test(tipo)) return daReembolso(pega, agora);
   const clique = pega("clique", "gclid", "subid", "sub1");
   if (!GCLID.test(clique)) return { erro: "Sem o clique do anúncio (gclid) no postback. Confere o campo da rede." };
   const bruto = pega("valor", "payout", "commission", "amount");
   const num = bruto ? Number(bruto.replace(/[^\d.,-]/g, "").replace(/,(?=\d{3}\b)/g, "").replace(",", ".")) : NaN;
-  if (Number.isFinite(num) && num < 0) return { ignorar: "valor negativo: reembolso, não vira conversão" };
+  if (Number.isFinite(num) && num < 0) return daReembolso(pega, agora);
   const valor = bruto ? valorOk(num) : null;
   if (valor === undefined) return { erro: "Valor da comissão fora do normal." };
   const hs = pega("hora", "time");
@@ -335,4 +335,30 @@ export function resultadosAcel(L: unknown) {
     out.push({ id, subiu, orc: Number.isFinite(o) && o > 0 && o <= 1e6 ? o : null, dia: subiu ? dia : "", resposta: limpa(r.msg, 300) });
   }
   return out;
+}
+
+// Reembolso desfaz a venda (supabase/gestor_reembolso.sql): o postback de reembolso ou estorno vira {reembolso} pra
+// marcar_reembolso_de achar a venda; a venda que já subiu vai pro Script v14 como retratação (RETRACT).
+export function daReembolso(pega: (...k: string[]) => string, agora = Date.now()) {
+  const c = pega("clique", "gclid", "subid", "sub1"), clique = GCLID.test(c) ? c : "";
+  const pedido = limpa(pega("pedido", "order", "orderid", "transaction"), 100);
+  if (!clique && !pedido) return { ignorar: "reembolso sem clique nem pedido: não dá pra achar a venda" };
+  const bruto = pega("valor", "payout", "commission", "amount");
+  const num = bruto ? Math.abs(Number(bruto.replace(/[^\d.,-]/g, "").replace(/,(?=\d{3}\b)/g, "").replace(",", "."))) : NaN;
+  const hs = pega("hora", "time");
+  let ms = hs ? (/^\d{10}$/.test(hs) ? Number(hs) * 1e3 : Date.parse(hs)) : agora;
+  if (!Number.isFinite(ms) || ms > agora + 864e5 || ms < agora - 120 * 864e5) ms = agora;
+  return { reembolso: { clique, pedido, valor: Number.isFinite(num) && num <= 100000 ? Math.round(num * 100) / 100 : null, hora: new Date(ms).toISOString() } };
+}
+// venda reembolsada que já subiu -> o que o Script manda. O Google pede o ajuste 24 h depois da venda, no máximo
+// 54 dias depois, com a hora do ajuste depois da venda e antes do envio (support.google.com/google-ads/answer/7686280).
+export const MAX_RETIRAR = 200;
+export function paraRetirada(r: any, agora = Date.now()) {
+  if (!r || !Number.isInteger(Number(r.id))) return { fora: "dado inválido" };
+  const c = String(r.clique || ""), ms = Date.parse(String(r.hora || "")), re = Date.parse(String(r.reemb_em || ""));
+  if (!GCLID.test(c) || !Number.isFinite(ms)) return { fora: "Venda com dado inválido." };
+  if (ms < agora - 54 * 864e5) return { fora: "Passou dos 54 dias em que o Google aceita ajuste." };
+  if (ms > agora - 26 * 36e5) return { espera: true };
+  const aj = Math.min(Math.max(Number.isFinite(re) ? re : agora, ms + 6e4), agora - 6e4);
+  return { ok: { id: Number(r.id), c, t: horaUtc(ms), a: horaUtc(aj) } };
 }

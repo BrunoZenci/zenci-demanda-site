@@ -29,7 +29,7 @@
 // sobe o orçamento da campanha até o teto quando os 3 últimos dias ficaram dentro da meta e devolve {resultados_acel}.
 // "Verify JWT" DESLIGADO (o Script do Google Ads não tem JWT do Supabase; a chave no endereço é a senha).
 // Sem segredo novo e sem custo (plano grátis: 500 mil chamadas por mês; 1 chamada por assinante por dia).
-import { linhas, campanhas, envio, moedaOk, paraScript, tiposFora, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS, paraFreio, resultadosFreio, MAX_FREIOS, precisaCompleto, politicas, assinaturaPol, mudancas, assinaturaMud, funil, refazLink, pararFunil, paraAcel, resultadosAcel, MAX_ACEL } from "./logica.ts";
+import { linhas, campanhas, envio, moedaOk, paraScript, tiposFora, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS, paraFreio, resultadosFreio, MAX_FREIOS, precisaCompleto, politicas, assinaturaPol, mudancas, assinaturaMud, funil, refazLink, pararFunil, paraAcel, resultadosAcel, MAX_ACEL, paraRetirada, MAX_RETIRAR } from "./logica.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -80,6 +80,10 @@ async function receberVenda(req: Request, tok: string) {
   try { email = await donoPostback(tok); } catch { return texto("banco indisponível", 503); }
   if (!email) return texto("endereço inválido ou assinatura sem acesso", 401);
   const x: any = daPostback(new URL(req.url).searchParams);
+  if (x.reembolso) {
+    try { await rest("rpc/marcar_reembolso_de", { method: "POST", body: JSON.stringify({ mail: email, itens: [x.reembolso] }) }); } catch { return texto("não consegui gravar agora", 503); }
+    return texto("ok: reembolso anotado");
+  }
   if (x.ignorar) return texto("ok: " + x.ignorar);
   if (x.erro) return texto(x.erro, 400);
   const e = enc(email), L = x.linha;
@@ -205,6 +209,32 @@ async function gravarAcel(email: string, L: ReturnType<typeof resultadosAcel>) {
   }
 }
 
+// Reembolso desfaz a venda (gestor_reembolso.sql): ajuste "pedido" de venda que já subiu vai pro Script v14, que manda
+// a retratação; "enviado" sem resposta em 2 dias vira falhou (o painel oferece o arquivo pra subir na mão).
+const V14 = /^v(1[4-9]|[2-9]\d|\d{3,})(\D|$)/;
+async function entregarRetiradas(email: string) {
+  const e = enc(email), agora = Date.now(), d2 = new Date(agora - 2 * 864e5).toISOString();
+  await rest(`gestor_vendas?email=eq.${e}&ajuste=eq.enviado&ajuste_em=lt.${d2}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ ajuste: "falhou", ajuste_resp: "O Script não confirmou se tirou." }) });
+  const A = (await rest(`gestor_vendas?email=eq.${e}&ajuste=eq.pedido&estado=eq.subiu&select=id,clique,hora,reemb_em&order=hora.asc&limit=${MAX_RETIRAR}`)) || [];
+  const ok: any[] = [], fora: number[] = [];
+  for (const r of A) { const x: any = paraRetirada(r, agora); if (x.ok) ok.push(x.ok); else if (x.fora && Number.isInteger(Number(r.id))) fora.push(Number(r.id)); }
+  if (fora.length) await rest(`gestor_vendas?email=eq.${e}&ajuste=eq.pedido&id=in.(${fora.join(",")})`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ ajuste: "falhou", ajuste_resp: "Passou dos 54 dias em que o Google aceita ajuste, ou dado inválido." }) });
+  if (!ok.length) return [];
+  const marcadas = (await rest(`gestor_vendas?email=eq.${e}&ajuste=eq.pedido&id=in.(${ok.map((a) => a.id).join(",")})&select=id`, {
+    method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ajuste: "enviado", ajuste_em: new Date(agora).toISOString() }),
+  })) || [];
+  const ids = new Set(marcadas.map((m: any) => Number(m.id)));
+  return ok.filter((a) => ids.has(a.id));
+}
+async function gravarRetiradas(email: string, RR: any) {
+  const ids = (Array.isArray(RR.ids) ? RR.ids : []).map(Number).filter((n: number) => Number.isInteger(n) && n > 0).slice(0, MAX_RETIRAR);
+  if (!ids.length) return;
+  await rest(`gestor_vendas?email=eq.${enc(email)}&ajuste=eq.enviado&id=in.(${ids.join(",")})`, {
+    method: "PATCH", headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({ ajuste: RR.ok === true ? "retirada" : "falhou", ajuste_resp: String(RR.msg || "").replace(/[\u0000-\u001f<>]+/g, " ").slice(0, 300) }),
+  });
+}
+
 Deno.serve(async (req) => {
   const partes = new URL(req.url).pathname.split("/").filter(Boolean);
   if (partes[partes.length - 2] === "venda" && (req.method === "GET" || req.method === "POST")) return receberVenda(req, partes[partes.length - 1] || "");
@@ -246,7 +276,7 @@ Deno.serve(async (req) => {
     } catch { return json({ ok: false, erro: "Não consegui gravar a conferência da página agora." }, 503); }
     return json({ ok: true, funil: true, parar });
   }
-  if (b && (Array.isArray(b.resultados) || Array.isArray(b.resultados_camp) || Array.isArray(b.resultados_freios) || Array.isArray(b.resultados_acel) || (b.resultados_vendas && typeof b.resultados_vendas === "object")) && !b.kw && !b.termo && !b.camp) {   // segunda chamada: o que o Script conseguiu aplicar
+  if (b && (Array.isArray(b.resultados) || Array.isArray(b.resultados_camp) || Array.isArray(b.resultados_freios) || Array.isArray(b.resultados_acel) || (b.resultados_retiradas && typeof b.resultados_retiradas === "object") || (b.resultados_vendas && typeof b.resultados_vendas === "object")) && !b.kw && !b.termo && !b.camp) {   // segunda chamada: o que o Script conseguiu aplicar
     const R = resultados(b.resultados), RC = resultados(b.resultados_camp).map((r) => ({ ...r, estado: r.estado === "aplicada" ? "criada" : r.estado }));
     const em = new Date().toISOString();
     try {
@@ -266,6 +296,7 @@ Deno.serve(async (req) => {
         });
       }
       await gravarFreios(email, resultadosFreio(b.resultados_freios));
+      if (b.resultados_retiradas && typeof b.resultados_retiradas === "object") await gravarRetiradas(email, b.resultados_retiradas).catch(() => {});
       if (Array.isArray(b.resultados_acel)) await gravarAcel(email, resultadosAcel(b.resultados_acel)).catch(() => {});   // tabela ainda sem rodar não atrapalha o resto
     } catch { return json({ ok: false, erro: "Não consegui gravar o resultado agora." }, 503); }
     return json({ ok: true, resultados: R.length + RC.length });
@@ -290,12 +321,13 @@ Deno.serve(async (req) => {
   let acoes: any[] = [], novas: any[] = [];
   if (b && b.aplica === true) acoes = await entregar(email, V9.test(String(b.versao || "")), V10.test(String(b.versao || "")), V12.test(String(b.versao || ""))).catch(() => []);   // falhar aqui não perde o resumo do dia
   if (b && b.aplica === true && V4.test(String(b.versao || ""))) novas = await entregarCampanhas(email).catch(() => []);
-  let vendas: any[] = [], ligadas = false;
+  let vendas: any[] = [], ligadas = false, retiradas: any[] = [];
   if (b && b.aplica === true && V5.test(String(b.versao || ""))) {
     ligadas = await vendasLigadas(email).catch(() => false);
     if (ligadas && b.conv === "ok") vendas = await entregarVendas(email).catch(() => []);
+    if (ligadas && b.conv === "ok" && V14.test(String(b.versao || ""))) retiradas = await entregarRetiradas(email).catch(() => []);
   }
   let aceleradores: any[] = [];
   if (b && b.aplica === true && V13.test(String(b.versao || ""))) aceleradores = await aceleradoresDe(email, moeda).catch(() => []);
-  return json({ ok: true, linhas: L.length - 1, campanhas: C.length, acoes, novas, vendas, vendas_ligadas: ligadas, aceleradores });
+  return json({ ok: true, linhas: L.length - 1, campanhas: C.length, acoes, novas, vendas, vendas_ligadas: ligadas, aceleradores, retiradas });
 });
