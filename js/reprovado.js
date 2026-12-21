@@ -6,7 +6,7 @@
 // É uma régua de cautela, não a palavra do Google. Fontes: support.google.com/adspolicy/answer/6021546 (Editorial),
 // /6368661 (destino), /15936857 (afirmações não confiáveis), /6020955 (deturpação), /15595718 (saúde).
 import {checar} from './checador.js?v=4';
-import {titulos} from './kit.js?v=33';
+import {titulos} from './kit.js?v=34';
 import {recursos} from './recursos.js?v=3';
 
 export const CAMPOS={t:{nome:'Título',max:30},d:{nome:'Descrição',max:90},s:{nome:'Sitelink',max:25},f:{nome:'Frase de destaque',max:25}};

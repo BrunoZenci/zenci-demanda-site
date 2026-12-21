@@ -7,7 +7,7 @@
 //    de conversões off-line no formato do Google Ads (Ferramentas → Conversões → Uploads).
 // Tudo roda no navegador: o arquivo é lido com FileReader e nada sai daqui.
 import {$,esc,fmt,toast} from './util.js';
-import {vendasLigado,caixaVendas,ligarVendas,mandarArquivo} from './vendasauto.js?v=11';
+import {vendasLigado,caixaVendas,ligarVendas,mandarArquivo} from './vendasauto.js?v=12';
 
 const MAX=2e7; // 20 MB de CSV é muito mais que um relatório de vendas
 // gclid (e os irmãos gbraid/wbraid) usam letras, números, - e _; os de hoje têm dezenas de caracteres
@@ -49,7 +49,8 @@ export function detectar(L){
   if(valor<0)valor=acha(/amount|valor|value|total|revenue|receita|price|preço/,/currency|moeda/);
   const moeda=acha(/currency|moeda/);
   const status=acha(/status|type|tipo|transaction type|txn ?type/,/payment|pagamento|traffic/);
-  return{clique,data,valor,moeda,status,cab:L[0]||[]};
+  const pedido=acha(/^(receipt|receipt ?(no|number|id)|order ?(id|no|number)?|pedido|n[uú]mero do pedido|transaction ?id|recibo)$/);
+  return{clique,data,valor,moeda,status,pedido,cab:L[0]||[]};
 }
 
 // número em qualquer formato comum: 1,234.56 · 1.234,56 · $97.00 · 97
@@ -97,16 +98,25 @@ const csvCel=v=>/[",\n\r]/.test(v)?`"${String(v).replace(/"/g,'""')}"`:String(v)
 export const CONS=['Granted','Denied'];
 const REEMB=/refund|chargeback|reembols|estorn|cancel|rfnd|cgbk|void|reverse/i;
 
+// "2026-12-19 22:41:00" + 1 minuto (o ajuste tem que vir depois da venda)
+const depois=t=>{const m=/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(t);if(!m)return t;const d=new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5]+1,+m[6]));return d.toISOString().slice(0,19).replace('T',' ')};
 // monta o arquivo do Google a partir das linhas da rede
 export function montar(L,o){
   const c=o.col;const tz=o.tz||'America/Sao_Paulo';const nome=(o.nome||'').trim();
-  const R={linhas:[],semClique:0,semData:0,reemb:0,dup:0,velhas:0,total:0,moedas:new Set()};
+  const R={linhas:[],semClique:0,semData:0,reemb:0,dup:0,velhas:0,total:0,moedas:new Set(),retirar:[],ajLinhas:[]};
   const vistos=new Set();const lim=Date.now()-90*864e5;
+  const ped=r=>c.pedido>=0?String(r[c.pedido]||'').trim().slice(0,100):'';
+  const vendas=[];
   for(const r of L.slice(1)){
     const g=(r[c.clique]||'').trim();
-    if(c.status>=0&&REEMB.test(r[c.status]||'')){R.reemb++;continue}
     const val=c.valor>=0?numero(r[c.valor]):NaN;
-    if(Number.isFinite(val)&&val<0){R.reemb++;continue}
+    if((c.status>=0&&REEMB.test(r[c.status]||''))||(Number.isFinite(val)&&val<0)){
+      R.reemb++;
+      // reembolso com clique ou pedido: tira a venda do arquivo (se ela está aqui) e do Google (se já subiu)
+      const t=dataGoogle(r[c.data],o.ordem,tz),pe=ped(r);
+      if((ehGclid(g)||pe)&&t)R.retirar.push({clique:ehGclid(g)?g:'',pedido:pe,valor:Number.isFinite(val)?Math.abs(Math.round(val*100)/100):null,t});
+      continue;
+    }
     if(!ehGclid(g)){R.semClique++;continue}
     const t=dataGoogle(r[c.data],o.ordem,tz);
     if(!t){R.semData++;continue}
@@ -115,9 +125,25 @@ export function montar(L,o){
     let moeda=c.moeda>=0?(r[c.moeda]||'').toUpperCase().replace(/[^A-Z]/g,''):'';
     if(moeda.length!==3)moeda=(o.moeda||'USD').toUpperCase();
     const v=Number.isFinite(val)?Math.round(val*100)/100:'';
-    if(v!==''){R.total+=v;R.moedas.add(moeda)}
-    R.linhas.push([g,nome,t,v===''?'':v.toFixed(2),v===''?'':moeda]);
+    vendas.push({l:[g,nome,t,v===''?'':v.toFixed(2),v===''?'':moeda],pedido:ped(r),v});
   }
+  // cada reembolso acha a venda do mesmo pedido, senão a do mesmo clique com o valor mais parecido
+  const usadas=new Set();R.tiradas=0;
+  for(const x of R.retirar){
+    let best=-1,nota=Infinity;
+    vendas.forEach((s,i)=>{if(usadas.has(i))return;
+      const porPed=x.pedido&&s.pedido===x.pedido,porCl=x.clique&&s.l[0]===x.clique;
+      if(!porPed&&!porCl)return;
+      if(s.l[2]>x.t.slice(0,10)+' 23:59:59')return;
+      const d=(porPed?0:1e6)+Math.abs((s.v===''?0:s.v)-(x.valor==null?(s.v===''?0:s.v):x.valor));
+      if(d<nota){nota=d;best=i}});
+    if(best<0)continue;
+    usadas.add(best);R.tiradas++;
+    const s=vendas[best];
+    const aj=x.t>s.l[2]?x.t:depois(s.l[2]);
+    R.ajLinhas.push([s.l[0],nome,s.l[2],aj,'RETRACT','','']);
+  }
+  vendas.forEach((s,i)=>{if(usadas.has(i))return;R.linhas.push(s.l);if(s.v!==''){R.total+=s.v;R.moedas.add(s.l[4])}});
   // mesmo clique com 2+ vendas (upsell, outro pacote): com a contagem "Uma" o Google conta só a primeira
   const porClique={};for(const l of R.linhas)porClique[l[0]]=(porClique[l[0]]||0)+1;
   R.multi=Object.values(porClique).filter(n=>n>1).length;
@@ -126,6 +152,8 @@ export function montar(L,o){
   R.consent=ck;
   R.csv=`Parameters:TimeZone=${tz}\n`+['Google Click ID','Conversion Name','Conversion Time','Conversion Value','Conversion Currency',...(ck?['Ad user data']:[])].join(',')+'\n'
     +R.linhas.map(l=>l.map(csvCel).join(',')).join('\n')+'\n';
+  R.csvAj=R.ajLinhas.length?`Parameters:TimeZone=${tz}\n`+['Google Click ID','Conversion Name','Conversion Time','Adjustment Time','Adjustment Type','Adjusted Value','Adjusted Value Currency'].join(',')+'\n'
+    +R.ajLinhas.map(l=>l.map(csvCel).join(',')).join('\n')+'\n':'';
   return R;
 }
 
@@ -152,7 +180,7 @@ function exemplo(){
   return`Transaction Date,Receipt,Type,Product,Amount,Currency,extclid,TID
 ${d(5)} 10:41 PM,8XK2PL4Q,Sale,Exemplo A,148.20,USD,EAIaIQobChMI8demoZenSpyA1B2C3D4E5F6G7H8I9J0,zsA
 ${d(4)} 3:05 AM,9QR7ZT1M,Sale,Exemplo A,74.10,USD,Cj0KCQiAdemoZenSpyK9L8M7N6O5P4Q3R2S1T0,zsB
-${d(4)} 9:12 AM,4HG6VB8N,Refund,Exemplo A,-74.10,USD,Cj0KCQiAdemoZenSpyK9L8M7N6O5P4Q3R2S1T0,zsB
+${d(4)} 9:12 AM,9QR7ZT1M,Refund,Exemplo A,-74.10,USD,Cj0KCQiAdemoZenSpyK9L8M7N6O5P4Q3R2S1T0,zsB
 ${d(3)} 6:30 PM,2JD5CX9W,Sale,Exemplo A,99.80,USD,,
 ${d(2)} 1:17 PM,7MF3NB2K,Sale,Exemplo A,148.20,USD,EAIaIQobChMI4demoZenSpyZ9Y8X7W6V5U4T3S2R1Q0,zsB
 ${d(2)} 1:21 PM,7MF3NB2K-1,Sale,Exemplo A (upsell),49.00,USD,EAIaIQobChMI4demoZenSpyZ9Y8X7W6V5U4T3S2R1Q0,zsB`;
@@ -230,6 +258,25 @@ export function htmlAB(R){
    <p class="cnote">A é a história primeiro; B, os preços logo depois do topo. Conta só venda (${R.reemb?`${fmt(R.reemb)} reembolso${R.reemb>1?'s':''} fora; `:''}${R.sem?`${fmt(R.sem)} sem versão no link, de antes do teste ou de outra página`:'todas com versão'}). Vale porque cada versão recebe metade dos visitantes: se você mexeu no anúncio no meio do teste, as duas pegaram a mudança igual.</p></div>`;
 }
 
+function baixar(txt,nome,msg){
+  const blob=new Blob([txt],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4e3);
+  toast(msg);
+}
+// reembolso: a venda que voltou sai do arquivo; a que já tinha subido sai do Google (ajuste RETRACT)
+export function reembH(R,soReemb=false){
+  if(!R||!R.reemb)return'';
+  const s=n=>n>1?'s':'',fora=R.retirar.length-R.tiradas,lig=vendasLigado();
+  const P=[];
+  if(R.tiradas)P.push(`<p>↩️ <b>${fmt(R.tiradas)} venda${s(R.tiradas)} reembolsada${s(R.tiradas)}</b> ${R.tiradas>1?'ficaram':'ficou'} fora do arquivo de vendas, pro Google não contar venda que voltou e o lance não aprender com ela.</p>`);
+  if(R.csvAj)P.push(`<p>Se você já tinha subido ${R.tiradas>1?'essas vendas':'essa venda'} antes, sobe também o arquivo de ajuste: ele retira cada uma da ação de conversão (Metas → Conversões → Uploads, no mesmo lugar). Se é a primeira vez, não precisa. O Google aceita ajuste até 54 dias depois da venda e pede pelo menos 24 horas depois dela.</p>`);
+  if(fora>0)P.push(`<p>${fmt(fora)} reembolso${s(fora)} de venda que não está neste arquivo.${lig?' Mandando pela conta, o ZenSpy acha a venda que já subiu e o script retira ela do Google sozinho.':' Pra retirar, lê junto o relatório do período da venda.'}</p>`);
+  if(!P.length)P.push(`<p>${fmt(R.reemb)} reembolso${s(R.reemb)} sem clique nem pedido: não deu pra achar a venda.</p>`);
+  const bt=[soReemb&&lig&&R.retirar.length?'<button type="button" class="kbtn on" id="kCvV">⚡ Mandar os reembolsos pela conta</button>':'',R.csvAj?'<button type="button" class="kbtn" id="kCvAj">⬇ baixar arquivo de ajuste (.csv)</button>':''].filter(Boolean).join(' ');
+  return`<div class="kreemb">${P.join('')}${bt?`<p class="kcsv">${bt}</p>`:''}</div>`;
+}
+
 let ultimo=null;
 function mostrar(txt,arquivo){
   const out=$('kCvR');if(!out)return;
@@ -255,10 +302,12 @@ function mostrar(txt,arquivo){
      ${R.consent?`<p>Consentimento: todas as linhas vão com <b>Ad user data = ${esc(R.consent)}</b>.</p>`:''}
      <p class="kcsv">${vendasLigado()?'<button type="button" class="kbtn on" id="kCvV">⚡ Mandar estas vendas pela conta</button> ':''}<button type="button" class="kbtn" id="kCvB">⬇ baixar arquivo do Google Ads (.csv)</button></p>
      ${vendasLigado()?'<p class="cnote">Pela conta: o script do ZenSpy sobe na próxima execução, na ação “ZenSpy - Compra”, sem Uploads e sem arquivo.</p>':''}
-     <p class="cnote">Reembolso não sai daqui. Se quiser descontar, o Google tem os ajustes de conversão.</p>`
-   :`<p>Nenhuma venda com gclid nesse arquivo.${fora.length?` Fiquei de fora: ${esc(fora.join('; '))}.`:''} O script da presell precisa estar no ar antes da venda.</p>`);
+     ${reembH(R)}`
+   :`<p>Nenhuma venda com gclid nesse arquivo.${fora.length?` Fiquei de fora: ${esc(fora.join('; '))}.`:''} O script da presell precisa estar no ar antes da venda.</p>${reembH(R,true)}`);
   const vb=$('kCvV');
-  if(vb){const tz=($('kCvZ')||{}).value,ls=R.linhas;vb.onclick=async()=>{vb.disabled=true;try{const r=await mandarArquivo(ls,tz);if(r&&(r.n||r.rep)){vb.textContent='✓ Na fila do script'}else vb.disabled=false}catch(e){vb.disabled=false}}}
+  if(vb){const tz=($('kCvZ')||{}).value,ls=R.linhas,rt=R.retirar;vb.onclick=async()=>{vb.disabled=true;try{const r=await mandarArquivo(ls,tz,rt);if(r&&(r.n||r.rep||r.reemb)){vb.textContent='✓ Na fila do script'}else vb.disabled=false}catch(e){vb.disabled=false}}}
+  const ba=$('kCvAj');
+  if(ba)ba.onclick=()=>baixar(R.csvAj,`zenspy-ajustes-${ultimo.arquivo||'vendas'}.csv`,'Arquivo de ajuste baixado. No Google Ads: Metas → Conversões → Uploads, igual ao de vendas.');
   const b=$('kCvB');
   if(b)b.onclick=()=>{
     const blob=new Blob([ultimo.csv],{type:'text/csv;charset=utf-8'});

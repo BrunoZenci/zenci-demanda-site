@@ -50,7 +50,7 @@ const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zen
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v13';
+export const VERSAO='v14';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -77,7 +77,9 @@ export function scriptAds(chave='',aplica=false){
 // como palavra [exata] no grupo de anúncios onde ele mais vendeu, com o lance do grupo. Se você ligou o 📈 acelerador
 // numa campanha, 1x por dia ele sobe o orçamento dela em até 20% (10% em conta nova), sem passar do teu teto, só quando
 // os 3 últimos dias tiveram venda dentro da meta, ela perde busca por orçamento e o último aumento foi há 3 dias ou mais;
-// ele nunca baixa nem ativa nada. No modo Visualizar, nada se aplica.
+// ele nunca baixa nem ativa nada. Se uma venda que ele já subiu for reembolsada ou estornada na rede, ele retira
+// essa venda da ação "ZenSpy - Compra" (ajuste de conversão), pro lance não aprender com venda que voltou.
+// No modo Visualizar, nada se aplica.
 var SO_LER = ${so};
 var CHAVE = '${k}'; // tua chave do ZenSpy: não mostra pra ninguém
 var ENDERECO = '${endereco()}';
@@ -250,6 +252,23 @@ function subirVendas(V) {
     var v = V[i], tem = typeof v.v === 'number' && isFinite(v.v) && v.v >= 0;
     if (!/^[A-Za-z0-9_-]{20,256}$/.test(String(v.c)) || !/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/.test(String(v.t)) || !/^[A-Z]{3}$/.test(String(v.m))) continue;
     up.append({ 'Google Click ID': v.c, 'Conversion Name': CONV, 'Conversion Time': v.t, 'Conversion Value': tem ? String(v.v) : '', 'Conversion Currency': tem ? v.m : '' });
+    n++;
+  }
+  if (n) up.apply();
+  return n;
+}
+
+// reembolso: retira (RETRACT) a venda que já tinha subido; mesma hora da venda, em UTC, como a função manda
+// (ajuste de conversão por clique: support.google.com/google-ads/answer/7686280)
+function tirarVendas(T) {
+  var up = AdsApp.bulkUploads().newCsvUpload(['Google Click ID', 'Conversion Name', 'Conversion Time', 'Adjustment Time', 'Adjustment Type', 'Adjusted Value', 'Adjusted Value Currency'], { timeZone: 'UTC' });
+  up.forOfflineConversions();
+  up.setFileName('ZenSpy reembolsos ' + Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd HH:mm'));
+  var n = 0, H = /^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/;
+  for (var i = 0; i < T.length; i++) {
+    var x = T[i];
+    if (!/^[A-Za-z0-9_-]{20,256}$/.test(String(x.c)) || !H.test(String(x.t)) || !H.test(String(x.a))) continue;
+    up.append({ 'Google Click ID': x.c, 'Conversion Name': CONV, 'Conversion Time': x.t, 'Adjustment Time': x.a, 'Adjustment Type': 'RETRACT', 'Adjusted Value': '', 'Adjusted Value Currency': '' });
     n++;
   }
   if (n) up.apply();
@@ -468,6 +487,14 @@ function main() {
     catch (e) { rv = { ids: ids, ok: false, msg: String(e && e.message || e).slice(0, 200) }; }
     Logger.log('Vendas: ' + rv.msg);
   }
+  var T = (aplica && R && R.retiradas) || [], rr = null;
+  if (T.length) {
+    var tids = [];
+    for (var tk = 0; tk < T.length; tk++) tids.push(T[tk].id);
+    try { var qt = tirarVendas(T); rr = { ids: tids, ok: true, msg: qt + ' venda(s) reembolsada(s) retirada(s) do Google.' }; }
+    catch (e) { rr = { ids: tids, ok: false, msg: String(e && e.message || e).slice(0, 200) }; }
+    Logger.log('Reembolsos: ' + rr.msg);
+  }
   var AC = (aplica && R && R.aceleradores) || [], ra = [];
   for (var ac = 0; ac < AC.length && ac < 10; ac++) {
     var za;
@@ -475,7 +502,7 @@ function main() {
     Logger.log('Acelerador ' + AC[ac].id + ': ' + za.msg);
     ra.push(za);
   }
-  if (res.length || rc.length || rv || rf.length || ra.length) enviar({ resultados: res, resultados_camp: rc, resultados_vendas: rv, resultados_freios: rf, resultados_acel: ra });
+  if (res.length || rc.length || rv || rr || rf.length || ra.length) enviar({ resultados: res, resultados_camp: rc, resultados_vendas: rv, resultados_retiradas: rr, resultados_freios: rf, resultados_acel: ra });
 }
 `;
 }
