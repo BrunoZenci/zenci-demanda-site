@@ -9,16 +9,20 @@
 // Freio automático (config freioAuto, js/freio.js): o assinante liga uma vez por produto e o script pausa sozinho as
 // campanhas quando o prejuízo chega na trava do Piloto.
 import {S} from './state.js';
-import {esc,fmt,load,save,toast} from './util.js';
-import {nomeKw} from './kit.js?v=30';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem} from './piloto.js?v=99';
+import {esc,fmt,load,save,toast,cname} from './util.js';
+import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=30';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=101';
 import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=10';
 import {leituraParcela} from './parcela.js?v=11';
 import {autoLigado,pilotoLigado,freioLigado,polLigado,mudLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=12';
-import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=1';
+import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=2';
 import {lerPoliticas,politicaH,textoSocorro,demoPoliticas} from './politica.js?v=2';
 import {lerMudancas,mudouH,demoMudancas,acaoDesfazer} from './gmexeu.js?v=2';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=4';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=6';
+import {aprendizado} from './levar.js?v=12';
+import {nomesDoRadar} from './outros.js?v=1';
+import {subirLigado,scriptCria} from './subirconta.js?v=9';
+import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=1';
 
 const KV='zs_campprod';   // {campanha: produto} escolhido pelo assinante; '-' = não é de produto
 const KD='zs_contaoff';   // "agora não" no convite de ligar a conta
@@ -95,7 +99,10 @@ export function ordemDoProduto(P,rows,{com0,cot=1,gd={},taxa=0,prox=null,cc=null
   const par=leituraParcela(parcelaDe(rows,P.camps),{escalar:O.c==='e',parar:O.c==='p',prox:O.pais?O.pais.cc:''});
   const ac=acaoDe(O,P,rows);
   const lim=limpezaDe({n:P.n,ter,kws,com,fora:[...feitas,...(ac&&ac.tipo==='negativa'?ac.itens:[])]});
-  return{n:P.n,O,tot,com,lucro:tot.vendas*com-tot.custo,par,camps:P.camps,ac,lim};
+  // escalar pro próximo país: o que o teste ensinou na conta vai junto (ideia 76)
+  const apr=O.c==='e'&&O.pais&&kws.length?aprendizado({cc:ccC,kws,dec:k=>decidir(k,com),termosV:ter.length?termosQueVenderam(ter,kws,P.n,com):[],
+    nomes:nomesDoRadar(Object.keys(S.products||{}),P.n),negEx:neg.map(t=>t.txt),negFr:lim?[...lim.exatas,...lim.frases].map(t=>t.txt):[]}):null;
+  return{n:P.n,O,tot,com,lucro:tot.vendas*com-tot.custo,par,camps:P.camps,ac,lim,apr};
 }
 
 // a ordem no formato que o Script aplica: campanhas do produto e, pro orçamento, o valor de agora (o Script só
@@ -168,7 +175,7 @@ export function carregarConta(){
   if(carregando)return carregando;
   if(S.demo){MEM={rows:null,demo:true};return Promise.resolve(MEM)}   // os produtos da demo chegam no painelContaH
   if(!autoLigado()||!S.sb||!S.email)return Promise.resolve({rows:null,off:true});   // sem guardar: o painel liga antes do login e da demo, e pede de novo depois
-  carregando=Promise.all([carregarDaConta(),carregarAcoes(),carregarFreios()]).then(([r,a,f])=>{MEM=r.rows?{rows:r.rows,acoes:a,freios:f}:{rows:null,vazio:!!r.vazio,erro:r.vazio?'':r.erro};carregando=null;return MEM});
+  carregando=Promise.all([carregarDaConta(),carregarAcoes(),carregarFreios(),carregarSubidas()]).then(([r,a,f,s])=>{MEM=r.rows?{rows:r.rows,acoes:a,freios:f,subidas:s}:{rows:null,vazio:!!r.vazio,erro:r.vazio?'':r.erro};carregando=null;return MEM});
   return carregando;
 }
 
@@ -182,6 +189,14 @@ async function carregarFreios(){
   try{const{data,error}=await S.sb.from('gestor_freios').select('id,produto,campanhas,limite,comissao,moeda,desde,estado,perda,conferido_em,disparou_em,resposta').order('id',{ascending:false}).limit(60);return error?[]:(data||[])}catch(e){return[]}
 }
 const freiosDe=()=>(MEM&&MEM.freios)||[];
+// campanhas que subiram pelo ZenSpy (gestor_campanhas): o escalar pro próximo país clona o plano da que deu certo
+async function carregarSubidas(){
+  if(!subirLigado()||!S.sb||!S.email)return[];
+  try{const{data,error}=await S.sb.from('gestor_campanhas').select('id,produto,nome,estado,plano,criado_em,aplicado_em,resposta').order('id',{ascending:false}).limit(20);return error?[]:(data||[])}catch(e){return[]}
+}
+const subidasDe=()=>(MEM&&MEM.subidas)||[];
+// script v4+ que aplica: cria campanha
+function scriptCriaRows(rows){const e=(rows||[]).filter(r=>r.rel==='env').reduce((a,r)=>!a||r.em>a.em?r:a,null);return scriptCria(e)}
 
 // demo: uma conta fictícia com 3 produtos da tela e uma campanha sem produto, lida hoje cedo
 let DEMO_NOMES=[];
@@ -229,7 +244,8 @@ function linhaProduto(X,ex){
   const cf=ap?`<div class="gcconf" data-conf="${esc(X.n)}" hidden><p><b>O ZenSpy vai fazer na tua conta:</b> ${esc(textoAcao(X.ac,X.moeda))}</p>${X.podeAplicar?'':`<p class="cnote">O script que está na tua conta só lê. Pra ele aplicar, troca pelo script novo: o botão abaixo gera e copia, aí no Google Ads abre <b>Scripts</b>, edita o do ZenSpy, apaga tudo, cola e salva.</p>`}<p class="cnote">Entra na próxima execução do script (1x por dia) e dá pra cancelar até lá. Uma mudança por vez e uns 3 dias pra ver o efeito.</p><p class="kcsv">${X.podeAplicar?'':`<button type="button" class="kbtn" data-agera>🔑 Gerar e copiar o script novo</button> `}<button type="button" class="kbtn on" data-aok="${esc(X.n)}">Confirmar</button> <button type="button" class="kbtn" data-anao>agora não</button></p></div>`:'';
   const fr=freioLigado()?freioH(X,{F:freiosDe(),trava:+dadosPiloto(X.n).trava||0,cot:X.cot||1,freia:X.freia,din:dinheiro,hora}):'';
   const lim=limpezaLinha(X);
-  return`<li class="gl ${O.c}"><button type="button" data-p="${esc(X.n)}" data-gopil="1"><b>${esc(X.n)}</b><span>${esc(O.t)}</span><small>${esc(O.p)}</small><small class="gcres">${esc(res+pf)}</small></button>${bt}${cf}${A?estadoH(A):''}${lim}${fr}</li>`;
+  const esp=subirLigado()?escalarH(X,{subidas:subidasDe(),cria:X.cria,freio:freioLigado(),din:dinheiro}):'';
+  return`<li class="gl ${O.c}"><button type="button" data-p="${esc(X.n)}" data-gopil="1"><b>${esc(X.n)}</b><span>${esc(O.t)}</span><small>${esc(O.p)}</small><small class="gcres">${esc(res+pf)}</small></button>${bt}${cf}${A?estadoH(A):''}${esp}${lim}${fr}</li>`;
 }
 // limpeza de termos do produto: negativas juntas, com o estado das que já foram aprovadas (aplicada some em 3 dias)
 function limpezaLinha(X){
@@ -277,7 +293,7 @@ export function contaH(C,nomes,{ex=false}={}){
   });
   const ord={p:0,r:1,e:2,a:3};
   itens.sort((a,b)=>(a.O?ord[a.O.c]:4)-(b.O?ord[b.O.c]:4)||((b.tot||{}).custo||0)-((a.tot||{}).custo||0));
-  const pa=ex||scriptAplica(C.rows),fz=ex||scriptFreia(C.rows),fr=ex||scriptFrase(C.rows);for(const x of itens){x.moeda=L.moeda||'USD';x.podeAplicar=pa;x.freia=fz;x.frase=fr;x.cot=cot}
+  const pa=ex||scriptAplica(C.rows),fz=ex||scriptFreia(C.rows),fr=ex||scriptFrase(C.rows);const cr=ex||scriptCriaRows(C.rows);for(const x of itens){x.moeda=L.moeda||'USD';x.podeAplicar=pa;x.freia=fz;x.frase=fr;x.cot=cot;x.cria=cr}
   ULT=itens;
   const fazer=itens.filter(x=>x.O&&x.O.c!=='a').length;
   const ont=L.ontem.dia?`<p class="gcontem">${esc(dm(L.ontem.dia))}: ${esc(dinheiro(L.ontem.custo,L.moeda||'USD'))} gastos e ${fmt(Math.round(L.ontem.conv*10)/10)} ${Math.round(L.ontem.conv)===1?'venda':'vendas'} em ${fmt(L.ontem.camps)} ${L.ontem.camps===1?'campanha':'campanhas'}.</p>`:'';
@@ -298,7 +314,7 @@ export function contaH(C,nomes,{ex=false}={}){
 export function painelContaH(nomes){
   const C=MEM;
   if(!C)return'';
-  if(C.demo){if(!C.rows&&nomes&&nomes.length){nomesDemo(nomes);C.rows=demoRows(nomes);C.freios=demoFreios(nomes,{[nomes[0]]:`${nomes[0]} · US`,[nomes[2]]:`${nomes[2]} · teste`});if(polLigado())C.rows.push(...demoPoliticas(nomes));if(mudLigado())C.rows.push(...demoMudancas(nomes))}return C.rows?contaH(C,Object.keys(S.products),{ex:true}):''}
+  if(C.demo){if(!C.rows&&nomes&&nomes.length){nomesDemo(nomes);C.rows=demoRows(nomes);C.freios=demoFreios(nomes,{[nomes[0]]:`${nomes[0]} · US`,[nomes[2]]:`${nomes[2]} · teste`});C.subidas=demoSubidas(nomes,'',{titulos,negativas:NEGATIVAS});if(polLigado())C.rows.push(...demoPoliticas(nomes));if(mudLigado())C.rows.push(...demoMudancas(nomes))}return C.rows?contaH(C,Object.keys(S.products),{ex:true}):''}
   if(C.rows&&C.rows.length)return contaH(C,Object.keys(S.products));
   if(C.off||load(KD,0))return'';
   return convidarH();
@@ -383,6 +399,30 @@ export async function cancelar(id,btn,rerender){
   }catch(e){toast('Não consegui cancelar agora.');if(btn)btn.disabled=false}
 }
 
+// escalar pro próximo país: grava o plano em gestor_campanhas pro script criar pausada (na demo fica só na tela)
+export async function aprovarEscala(n,btn,rerender){
+  const P=planoPronto(n);if(!P)return;
+  const box=btn.closest('[data-econf]'),v=s=>+((box&&box.querySelector(s)||{}).value||0);
+  const r=comValores(P,v('[data-eorc]'),v('[data-ecpc]'));if(r.erro){toast(r.erro);return}
+  const linha={produto:String(n).slice(0,120),nome:r.plano.nome,plano:r.plano};
+  if(btn)btn.disabled=true;
+  if(S.demo||(MEM&&MEM.demo)){MEM.subidas=[{...linha,id:Date.now(),estado:'aprovada',criado_em:new Date().toISOString(),aplicado_em:null,resposta:''},...subidasDe()];rerender();toast('Na demo nada vai pra conta. Na tua, o script cria a campanha pausada na próxima execução.');return}
+  if(!S.sb||!S.email){toast('Entra com a tua conta do ZenSpy pra subir.');if(btn)btn.disabled=false;return}
+  try{const{data,error}=await S.sb.from('gestor_campanhas').insert(linha).select('id,produto,nome,estado,plano,criado_em,aplicado_em,resposta').single();
+    if(error||!data){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false;return}
+    MEM.subidas=[data,...subidasDe()];rerender();toast(scriptCriaRows(MEM.rows)?'Aprovada. O script cria a campanha pausada na próxima execução.':'Aprovada. Troca o script na conta pelo novo pra ele criar.');
+  }catch(e){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false}
+}
+export async function cancelarEscala(id,btn,rerender){
+  if(btn)btn.disabled=true;
+  if(S.demo||(MEM&&MEM.demo)){MEM.subidas=subidasDe().filter(s=>String(s.id)!==String(id));rerender();toast('Cancelado.');return}
+  try{const{data,error}=await S.sb.from('gestor_campanhas').delete().eq('id',+id).eq('estado','aprovada').select('id');
+    if(error){toast('Não consegui cancelar agora.');if(btn)btn.disabled=false;return}
+    if(!data||!data.length){toast('O script já pegou essa campanha: não dá mais pra cancelar.');limparConta();carregarConta().then(rerender);return}
+    MEM.subidas=subidasDe().filter(s=>String(s.id)!==String(id));rerender();toast('Cancelado. Nada vai subir na conta.');
+  }catch(e){toast('Não consegui cancelar agora.');if(btn)btn.disabled=false}
+}
+
 // liga o freio do produto (na demo fica só na tela)
 export async function ligarFreio(n,btn,rerender){
   const X=ULT.find(x=>x.n===n);if(!X)return;
@@ -417,8 +457,13 @@ function abrirSocorroPol(P){
   import('./socorro.js?v=33').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
 }
 // cliques e escolhas na faixa (el = o bloco do painel)
-export function ligarConta(el,rerender){
+export function ligarConta(el,rerender,{frase}={}){
   el.addEventListener('click',e=>{
+    const es=e.target.closest('[data-esub]');if(es){const c=es.closest('li').querySelector('[data-econf]');if(c)c.hidden=!c.hidden;return}
+    if(e.target.closest('[data-enao]')){const c=e.target.closest('[data-econf]');if(c)c.hidden=true;return}
+    const eo=e.target.closest('[data-eok]');if(eo){aprovarEscala(eo.dataset.eok,eo,rerender);return}
+    const ec=e.target.closest('[data-ecanc]');if(ec){cancelarEscala(ec.dataset.ecanc,ec,rerender);return}
+    const ef=e.target.closest('[data-efrase]');if(ef){if(frase)frase(`${ef.dataset.en} ${cname(ef.dataset.efrase)}`);else toast('Abre o produto e usa a Da frase à campanha pra montar no país novo.');return}
     const g=e.target.closest('[data-cgera]');if(g){gerar(g.closest('.gconta'),rerender);return}
     if(e.target.closest('[data-cdesl]')){save(KD,1);rerender();toast('Tudo bem. Dá pra ligar depois pelo Piloto, no passo 4.');return}
     const ap=e.target.closest('[data-aplic]');if(ap){const c=ap.closest('li').querySelector('[data-conf]');if(c)c.hidden=!c.hidden;return}

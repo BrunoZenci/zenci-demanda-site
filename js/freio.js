@@ -33,20 +33,27 @@ export function planoFreio(X,trava,cot=1){
 export function freioH(X,{F,trava=0,cot=1,freia=false,din,hora}){
   if(!X||X.falta||!X.camps||!X.camps.length)return'';
   const n=esc(X.n),f=ultimoFreio(F,X.n);
+  const P=planoFreio(X,trava,cot);
+  const novo=freia?'':`<p class="cnote">O script que está na tua conta ainda não tem o freio. O botão abaixo gera e copia o novo: no Google Ads, abre <b>Scripts</b>, edita o do ZenSpy, apaga tudo, cola e salva. <button type="button" class="kbtn" data-agera>🔑 gerar e copiar o script novo</button></p>`;
+  const conf=(extra='')=>P?`<div class="gcconf" data-fconf="${n}" hidden><p><b>O script vai pausar sozinho</b> ${esc(lst(P.campanhas))} se o prejuízo, contando de hoje, chegar a <b>${esc(din(P.limite,P.moeda))}</b>${P.sug?' (a régua do Piloto: 3 metas de CPA sem venda; dá pra mudar a trava no passo 4)':' (a tua trava do Piloto)'}.${extra}</p>
+  <p class="cnote">Prejuízo = gasto menos vendas × ${esc(din(P.comissao,P.moeda))} de comissão. Venda que a rede ainda não mandou pro Google não conta, então o freio pode pausar antes de uma venda atrasada aparecer. Ele só pausa: pra voltar, é só ativar no Google Ads. Pra olhar de hora em hora, no Google Ads abre <b>Scripts</b> e põe o do ZenSpy pra rodar de hora em hora.</p>${novo}
+  <p class="kcsv"><button type="button" class="kbtn on" data-fok="${n}">Ligar o freio</button> <button type="button" class="kbtn" data-fnao>agora não</button></p></div>`:'';
   if(f&&f.estado==='armado'){
     const p=f.perda==null||f.perda===''?null:+f.perda;
     const pd=p==null?' O script ainda não conferiu: confere na próxima execução.':p<=0?` Desde ${dm(f.desde)}, sem prejuízo.`:` Prejuízo desde ${dm(f.desde)}: ${din(p,f.moeda)}.`;
     const q=f.conferido_em?` Conferido ${hora(f.conferido_em)}.`:'';
-    return`<p class="gfreio on">🛑 Freio ligado: o script pausa sozinho ${esc(lst(f.campanhas||[]))} se o prejuízo chegar a <b>${esc(din(+f.limite,f.moeda))}</b>.${esc(pd+q)} <button type="button" class="kbtn" data-fdesl="${esc(String(f.id))}">desligar</button></p>`;
+    const lig=`<p class="gfreio on">🛑 Freio ligado: o script pausa sozinho ${esc(lst(f.campanhas||[]))} se o prejuízo chegar a <b>${esc(din(+f.limite,f.moeda))}</b>.${esc(pd+q)} <button type="button" class="kbtn" data-fdesl="${esc(String(f.id))}">desligar</button></p>`;
+    // campanha nova do produto (outro país, por exemplo) que ainda não está no freio
+    const fora=foraDoFreio(f,X.camps);
+    if(!fora.length||!P)return lig;
+    return`${lig}<p class="gfreio">${fora.length===1?`A campanha "${esc(fora[0])}" ainda está fora do freio.`:`${fora.length} campanhas do produto ainda estão fora do freio.`} <button type="button" class="kbtn" data-fliga="${n}">pôr no freio</button></p>${conf(' O prejuízo volta a contar de hoje, com todas as campanhas juntas.')}`;
   }
-  const P=planoFreio(X,trava,cot);if(!P)return'';
+  if(!P)return'';
   const disp=f&&f.estado==='disparou'?`<p class="gfreio p">⛔ O freio pausou ${esc(lst(f.campanhas||[]))} em ${esc(dm(String(f.disparou_em||'').slice(0,10)))}: o prejuízo chegou a ${esc(din(+f.perda,f.moeda))} (trava de ${esc(din(+f.limite,f.moeda))}). Se for testar de novo, ativa no Google Ads e liga o freio outra vez.</p>`:'';
-  const novo=freia?'':`<p class="cnote">O script que está na tua conta ainda não tem o freio. O botão abaixo gera e copia o novo: no Google Ads, abre <b>Scripts</b>, edita o do ZenSpy, apaga tudo, cola e salva. <button type="button" class="kbtn" data-agera>🔑 gerar e copiar o script novo</button></p>`;
-  return`${disp}<p class="kcsv gcbt"><button type="button" class="kbtn" data-fliga="${n}">🛑 ${f?'Ligar o freio de novo':'Ligar o freio automático'}</button></p>
-  <div class="gcconf" data-fconf="${n}" hidden><p><b>O script vai pausar sozinho</b> ${esc(lst(P.campanhas))} se o prejuízo, contando de hoje, chegar a <b>${esc(din(P.limite,P.moeda))}</b>${P.sug?' (a régua do Piloto: 3 metas de CPA sem venda; dá pra mudar a trava no passo 4)':' (a tua trava do Piloto)'}.</p>
-  <p class="cnote">Prejuízo = gasto menos vendas × ${esc(din(P.comissao,P.moeda))} de comissão. Venda que a rede ainda não mandou pro Google não conta, então o freio pode pausar antes de uma venda atrasada aparecer. Ele só pausa: pra voltar, é só ativar no Google Ads. Pra olhar de hora em hora, no Google Ads abre <b>Scripts</b> e põe o do ZenSpy pra rodar de hora em hora.</p>${novo}
-  <p class="kcsv"><button type="button" class="kbtn on" data-fok="${n}">Ligar o freio</button> <button type="button" class="kbtn" data-fnao>agora não</button></p></div>`;
+  return`${disp}<p class="kcsv gcbt"><button type="button" class="kbtn" data-fliga="${n}">🛑 ${f?'Ligar o freio de novo':'Ligar o freio automático'}</button></p>${conf()}`;
 }
+// campanhas do produto que o freio armado não cobre
+export function foraDoFreio(f,camps){const t=new Set((f&&f.campanhas)||[]);return(camps||[]).filter(c=>!t.has(c))}
 
 // demo: um freio ligado sem prejuízo e um que já pausou, pra mostrar os dois estados
 export function demoFreios(nomes,camps,hoje=new Date()){
