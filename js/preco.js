@@ -6,7 +6,7 @@
 // Tipo "Níveis de produto" (Product tiers): o cabeçalho é o nível (1 frasco, 3 frascos) e a descrição fala desse nível.
 // O arquivo do Editor não leva esse recurso (as colunas de preço não estão confirmadas): o assinante cria na conta.
 import {esc} from './util.js';
-import {limparDados} from './pagina.js?v=26';
+import {limparDados} from './pagina.js?v=27';
 import {IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 
 export const LIM_PRECO=25;

@@ -56,7 +56,14 @@ export const moedaOk = (m: unknown) => (/^[A-Z]{3}$/.test(String(m || "")) ? Str
 // Piloto automático (modo aprovação, supabase/gestor_acoes.sql). O Script só recebe ação quando diz que pode
 // aplicar (aplica: true, Script v3 com SO_LER = false); o Script antigo e o de só leitura nunca recebem nada.
 export const MAX_ACOES = 20;
-const TIPOS = new Set(["pausar_camp", "pausar_kw", "negativa", "lance", "orcamento", "negativa_frase", "desfazer"]);
+const TIPOS = new Set(["pausar_camp", "pausar_kw", "negativa", "lance", "orcamento", "negativa_frase", "desfazer", "palavra"]);
+// que tipo cada versão do Script sabe aplicar: negativa de frase no v9, desfazer no v10, palavra nova no v12
+export function tiposFora(frase: boolean, desf: boolean, pal: boolean) {
+  const fora = [...(frase ? [] : ["negativa_frase"]), ...(desf ? [] : ["desfazer"]), ...(pal ? [] : ["palavra"])];
+  return fora.length ? `&tipo=not.in.(${fora.join(",")})` : "";
+}
+// termo que vendeu e vira palavra [exata]: texto que o Google aceita (até 80 letras e 10 palavras, sem aspas nem colchete)
+const palavraOk = (s: string) => s.length <= 80 && s.split(" ").length <= 10 && !/["'\[\]\\+]/.test(s);
 const lista = (v: unknown, max: number) => (Array.isArray(v) ? v : []).map((x) => limpa(x, 200)).filter(Boolean).slice(0, max);
 // linha do banco -> o que o Script recebe (só o necessário, já limpo de novo)
 export function paraScript(r: any) {
@@ -64,7 +71,8 @@ export function paraScript(r: any) {
   const campanhas = lista(r.campanhas, 20);
   if (!campanhas.length) return null;
   const itens = lista(r.itens, 20).map((s) => s.toLowerCase());
-  if (["pausar_kw", "negativa", "lance", "negativa_frase", "desfazer"].includes(r.tipo) && !itens.length) return null;
+  if (["pausar_kw", "negativa", "lance", "negativa_frase", "desfazer", "palavra"].includes(r.tipo) && !itens.length) return null;
+  if (r.tipo === "palavra" && (itens.length > 10 || !itens.every(palavraOk))) return null;
   if (r.tipo === "desfazer" && (campanhas.length !== 1 || !itens.every((s) => ["parceiros", "display", "palavras"].includes(s)))) return null;
   const pct = r.pct === null || r.pct === undefined ? null : Number(r.pct);
   if (r.tipo === "orcamento" && !(pct! > 0 && pct! <= 0.2 && Number(r.de) > 0)) return null;
