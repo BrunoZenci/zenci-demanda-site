@@ -11,18 +11,18 @@
 import {S} from './state.js';
 import {esc,fmt,load,save,toast,cname} from './util.js';
 import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=30';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=101';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=102';
 import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=10';
 import {leituraParcela} from './parcela.js?v=11';
 import {autoLigado,pilotoLigado,freioLigado,polLigado,mudLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=12';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=2';
 import {lerPoliticas,politicaH,textoSocorro,demoPoliticas} from './politica.js?v=2';
 import {lerMudancas,mudouH,demoMudancas,acaoDesfazer} from './gmexeu.js?v=2';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=6';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=7';
 import {aprendizado} from './levar.js?v=12';
 import {nomesDoRadar} from './outros.js?v=1';
 import {subirLigado,scriptCria} from './subirconta.js?v=9';
-import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=1';
+import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=2';
 
 const KV='zs_campprod';   // {campanha: produto} escolhido pelo assinante; '-' = não é de produto
 const KD='zs_contaoff';   // "agora não" no convite de ligar a conta

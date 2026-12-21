@@ -72,9 +72,9 @@ export function escalarH(X,{subidas=[],cria=true,freio=false,din=v=>String(v)}={
   const B=basePlano(subidas,n),r=B?planoNoPais(B,cc,X.apr):{erro:'sem'};
   if(r.erro)return`${ant}<p class="kcsv gcbt"><button type="button" class="kbtn" data-efrase="${esc(cc)}" data-en="${esc(n)}">🌍 montar a campanha ${esc(emPais(cc))}</button></p>`;
   const P=r.plano;PL[n]=P;
-  const kw=P.kws.length/2|0,lv=levarTxt(r.lev,cname);
+  const kw=P.kws.length/2|0,lv=levarTxt(r.lev,emPais);
   return`${ant}<p class="kcsv gcbt"><button type="button" class="kbtn on" data-esub="${esc(n)}">🚀 Subir ${esc(emPais(cc))}, pausada</button></p>
-  <div class="gcconf" data-econf="${esc(n)}" hidden><p><b>O ZenSpy vai criar na tua conta, pausada:</b> a campanha <b>${esc(P.nome)}</b> só pra ${esc(cname(cc))}, com o mesmo anúncio e a mesma página da que deu certo ${esc(emPais(r.de))}, ${fmt(kw)} ${kw===1?'palavra':'palavras'} em exata e frase e ${fmt(P.negs.length)} ${P.negs.length===1?'negativa':'negativas'}.</p>
+  <div class="gcconf" data-econf="${esc(n)}" hidden><p><b>O ZenSpy vai criar na tua conta, pausada:</b> a campanha <b>${esc(P.nome)}</b> só ${esc(emPais(cc))}, com o mesmo anúncio e a mesma página da que deu certo ${esc(emPais(r.de))}, ${fmt(kw)} ${kw===1?'palavra':'palavras'} em exata e frase e ${fmt(P.negs.length)} ${P.negs.length===1?'negativa':'negativas'}.</p>
   ${lv?`<p class="cnote">${esc(lv)}</p>`:''}
   <div class="ksgrid"><label class="kurl">Orçamento por dia (${esc(P.moeda)})<input data-eorc type="number" inputmode="decimal" min="1" step="0.01" value="${esc(String(P.orc))}"></label>
   <label class="kurl">Lance máximo por clique (${esc(P.moeda)})<input data-ecpc type="number" inputmode="decimal" min="0.01" step="0.01" value="${esc(String(P.cpc))}"></label></div>
