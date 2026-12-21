@@ -186,7 +186,7 @@ export function resultadosFreio(L: unknown) {
     const id = Number(r && r.id);
     if (!Number.isInteger(id) || id <= 0 || vistos.has(id)) continue;
     vistos.add(id);
-    const p = Math.round(Number(r.perda) * 100) / 100;
+    const p = r.perda === null || r.perda === undefined || r.perda === "" ? NaN : Math.round(Number(r.perda) * 100) / 100;   // null = não conferiu o prejuízo (freio do funil)
     out.push({ id, perda: Number.isFinite(p) && Math.abs(p) <= 1e9 ? p : null, disparou: r.disparou === true, resposta: limpa(r.msg, 300) });
   }
   return out;
@@ -248,3 +248,55 @@ export function mudancas(L: unknown, email: string, moeda: string, hoje = new Da
   return [...M.values()];
 }
 export const assinaturaMud = (L: any[]) => (L || []).map((r) => [r.dia, r.campanha, r.corresp, r.txt, +r.cliques || 0].join("|")).sort().join("\n");
+
+// Funil fora do ar (supabase/gestor_funil.sql): o Script v11 abre em toda execução a página final de cada campanha
+// ativa e, 1x por dia (ou de hora em hora enquanto o link estiver ruim), segue o link de afiliado dela até o fim:
+// [campanha, url da página, código da página, host do link, código do link (null = não conferido agora), texto de
+// oferta encerrada]. Vira linhas rel 'lnk' na gestor_dias: txt = página (+ " -> " host do link), corresp = estado,
+// cliques = quantas conferências seguidas ruins, imp = código da página, conv = código do link.
+export const MAX_FUN = 30;
+export const RUINS = new Set(["pagina", "link"]);   // erro de verdade: o freio pode pausar na 2ª conferência
+const FORA = new Set(["pagina", "link", "oferta"]);
+const caiu = (c: number) => c === 0 || c === 404 || c === 410 || (c >= 500 && c !== 503);
+const barrou = (c: number) => c === 401 || c === 403 || c === 429 || c === 503;
+const urlOk = (u: unknown) => { const s = String(u || "").trim(); return /^https?:\/\/[^\s<>"']{3,}$/i.test(s) ? s.replace(/[?#].*$/, "").slice(0, 160) : ""; };
+const hostOk = (h: unknown) => { const s = String(h || "").toLowerCase().trim(); return /^[a-z0-9.-]{3,80}$/.test(s) ? s : ""; };
+const cod = (x: unknown) => { const v = Number(x); return Number.isInteger(v) && v >= 0 && v < 1000 ? v : null; };
+export function funil(L: unknown, email: string, moeda: string, velhas: any[] = [], hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const dia = hoje.toISOString().slice(0, 10), V = new Map<string, any>(), M = new Map<string, any>();
+  for (const r of velhas || []) V.set(String(r.campanha) + "|" + String(r.txt || "").split(" -> ")[0], r);
+  for (const r of L.slice(0, MAX_FUN)) {
+    if (!Array.isArray(r)) continue;
+    const campanha = limpa(r[0], 255), url = urlOk(r[1]), cp = cod(r[2]);
+    if (!campanha || !url || cp === null) continue;
+    const k = campanha + "|" + url;
+    if (M.has(k)) continue;
+    const v = V.get(k), ca = r[4] === null || r[4] === undefined ? null : cod(r[4]);
+    let host = hostOk(r[3]), estado: string, conferiu = true;
+    if (caiu(cp)) estado = "pagina";
+    else if (barrou(cp)) estado = "bloq";
+    else if (ca !== null) estado = caiu(ca) ? "link" : r[5] === true ? "oferta" : barrou(ca) ? "bloq" : "ok";
+    else if (!host && r[3] === "") estado = "semlink";
+    else if (v && !["pagina", "bloq"].includes(v.corresp)) { estado = v.corresp; conferiu = false; host = host || hostOk(String(v.txt || "").split(" -> ")[1]); }
+    else estado = host ? "ok" : "semlink";
+    const antes = v && FORA.has(v.corresp) && v.corresp === estado ? (+v.cliques || 0) : 0;
+    const seguidas = FORA.has(estado) ? (conferiu ? antes + 1 : Math.max(antes, 1)) : 0;
+    const conv = ca !== null ? ca : (conferiu || !v ? 0 : +v.conv || 0);
+    M.set(k, { email, rel: "lnk", dia, campanha, txt: (url + (host ? " -> " + host : "")).slice(0, 200), corresp: estado, cliques: seguidas, custo: 0, conv, imp: cp, moeda, em });
+  }
+  return [...M.values()];
+}
+// link ruim na última leitura: o Script confere o link de novo na próxima hora (não espera o dia seguinte)
+export const refazLink = (velhas: any[]) => (velhas || []).some((r) => r && (r.corresp === "link" || r.corresp === "oferta"));
+// campanhas de freio armado com a página ou o link fora do ar em 2+ conferências seguidas -> o Script pausa só essas
+export function pararFunil(F: { id: number; campanhas: string[] }[], L: any[]) {
+  const ruim = new Map<string, string>();
+  for (const r of L || []) if (RUINS.has(r.corresp) && (+r.cliques || 0) >= 2) ruim.set(limpa(r.campanha, 255), r.corresp);
+  const out: { id: number; campanhas: string[]; motivo: string }[] = [];
+  for (const f of F || []) {
+    const C = (f.campanhas || []).filter((c) => ruim.has(limpa(c, 255)));
+    if (C.length) out.push({ id: f.id, campanhas: C, motivo: C.some((c) => ruim.get(limpa(c, 255)) === "pagina") ? "pagina" : "link" });
+  }
+  return out;
+}

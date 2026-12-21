@@ -52,6 +52,7 @@ window.ZENCI_CONFIG = {
   // nos últimos 14 dias; a faixa da conta mostra). true SÓ depois de rodar supabase/gestor_mudancas.sql e publicar a
   // zenspy-gestor nova.
   mudAuto: true,
+  funAuto: true,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,
   // true = toca sozinho no primeiro toque na pagina, ate pra quem nunca ligou. false = so quando a pessoa liga.

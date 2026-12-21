@@ -10,19 +10,20 @@
 // campanhas quando o prejuízo chega na trava do Piloto.
 import {S} from './state.js';
 import {esc,fmt,load,save,toast,cname} from './util.js';
-import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=30';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=102';
+import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=31';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=103';
 import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=10';
-import {leituraParcela} from './parcela.js?v=11';
-import {autoLigado,pilotoLigado,freioLigado,polLigado,mudLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=12';
-import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=2';
+import {leituraParcela} from './parcela.js?v=12';
+import {autoLigado,pilotoLigado,freioLigado,polLigado,mudLigado,funLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=13';
+import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=3';
 import {lerPoliticas,politicaH,textoSocorro,demoPoliticas} from './politica.js?v=2';
 import {lerMudancas,mudouH,demoMudancas,acaoDesfazer} from './gmexeu.js?v=2';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=7';
-import {aprendizado} from './levar.js?v=12';
+import {lerFunil,funilH,demoFunil} from './foradoar.js?v=1';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=8';
+import {aprendizado} from './levar.js?v=13';
 import {nomesDoRadar} from './outros.js?v=1';
-import {subirLigado,scriptCria} from './subirconta.js?v=9';
-import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=2';
+import {subirLigado,scriptCria} from './subirconta.js?v=10';
+import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=3';
 
 const KV='zs_campprod';   // {campanha: produto} escolhido pelo assinante; '-' = não é de produto
 const KD='zs_contaoff';   // "agora não" no convite de ligar a conta
@@ -242,7 +243,7 @@ function linhaProduto(X,ex){
   const ap=pilotoLigado()&&X.ac&&!ativa?` <button type="button" class="kbtn on" data-aplic="${esc(X.n)}">✅ Aplicar na conta</button>`:'';
   const bt=O.cp||ap?`<p class="kcsv gcbt">${O.cp?`<button type="button" class="kbtn" data-cp="${esc(O.cp)}">${esc(O.cpRot)}</button>`:''}${ap}</p>`:'';
   const cf=ap?`<div class="gcconf" data-conf="${esc(X.n)}" hidden><p><b>O ZenSpy vai fazer na tua conta:</b> ${esc(textoAcao(X.ac,X.moeda))}</p>${X.podeAplicar?'':`<p class="cnote">O script que está na tua conta só lê. Pra ele aplicar, troca pelo script novo: o botão abaixo gera e copia, aí no Google Ads abre <b>Scripts</b>, edita o do ZenSpy, apaga tudo, cola e salva.</p>`}<p class="cnote">Entra na próxima execução do script (1x por dia) e dá pra cancelar até lá. Uma mudança por vez e uns 3 dias pra ver o efeito.</p><p class="kcsv">${X.podeAplicar?'':`<button type="button" class="kbtn" data-agera>🔑 Gerar e copiar o script novo</button> `}<button type="button" class="kbtn on" data-aok="${esc(X.n)}">Confirmar</button> <button type="button" class="kbtn" data-anao>agora não</button></p></div>`:'';
-  const fr=freioLigado()?freioH(X,{F:freiosDe(),trava:+dadosPiloto(X.n).trava||0,cot:X.cot||1,freia:X.freia,din:dinheiro,hora}):'';
+  const fr=freioLigado()?freioH(X,{F:freiosDe(),trava:+dadosPiloto(X.n).trava||0,cot:X.cot||1,freia:X.freia,din:dinheiro,hora,fun:funLigado()}):'';
   const lim=limpezaLinha(X);
   const esp=subirLigado()?escalarH(X,{subidas:subidasDe(),cria:X.cria,freio:freioLigado(),din:dinheiro}):'';
   return`<li class="gl ${O.c}"><button type="button" data-p="${esc(X.n)}" data-gopil="1"><b>${esc(X.n)}</b><span>${esc(O.t)}</span><small>${esc(O.p)}</small><small class="gcres">${esc(res+pf)}</small></button>${bt}${cf}${A?estadoH(A):''}${esp}${lim}${fr}</li>`;
@@ -300,11 +301,13 @@ export function contaH(C,nomes,{ex=false}={}){
   const aviso=sd.st==='parado'?`<p class="gcaviso">⚠ O script não manda nada desde ${esc(hora(L.em))}. No Google Ads, abre <b>Scripts</b> e confere se ele está ativo, com frequência <b>Diariamente</b>, e se a última execução deu erro (link <b>Registros</b>). A ordem abaixo é de números velhos.</p>`:'';
   POL=polLigado()?lerPoliticas(C.rows):[];
   const pol=politicaH(POL,{hora,ex});
+  const armadas=new Set((C.freios||[]).filter(f=>f.estado==='armado').flatMap(f=>f.campanhas||[]));
+  const fun=funLigado()?funilH(lerFunil(C.rows),{hora,ex,freio:c=>armadas.has(c)}):'';
   MUD=mudLigado()?lerMudancas(C.rows):[];
   const mud=mudLigado()?mudouH(MUD,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptDesfaz(C.rows),acoes:acoesDe(),est:estadoH}):'';
   const tit=fazer?`${fazer} ${fazer===1?'produto pede':'produtos pedem'} uma ação hoje`:itens.length?'Nada pra mexer hoje':'Nenhuma campanha com produto do ZenSpy ainda';
   return`<div class="gfaixa gconta"><p class="agkick">📡 Tua conta do Google Ads${ex?' (exemplo)':''} <small>${L.em?`lida ${esc(hora(L.em))}`:''}</small></p>
-  ${pol}${mud}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
+  ${pol}${fun}${mud}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
   ${itens.length?`<ul>${itens.map(x=>linhaProduto(x,ex)).join('')}</ul>`:''}
   ${L.soltas.length?`<ul class="gsoltas">${L.soltas.slice(0,3).map(c=>soltaH(c,nomes,L.moeda)).join('')}</ul>`:''}
   <p class="cnote">Números que o script mandou da tua conta${pilotoLigado()?'':' (só leitura)'}. Cada ordem usa a comissão do Piloto e a mesma régua dele; uma mudança por vez e uns 3 dias pra ver o efeito.${ex?' Na tua conta, vêm os teus números todo dia.':''}${pilotoLigado()?' Com ✅ Aplicar na conta, o script faz a mudança por você depois que você confirma.':''}</p></div>`;
@@ -314,7 +317,7 @@ export function contaH(C,nomes,{ex=false}={}){
 export function painelContaH(nomes){
   const C=MEM;
   if(!C)return'';
-  if(C.demo){if(!C.rows&&nomes&&nomes.length){nomesDemo(nomes);C.rows=demoRows(nomes);C.freios=demoFreios(nomes,{[nomes[0]]:`${nomes[0]} · US`,[nomes[2]]:`${nomes[2]} · teste`});C.subidas=demoSubidas(nomes,'',{titulos,negativas:NEGATIVAS});if(polLigado())C.rows.push(...demoPoliticas(nomes));if(mudLigado())C.rows.push(...demoMudancas(nomes))}return C.rows?contaH(C,Object.keys(S.products),{ex:true}):''}
+  if(C.demo){if(!C.rows&&nomes&&nomes.length){nomesDemo(nomes);C.rows=demoRows(nomes);C.freios=demoFreios(nomes,{[nomes[0]]:`${nomes[0]} · US`,[nomes[2]]:`${nomes[2]} · teste`});C.subidas=demoSubidas(nomes,'',{titulos,negativas:NEGATIVAS});if(polLigado())C.rows.push(...demoPoliticas(nomes));if(mudLigado())C.rows.push(...demoMudancas(nomes));if(funLigado())C.rows.push(...demoFunil(nomes))}return C.rows?contaH(C,Object.keys(S.products),{ex:true}):''}
   if(C.rows&&C.rows.length)return contaH(C,Object.keys(S.products));
   if(C.off||load(KD,0))return'';
   return convidarH();
@@ -454,7 +457,7 @@ export async function desligarFreio(id,btn,rerender){
 function abrirSocorroPol(P){
   if(!P)return;
   const n=produtoDaCampanha(P.campanha,Object.keys(S.products||{}));
-  import('./socorro.js?v=33').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
+  import('./socorro.js?v=34').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
 }
 // cliques e escolhas na faixa (el = o bloco do painel)
 export function ligarConta(el,rerender,{frase}={}){
