@@ -7,7 +7,7 @@
 //    de conversões off-line no formato do Google Ads (Ferramentas → Conversões → Uploads).
 // Tudo roda no navegador: o arquivo é lido com FileReader e nada sai daqui.
 import {$,esc,fmt,toast} from './util.js';
-import {vendasLigado,caixaVendas,ligarVendas,mandarArquivo} from './vendasauto.js?v=10';
+import {vendasLigado,caixaVendas,ligarVendas,mandarArquivo} from './vendasauto.js?v=11';
 
 const MAX=2e7; // 20 MB de CSV é muito mais que um relatório de vendas
 // gclid (e os irmãos gbraid/wbraid) usam letras, números, - e _; os de hoje têm dezenas de caracteres

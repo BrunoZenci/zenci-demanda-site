@@ -45,6 +45,10 @@ window.ZENCI_CONFIG = {
   // Freio automático (o script v6 pausa sozinho as campanhas do produto quando o prejuízo chega na trava). true SÓ
   // depois de rodar supabase/gestor_freios.sql e publicar a zenspy-gestor nova. false = a trava só vira ordem do dia.
   freioAuto: true,
+  // Acelerador automático (o script v13 sobe o orçamento sozinho, até o teto, enquanto os 3 últimos dias vendem dentro da
+  // meta e a campanha perde busca por orçamento). true SÓ depois de rodar supabase/gestor_acelerador.sql e publicar a
+  // zenspy-gestor nova. false = a ordem do dia segue dizendo quando escalar.
+  acelAuto: true,
   // Reprovação avisa sozinha (o script v7 manda os anúncios que o Google reprovou ou limitou; a faixa da conta mostra e
   // abre o Socorro). true SÓ depois de rodar supabase/gestor_politica.sql e publicar a zenspy-gestor nova.
   polAuto: true,

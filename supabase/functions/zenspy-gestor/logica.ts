@@ -308,3 +308,31 @@ export function pararFunil(F: { id: number; campanhas: string[] }[], L: any[]) {
   }
   return out;
 }
+
+// Acelerador automático (supabase/gestor_acelerador.sql, ideia 79): o acelerador armado vira o que o Script v13 confere
+// 1x por dia. Só vai acelerador na moeda da conta (meta e teto foram convertidos no painel com a cotação do assinante).
+export const MAX_ACEL = 10;
+export function paraAcel(r: any, moeda = "") {
+  if (!r || !Number.isInteger(Number(r.id)) || r.estado !== "armado") return null;
+  const campanha = limpa(r.campanha, 255);
+  const meta = Math.round(Number(r.meta) * 100) / 100, teto = Math.round(Number(r.teto) * 100) / 100, passo = Number(r.passo);
+  const ultimo = r.ultimo_em ? String(r.ultimo_em).slice(0, 10) : "";
+  if (!campanha || !(meta > 0 && meta <= 1e6) || !(teto > 0 && teto <= 1e6) || !(passo === 0.1 || passo === 0.2) || (ultimo && !DATA.test(ultimo))) return null;
+  if (moeda && moedaOk(r.moeda) !== moeda) return null;
+  return { id: Number(r.id), campanha, meta, teto, passo, ultimo };
+}
+// resposta do Script: [{id, subiu, orc, dia, msg}] -> o que gravar (só ids novos; orçamento com 2 casas; dia da conta)
+export function resultadosAcel(L: unknown) {
+  if (!Array.isArray(L)) return [];
+  const vistos = new Set<number>(), out: { id: number; subiu: boolean; orc: number | null; dia: string; resposta: string }[] = [];
+  for (const r of L.slice(0, MAX_ACEL * 3)) {
+    const id = Number(r && r.id);
+    if (!Number.isInteger(id) || id <= 0 || vistos.has(id)) continue;
+    vistos.add(id);
+    const o = r.orc === null || r.orc === undefined || r.orc === "" ? NaN : Math.round(Number(r.orc) * 100) / 100;
+    const dia = DATA.test(String(r.dia || "")) ? String(r.dia) : "";
+    const subiu = r.subiu === true && !!dia && Number.isFinite(o);
+    out.push({ id, subiu, orc: Number.isFinite(o) && o > 0 && o <= 1e6 ? o : null, dia: subiu ? dia : "", resposta: limpa(r.msg, 300) });
+  }
+  return out;
+}

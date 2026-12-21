@@ -32,12 +32,17 @@
 // Termo que vendeu vira palavra (supabase/gestor_palavra.sql): o script v12 que aplica põe em [exata], quando o assinante
 // aprova, os termos de pesquisa que venderam dentro da meta e ainda não são palavra, cada um no grupo de anúncios onde
 // ele mais vendeu nos 14 dias (lido de novo no relatório de termos). Palavra nova entra com o lance do grupo.
+// Acelerador automático (config acelAuto, depois de supabase/gestor_acelerador.sql): o script v13 que aplica, 1x por dia,
+// sobe o orçamento da campanha com acelerador ligado em até 20% (10% em conta nova), sem passar do teto que o assinante
+// escolheu, quando cada um dos 3 últimos dias completos teve venda com custo por venda dentro da meta, a campanha perde
+// busca por orçamento e o último aumento foi há 3+ dias. Nunca baixa, nunca ativa, nunca mexe em orçamento compartilhado.
 import {S} from './state.js';
 
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
 export const autoLigado=()=>!!(cfg().gestorAuto&&cfg().url);
 export const pilotoLigado=()=>!!(autoLigado()&&cfg().pilotoAuto);
 export const freioLigado=()=>!!(pilotoLigado()&&cfg().freioAuto);
+export const acelLigado=()=>!!(freioLigado()&&cfg().acelAuto);
 export const polLigado=()=>!!(autoLigado()&&cfg().polAuto);
 export const mudLigado=()=>!!(autoLigado()&&cfg().mudAuto);
 export const funLigado=()=>!!(autoLigado()&&cfg().funAuto);
@@ -45,7 +50,7 @@ const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zen
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v12';
+export const VERSAO='v13';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -69,7 +74,10 @@ export function scriptAds(chave='',aplica=false){
 // ficam). Em toda execução ele também abre a página de cada campanha ativa e, 1x por dia, segue o link de afiliado
 // dela até o fim (na ClickBank com tid=zscheck); se a página ou o link ficar fora do ar 2 vezes seguidas e o freio
 // do produto estiver ligado, ele pausa só aquela campanha. Se você aprovar os ➕ Termos que venderam, ele põe cada um
-// como palavra [exata] no grupo de anúncios onde ele mais vendeu, com o lance do grupo. No modo Visualizar, nada se aplica.
+// como palavra [exata] no grupo de anúncios onde ele mais vendeu, com o lance do grupo. Se você ligou o 📈 acelerador
+// numa campanha, 1x por dia ele sobe o orçamento dela em até 20% (10% em conta nova), sem passar do teu teto, só quando
+// os 3 últimos dias tiveram venda dentro da meta, ela perde busca por orçamento e o último aumento foi há 3 dias ou mais;
+// ele nunca baixa nem ativa nada. No modo Visualizar, nada se aplica.
 var SO_LER = ${so};
 var CHAVE = '${k}'; // tua chave do ZenSpy: não mostra pra ninguém
 var ENDERECO = '${endereco()}';
@@ -263,6 +271,41 @@ function frear(F) {
   return { id: F.id, perda: perda, disparou: true, msg: 'O prejuízo chegou a ' + perda + ' (trava ' + F.limite + '): pausei ' + p + ' campanha(s).' };
 }
 
+// acelerador: sobe o orçamento da campanha em até A.passo, sem passar do teto, quando os 3 últimos dias completos
+// tiveram venda com custo por venda até a meta, ela perde busca por orçamento e o último aumento foi há 3+ dias
+function acelerar(A) {
+  var tz = AdsApp.currentAccount().getTimeZone(), agora = new Date().getTime();
+  function dia(k) { return Utilities.formatDate(new Date(agora - k * 864e5), tz, 'yyyy-MM-dd'); }
+  var fora = { id: A.id, subiu: false, orc: null, msg: '' };
+  if (!(A.meta > 0) || !(A.teto > 0) || !(A.passo > 0 && A.passo <= 0.2)) { fora.msg = 'Acelerador com dado inválido.'; return fora; }
+  if (A.ultimo && A.ultimo > dia(3)) { fora.msg = 'Subiu em ' + A.ultimo + ': espera 3 dias antes do próximo aumento.'; return fora; }
+  var C = campanhasPorNome([A.campanha]), c = null;
+  for (var i = 0; i < C.length; i++) if (C[i].isEnabled()) c = C[i];
+  if (!c) { fora.msg = 'Campanha pausada ou não encontrada: nada pra subir.'; return fora; }
+  var b = c.getBudget(), atual = b.getAmount();
+  fora.orc = atual;
+  if (b.isExplicitlyShared()) { fora.msg = 'Orçamento compartilhado: o acelerador não mexe nele.'; return fora; }
+  if (atual >= A.teto - 0.005) { fora.msg = 'Já está no teto de ' + A.teto + '.'; return fora; }
+  var D = {}, it = AdsApp.search("SELECT segments.date, metrics.cost_micros, metrics.conversions, metrics.search_budget_lost_impression_share FROM campaign WHERE campaign.id = " + c.getId() + " AND segments.date BETWEEN '" + dia(3) + "' AND '" + dia(1) + "'"), r, perd = [], k;
+  while (it.hasNext()) {
+    r = it.next();
+    D[r.segments.date] = { custo: (n(r.metrics.costMicros) || 0) / 1e6, vendas: n(r.metrics.conversions) || 0 };
+    if (n(r.metrics.searchBudgetLostImpressionShare) !== null) perd.push(n(r.metrics.searchBudgetLostImpressionShare));
+  }
+  for (k = 1; k <= 3; k++) {
+    var d = D[dia(k)];
+    if (!d || !(d.vendas > 0)) { fora.msg = 'Sem venda em ' + dia(k) + ': precisa de 3 dias seguidos com venda dentro da meta.'; return fora; }
+    if (d.custo / d.vendas > A.meta) { fora.msg = 'Em ' + dia(k) + ' o custo por venda (' + Math.round(d.custo / d.vendas * 100) / 100 + ') passou da meta de ' + A.meta + '.'; return fora; }
+  }
+  var mp = 0;
+  for (k = 0; k < perd.length; k++) mp += perd[k] / perd.length;
+  if (perd.length && mp < 0.05) { fora.msg = 'A campanha quase não perde busca por orçamento: subir não traz mais venda agora.'; return fora; }
+  var novo = Math.min(A.teto, Math.round(atual * (1 + A.passo) * 100) / 100);
+  if (!(novo > atual + 0.005)) { fora.msg = 'Já está no teto de ' + A.teto + '.'; return fora; }
+  b.setAmount(novo);
+  return { id: A.id, subiu: true, orc: novo, dia: dia(0), msg: 'Subi o orçamento de ' + atual + ' pra ' + novo + ': 3 dias com venda dentro da meta de ' + A.meta + '.' };
+}
+
 // anúncios ativos que o Google reprovou ou limitou agora: [campanha, status, [tópicos da política]]
 function politica() {
   var out = [], it;
@@ -425,7 +468,14 @@ function main() {
     catch (e) { rv = { ids: ids, ok: false, msg: String(e && e.message || e).slice(0, 200) }; }
     Logger.log('Vendas: ' + rv.msg);
   }
-  if (res.length || rc.length || rv || rf.length) enviar({ resultados: res, resultados_camp: rc, resultados_vendas: rv, resultados_freios: rf });
+  var AC = (aplica && R && R.aceleradores) || [], ra = [];
+  for (var ac = 0; ac < AC.length && ac < 10; ac++) {
+    var za;
+    try { za = acelerar(AC[ac]); } catch (e) { za = { id: AC[ac].id, subiu: false, orc: null, msg: String(e && e.message || e).slice(0, 200) }; }
+    Logger.log('Acelerador ' + AC[ac].id + ': ' + za.msg);
+    ra.push(za);
+  }
+  if (res.length || rc.length || rv || rf.length || ra.length) enviar({ resultados: res, resultados_camp: rc, resultados_vendas: rv, resultados_freios: rf, resultados_acel: ra });
 }
 `;
 }

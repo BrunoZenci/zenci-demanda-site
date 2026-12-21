@@ -25,9 +25,11 @@
 // Funil fora do ar (supabase/gestor_funil.sql): o Script v11 manda {funil:[[campanha, página, código, host do link,
 // código do link, oferta encerrada]]} depois da chamada leve; a função troca as linhas 'lnk', conta as conferências
 // ruins seguidas e devolve {parar:[{id, campanhas}]}: campanhas de freio armado com a página ou o link fora do ar 2x seguidas.
+// Acelerador automático (supabase/gestor_acelerador.sql): o Script v13 que aplica recebe no resumo do dia {aceleradores},
+// sobe o orçamento da campanha até o teto quando os 3 últimos dias ficaram dentro da meta e devolve {resultados_acel}.
 // "Verify JWT" DESLIGADO (o Script do Google Ads não tem JWT do Supabase; a chave no endereço é a senha).
 // Sem segredo novo e sem custo (plano grátis: 500 mil chamadas por mês; 1 chamada por assinante por dia).
-import { linhas, campanhas, envio, moedaOk, paraScript, tiposFora, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS, paraFreio, resultadosFreio, MAX_FREIOS, precisaCompleto, politicas, assinaturaPol, mudancas, assinaturaMud, funil, refazLink, pararFunil } from "./logica.ts";
+import { linhas, campanhas, envio, moedaOk, paraScript, tiposFora, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS, paraFreio, resultadosFreio, MAX_FREIOS, precisaCompleto, politicas, assinaturaPol, mudancas, assinaturaMud, funil, refazLink, pararFunil, paraAcel, resultadosAcel, MAX_ACEL } from "./logica.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -162,7 +164,7 @@ async function gravarPoliticas(email: string, P: any[]) {
   await rest(`gestor_dias?email=eq.${e}&rel=eq.pol`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   if (P.length) await rest("gestor_dias?on_conflict=email,rel,dia,campanha,txt,corresp", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(P) });
 }
-const V8 = /^v([8-9]|\d{2,})(\D|$)/; const V9 = /^v(9|\d{2,})(\D|$)/; const V10 = /^v\d{2,}(\D|$)/; const V11 = /^v(1[1-9]|[2-9]\d|\d{3,})(\D|$)/; const V12 = /^v(1[2-9]|[2-9]\d|\d{3,})(\D|$)/;
+const V8 = /^v([8-9]|\d{2,})(\D|$)/; const V9 = /^v(9|\d{2,})(\D|$)/; const V10 = /^v\d{2,}(\D|$)/; const V11 = /^v(1[1-9]|[2-9]\d|\d{3,})(\D|$)/; const V12 = /^v(1[2-9]|[2-9]\d|\d{3,})(\D|$)/; const V13 = /^v(1[3-9]|[2-9]\d|\d{3,})(\D|$)/;
 // o que o Google mudou sozinho nos últimos 14 dias (Script v8): troca as linhas 'mud' do assinante só quando mudou
 async function gravarMudancas(email: string, P: any[]) {
   const e = enc(email);
@@ -184,6 +186,22 @@ async function gravarFreios(email: string, L: ReturnType<typeof resultadosFreio>
     const corpo: any = r.perda === null ? { conferido_em: em } : { perda: r.perda, conferido_em: em };   // freio do funil não sabe a perda
     if (r.disparou) Object.assign(corpo, { estado: "disparou", disparou_em: em, resposta: r.resposta });
     await rest(`gestor_freios?id=eq.${r.id}&email=eq.${enc(email)}&estado=eq.armado`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(corpo) });
+  }
+}
+async function aceleradoresDe(email: string, moeda: string) {
+  const A = (await rest(`gestor_aceleradores?email=eq.${enc(email)}&estado=eq.armado&select=id,campanha,meta,teto,passo,moeda,estado,ultimo_em&order=id.asc&limit=${MAX_ACEL}`)) || [];
+  return A.map((r: any) => paraAcel(r, moeda)).filter(Boolean);
+}
+async function gravarAcel(email: string, L: ReturnType<typeof resultadosAcel>) {
+  const em = new Date().toISOString();
+  for (const r of L) {
+    const corpo: any = { conferido_em: em, resposta: r.resposta };
+    if (r.orc !== null) corpo.orcamento = r.orc;
+    if (r.subiu) {
+      const v = (await rest(`gestor_aceleradores?id=eq.${r.id}&email=eq.${enc(email)}&select=subidas`)) || [];
+      Object.assign(corpo, { ultimo_em: r.dia, subidas: (Number(v[0] && v[0].subidas) || 0) + 1 });
+    }
+    await rest(`gestor_aceleradores?id=eq.${r.id}&email=eq.${enc(email)}&estado=eq.armado`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(corpo) });
   }
 }
 
@@ -228,7 +246,7 @@ Deno.serve(async (req) => {
     } catch { return json({ ok: false, erro: "Não consegui gravar a conferência da página agora." }, 503); }
     return json({ ok: true, funil: true, parar });
   }
-  if (b && (Array.isArray(b.resultados) || Array.isArray(b.resultados_camp) || Array.isArray(b.resultados_freios) || (b.resultados_vendas && typeof b.resultados_vendas === "object")) && !b.kw && !b.termo && !b.camp) {   // segunda chamada: o que o Script conseguiu aplicar
+  if (b && (Array.isArray(b.resultados) || Array.isArray(b.resultados_camp) || Array.isArray(b.resultados_freios) || Array.isArray(b.resultados_acel) || (b.resultados_vendas && typeof b.resultados_vendas === "object")) && !b.kw && !b.termo && !b.camp) {   // segunda chamada: o que o Script conseguiu aplicar
     const R = resultados(b.resultados), RC = resultados(b.resultados_camp).map((r) => ({ ...r, estado: r.estado === "aplicada" ? "criada" : r.estado }));
     const em = new Date().toISOString();
     try {
@@ -248,6 +266,7 @@ Deno.serve(async (req) => {
         });
       }
       await gravarFreios(email, resultadosFreio(b.resultados_freios));
+      if (Array.isArray(b.resultados_acel)) await gravarAcel(email, resultadosAcel(b.resultados_acel)).catch(() => {});   // tabela ainda sem rodar não atrapalha o resto
     } catch { return json({ ok: false, erro: "Não consegui gravar o resultado agora." }, 503); }
     return json({ ok: true, resultados: R.length + RC.length });
   }
@@ -276,5 +295,7 @@ Deno.serve(async (req) => {
     ligadas = await vendasLigadas(email).catch(() => false);
     if (ligadas && b.conv === "ok") vendas = await entregarVendas(email).catch(() => []);
   }
-  return json({ ok: true, linhas: L.length - 1, campanhas: C.length, acoes, novas, vendas, vendas_ligadas: ligadas });
+  let aceleradores: any[] = [];
+  if (b && b.aplica === true && V13.test(String(b.versao || ""))) aceleradores = await aceleradoresDe(email, moeda).catch(() => []);
+  return json({ ok: true, linhas: L.length - 1, campanhas: C.length, acoes, novas, vendas, vendas_ligadas: ligadas, aceleradores });
 });
