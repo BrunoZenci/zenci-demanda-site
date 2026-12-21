@@ -24,6 +24,11 @@
 // Desfazer (supabase/gestor_desfazer.sql): o script v10 que aplica também desfaz, quando o assinante aprova, o que uma
 // recomendação aplicada SOZINHA fez numa campanha: desliga parceiros de pesquisa ou Display e pausa as palavras que ela
 // criou nos últimos 14 dias (lidas de novo no histórico de alterações, nunca as do assinante).
+// Funil fora do ar (config funAuto, depois de supabase/gestor_funil.sql): o script v11 abre em toda execução a página
+// final de cada campanha ativa e, 1x por dia (de hora em hora enquanto estiver ruim), segue o link de afiliado dela
+// até o fim (link da ClickBank com tid=zscheck, pra não misturar com os teus hops). Com o freio armado no produto,
+// página ou link fora do ar (erro 404, 410, 5xx ou sem resposta) em 2 conferências seguidas pausa só aquela campanha.
+// Site que barra robô (401, 403, 429, 503) não conta como fora do ar. O script não disfarça quem ele é.
 import {S} from './state.js';
 
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
@@ -32,11 +37,12 @@ export const pilotoLigado=()=>!!(autoLigado()&&cfg().pilotoAuto);
 export const freioLigado=()=>!!(pilotoLigado()&&cfg().freioAuto);
 export const polLigado=()=>!!(autoLigado()&&cfg().polAuto);
 export const mudLigado=()=>!!(autoLigado()&&cfg().mudAuto);
+export const funLigado=()=>!!(autoLigado()&&cfg().funAuto);
 const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zenspy-gestor/`;
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v10';
+export const VERSAO='v11';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -57,7 +63,9 @@ export function scriptAds(chave='',aplica=false){
 // o próprio Google mudou sozinho na conta nos últimos 14 dias (recomendação aplicada automaticamente, regra automática),
 // pra o painel mostrar na hora. Se você aprovar o ↩️ Desfazer no painel, ele desliga os parceiros de pesquisa ou o
 // Display e pausa as palavras que a recomendação aplicada sozinha criou nos últimos 14 dias naquela campanha (as tuas
-// ficam). No modo Visualizar, nada se aplica.
+// ficam). Em toda execução ele também abre a página de cada campanha ativa e, 1x por dia, segue o link de afiliado
+// dela até o fim (na ClickBank com tid=zscheck); se a página ou o link ficar fora do ar 2 vezes seguidas e o freio
+// do produto estiver ligado, ele pausa só aquela campanha. No modo Visualizar, nada se aplica.
 var SO_LER = ${so};
 var CHAVE = '${k}'; // tua chave do ZenSpy: não mostra pra ninguém
 var ENDERECO = '${endereco()}';
@@ -272,6 +280,57 @@ function mudancas() {
   return out;
 }
 
+// funil: a página final de cada campanha ativa abre? E o link de afiliado dela chega até o fim?
+// [campanha, página, código, host do link ('' = não achei link), código do link (null = não conferi agora), oferta encerrada]
+var REDES = /(^|\\.)(hop\\.clickbank\\.net|clickbank\\.net|buygoods\\.com|digistore24\\.com|maxweb\\.com|smartadv\\.com|gurumedia\\.com|clicksadv\\.com|mediascalers\\.com)$/;
+var ENCERRADA = /(offer|product|page) (is )?no longer available|this offer (has been|is) (paused|disabled|removed|inactive)|hoplink (is )?(invalid|inactive)|product (is )?(currently )?unavailable for promotion/i;
+function hostDe(u) { var m = /^https?:\\/\\/([^\\/?#:]+)/i.exec(String(u)); return m ? m[1].toLowerCase() : ''; }
+function seguir(u, max) {
+  var atual = u, k, resp, c, loc;
+  for (k = 0; k <= max; k++) {
+    try { resp = UrlFetchApp.fetch(atual, { followRedirects: false, muteHttpExceptions: true }); } catch (e) { return { c: 0, u: atual, t: '' }; }
+    c = resp.getResponseCode();
+    if (c < 300 || c >= 400) return { c: c, u: atual, t: c < 300 ? String(resp.getContentText()).slice(0, 300000) : '' };
+    var H = resp.getAllHeaders(); loc = H.Location || H.location;
+    if (loc && typeof loc === 'object' && loc.length) loc = loc[0];
+    if (!loc) return { c: c, u: atual, t: '' };
+    atual = /^https?:/i.test(loc) ? String(loc) : (/^\\//.test(loc) ? atual.replace(/^(https?:\\/\\/[^\\/]+).*$/i, '$1') + loc : atual.replace(/[^\\/]*$/, '') + loc);
+  }
+  return { c: 0, u: atual, t: '' };
+}
+function linkAfiliado(html, pagina) {
+  var A = String(html).match(/<a\\b[^>]*>/gi) || [], i, h, rede = '', casa = hostDe(pagina);
+  for (i = 0; i < A.length && i < 400; i++) {
+    h = /href\\s*=\\s*["']([^"']+)["']/i.exec(A[i]); if (!h || !/^https?:/i.test(h[1])) continue;
+    var u = h[1].replace(/&amp;/g, '&'), hs = hostDe(u);
+    if (!hs || hs === casa) continue;
+    if (/rel\\s*=\\s*["'][^"']*sponsored/i.test(A[i])) return u;
+    if (!rede && REDES.test(hs)) rede = u;
+  }
+  return rede;
+}
+function funil(comLink) {
+  var out = [], vistas = {}, it, r, P, L, u, p, al;
+  try {
+    it = AdsApp.search("SELECT campaign.name, ad_group_ad.ad.final_urls FROM ad_group_ad WHERE ad_group_ad.status = 'ENABLED' AND ad_group.status = 'ENABLED' AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
+    while (it.hasNext() && out.length < 30) {
+      r = it.next(); u = String(((r.adGroupAd && r.adGroupAd.ad && r.adGroupAd.ad.finalUrls) || [])[0] || '').replace(/[?#].*$/, '');
+      if (!/^https?:\\/\\//i.test(u) || vistas[r.campaign.name + '|' + u]) continue;
+      vistas[r.campaign.name + '|' + u] = 1;
+      P = seguir(u, 5);
+      if (P.c < 200 || P.c >= 300) { out.push([r.campaign.name, u, P.c, null, null, false]); continue; }
+      al = linkAfiliado(P.t, P.u);
+      if (!al) { out.push([r.campaign.name, u, P.c, '', null, false]); continue; }
+      if (!comLink) { out.push([r.campaign.name, u, P.c, hostDe(al), null, false]); continue; }
+      if (/hop\\.clickbank\\.net/i.test(hostDe(al))) al = /[?&]tid=/i.test(al) ? al.replace(/([?&]tid=)[^&#]*/i, '$1zscheck') : al + (al.indexOf('?') >= 0 ? '&' : '?') + 'tid=zscheck';
+      L = seguir(al, 8);
+      out.push([r.campaign.name, u, P.c, hostDe(al), L.c, ENCERRADA.test(L.t)]);
+    }
+  } catch (e) { Logger.log('Não consegui conferir as páginas: ' + (e && e.message || e)); return null; }
+  for (var i = 0; i < out.length; i++) if (out[i][2] < 200 || out[i][2] >= 400 || (out[i][4] !== null && (out[i][4] < 200 || out[i][4] >= 400))) Logger.log('Funil: ' + out[i][0] + ' (' + out[i][1] + ') respondeu ' + out[i][2] + (out[i][4] !== null ? ', link ' + out[i][4] : '') + '.');
+  return out;
+}
+
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
@@ -282,6 +341,20 @@ function main() {
     try { z = frear(F[f]); } catch (e) { z = { id: F[f].id, perda: null, disparou: false, msg: String(e && e.message || e).slice(0, 200) }; }
     Logger.log('Freio ' + F[f].id + ': ' + z.msg);
     rf.push(z);
+  }
+  var FU = R0 ? funil(R0.completo !== false || R0.refaz_link === true) : null;
+  if (FU && (FU.length || R0.tem_funil === true)) {   // sem campanha ativa e sem aviso velho: nem chama
+    var RF = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), aplica: aplica, moeda: moeda, funil: FU }), PA = (aplica && RF && RF.parar) || [];
+    for (var pa = 0; pa < PA.length && pa < 20; pa++) {
+      var CP = campanhasPorNome(PA[pa].campanhas || []), np = 0;
+      for (var q = 0; q < CP.length; q++) if (CP[q].isEnabled()) { CP[q].pause(); np++; }
+      var oq = PA[pa].motivo === 'pagina' ? 'a página' : 'o link de afiliado';
+      var fm = 'funil:' + PA[pa].motivo + ': ' + oq + ' ficou fora do ar em 2 conferências seguidas: pausei ' + np + ' campanha(s).', ja = null;
+      for (var w = 0; w < rf.length; w++) if (rf[w].id === PA[pa].id) ja = rf[w];   // o freio já conferiu o prejuízo nesta hora: mantém a perda
+      if (ja && ja.disparou) continue;   // o prejuízo já tinha disparado o freio
+      if (ja) { ja.disparou = true; ja.msg = fm; } else rf.push({ id: PA[pa].id, perda: null, disparou: true, msg: fm });
+      Logger.log('Freio ' + PA[pa].id + ': ' + oq + ' fora do ar 2x seguidas, pausei ' + np + ' campanha(s).');
+    }
   }
   if (R0 && R0.completo === false) {   // o resumo do dia já foi: nesta hora, só o freio
     if (rf.length) enviar({ resultados_freios: rf });
