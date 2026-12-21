@@ -29,6 +29,9 @@
 // até o fim (link da ClickBank com tid=zscheck, pra não misturar com os teus hops). Com o freio armado no produto,
 // página ou link fora do ar (erro 404, 410, 5xx ou sem resposta) em 2 conferências seguidas pausa só aquela campanha.
 // Site que barra robô (401, 403, 429, 503) não conta como fora do ar. O script não disfarça quem ele é.
+// Termo que vendeu vira palavra (supabase/gestor_palavra.sql): o script v12 que aplica põe em [exata], quando o assinante
+// aprova, os termos de pesquisa que venderam dentro da meta e ainda não são palavra, cada um no grupo de anúncios onde
+// ele mais vendeu nos 14 dias (lido de novo no relatório de termos). Palavra nova entra com o lance do grupo.
 import {S} from './state.js';
 
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
@@ -42,7 +45,7 @@ const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zen
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v11';
+export const VERSAO='v12';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -65,7 +68,8 @@ export function scriptAds(chave='',aplica=false){
 // Display e pausa as palavras que a recomendação aplicada sozinha criou nos últimos 14 dias naquela campanha (as tuas
 // ficam). Em toda execução ele também abre a página de cada campanha ativa e, 1x por dia, segue o link de afiliado
 // dela até o fim (na ClickBank com tid=zscheck); se a página ou o link ficar fora do ar 2 vezes seguidas e o freio
-// do produto estiver ligado, ele pausa só aquela campanha. No modo Visualizar, nada se aplica.
+// do produto estiver ligado, ele pausa só aquela campanha. Se você aprovar os ➕ Termos que venderam, ele põe cada um
+// como palavra [exata] no grupo de anúncios onde ele mais vendeu, com o lance do grupo. No modo Visualizar, nada se aplica.
 var SO_LER = ${so};
 var CHAVE = '${k}'; // tua chave do ZenSpy: não mostra pra ninguém
 var ENDERECO = '${endereco()}';
@@ -116,6 +120,7 @@ function aplicar(a) {
       for (j = 0; j < a.itens.length; j++) { var tf = semSinal(a.itens[j]); if (tf && !temf[tf]) { c.createNegativeKeyword('"' + tf + '"'); temf[tf] = 1; feito++; } }
     }
     else if (a.tipo === 'desfazer') { var rd = desfazer(c, a.itens || []); if (!rd.ok) return rd; feito += rd.n; }
+    else if (a.tipo === 'palavra') { feito += palavra(c, a.itens || []); }
     else if (a.tipo === 'pausar_kw') { K = palavrasDe(c, a.itens); for (j = 0; j < K.length; j++) { K[j].pause(); feito++; } }
     else if (a.tipo === 'lance') {
       if (c.bidding().getStrategyType() !== 'MANUAL_CPC') return { ok: false, msg: 'A campanha não usa CPC manual: lance não muda por palavra.' };
@@ -128,6 +133,21 @@ function aplicar(a) {
     }
   }
   return feito ? { ok: true, msg: 'Feito em ' + feito + (feito === 1 ? ' item.' : ' itens.') } : { ok: false, msg: 'Nada pra mudar: já estava assim ou a palavra não foi encontrada.' };
+}
+// termo que vendeu vira palavra [exata] no grupo de anúncios da campanha onde ele mais vendeu nos 14 dias
+function palavra(c, itens) {
+  var tem = {}, itk = c.keywords().withCondition("ad_group_criterion.status != REMOVED").get(), k, feito = 0, j, t, it, r, g;
+  while (itk.hasNext()) { k = itk.next(); if (String(k.getMatchType()) === 'EXACT') tem[semSinal(k.getText())] = 1; }
+  for (j = 0; j < itens.length; j++) {
+    t = semSinal(itens[j]);
+    if (!t || tem[t] || t.length > 80 || t.split(' ').length > 10 || t.indexOf("'") >= 0 || t.indexOf('\\\\') >= 0) continue;
+    it = AdsApp.search("SELECT ad_group.id, metrics.conversions, metrics.clicks FROM search_term_view WHERE campaign.id = " + c.getId() + " AND search_term_view.search_term = '" + t + "' AND ad_group.status = 'ENABLED' AND segments.date DURING LAST_14_DAYS ORDER BY metrics.conversions DESC, metrics.clicks DESC LIMIT 1");
+    if (!it.hasNext()) continue;
+    r = it.next(); g = AdsApp.adGroups().withIds([Number(r.adGroup.id)]).get();
+    if (!g.hasNext()) continue;
+    if (g.next().newKeywordBuilder().withText('[' + t + ']').build().isSuccessful()) { tem[t] = 1; feito++; }
+  }
+  return feito;
 }
 // desfaz só o que recomendação aplicada sozinha pelo Google fez nesta campanha nos últimos 14 dias
 function desfazer(c, itens) {
