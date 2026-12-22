@@ -66,14 +66,15 @@ export function tiposFora(frase: boolean, desf: boolean, pal: boolean) {
 const palavraOk = (s: string) => s.length <= 80 && s.split(" ").length <= 10 && !/["'\[\]\\+]/.test(s);
 const lista = (v: unknown, max: number) => (Array.isArray(v) ? v : []).map((x) => limpa(x, 200)).filter(Boolean).slice(0, max);
 // linha do banco -> o que o Script recebe (só o necessário, já limpo de novo)
-export function paraScript(r: any) {
+export function paraScript(r: any, geo = false) {   // geo: Script v17, o único que troca o local pra Presença
   if (!r || !TIPOS.has(r.tipo) || !Number.isInteger(Number(r.id))) return null;
   const campanhas = lista(r.campanhas, 20);
   if (!campanhas.length) return null;
   const itens = lista(r.itens, 20).map((s) => s.toLowerCase());
   if (["pausar_kw", "negativa", "lance", "negativa_frase", "desfazer", "palavra"].includes(r.tipo) && !itens.length) return null;
   if (r.tipo === "palavra" && (itens.length > 10 || !itens.every(palavraOk))) return null;
-  if (r.tipo === "desfazer" && (campanhas.length !== 1 || !itens.every((s) => ["parceiros", "display", "palavras"].includes(s)))) return null;
+  if (r.tipo === "desfazer" && (campanhas.length !== 1 || !itens.every((s) => ["parceiros", "display", "palavras", "presenca"].includes(s)))) return null;
+  if (r.tipo === "desfazer" && itens.includes("presenca") && !geo) return null;
   const pct = r.pct === null || r.pct === undefined ? null : Number(r.pct);
   if (r.tipo === "orcamento" && !(pct! > 0 && pct! <= 0.2 && Number(r.de) > 0)) return null;
   if (r.tipo === "lance" && !(Number.isFinite(pct) && pct! >= -0.5 && pct! <= 0.2 && pct !== 0)) return null;
@@ -256,6 +257,27 @@ export function mudancas(L: unknown, email: string, moeda: string, hoje = new Da
   return [...M.values()];
 }
 export const assinaturaMud = (L: any[]) => (L || []).map((r) => [r.dia, r.campanha, r.corresp, r.txt, +r.cliques || 0].join("|")).sort().join("\n");
+
+// Gente fora do país (supabase/gestor_forapais.sql): o Script v17 manda, na chamada leve, por campanha ativa:
+// [campanha, tipo de local, custo fora, cliques fora, conv fora, custo total, cliques total, conv total] dos últimos 14
+// dias. Vira 2 linhas rel 'geo' na gestor_dias (txt 'fora' e 'tudo', corresp = tipo de local, dia = hoje).
+export const MAX_GEO = 30;
+const TIPO_GEO = new Set(["PRESENCE_OR_INTEREST", "PRESENCE", "SEARCH_INTEREST", "UNSPECIFIED", "UNKNOWN", ""]);
+const numGeo = (x: unknown, max: number) => { const v = Number(x); return Number.isFinite(v) && v >= 0 ? Math.min(v, max) : null; };
+export function foraPais(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const dia = hoje.toISOString().slice(0, 10), M = new Map<string, any>();
+  for (const r of L.slice(0, MAX_GEO)) {
+    if (!Array.isArray(r)) continue;
+    const campanha = limpa(r[0], 255), tipo = String(r[1] || "").toUpperCase();
+    if (!campanha || !TIPO_GEO.has(tipo) || M.has(campanha)) continue;
+    const cf = numGeo(r[2], 1e9), kf = numGeo(r[3], 1e8), vf = numGeo(r[4], 1e7), ct = numGeo(r[5], 1e9), kt = numGeo(r[6], 1e8), vt = numGeo(r[7], 1e7);
+    if (cf === null || kf === null || vf === null || ct === null || kt === null || vt === null || cf > ct + 0.01 || kf > kt) continue;
+    const L2 = (txt: string, custo: number, cliques: number, conv: number) => ({ email, rel: "geo", dia, campanha, txt, corresp: tipo, cliques: Math.round(cliques), custo: Math.round(custo * 100) / 100, conv: Math.round(conv * 100) / 100, imp: 0, moeda, em });
+    M.set(campanha, [L2("fora", cf, kf, vf), L2("tudo", ct, kt, vt)]);
+  }
+  return [...M.values()].flat();
+}
 
 // Funil fora do ar (supabase/gestor_funil.sql): o Script v11 abre em toda execução a página final de cada campanha
 // ativa e, 1x por dia (ou de hora em hora enquanto o link estiver ruim), segue o link de afiliado dela até o fim:

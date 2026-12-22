@@ -10,21 +10,22 @@
 // campanhas quando o prejuízo chega na trava do Piloto.
 import {S} from './state.js';
 import {esc,fmt,load,save,toast,cname} from './util.js';
-import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=36';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=108';
+import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=37';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=109';
 import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=10';
-import {leituraParcela} from './parcela.js?v=17';
-import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=18';
+import {leituraParcela} from './parcela.js?v=18';
+import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,geoLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=19';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=3';
 import {lerPoliticas,politicaH,textoSocorro,demoPoliticas} from './politica.js?v=2';
-import {lerMudancas,mudouH,demoMudancas,acaoDesfazer} from './gmexeu.js?v=2';
+import {lerMudancas,mudouH,demoMudancas,acaoDesfazer} from './gmexeu.js?v=3';
 import {lerFunil,funilH,demoFunil} from './foradoar.js?v=1';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=13';
-import {aprendizado} from './levar.js?v=18';
-import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=6';
+import {lerForaPais,foraPaisH,demoForaPais,acaoPresenca} from './forapais.js?v=2';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=14';
+import {aprendizado} from './levar.js?v=19';
+import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=7';
 import {nomesDoRadar} from './outros.js?v=1';
-import {subirLigado,scriptCria} from './subirconta.js?v=15';
-import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=8';
+import {subirLigado,scriptCria} from './subirconta.js?v=16';
+import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=9';
 import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=2';
 import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=1';
 
@@ -166,6 +167,12 @@ export function scriptDesfaz(rows){
   return/^v\d{2,}(\D|$)/.test(v)&&/aplica/.test(v);
 }
 
+// script v17+ que aplica: troca o local da campanha pra Presença (gente fora do país)
+export function scriptPresenca(rows){
+  const e=(rows||[]).filter(r=>r.rel==='env').reduce((a,r)=>!a||r.em>a.em?r:a,null);
+  const v=String(e&&e.corresp||'');
+  return/^v(1[7-9]|[2-9]\d|\d{3,})(\D|$)/.test(v)&&/aplica/.test(v);
+}
 // script v12+ que aplica: põe palavra nova (termo que vendeu)
 export function scriptPalavra(rows){
   const e=(rows||[]).filter(r=>r.rel==='env').reduce((a,r)=>!a||r.em>a.em?r:a,null);
@@ -181,7 +188,7 @@ export function saude(em,agora=Date.now()){
 }
 
 /* ---------- carga (banco ou demo) ---------- */
-let MEM=null,carregando=null,MUD=[];   // MUD: mudanças do Google na tela (o botão Desfazer usa o índice)
+let MEM=null,carregando=null,MUD=[],GEO=[];   // MUD: mudanças do Google na tela (o botão Desfazer usa o índice)
 export const contaCache=()=>MEM;
 export function limparConta(){MEM=null;carregando=null}
 export function carregarConta(){
@@ -342,9 +349,11 @@ export function contaH(C,nomes,{ex=false}={}){
   const fun=funLigado()?funilH(lerFunil(C.rows),{hora,ex,freio:c=>armadas.has(c)}):'';
   MUD=mudLigado()?lerMudancas(C.rows):[];
   const mud=mudLigado()?mudouH(MUD,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptDesfaz(C.rows),acoes:acoesDe(),est:estadoH}):'';
+  GEO=geoLigado()?lerForaPais(C.rows):[];
+  const geo=geoLigado()?foraPaisH(GEO,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptPresenca(C.rows),acoes:acoesDe(),est:estadoH}):'';
   const tit=fazer?`${fazer} ${fazer===1?'produto pede':'produtos pedem'} uma ação hoje`:itens.length?'Nada pra mexer hoje':'Nenhuma campanha com produto do ZenSpy ainda';
   return`<div class="gfaixa gconta"><p class="agkick">📡 Tua conta do Google Ads${ex?' (exemplo)':''} <small>${L.em?`lida ${esc(hora(L.em))}`:''}</small></p>
-  ${pol}${fun}${mud}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
+  ${pol}${fun}${geo}${mud}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
   ${itens.length?`<ul>${itens.map(x=>linhaProduto(x,ex)).join('')}</ul>`:''}
   ${L.soltas.length?`<ul class="gsoltas">${L.soltas.slice(0,3).map(c=>soltaH(c,nomes,L.moeda)).join('')}</ul>`:''}
   <p class="cnote">Números que o script mandou da tua conta${pilotoLigado()?'':' (só leitura)'}. Cada ordem usa a comissão do Piloto e a mesma régua dele; uma mudança por vez e uns 3 dias pra ver o efeito.${ex?' Na tua conta, vêm os teus números todo dia.':''}${pilotoLigado()?' Com ✅ Aplicar na conta, o script faz a mudança por você depois que você confirma.':''}</p></div>`;
@@ -354,7 +363,7 @@ export function contaH(C,nomes,{ex=false}={}){
 export function painelContaH(nomes){
   const C=MEM;
   if(!C)return'';
-  if(C.demo){if(!C.rows&&nomes&&nomes.length){nomesDemo(nomes);C.rows=demoRows(nomes);C.freios=demoFreios(nomes,{[nomes[0]]:`${nomes[0]} · US`,[nomes[2]]:`${nomes[2]} · teste`});C.subidas=demoSubidas(nomes,'',{titulos,negativas:NEGATIVAS});if(acelLigado())C.acel=demoAcel(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(metaLigado())C.metas=demoMeta(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(polLigado())C.rows.push(...demoPoliticas(nomes));if(mudLigado())C.rows.push(...demoMudancas(nomes));if(funLigado())C.rows.push(...demoFunil(nomes))}return C.rows?contaH(C,Object.keys(S.products),{ex:true}):''}
+  if(C.demo){if(!C.rows&&nomes&&nomes.length){nomesDemo(nomes);C.rows=demoRows(nomes);C.freios=demoFreios(nomes,{[nomes[0]]:`${nomes[0]} · US`,[nomes[2]]:`${nomes[2]} · teste`});C.subidas=demoSubidas(nomes,'',{titulos,negativas:NEGATIVAS});if(acelLigado())C.acel=demoAcel(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(metaLigado())C.metas=demoMeta(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(polLigado())C.rows.push(...demoPoliticas(nomes));if(mudLigado())C.rows.push(...demoMudancas(nomes));if(funLigado())C.rows.push(...demoFunil(nomes));if(geoLigado())C.rows.push(...demoForaPais(nomes))}return C.rows?contaH(C,Object.keys(S.products),{ex:true}):''}
   if(C.rows&&C.rows.length)return contaH(C,Object.keys(S.products));
   if(C.off||load(KD,0))return'';
   return convidarH();
@@ -429,6 +438,17 @@ export async function aprovarBons(n,btn,rerender){
   try{const{data,error}=await S.sb.from('gestor_acoes').insert(linha).select('id,produto,tipo,campanhas,itens,estado,texto,criado_em,aplicado_em,resposta').single();
     if(error||!data){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false;return}
     MEM.acoes=[data,...acoesDe()];rerender();toast(X.pal?'Aprovado. O script põe as palavras na próxima execução.':'Aprovado. Troca o script na conta pelo novo pra ele pôr as palavras.');
+  }catch(e){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false}
+}
+// aprova trocar o local da campanha pra Presença (gente fora do país)
+export async function aprovarPresenca(i,btn,rerender){
+  const linha=acaoPresenca(GEO[+i]);if(!linha)return;
+  if(btn)btn.disabled=true;
+  if(S.demo||(MEM&&MEM.demo)){MEM.acoes=[{...linha,id:Date.now(),estado:'aprovada',criado_em:new Date().toISOString()},...acoesDe()];rerender();toast('Na demo nada vai pra conta. Na tua, o script troca o local na próxima execução.');return}
+  if(!S.sb||!S.email){toast('Entra com a tua conta do ZenSpy pra aprovar.');if(btn)btn.disabled=false;return}
+  try{const{data,error}=await S.sb.from('gestor_acoes').insert(linha).select('id,produto,tipo,campanhas,itens,estado,texto,criado_em,aplicado_em,resposta').single();
+    if(error||!data){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false;return}
+    MEM.acoes=[data,...acoesDe()];rerender();toast(scriptPresenca(MEM.rows)?'Aprovado. O script troca o local na próxima execução.':'Aprovado. Troca o script na conta pelo novo pra ele trocar o local.');
   }catch(e){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false}
 }
 // aprova o desfazer de uma mudança do Google (na demo fica só na tela)
@@ -560,7 +580,7 @@ export async function desligarMeta(id,btn,rerender){
 function abrirSocorroPol(P){
   if(!P)return;
   const n=produtoDaCampanha(P.campanha,Object.keys(S.products||{}));
-  import('./socorro.js?v=39').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
+  import('./socorro.js?v=40').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
 }
 // cliques e escolhas na faixa (el = o bloco do painel)
 export function ligarConta(el,rerender,{frase}={}){
@@ -585,6 +605,9 @@ export function ligarConta(el,rerender,{frase}={}){
     const md=e.target.closest('[data-mdesf]');if(md){const c=md.closest('li').querySelector('[data-mconf]');if(c)c.hidden=!c.hidden;return}
     if(e.target.closest('[data-mnao]')){const c=e.target.closest('[data-mconf]');if(c)c.hidden=true;return}
     const mo=e.target.closest('[data-mok]');if(mo){aprovarDesfazer(mo.dataset.mok,mo,rerender);return}
+    const gg=e.target.closest('[data-geo]');if(gg){const c=gg.closest('li').querySelector('[data-gconf]');if(c)c.hidden=!c.hidden;return}
+    if(e.target.closest('[data-gnao]')){const c=e.target.closest('[data-gconf]');if(c)c.hidden=true;return}
+    const gk=e.target.closest('[data-gok]');if(gk){aprovarPresenca(gk.dataset.gok,gk,rerender);return}
     const ca=e.target.closest('[data-acanc]');if(ca){cancelar(ca.dataset.acanc,ca,rerender);return}
     const fl=e.target.closest('[data-fliga]');if(fl){const c=fl.closest('li').querySelector('[data-fconf]');if(c)c.hidden=!c.hidden;return}
     if(e.target.closest('[data-fnao]')){const c=e.target.closest('[data-fconf]');if(c)c.hidden=true;return}

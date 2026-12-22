@@ -44,6 +44,10 @@
 // uma ordem, cria campanha, sobe ou retira vendas, sobe orçamento ou muda a meta, o próprio script manda um e-mail
 // (MailApp do Google Ads, grátis) pro endereço da linha EMAIL, que vem com o e-mail de login do assinante. No resumo do
 // dia, também avisa quantos anúncios estão reprovados ou limitados. Sem nada novo, não manda nada. EMAIL vazio desliga.
+// Gente fora do país (script v17, supabase/gestor_forapais.sql): na chamada leve o script manda, por campanha ativa,
+// o gasto dos últimos 14 dias com quem estava fora do local escolhido (user_location_view, targeting_location falso)
+// e o tipo de local da campanha. Campanha sem nenhuma linha "dentro do local" fica de fora (sem local escolhido). Com o
+// Piloto que aplica, a ação desfazer com o item 'presenca' troca o local da campanha pra Presença.
 import {S} from './state.js';
 
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
@@ -54,12 +58,13 @@ export const acelLigado=()=>!!(freioLigado()&&cfg().acelAuto);
 export const polLigado=()=>!!(autoLigado()&&cfg().polAuto);
 export const mudLigado=()=>!!(autoLigado()&&cfg().mudAuto);
 export const funLigado=()=>!!(autoLigado()&&cfg().funAuto);
+export const geoLigado=()=>!!(autoLigado()&&cfg().geoAuto);
 export const metaLigado=()=>!!(freioLigado()&&cfg().metaAuto);
 const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zenspy-gestor/`;
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v16';
+export const VERSAO='v17';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -212,6 +217,15 @@ function desfazer(c, itens) {
       r = AdsApp.mutate({ campaignOperation: { update: { resourceName: 'customers/' + cid + '/campaigns/' + id, networkSettings: ns }, updateMask: mask.join(',') } });
       if (!r.isSuccessful()) return { ok: false, msg: 'O Google recusou: ' + String(r.getErrorMessages().join('; ')).slice(0, 200) };
       feito += mask.length;
+    }
+  }
+  if (quer.presenca) {
+    it = AdsApp.search('SELECT campaign.geo_target_type_setting.positive_geo_target_type FROM campaign WHERE campaign.id = ' + id);
+    var gt = it.hasNext() ? String(((it.next().campaign || {}).geoTargetTypeSetting || {}).positiveGeoTargetType || '') : '';
+    if (gt !== 'PRESENCE') {
+      r = AdsApp.mutate({ campaignOperation: { update: { resourceName: 'customers/' + cid + '/campaigns/' + id, geoTargetTypeSetting: { positiveGeoTargetType: 'PRESENCE' } }, updateMask: 'geo_target_type_setting.positive_geo_target_type' } });
+      if (!r.isSuccessful()) return { ok: false, msg: 'O Google recusou: ' + String(r.getErrorMessages().join('; ')).slice(0, 200) };
+      feito++;
     }
   }
   if (quer.palavras) {
@@ -438,6 +452,29 @@ function politica() {
   return out;
 }
 
+// gasto dos últimos 14 dias com quem estava fora do local escolhido, por campanha ativa:
+// [campanha, tipo de local, custo fora, cliques fora, conversões fora, custo total, cliques total, conversões total]
+function foraDoPais() {
+  var M = {}, dentro = {}, out = [], it, k;
+  try {
+    it = AdsApp.search("SELECT campaign.name, campaign.geo_target_type_setting.positive_geo_target_type, user_location_view.targeting_location, metrics.cost_micros, metrics.clicks, metrics.conversions FROM user_location_view WHERE segments.date DURING LAST_14_DAYS AND campaign.status = 'ENABLED' AND metrics.impressions > 0");
+    while (it.hasNext()) {
+      var r = it.next(), c = r.campaign || {}, n = String(c.name || ''), m = r.metrics || {}, u = r.userLocationView || {};
+      if (!n) continue;
+      var a = M[n] || (M[n] = [n, String((c.geoTargetTypeSetting || {}).positiveGeoTargetType || ''), 0, 0, 0, 0, 0, 0]);
+      var custo = Number(m.costMicros || 0) / 1e6, cl = Number(m.clicks || 0), cv = Number(m.conversions || 0);
+      if (u.targetingLocation === true || u.targetingLocation === 'true') dentro[n] = 1;
+      else { a[2] += custo; a[3] += cl; a[4] += cv; }
+      a[5] += custo; a[6] += cl; a[7] += cv;
+    }
+  } catch (x) { Logger.log('Não consegui ler onde estavam as pessoas: ' + (x && x.message || x)); return null; }
+  for (k in M) if (dentro[k] && M[k][5] > 0) { var z = M[k]; out.push([z[0], z[1], Math.round(z[2] * 100) / 100, z[3], Math.round(z[4] * 100) / 100, Math.round(z[5] * 100) / 100, z[6], Math.round(z[7] * 100) / 100]); }
+  out.sort(function (x, y) { return y[2] - x[2]; });
+  out = out.slice(0, 30);
+  for (k = 0; k < out.length; k++) if (out[k][3] >= 3 && out[k][2] >= out[k][5] * 0.05) Logger.log('Fora do país: ' + out[k][0] + ' gastou ' + out[k][2] + ' com gente fora do local escolhido (' + out[k][3] + ' cliques). O ZenSpy mostra no painel.');
+  return out;
+}
+
 // o que o Google (não você) mudou na conta nos últimos 14 dias: [quando, quem, recurso, operação, campanha, [campos]]
 function mudancas() {
   var out = [], nomes = {}, it, tz, de, ate;
@@ -511,7 +548,7 @@ function funil(comLink) {
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
-  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas() });
+  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais() });
   var F = (aplica && R0 && R0.freios) || [], rf = [], PA0 = [];
   for (var f = 0; f < F.length && f < 20; f++) {
     var z;
