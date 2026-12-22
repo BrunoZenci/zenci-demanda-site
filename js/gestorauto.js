@@ -65,12 +65,13 @@ export const mudLigado=()=>!!(autoLigado()&&cfg().mudAuto);
 export const funLigado=()=>!!(autoLigado()&&cfg().funAuto);
 export const geoLigado=()=>!!(autoLigado()&&cfg().geoAuto);
 export const horLigado=()=>!!(autoLigado()&&cfg().horAuto);
+export const rasLigado=()=>!!(autoLigado()&&cfg().rasAuto);
 export const metaLigado=()=>!!(freioLigado()&&cfg().metaAuto);
 const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zenspy-gestor/`;
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v18';
+export const VERSAO='v19';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -486,6 +487,26 @@ function politica() {
   return out;
 }
 
+// rastreio da venda: marcação automática e ações de conversão ativas, com quanto cada uma somou na coluna
+// Conversões nos últimos 30 dias (é o que o lance e a ordem do dia contam como venda):
+// [['__auto', 1|0], [nome, categoria, 1 se principal, tipo, conversões 30 dias], ...] até 25 ações
+function rastreio() {
+  var out = [], it, conv = {}, r;
+  try {
+    it = AdsApp.search('SELECT customer.auto_tagging_enabled FROM customer');
+    if (it.hasNext()) out.push(['__auto', (it.next().customer || {}).autoTaggingEnabled ? 1 : 0]);
+    it = AdsApp.search('SELECT segments.conversion_action_name, metrics.conversions FROM campaign WHERE segments.date DURING LAST_30_DAYS AND metrics.conversions > 0');
+    while (it.hasNext()) { r = it.next(); var nm = String((r.segments || {}).conversionActionName || ''); if (nm) conv[nm] = (conv[nm] || 0) + Number((r.metrics || {}).conversions || 0); }
+    it = AdsApp.search("SELECT conversion_action.name, conversion_action.category, conversion_action.primary_for_goal, conversion_action.type FROM conversion_action WHERE conversion_action.status = 'ENABLED' LIMIT 25");
+    while (it.hasNext()) {
+      var a = it.next().conversionAction || {};
+      if (!a.name) continue;
+      out.push([String(a.name), String(a.category || ''), a.primaryForGoal ? 1 : 0, String(a.type || ''), Math.round((conv[a.name] || 0) * 100) / 100]);
+    }
+  } catch (x) { Logger.log('Não consegui ler o rastreio das vendas: ' + (x && x.message || x)); return null; }
+  return out;
+}
+
 // custo, cliques e vendas dos últimos 30 dias por campanha ativa e faixa do dia, no fuso da conta:
 // [campanha, faixa (MAD 0-6h, MAN 6-12h, TAR 12-18h, NOI 18-24h), custo, cliques, conv, 1 se já tem programação]
 function horarios() {
@@ -616,7 +637,7 @@ function funil(comLink) {
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
-  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios() });
+  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios(), ras: rastreio() });
   var F = (aplica && R0 && R0.freios) || [], rf = [], PA0 = [];
   for (var f = 0; f < F.length && f < 20; f++) {
     var z;

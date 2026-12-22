@@ -64,6 +64,7 @@ window.ZENCI_CONFIG = {
   // Horário que só gasta (script v18 lê o gasto por faixa do dia; a faixa da conta mostra a faixa sem venda e o botão põe
   // a programação de anúncios sem ela). true SÓ depois de rodar supabase/gestor_horario.sql e publicar a zenspy-gestor nova.
   horAuto: true,
+  rasAuto: true,
   funAuto: true,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,

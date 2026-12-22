@@ -316,6 +316,26 @@ export function horarios(L: unknown, email: string, moeda: string, hoje = new Da
   return [...M.values()];
 }
 
+// Rastreio da venda (Script v19, supabase/gestor_rastreio.sql): [['__auto', 1|0], [ação, categoria, 1 se principal,
+// tipo, conversões 30 dias], ...]. Vira linhas rel 'ras' com campanha '__conta': a marcação automática em txt '__auto'
+// (corresp '1' ou '0') e cada ação em txt = nome, corresp = categoria|principal|tipo, conv = conversões.
+export const MAX_RAS = 25;
+const codRas = (x: unknown) => { const s = String(x || "").toUpperCase(); return /^[A-Z_0-9]{1,40}$/.test(s) ? s.slice(0, 22) : ""; };
+const tipoRas = (x: unknown) => { const s = codRas(x); return /^GOOGLE_ANALYTICS/.test(s) ? "GA4" : /^UPLOAD/.test(s) ? "UP" : /^WEBPAGE/.test(s) ? "WEB" : s.slice(0, 4); };
+export function rastreio(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const dia = hoje.toISOString().slice(0, 10), M = new Map<string, any>();
+  const base = { email, rel: "ras", dia, campanha: "__conta", cliques: 0, custo: 0, imp: 0, moeda, em };
+  for (const r of L.slice(0, MAX_RAS + 1)) {
+    if (!Array.isArray(r)) continue;
+    if (r[0] === "__auto") { if (!M.has("__auto")) M.set("__auto", { ...base, txt: "__auto", corresp: r[1] === 1 || r[1] === true ? "1" : "0", conv: 0 }); continue; }
+    const nome = limpa(r[0], 200), conv = numGeo(r[4], 1e7);
+    if (!nome || nome === "__auto" || conv === null || M.has(nome)) continue;
+    M.set(nome, { ...base, txt: nome, corresp: [codRas(r[1]), r[2] === 1 || r[2] === true ? "1" : "0", tipoRas(r[3])].join("|").slice(0, 30), conv: Math.round(conv * 100) / 100 });
+  }
+  return [...M.values()];
+}
+
 // Funil fora do ar (supabase/gestor_funil.sql): o Script v11 abre em toda execução a página final de cada campanha
 // ativa e, 1x por dia (ou de hora em hora enquanto o link estiver ruim), segue o link de afiliado dela até o fim:
 // [campanha, url da página, código da página, host do link, código do link (null = não conferido agora), texto de
