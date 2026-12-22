@@ -1901,3 +1901,4 @@ html[data-tema=claro] .gfaixa{background:#f2fffc;border-color:#b5eee5}
 .gconta [data-xconf] input[type=number]{width:90px}
 .gconta .gpolb{margin:2px 0 10px;padding:8px 10px;border:1px solid rgba(255,95,95,.45);border-radius:10px;background:rgba(255,95,95,.07)}.gconta .gpolb ul{margin:4px 0;padding:0;list-style:none}.gconta .gpol{margin:4px 0;font-size:13px}.gconta .gpol.p span{color:#ff8a8a}.gconta .gpol.a span{color:#ffb347}.gconta .gpol .kbtn{padding:2px 10px;font-size:12px;margin-left:4px}
 .gconta .gmudb{margin:2px 0 10px;padding:8px 10px;border:1px solid rgba(255,179,71,.45);border-radius:10px;background:rgba(255,179,71,.07)}.gconta .gmudb ul{margin:4px 0;padding:0;list-style:none}.gconta .gmud{margin:4px 0;font-size:13px}.gconta .gmud.g span b{color:#ffb347}
+.gconta .gqsd{margin:4px 0 2px 18px;padding:0;font-size:13px;opacity:.9;list-style:disc}.gconta .gqsd li{margin:2px 0}
