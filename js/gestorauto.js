@@ -68,12 +68,14 @@ export const horLigado=()=>!!(autoLigado()&&cfg().horAuto);
 export const rasLigado=()=>!!(autoLigado()&&cfg().rasAuto);
 export const netLigado=()=>!!(autoLigado()&&cfg().netAuto);
 export const qsLigado=()=>!!(autoLigado()&&cfg().qsAuto);
+export const titLigado=()=>!!(autoLigado()&&cfg().titAuto);
+export const apaLigado=()=>!!(autoLigado()&&cfg().apaAuto);
 export const metaLigado=()=>!!(freioLigado()&&cfg().metaAuto);
 const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zenspy-gestor/`;
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v21';
+export const VERSAO='v24';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -106,6 +108,8 @@ export function scriptAds(chave='',aplica=false){
 // 🎯 meta automática numa campanha, 1x por dia ele confere: com 5 vendas ou mais em 30 dias abaixo da comissão, troca o
 // lance pra CPA desejado com a meta no custo por venda desses 30 dias; depois, no máximo 1x a cada 7 dias, baixa a meta
 // 10% rumo à tua meta final ou sobe 20% quando sobra margem com 30 vendas ou mais. Nunca passa da comissão.
+// Se você aprovar a ✍️ troca de títulos, ele troca no anúncio responsivo só os textos soltos (não fixados) que você
+// aprovou, no máximo 3 por vez; o resto do anúncio fica igual e o Google revisa o anúncio de novo.
 // Quando o script pausa, aplica, cria, sobe vendas, sobe orçamento ou muda a meta, ele te manda um e-mail curto com o que
 // fez (e, 1x por dia, quantos anúncios estão reprovados). Sem novidade, não manda nada. Pra não receber, deixa EMAIL = ''.
 // No modo Visualizar, nada se aplica e nenhum e-mail sai.
@@ -185,6 +189,7 @@ function aplicar(a) {
     }
     else if (a.tipo === 'desfazer') { var rd = desfazer(c, a.itens || []); if (!rd.ok) return rd; feito += rd.n; }
     else if (a.tipo === 'palavra') { feito += palavra(c, a.itens || []); }
+    else if (a.tipo === 'titulo') { var rt = trocarTextos(c, a.itens || []); if (!rt.ok) return rt; feito += rt.n; }
     else if (a.tipo === 'pausar_kw') { K = palavrasDe(c, a.itens); for (j = 0; j < K.length; j++) { K[j].pause(); feito++; } }
     else if (a.tipo === 'lance') {
       if (c.bidding().getStrategyType() !== 'MANUAL_CPC') return { ok: false, msg: 'A campanha não usa CPC manual: lance não muda por palavra.' };
@@ -212,6 +217,48 @@ function palavra(c, itens) {
     if (g.next().newKeywordBuilder().withText('[' + t + ']').build().isSuccessful()) { tem[t] = 1; feito++; }
   }
   return feito;
+}
+// troca títulos e descrições soltos do anúncio responsivo: itens "id do anúncio|H ou D|texto que sai|texto que entra";
+// só troca texto que está no anúncio e não está fixado; o texto novo não pode já estar lá nem passar do tamanho do Google
+function trocarTextos(c, itens) {
+  var cid = AdsApp.currentAccount().getCustomerId().replace(/-/g, ''), P = {}, ordem = [], i, j, m, ad, it, rsa, H, D, L, q, mask, r, n = 0;
+  for (i = 0; i < itens.length && i < 3; i++) {
+    m = String(itens[i]).split('|');
+    if (m.length !== 4 || !/^[0-9]{1,20}$/.test(m[0]) || (m[1] !== 'H' && m[1] !== 'D')) continue;
+    if (!P[m[0]]) { P[m[0]] = []; ordem.push(m[0]); }
+    P[m[0]].push({ t: m[1], de: limpa(m[2]), para: limpa(m[3]) });
+  }
+  if (!ordem.length) return { ok: false, msg: 'Troca sem texto válido.' };
+  for (i = 0; i < ordem.length; i++) {
+    ad = ordem[i];
+    it = AdsApp.search('SELECT ad_group_ad.ad.id, ad_group_ad.ad.responsive_search_ad.headlines, ad_group_ad.ad.responsive_search_ad.descriptions FROM ad_group_ad WHERE campaign.id = ' + c.getId() + ' AND ad_group_ad.ad.id = ' + ad + " AND ad_group_ad.status != 'REMOVED'");
+    if (!it.hasNext()) return { ok: false, msg: 'O anúncio não está mais nessa campanha.' };
+    rsa = ((it.next().adGroupAd || {}).ad || {}).responsiveSearchAd || {};
+    H = (rsa.headlines || []).map(function (x) { return x.pinnedField ? { text: x.text, pinnedField: x.pinnedField } : { text: x.text }; });
+    D = (rsa.descriptions || []).map(function (x) { return x.pinnedField ? { text: x.text, pinnedField: x.pinnedField } : { text: x.text }; });
+    mask = {}; var feitas = 0;
+    for (j = 0; j < P[ad].length; j++) {
+      q = P[ad][j]; L = q.t === 'H' ? H : D;
+      var max = q.t === 'H' ? 30 : 90, achou = -1, ja = false;
+      for (var k = 0; k < L.length; k++) {
+        if (String(L[k].text).toLowerCase() === q.de.toLowerCase() && !L[k].pinnedField) achou = k;
+        if (String(L[k].text).toLowerCase() === q.para.toLowerCase()) ja = true;
+      }
+      if (achou < 0 || ja || !q.para || q.para.length > max) continue;
+      L[achou] = { text: q.para }; feitas++;
+      mask[q.t === 'H' ? 'responsive_search_ad.headlines' : 'responsive_search_ad.descriptions'] = 1;
+    }
+    var campos = Object.keys(mask);
+    if (!campos.length) continue;
+    var upd = { resourceName: 'customers/' + cid + '/ads/' + ad, responsiveSearchAd: {} };
+    if (mask['responsive_search_ad.headlines']) upd.responsiveSearchAd.headlines = H;
+    if (mask['responsive_search_ad.descriptions']) upd.responsiveSearchAd.descriptions = D;
+    r = AdsApp.mutate({ adOperation: { update: upd, updateMask: campos.join(',') } });
+    if (!r.isSuccessful()) return { ok: false, msg: 'O Google recusou a troca: ' + String(r.getErrorMessages().join('; ')).slice(0, 200) };
+    n += feitas;
+  }
+  if (!n) return { ok: false, msg: 'Nada pra trocar: o texto já tinha saído, está fixado ou o novo já está no anúncio.' };
+  return { ok: true, n: n };
 }
 // desfaz só o que recomendação aplicada sozinha pelo Google fez nesta campanha nos últimos 14 dias
 function desfazer(c, itens) {
@@ -532,6 +579,56 @@ function qualidadeKw() {
   return out.sort(function (a, b) { return b[6] - a[6]; }).slice(0, 60);
 }
 
+// títulos e descrições dos anúncios responsivos ativos: quantas vezes o Google mostrou cada um nos últimos 30 dias
+// (os 8 anúncios com mais impressões): [campanha, id do anúncio, 'H' título ou 'D' descrição, texto, impressões,
+// 1 se fixado]. Recurso que não apareceu entra com 0 (as consultas com métrica não trazem quem não apareceu).
+function recursosAnuncio() {
+  var A = {}, it, r, k, ads = {}, out = [];
+  try {
+    it = AdsApp.search("SELECT ad_group_ad_asset_view.resource_name, ad_group_ad_asset_view.field_type, ad_group_ad_asset_view.pinned_field, campaign.name, ad_group_ad.ad.id, asset.text_asset.text FROM ad_group_ad_asset_view WHERE ad_group_ad_asset_view.field_type IN ('HEADLINE', 'DESCRIPTION') AND ad_group_ad_asset_view.enabled = TRUE AND ad_group_ad.status = 'ENABLED' AND ad_group_ad.ad.type = 'RESPONSIVE_SEARCH_AD' AND ad_group.status = 'ENABLED' AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
+    while (it.hasNext()) {
+      r = it.next(); var v = r.adGroupAdAssetView || {}, tx = String(((r.asset || {}).textAsset || {}).text || ''), id = String(((r.adGroupAd || {}).ad || {}).id || '');
+      if (!v.resourceName || !tx || !id) continue;
+      A[v.resourceName] = [String((r.campaign || {}).name || ''), id, v.fieldType === 'HEADLINE' ? 'H' : 'D', tx, 0, /^(HEADLINE|DESCRIPTION)_[0-9]/.test(String(v.pinnedField || '')) ? 1 : 0];
+    }
+    it = AdsApp.search("SELECT ad_group_ad_asset_view.resource_name, metrics.impressions FROM ad_group_ad_asset_view WHERE segments.date DURING LAST_30_DAYS AND ad_group_ad_asset_view.field_type IN ('HEADLINE', 'DESCRIPTION') AND campaign.status = 'ENABLED' AND metrics.impressions > 0");
+    while (it.hasNext()) { r = it.next(); k = (r.adGroupAdAssetView || {}).resourceName; if (A[k]) A[k][4] += Number((r.metrics || {}).impressions || 0); }
+  } catch (x) { Logger.log('Não consegui ler os títulos dos anúncios: ' + (x && x.message || x)); return null; }
+  for (k in A) { var a = A[k]; if (!ads[a[1]]) ads[a[1]] = { h: 0, L: [] }; ads[a[1]].L.push(a); if (a[2] === 'H') ads[a[1]].h += a[4]; }
+  var ids = Object.keys(ads).sort(function (x, y) { return ads[y].h - ads[x].h; }).slice(0, 8);
+  for (var i = 0; i < ids.length; i++) out = out.concat(ads[ids[i]].L);
+  return out.slice(0, 160);
+}
+
+// campanhas de pesquisa ativas e o que o Google diz delas: status principal, motivos, impressões e custo dos últimos
+// 7 dias e quantas palavras ativas estão com volume de pesquisa baixo, abaixo do lance da primeira página (só lance
+// manual) ou reprovadas: [campanha, status, [motivos], impressões, custo, palavras, raras, abaixo, reprovadas],
+// as 20 com menos impressões
+function paradas() {
+  var C = {}, out = [], it, r, nm, k;
+  try {
+    it = AdsApp.search("SELECT campaign.name, campaign.primary_status, campaign.primary_status_reasons, campaign.bidding_strategy_type FROM campaign WHERE campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
+    while (it.hasNext()) {
+      r = it.next(); var cp = r.campaign || {}; nm = String(cp.name || '');
+      if (!nm) continue;
+      C[nm] = [nm, String(cp.primaryStatus || ''), (cp.primaryStatusReasons || []).slice(0, 6).map(String), 0, 0, 0, 0, 0, 0, String(cp.biddingStrategyType || '') === 'MANUAL_CPC'];
+    }
+    it = AdsApp.search("SELECT campaign.name, metrics.impressions, metrics.cost_micros FROM campaign WHERE campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH' AND segments.date DURING LAST_7_DAYS");
+    while (it.hasNext()) { r = it.next(); nm = String((r.campaign || {}).name || ''); if (!C[nm]) continue; var m = r.metrics || {}; C[nm][3] += Number(m.impressions || 0); C[nm][4] += Number(m.costMicros || 0) / 1e6; }
+    it = AdsApp.search("SELECT campaign.name, ad_group_criterion.system_serving_status, ad_group_criterion.approval_status, ad_group_criterion.effective_cpc_bid_micros, ad_group_criterion.position_estimates.first_page_cpc_micros FROM ad_group_criterion WHERE ad_group_criterion.type = 'KEYWORD' AND ad_group_criterion.negative = FALSE AND ad_group_criterion.status = 'ENABLED' AND ad_group.status = 'ENABLED' AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
+    while (it.hasNext()) {
+      r = it.next(); nm = String((r.campaign || {}).name || ''); if (!C[nm]) continue;
+      var g = r.adGroupCriterion || {}, pe = g.positionEstimates || {}, fp = Number(pe.firstPageCpcMicros || 0), lc = Number(g.effectiveCpcBidMicros || 0);
+      C[nm][5]++;
+      if (g.systemServingStatus === 'RARELY_SERVED') C[nm][6]++;
+      if (C[nm][9] && fp > 0 && lc > 0 && lc < fp) C[nm][7]++;
+      if (g.approvalStatus === 'DISAPPROVED') C[nm][8]++;
+    }
+  } catch (x) { Logger.log('Não consegui ler o status das campanhas: ' + (x && x.message || x)); return null; }
+  for (k in C) { C[k][4] = Math.round(C[k][4] * 100) / 100; out.push(C[k].slice(0, 9)); }
+  return out.sort(function (a, b) { return a[3] - b[3]; }).slice(0, 20);
+}
+
 // rastreio da venda: marcação automática e ações de conversão ativas, com quanto cada uma somou na coluna
 // Conversões nos últimos 30 dias (é o que o lance e a ordem do dia contam como venda):
 // [['__auto', 1|0], [nome, categoria, 1 se principal, tipo, conversões 30 dias], ...] até 25 ações
@@ -682,7 +779,7 @@ function funil(comLink) {
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
-  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios(), ras: rastreio(), net: redes(), qs: qualidadeKw() });
+  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios(), ras: rastreio(), net: redes(), qs: qualidadeKw(), tit: recursosAnuncio(), apa: paradas() });
   var F = (aplica && R0 && R0.freios) || [], rf = [], PA0 = [];
   for (var f = 0; f < F.length && f < 20; f++) {
     var z;

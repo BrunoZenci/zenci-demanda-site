@@ -4,7 +4,7 @@
 // recurso. A própria ajuda do Google diz que esses números são só direção (dependem de quais recursos saíram juntos) e
 // que recurso com quase nenhuma impressão é o que o sistema prevê que vai mal: vale trocar depois de algumas semanas.
 // Fonte: support.google.com/google-ads/answer/9564897. A parte que lê e decide não mexe na tela.
-import {lerCsv,numero} from './conversoes.js?v=23';
+import {lerCsv,numero} from './conversoes.js?v=25';
 
 const tira=s=>String(s||'').toLowerCase().replace(/^\uFEFF/,'').replace(/["']/g,'').replace(/\s+/g,' ').trim();
 const RX={

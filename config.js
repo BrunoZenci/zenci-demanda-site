@@ -69,6 +69,10 @@ window.ZENCI_CONFIG = {
   // botão desliga na campanha). true SÓ depois de rodar supabase/gestor_redes.sql e publicar a zenspy-gestor nova.
   netAuto: true,
   qsAuto: true,
+  titAuto: true,
+  // Campanha que não aparece (script v24 manda o status do Google por campanha). true SÓ depois de rodar
+  // supabase/gestor_aparece.sql e publicar a zenspy-gestor com V24.
+  apaAuto: true,
   funAuto: true,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,

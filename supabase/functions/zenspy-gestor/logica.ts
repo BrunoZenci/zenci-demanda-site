@@ -56,22 +56,32 @@ export const moedaOk = (m: unknown) => (/^[A-Z]{3}$/.test(String(m || "")) ? Str
 // Piloto automático (modo aprovação, supabase/gestor_acoes.sql). O Script só recebe ação quando diz que pode
 // aplicar (aplica: true, Script v3 com SO_LER = false); o Script antigo e o de só leitura nunca recebem nada.
 export const MAX_ACOES = 20;
-const TIPOS = new Set(["pausar_camp", "pausar_kw", "negativa", "lance", "orcamento", "negativa_frase", "desfazer", "palavra"]);
-// que tipo cada versão do Script sabe aplicar: negativa de frase no v9, desfazer no v10, palavra nova no v12
-export function tiposFora(frase: boolean, desf: boolean, pal: boolean) {
-  const fora = [...(frase ? [] : ["negativa_frase"]), ...(desf ? [] : ["desfazer"]), ...(pal ? [] : ["palavra"])];
+const TIPOS = new Set(["pausar_camp", "pausar_kw", "negativa", "lance", "orcamento", "negativa_frase", "desfazer", "palavra", "titulo"]);
+// que tipo cada versão do Script sabe aplicar: negativa de frase no v9, desfazer no v10, palavra nova no v12, troca de título no v23
+export function tiposFora(frase: boolean, desf: boolean, pal: boolean, tit = false) {
+  const fora = [...(frase ? [] : ["negativa_frase"]), ...(desf ? [] : ["desfazer"]), ...(pal ? [] : ["palavra"]), ...(tit ? [] : ["titulo"])];
   return fora.length ? `&tipo=not.in.(${fora.join(",")})` : "";
 }
 // termo que vendeu e vira palavra [exata]: texto que o Google aceita (até 80 letras e 10 palavras, sem aspas nem colchete)
 const palavraOk = (s: string) => s.length <= 80 && s.split(" ").length <= 10 && !/["'\[\]\\+]/.test(s);
+// troca de texto do anúncio responsivo (Script v23): "id do anúncio|H ou D|texto que sai|texto que entra",
+// título até 30 letras, descrição até 90, os dois textos diferentes, no máximo 3 trocas por vez
+export const MAX_TROCA_TIT = 3;
+export function trocaOk(s: string) {
+  const m = /^(\d{1,20})\|([HD])\|([^|]{1,90})\|([^|]{1,90})$/.exec(s);
+  if (!m) return false;
+  const max = m[2] === "H" ? 30 : 90, de = m[3].trim(), para = m[4].trim();
+  return de.length > 0 && para.length > 0 && de.length <= max && para.length <= max && de.toLowerCase() !== para.toLowerCase() && !/[!]{2,}|[<>{}]/.test(para);
+}
 const lista = (v: unknown, max: number) => (Array.isArray(v) ? v : []).map((x) => limpa(x, 200)).filter(Boolean).slice(0, max);
 // linha do banco -> o que o Script recebe (só o necessário, já limpo de novo)
 export function paraScript(r: any, geo = false, hor = false) {   // geo: Script v17 (local pra Presença, aparelho); hor: v18 (programação sem a faixa)
   if (!r || !TIPOS.has(r.tipo) || !Number.isInteger(Number(r.id))) return null;
   const campanhas = lista(r.campanhas, 20);
   if (!campanhas.length) return null;
-  const itens = lista(r.itens, 20).map((s) => s.toLowerCase());
-  if (["pausar_kw", "negativa", "lance", "negativa_frase", "desfazer", "palavra"].includes(r.tipo) && !itens.length) return null;
+  const itens = r.tipo === "titulo" ? lista(r.itens, 20) : lista(r.itens, 20).map((s) => s.toLowerCase());   // título troca com as letras como o assinante viu
+  if (["pausar_kw", "negativa", "lance", "negativa_frase", "desfazer", "palavra", "titulo"].includes(r.tipo) && !itens.length) return null;
+  if (r.tipo === "titulo" && (campanhas.length !== 1 || itens.length > MAX_TROCA_TIT || !itens.every(trocaOk))) return null;
   if (r.tipo === "palavra" && (itens.length > 10 || !itens.every(palavraOk))) return null;
   if (r.tipo === "desfazer" && (campanhas.length !== 1 || !itens.every((s) => ["parceiros", "display", "palavras", "presenca", "sem_celular", "sem_pc", "sem_tablet", ...ITENS_HOR].includes(s)))) return null;
   if (r.tipo === "desfazer" && itens.some((s) => s === "presenca" || s.startsWith("sem_")) && !geo) return null;
@@ -350,6 +360,49 @@ export function qualidadeKw(L: unknown, email: string, moeda: string, hoje = new
     const custo = numGeo(r[6], 1e9), cliques = numGeo(r[7], 1e8), conv = numGeo(r[8], 1e7);
     if (custo === null || cliques === null || conv === null) continue;
     M.set(campanha + "|" + txt, { email, rel: "qs", dia, campanha, txt, corresp: `${nota}|${nvQs(r[3])}${nvQs(r[4])}${nvQs(r[5])}`, cliques: Math.round(cliques), custo: Math.round(custo * 100) / 100, conv: Math.round(conv * 100) / 100, imp: 0, moeda, em });
+  }
+  return [...M.values()];
+}
+
+// Campanha que não aparece (Script v24, supabase/gestor_aparece.sql): [campanha, status principal, [motivos],
+// impressões 7 dias, custo 7 dias, palavras ativas, com volume baixo, abaixo da primeira página, reprovadas], até 20.
+// Vira linhas rel 'apa' (txt = motivos separados por vírgula ou '-', corresp = "status|palavras|reprovadas",
+// cliques = volume baixo, conv = abaixo da primeira página, imp e custo = 7 dias).
+export const MAX_APA = 20;
+const codApa = (x: unknown) => { const s = String(x ?? "").toUpperCase(); return /^[A-Z_]{1,40}$/.test(s) ? s : ""; };
+export function paradas(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const dia = hoje.toISOString().slice(0, 10), M = new Map<string, any>();
+  for (const r of L.slice(0, MAX_APA)) {
+    if (!Array.isArray(r)) continue;
+    const campanha = limpa(r[0], 255), st = codApa(r[1]).slice(0, 13);
+    if (!campanha || M.has(campanha)) continue;
+    const mot = (Array.isArray(r[2]) ? r[2] : []).map(codApa).filter(Boolean).slice(0, 6);
+    const imp = numGeo(r[3], 2e9), custo = numGeo(r[4], 1e9), kws = numGeo(r[5], 1e6), raras = numGeo(r[6], 1e6), abaixo = numGeo(r[7], 1e6), reprov = numGeo(r[8], 1e6);
+    if ([imp, custo, kws, raras, abaixo, reprov].some((x) => x === null)) continue;
+    let txt = "";
+    for (const m of mot) if ((txt ? txt.length + 1 : 0) + m.length <= 200) txt += (txt ? "," : "") + m;
+    M.set(campanha, { email, rel: "apa", dia, campanha, txt: txt || "-", corresp: `${st}|${Math.round(kws!)}|${Math.round(reprov!)}`.slice(0, 30), cliques: Math.round(raras!), conv: Math.round(abaixo!), imp: Math.round(imp!), custo: Math.round(custo! * 100) / 100, moeda, em });
+  }
+  return [...M.values()];
+}
+
+// Títulos e descrições (Script v22, supabase/gestor_titulos.sql): [campanha, id do anúncio, 'H' ou 'D', texto,
+// impressões 30 dias, 1 se fixado] dos 8 anúncios responsivos ativos que mais apareceram, até 160 recursos. Vira linhas
+// rel 'tit' (txt = texto, corresp = "id|H|0", imp = impressões, dia = hoje).
+export const MAX_TIT = 160;
+export function recursos(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const dia = hoje.toISOString().slice(0, 10), M = new Map<string, any>();
+  for (const r of L.slice(0, MAX_TIT)) {
+    if (!Array.isArray(r)) continue;
+    const campanha = limpa(r[0], 255), id = String(r[1] ?? "").trim(), tipo = String(r[2] || "").toUpperCase(), txt = limpa(r[3], 100);
+    if (!campanha || !/^\d{1,20}$/.test(id) || !/^[HD]$/.test(tipo) || !txt) continue;
+    const imp = numGeo(r[4], 2e9);
+    if (imp === null) continue;
+    const corresp = `${id}|${tipo}|${r[5] === 1 || r[5] === true ? 1 : 0}`, k = corresp + "|" + txt.toLowerCase();
+    if (M.has(k)) continue;
+    M.set(k, { email, rel: "tit", dia, campanha, txt, corresp, cliques: 0, custo: 0, conv: 0, imp: Math.round(imp), moeda, em });
   }
   return [...M.values()];
 }

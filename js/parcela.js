@@ -4,7 +4,7 @@
 // e lance; se já aparece em quase todas as buscas, o país está no teto e escalar é ir pra outro país ou outras palavras.
 // Fonte: ajuda do Google Ads sobre parcela de impressões (answer 7103314: perdida por orçamento só no nível da
 // campanha; perdida por classificação = Ad Rank baixo no leilão). Só lê o arquivo; nada sai do navegador.
-import {lerCsv,numero} from './conversoes.js?v=23';
+import {lerCsv,numero} from './conversoes.js?v=25';
 
 const tira=s=>String(s||'').toLowerCase().replace(/^\uFEFF/,'').replace(/["']/g,'').replace(/\s+/g,' ').trim();
 const perd=s=>/perdid|lost/.test(s);
