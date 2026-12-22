@@ -3,8 +3,8 @@
 // Fonte da ordem: dúvida comum em fórum ("tem clique e não tem venda, o que olho?", blackhatworld 20783126):
 // esperar dado suficiente, conferir o rastreio, os termos de pesquisa, o anúncio, a página e as configurações.
 // Só lê o que o Piloto já leu (nada sai do navegador). Não mexe na tela: dá pra testar fora.
-import {nomeKw,intencao} from './kit.js?v=44';
-import {CPA_PCT} from './plano.js?v=16';
+import {nomeKw,intencao} from './kit.js?v=45';
+import {CPA_PCT} from './plano.js?v=17';
 
 const pct=x=>Math.round(x*100)+'%';
 const us=v=>'US$ '+(Math.round(v*100)/100).toLocaleString('pt-BR',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});

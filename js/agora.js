@@ -7,18 +7,18 @@
 // "mais chance", com os motivos, a data da coleta e o aviso quando o dado é fino.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,cname,emPais,fmtData,load,save} from './util.js';
-import {candidatos,palavras} from './frase.js?v=69';
+import {candidatos,palavras} from './frase.js?v=70';
 import {pctTxt} from './stats.js?v=14';
 import {satDe} from './saturacao.js?v=10';
 import {prodDe,fraseMud} from './produtor.js?v=3';
-import {provaDe} from './testes.js?v=4';
+import {provaDe} from './testes.js?v=5';
 import {resultadosDe,carregarComunidade} from './comunidade.js?v=1';
 import {convRede} from './carrinho.js?v=1';
 import {temAprov,aprovEm} from './oculto.js?v=2';
 import {marcaDe} from './marca.js?v=3';
 import {caixaGerenteH} from './gerente.js?v=1';
-import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=12';
-import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache} from './contaauto.js?v=33';
+import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=13';
+import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache} from './contaauto.js?v=34';
 
 export const CPA_PCT=.6;          // meta do CPA desejado: 60% da comissão (o mesmo do kit, do planejador e do Piloto)
 export const PAUSA=3,REVISA=2;    // régua do Piloto do teste: múltiplos da meta gastos sem venda

@@ -7,8 +7,8 @@
 // script, dos 14 dias que o script mandou. Fica salvo neste navegador (zs_vendi).
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,load,save,emPais} from './util.js';
-import {CPA_PCT} from './plano.js?v=16';
-import {horaLance,proximoPais,paisDaCampanha,LANCES,CONTA_NOVA} from './gestor.js?v=12';
+import {CPA_PCT} from './plano.js?v=17';
+import {horaLance,proximoPais,paisDaCampanha,LANCES,CONTA_NOVA} from './gestor.js?v=13';
 
 const K='zs_vendi';
 const us=v=>'US$ '+(v>=100||Math.abs(v-Math.round(v))<.005?fmt(v):usd(v));
@@ -122,7 +122,7 @@ export function atualizarVendi(n,campo,valor){
 export async function contaParaVendi(n,redesenha){
   if(S.demo||daContaN[n])return;
   try{
-    const A=await import('./contaauto.js?v=33');
+    const A=await import('./contaauto.js?v=34');
     const M=await A.carregarConta();if(!M||!M.rows)return;
     const C=A.lerConta(M.rows,Object.keys(S.products||{}));
     const P=C.prods.find(p=>p.n===n);if(!P)return;

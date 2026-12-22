@@ -75,7 +75,7 @@ const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zen
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v24';
+export const VERSAO='v25';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -819,10 +819,14 @@ function main() {
     r = it.next();
     kw.push([r.segments.date, r.campaign.name, r.adGroupCriterion.keyword.text, r.adGroupCriterion.keyword.matchType, n(r.metrics.clicks), n(r.metrics.costMicros) / 1e6, n(r.metrics.conversions), n(r.metrics.impressions)]);
   }
-  it = AdsApp.search("SELECT segments.date, campaign.name, search_term_view.search_term, segments.search_term_match_type, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions FROM search_term_view WHERE segments.date DURING LAST_14_DAYS AND metrics.cost_micros > 0");
+  // v25: o termo que veio do AI Max (ampla do AI Max ou sem palavra-chave) vem marcado; se a conta não aceitar o campo, lê como antes
+  var origem = true;
+  try { it = AdsApp.search("SELECT segments.date, campaign.name, search_term_view.search_term, segments.search_term_match_type, segments.search_term_match_source, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions FROM search_term_view WHERE segments.date DURING LAST_14_DAYS AND metrics.cost_micros > 0"); }
+  catch (e) { origem = false; it = AdsApp.search("SELECT segments.date, campaign.name, search_term_view.search_term, segments.search_term_match_type, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions FROM search_term_view WHERE segments.date DURING LAST_14_DAYS AND metrics.cost_micros > 0"); }
   while (it.hasNext() && termo.length < 5000) {
     r = it.next();
-    termo.push([r.segments.date, r.campaign.name, r.searchTermView.searchTerm, r.segments.searchTermMatchType, n(r.metrics.clicks), n(r.metrics.costMicros) / 1e6, n(r.metrics.conversions), n(r.metrics.impressions)]);
+    var fonte = origem ? String(r.segments.searchTermMatchSource || '') : '';
+    termo.push([r.segments.date, r.campaign.name, r.searchTermView.searchTerm, /^AI_MAX_(BROAD_MATCH|KEYWORDLESS)$/.test(fonte) ? fonte : r.segments.searchTermMatchType, n(r.metrics.clicks), n(r.metrics.costMicros) / 1e6, n(r.metrics.conversions), n(r.metrics.impressions)]);
   }
   var conv = aplica ? convStatus() : 'nao';
   var R = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), aplica: aplica, conv: conv, moeda: moeda, camp: camp, kw: kw, termo: termo });
@@ -881,7 +885,7 @@ function main() {
 }
 
 // linhas gravadas -> o mesmo formato que o Piloto tira do .csv ({tipo, linhas, moeda, temDia, temConv})
-const MATCH={EXACT:'Exact',PHRASE:'Phrase',BROAD:'Broad',NEAR_EXACT:'Exact (close variant)',NEAR_PHRASE:'Phrase (close variant)'};
+const MATCH={EXACT:'Exact',PHRASE:'Phrase',BROAD:'Broad',NEAR_EXACT:'Exact (close variant)',NEAR_PHRASE:'Phrase (close variant)',AI_MAX_BROAD_MATCH:'AI Max (broad)',AI_MAX_KEYWORDLESS:'AI Max (keywordless)'};
 export function paraRelatorio(rows,rel,campanhas){
   const L=(rows||[]).filter(r=>r.rel===rel&&(!campanhas||campanhas.includes(r.campanha)));
   if(!L.length)return null;

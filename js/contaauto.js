@@ -10,11 +10,11 @@
 // campanhas quando o prejuízo chega na trava do Piloto.
 import {S} from './state.js';
 import {esc,fmt,load,save,toast,cname} from './util.js';
-import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=44';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=118';
-import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=12';
-import {leituraParcela} from './parcela.js?v=25';
-import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,geoLigado,horLigado,rasLigado,netLigado,qsLigado,titLigado,apaLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=26';
+import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=45';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=119';
+import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=13';
+import {leituraParcela} from './parcela.js?v=26';
+import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,geoLigado,horLigado,rasLigado,netLigado,qsLigado,titLigado,apaLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=27';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=3';
 import {lerPoliticas,politicaH,textoSocorro,demoPoliticas} from './politica.js?v=2';
 import {lerMudancas,mudouH,demoMudancas,acaoDesfazer} from './gmexeu.js?v=4';
@@ -24,21 +24,22 @@ import {lerAparelhos,aparelhoH,demoAparelhos,acaoAparelho} from './aparelho.js?v
 import {lerHorarios,horarioH,demoHorarios,acaoHorario} from './horario.js?v=2';
 import {lerRedes,redesH,demoRedes,acaoRede,scriptRede} from './redes.js?v=2';
 import {lerQualidade,qualidadeH,demoQualidade} from './qualidade.js?v=1';
-import {lerTitulos,titulosH,demoTitulos,trocas,acaoTitulo,scriptTitulo} from './titfracos.js?v=4';
-import {lerRastreio,rastreioH,demoRastreio} from './rastreio.js?v=6';
+import {lerTitulos,titulosH,demoTitulos,trocas,acaoTitulo,scriptTitulo} from './titfracos.js?v=5';
+import {lerRastreio,rastreioH,demoRastreio} from './rastreio.js?v=7';
 import {lerParadas,paradasH,demoParadas} from './naoaparece.js?v=1';
 import {irmaosDe,irmaosH} from './irmao.js?v=1';
+import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=2';
 import {lerQuedas,quedasH,demoQuedas} from './caiuconta.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {delta} from './stats.js?v=14';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=23';
-import {aprendizado} from './levar.js?v=26';
-import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=16';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=24';
+import {aprendizado} from './levar.js?v=27';
+import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=17';
 import {nomesDoRadar} from './outros.js?v=1';
-import {subirLigado,scriptCria} from './subirconta.js?v=23';
-import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=16';
-import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=4';
-import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=3';
+import {subirLigado,scriptCria} from './subirconta.js?v=24';
+import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=17';
+import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=5';
+import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=4';
 
 const KV='zs_campprod';   // {campanha: produto} escolhido pelo assinante; '-' = não é de produto
 const KD='zs_contaoff';   // "agora não" no convite de ligar a conta
@@ -118,10 +119,12 @@ export function ordemDoProduto(P,rows,{com0,cot=1,gd={},taxa=0,prox=null,cc=null
   const nomes=nomesDoRadar(Object.keys(S.products||{}),P.n);
   // termo que vendeu dentro da meta e ainda não é palavra vira palavra [exata] com um toque (ideia 78)
   const bons=ter.length?bonsDe({n:P.n,ter,kws,com,fora:feitasP,nomes}):null;
+  // o AI Max vende ou só gasta (ideia 95, Script v25 marca o termo que veio dele)
+  const aim=ter.length?aiMaxDe({ter,com}):null;
   // escalar pro próximo país: o que o teste ensinou na conta vai junto (ideia 76)
   const apr=O.c==='e'&&O.pais&&kws.length?aprendizado({cc:ccC,kws,dec:k=>decidir(k,com),termosV:ter.length?termosQueVenderam(ter,kws,P.n,com):[],
     nomes,negEx:neg.map(t=>t.txt),negFr:lim?[...lim.exatas,...lim.frases].map(t=>t.txt):[]}):null;
-  return{n:P.n,O,tot,com,lucro:tot.vendas*com-tot.custo,par,camps:P.camps,ac,lim,apr,bons};
+  return{n:P.n,O,tot,com,lucro:tot.vendas*com-tot.custo,par,camps:P.camps,ac,lim,apr,bons,aim};
 }
 
 // a ordem no formato que o Script aplica: campanhas do produto e, pro orçamento, o valor de agora (o Script só
@@ -269,7 +272,9 @@ export function demoRows(nomes=DEMO_NOMES,hoje=new Date()){
     for(let i=14;i>=1;i--){add('kw',i,camp,`${k} review`,'PHRASE',9,21,i===4||i===9?1:0,80);
       add('camp',i,camp,'campanha','',11,27,i===4||i===9?1:0,95,{estado:'ENABLED',orc:30,parc:.71,perd_orc:.04,perd_rank:.25})}
     for(const i of [2,5,7,11])add('termo',i,camp,`${k} login`,'NEAR_PHRASE',2,6,0,20);
-    add('termo',4,camp,`${k} review`,'EXACT',9,21,1,80);add('termo',9,camp,`${k} review`,'EXACT',9,21,1,80)}
+    add('termo',4,camp,`${k} review`,'EXACT',9,21,1,80);add('termo',9,camp,`${k} review`,'EXACT',9,21,1,80)
+    // AI Max (Script v25): buscas que as palavras não pegavam, gastando sem venda
+    for(const[i,t,cor,cli,custo]of[[3,'nerve pain relief cream','AI_MAX_BROAD_MATCH',18,62],[6,'why do my feet tingle at night','AI_MAX_KEYWORDLESS',16,52],[9,'best vitamins for nerves','AI_MAX_BROAD_MATCH',12,38]])add('termo',i,camp,t,cor,cli,custo,0,cli*12)}
   if(c){const camp=`${c} · teste`,k=kw(c);   // gastou 3x a meta sem venda
     for(let i=14;i>=1;i--){add('kw',i,camp,`${k} review`,'EXACT',8,26,0,70);add('camp',i,camp,'campanha','',8,26,0,70,{estado:'ENABLED',orc:30,parc:.8,perd_orc:.02,perd_rank:.18})}}
   for(let i=14;i>=1;i--)add('camp',i,'Teste marca própria','campanha','',3,4,0,40,{estado:'ENABLED',orc:5,parc:.9,perd_orc:0,perd_rank:.1});
@@ -297,7 +302,7 @@ function linhaProduto(X,ex){
   const fr=freioLigado()?freioH(X,{F:freiosDe(),trava:+dadosPiloto(X.n).trava||0,cot:X.cot||1,freia:X.freia,din:dinheiro,hora,fun:funLigado()}):'';
   const xl=acelLigado()?acelH(X,{A:acelsDe(),F:freiosDe(),rows:MEM&&MEM.rows,cot:X.cot||1,acelera:X.acelera,din:dinheiro,hora}):'';
   const ml=metaLigado()?metaH(X,{M:metasDe(),F:freiosDe(),cot:X.cot||1,ajusta:X.ajusta,din:dinheiro,hora}):'';
-  const lim=limpezaLinha(X)+bonsLinha(X);
+  const lim=aiMaxH(X.n,X.aim,X.camps,{din:v=>dinheiro(v,'USD')})+limpezaLinha(X)+bonsLinha(X);
   const esp=subirLigado()?escalarH(X,{subidas:subidasDe(),cria:X.cria,freio:freioLigado(),din:dinheiro}):'';
   return`<li class="gl ${O.c}"><button type="button" data-p="${esc(X.n)}" data-gopil="1"><b>${esc(X.n)}</b><span>${esc(O.t)}</span><small>${esc(O.p)}</small><small class="gcres">${esc(res+pf)}</small></button>${bt}${cf}${A?estadoH(A):''}${esp}${lim}${fr}${xl}${ml}</li>`;
 }
@@ -623,7 +628,7 @@ export async function desligarMeta(id,btn,rerender){
 function abrirSocorroPol(P){
   if(!P)return;
   const n=produtoDaCampanha(P.campanha,Object.keys(S.products||{}));
-  import('./socorro.js?v=47').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
+  import('./socorro.js?v=48').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
 }
 // cliques e escolhas na faixa (el = o bloco do painel)
 export function ligarConta(el,rerender,{frase}={}){
