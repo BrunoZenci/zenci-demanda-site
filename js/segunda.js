@@ -3,6 +3,7 @@
 // página do produtor fora do ar), não pro produto. Aqui o ZenSpy cruza a data da pausa com o que viu depois dela:
 //   - anunciantes no país do teste: a contagem na coleta de antes da pausa contra a da última coleta;
 //   - o monitor do produtor: preço que baixou, checkout trocado ou página que voltou ao ar depois da pausa.
+// O freio automático (gestor_freios) que pausou campanha do produto também conta como pausa.
 // Quando o motivo provável mudou e o país ainda tem procura, uma faixa no topo do "O que anunciar agora" lista até
 // 3 produtos com o porquê e o que o teste já ensinou (palavras e negativas guardadas), e tocar abre o Piloto.
 // Só lê o que já existe (mesa de testes, tabela medicoes, paginas_produtor); sem coleta nova, sem custo.
@@ -18,7 +19,7 @@ const minimo=a=>{const v=(a||[]).map(Number).filter(x=>x>0);return v.length?Math
 // pausa: 'AAAA-MM-DD'; hoje: 'AAAA-MM-DD'; cc: país do teste; med: [{pais,data,anunciantes}];
 // mud: [{em (ISO), o:[{c,de,para}]}] do monitor do produtor; vol: procura do país hoje; minVol: procura mínima
 // -> null ou {cc, dias, motivos:[{k:'ads'|'preco'|'checkout'|'voltou', t}]}
-export function lerSegunda({pausa,hoje,cc,med=[],mud=[],vol=null,minVol=0}={}){
+export function lerSegunda({pausa,hoje,cc,med=[],mud=[],vol=null,minVol=0,quem='você'}={}){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(pausa||'')||!/^\d{4}-\d{2}-\d{2}$/.test(hoje||''))return null;
   const dias=diasEntre(pausa,hoje);
   if(!(dias>=ESPERA))return null;   // pausa recente: o mercado ainda é o mesmo
@@ -30,7 +31,7 @@ export function lerSegunda({pausa,hoje,cc,med=[],mud=[],vol=null,minVol=0}={}){
   if(antes&&depois){
     const a=+antes.anunciantes,b=+depois.anunciantes;
     if((a>=3&&b<=a*.6)||(a>=1&&b===0))
-      M.push({k:'ads',a,b,t:`${emPais(cc).replace(/^./,c=>c.toUpperCase())}, ${fmt(a)} ${pl(a,'site anunciava','sites anunciavam')} quando você pausou (coleta de ${fmtData(antes.data.slice(0,10))}); na última coleta, ${b===0?'nenhum':fmt(b)} (${fmtData(depois.data.slice(0,10))}).`});
+      M.push({k:'ads',a,b,t:`${emPais(cc).replace(/^./,c=>c.toUpperCase())}, ${fmt(a)} ${pl(a,'site anunciava','sites anunciavam')} quando ${quem} pausou (coleta de ${fmtData(antes.data.slice(0,10))}); na última coleta, ${b===0?'nenhum':fmt(b)} (${fmtData(depois.data.slice(0,10))}).`});
   }
   // 2. o produtor mexeu depois da pausa (fica a mudança mais nova de cada tipo)
   const vis=new Set();
@@ -60,7 +61,7 @@ export function ensinouTxt(A){
 
 export function faixaH(L,{exemplo=false}={}){
   if(!L.length)return'';
-  return`<div class="sfaixa" data-seg="1"><p class="agkick">🔁 Segunda chance${exemplo?' (exemplo)':''}: o mercado mudou desde que você pausou</p><ul>${L.map(o=>`<li><button type="button" data-p="${esc(o.n)}" data-gopil="1"><b>${esc(o.n)}</b><small>Pausado há ${fmt(o.dias)} ${pl(o.dias,'dia')}</small>${o.motivos.map(m=>`<span>${esc(m.t)}</span>`).join('')}${o.ens?`<small>${esc(o.ens)}</small>`:''}</button></li>`).join('')}</ul><p class="snota">É sinal, não certeza: a pausa pode ter tido outro motivo (página, anúncio, oferta). Se testar de novo, começa com verba baixa e a mesma régua de pausa.</p></div>`;
+  return`<div class="sfaixa" data-seg="1"><p class="agkick">🔁 Segunda chance${exemplo?' (exemplo)':''}: o mercado mudou desde que você pausou</p><ul>${L.map(o=>`<li><button type="button" data-p="${esc(o.n)}" data-gopil="1"><b>${esc(o.n)}</b><small>${o.freio?'O freio pausou':'Pausado'} há ${fmt(o.dias)} ${pl(o.dias,'dia')}</small>${o.motivos.map(m=>`<span>${esc(m.t)}</span>`).join('')}${o.ens?`<small>${esc(o.ens)}</small>`:''}</button></li>`).join('')}</ul><p class="snota">É sinal, não certeza: a pausa pode ter tido outro motivo (página, anúncio, oferta). Se testar de novo, começa com verba baixa e a mesma régua de pausa.</p></div>`;
 }
 
 /* ---------- dados ---------- */
@@ -69,6 +70,25 @@ const hojeLocal=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.get
 const paisDo=n=>{const g=(load('zs_piloto',{})||{})[n]||{};if(ALVOS.includes(g.cc))return g.cc;
   const p=S.products[n];let b=null;for(const cc of ALVOS){const d=p&&p.c&&p.c[cc];if(d&&(!b||(d.vol||0)>(b.v||0)))b={cc,v:d.vol||0}}return b?b.cc:'US'};
 const pausados=()=>Object.entries(S.testes||{}).filter(([n,t])=>t&&t.st==='pausado'&&/^\d{4}-\d{2}-\d{2}$/.test(t.em||'')&&S.products&&S.products[n]).map(([n,t])=>({n,em:t.em}));
+// freio que disparou: o mais novo de cada produto (F: linhas da gestor_freios) -> [{n,em,freio:true}]
+export function pausasDoFreio(F){
+  const M=new Map();
+  for(const f of F||[]){
+    if(!f||f.estado!=='disparou'||!f.produto||!S.products||!S.products[f.produto])continue;
+    const t=Date.parse(f.disparou_em);if(!Number.isFinite(t))continue;
+    const a=M.get(f.produto);if(!a||t>a.t)M.set(f.produto,{n:f.produto,t,em:dIso(t),freio:true});
+  }
+  return[...M.values()].map(({n,em,freio})=>({n,em,freio}));
+}
+// junta as duas pausas do mesmo produto: vale a mais nova (o mercado tem de ter mudado depois dela)
+export function juntarPausas(A,B){
+  const M=new Map();for(const x of[...(A||[]),...(B||[])]){const a=M.get(x.n);if(!a||x.em>a.em)M.set(x.n,x)}
+  return[...M.values()];
+}
+async function freiosDisparados(){
+  if(S.demo||!S.sb)return[];
+  try{const{data,error}=await S.sb.from('gestor_freios').select('produto,estado,disparou_em').eq('estado','disparou').limit(60);return error?[]:(data||[])}catch(e){return[]}
+}
 
 async function medicoesDe(L){
   const R=new Map();
@@ -99,7 +119,7 @@ function demoPausa(){
   return[{n:'Exemplo Nerve',em:dIso(Date.parse(S.ultima+'T12:00:00Z')-17*DIA),ex:true}];
 }
 async function calcular(){
-  let L=pausados(),ex=false;
+  let L=juntarPausas(pausados(),pausasDoFreio(await freiosDisparados())),ex=false;
   if(!L.length){L=demoPausa();ex=L.length>0}
   if(!L.length)return{L:[],ex};
   const hoje=S.demo&&S.ultima?S.ultima:hojeLocal();
@@ -107,8 +127,8 @@ async function calcular(){
   const out=[];
   for(const x of L){
     const cc=ex?'US':paisDo(x.n),d=(S.products[x.n].c||{})[cc]||{};
-    const r=lerSegunda({pausa:x.em,hoje,cc,med:med.get(x.n)||[],mud:mud.get(x.n)||[],vol:d.vol??null,minVol:(S.th&&S.th.m)||0});
-    if(r)out.push({n:x.n,...r,ens:ensinouTxt(aprendeuDe(x.n))});
+    const r=lerSegunda({pausa:x.em,hoje,cc,med:med.get(x.n)||[],mud:mud.get(x.n)||[],vol:d.vol??null,minVol:(S.th&&S.th.m)||0,quem:x.freio?'o freio':'você'});
+    if(r)out.push({n:x.n,...r,freio:!!x.freio,ens:ensinouTxt(aprendeuDe(x.n))});
   }
   out.sort((a,b)=>b.motivos.length-a.motivos.length||a.dias-b.dias);
   return{L:out.slice(0,MAX),ex};
