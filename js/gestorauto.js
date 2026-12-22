@@ -66,12 +66,13 @@ export const funLigado=()=>!!(autoLigado()&&cfg().funAuto);
 export const geoLigado=()=>!!(autoLigado()&&cfg().geoAuto);
 export const horLigado=()=>!!(autoLigado()&&cfg().horAuto);
 export const rasLigado=()=>!!(autoLigado()&&cfg().rasAuto);
+export const netLigado=()=>!!(autoLigado()&&cfg().netAuto);
 export const metaLigado=()=>!!(freioLigado()&&cfg().metaAuto);
 const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zenspy-gestor/`;
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v19';
+export const VERSAO='v20';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -487,6 +488,26 @@ function politica() {
   return out;
 }
 
+// custo, cliques e vendas dos últimos 30 dias por campanha de pesquisa ativa e rede (busca do Google, parceiros de
+// pesquisa, Display): [campanha, BUSCA|PARC|DISP, custo, cliques, conv, parceiros ligados 1|0, Display ligada 1|0]
+function redes() {
+  var M = {}, liga = {}, out = [], it, k, n = 0, NOME = { SEARCH: 'BUSCA', SEARCH_PARTNERS: 'PARC', CONTENT: 'DISP' };
+  try {
+    it = AdsApp.search("SELECT campaign.name, campaign.network_settings.target_search_network, campaign.network_settings.target_content_network FROM campaign WHERE campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
+    while (it.hasNext()) { var c0 = it.next().campaign || {}, ns = c0.networkSettings || {}; if (c0.name) liga[String(c0.name)] = [ns.targetSearchNetwork ? 1 : 0, ns.targetContentNetwork ? 1 : 0]; }
+    it = AdsApp.search("SELECT campaign.name, segments.ad_network_type, metrics.cost_micros, metrics.clicks, metrics.conversions FROM campaign WHERE segments.date DURING LAST_30_DAYS AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH' AND metrics.cost_micros > 0");
+    while (it.hasNext()) {
+      var r = it.next(), c = r.campaign || {}, R = NOME[String((r.segments || {}).adNetworkType || '')], m = r.metrics || {};
+      if (!c.name || !R || !liga[c.name]) continue;
+      k = c.name + '|' + R;
+      if (!M[k]) { if (n >= 90) continue; n++; M[k] = [String(c.name), R, 0, 0, 0, liga[c.name][0], liga[c.name][1]]; }
+      M[k][2] += Number(m.costMicros || 0) / 1e6; M[k][3] += Number(m.clicks || 0); M[k][4] += Number(m.conversions || 0);
+    }
+  } catch (x) { Logger.log('Não consegui ler as redes: ' + (x && x.message || x)); return null; }
+  for (k in M) { M[k][2] = Math.round(M[k][2] * 100) / 100; M[k][4] = Math.round(M[k][4] * 100) / 100; out.push(M[k]); }
+  return out;
+}
+
 // rastreio da venda: marcação automática e ações de conversão ativas, com quanto cada uma somou na coluna
 // Conversões nos últimos 30 dias (é o que o lance e a ordem do dia contam como venda):
 // [['__auto', 1|0], [nome, categoria, 1 se principal, tipo, conversões 30 dias], ...] até 25 ações
@@ -637,7 +658,7 @@ function funil(comLink) {
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
-  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios(), ras: rastreio() });
+  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios(), ras: rastreio(), net: redes() });
   var F = (aplica && R0 && R0.freios) || [], rf = [], PA0 = [];
   for (var f = 0; f < F.length && f < 20; f++) {
     var z;
