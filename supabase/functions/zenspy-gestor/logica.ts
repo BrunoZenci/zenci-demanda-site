@@ -66,15 +66,16 @@ export function tiposFora(frase: boolean, desf: boolean, pal: boolean) {
 const palavraOk = (s: string) => s.length <= 80 && s.split(" ").length <= 10 && !/["'\[\]\\+]/.test(s);
 const lista = (v: unknown, max: number) => (Array.isArray(v) ? v : []).map((x) => limpa(x, 200)).filter(Boolean).slice(0, max);
 // linha do banco -> o que o Script recebe (só o necessário, já limpo de novo)
-export function paraScript(r: any, geo = false) {   // geo: Script v17, o único que troca o local pra Presença
+export function paraScript(r: any, geo = false, hor = false) {   // geo: Script v17 (local pra Presença, aparelho); hor: v18 (programação sem a faixa)
   if (!r || !TIPOS.has(r.tipo) || !Number.isInteger(Number(r.id))) return null;
   const campanhas = lista(r.campanhas, 20);
   if (!campanhas.length) return null;
   const itens = lista(r.itens, 20).map((s) => s.toLowerCase());
   if (["pausar_kw", "negativa", "lance", "negativa_frase", "desfazer", "palavra"].includes(r.tipo) && !itens.length) return null;
   if (r.tipo === "palavra" && (itens.length > 10 || !itens.every(palavraOk))) return null;
-  if (r.tipo === "desfazer" && (campanhas.length !== 1 || !itens.every((s) => ["parceiros", "display", "palavras", "presenca", "sem_celular", "sem_pc", "sem_tablet"].includes(s)))) return null;
+  if (r.tipo === "desfazer" && (campanhas.length !== 1 || !itens.every((s) => ["parceiros", "display", "palavras", "presenca", "sem_celular", "sem_pc", "sem_tablet", ...ITENS_HOR].includes(s)))) return null;
   if (r.tipo === "desfazer" && itens.some((s) => s === "presenca" || s.startsWith("sem_")) && !geo) return null;
+  if (r.tipo === "desfazer" && itens.some((s) => ITENS_HOR.includes(s)) && !hor) return null;
   const pct = r.pct === null || r.pct === undefined ? null : Number(r.pct);
   if (r.tipo === "orcamento" && !(pct! > 0 && pct! <= 0.2 && Number(r.de) > 0)) return null;
   if (r.tipo === "lance" && !(Number.isFinite(pct) && pct! >= -0.5 && pct! <= 0.2 && pct !== 0)) return null;
@@ -292,6 +293,25 @@ export function aparelhos(L: unknown, email: string, moeda: string, hoje = new D
     const custo = numGeo(r[2], 1e9), cliques = numGeo(r[3], 1e8), conv = numGeo(r[4], 1e7);
     if (custo === null || cliques === null || conv === null) continue;
     M.set(campanha + "|" + dev, { email, rel: "dev", dia, campanha, txt: dev, corresp: "", cliques: Math.round(cliques), custo: Math.round(custo * 100) / 100, conv: Math.round(conv * 100) / 100, imp: 0, moeda, em });
+  }
+  return [...M.values()];
+}
+
+// Horário que só gasta: o Script v18 manda [campanha, faixa, custo, cliques, conv, 1 se já tem programação] dos últimos
+// 30 dias por campanha ativa e faixa do dia (MAD, MAN, TAR, NOI). Vira linhas rel 'hor' (txt = faixa, corresp =
+// 'agenda' quando a campanha já tem programação de anúncios, dia = hoje).
+export const MAX_HOR = 120;
+export const ITENS_HOR = ["sem_madrugada", "sem_manha", "sem_tarde", "sem_noite"];
+export function horarios(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const dia = hoje.toISOString().slice(0, 10), M = new Map<string, any>();
+  for (const r of L.slice(0, MAX_HOR)) {
+    if (!Array.isArray(r)) continue;
+    const campanha = limpa(r[0], 255), fx = String(r[1] || "").toUpperCase();
+    if (!campanha || !/^(MAD|MAN|TAR|NOI)$/.test(fx) || M.has(campanha + "|" + fx)) continue;
+    const custo = numGeo(r[2], 1e9), cliques = numGeo(r[3], 1e8), conv = numGeo(r[4], 1e7);
+    if (custo === null || cliques === null || conv === null) continue;
+    M.set(campanha + "|" + fx, { email, rel: "hor", dia, campanha, txt: fx, corresp: r[5] === 1 || r[5] === true ? "agenda" : "", cliques: Math.round(cliques), custo: Math.round(custo * 100) / 100, conv: Math.round(conv * 100) / 100, imp: 0, moeda, em });
   }
   return [...M.values()];
 }

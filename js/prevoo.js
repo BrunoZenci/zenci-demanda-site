@@ -7,7 +7,7 @@
 // (support.google.com/google-ads/editor/answer/57747: cabeçalho em inglês, sem olhar caixa nem espaço; Networks com
 // "Google Search; Search Partners; Display"; "Search" liga Google e parceiros; local em linha própria, Type "Negative"
 // pra excluir). Só leitura e conta: não mexe na tela.
-import {lerCsv,numero} from './conversoes.js?v=19';
+import {lerCsv,numero} from './conversoes.js?v=20';
 import {bloqueia,tipoNeg} from './negativas.js?v=2';
 import {cname} from './util.js';
 import {ehEuropa} from './consent.js?v=2';

@@ -10,23 +10,24 @@
 // campanhas quando o prejuízo chega na trava do Piloto.
 import {S} from './state.js';
 import {esc,fmt,load,save,toast,cname} from './util.js';
-import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=38';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=110';
+import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=39';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=111';
 import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=10';
-import {leituraParcela} from './parcela.js?v=19';
-import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,geoLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=20';
+import {leituraParcela} from './parcela.js?v=20';
+import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,geoLigado,horLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=21';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=3';
 import {lerPoliticas,politicaH,textoSocorro,demoPoliticas} from './politica.js?v=2';
 import {lerMudancas,mudouH,demoMudancas,acaoDesfazer} from './gmexeu.js?v=4';
 import {lerFunil,funilH,demoFunil} from './foradoar.js?v=1';
 import {lerForaPais,foraPaisH,demoForaPais,acaoPresenca} from './forapais.js?v=2';
-import {lerAparelhos,aparelhoH,demoAparelhos,acaoAparelho} from './aparelho.js?v=2';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=15';
-import {aprendizado} from './levar.js?v=20';
-import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=8';
+import {lerAparelhos,aparelhoH,demoAparelhos,acaoAparelho} from './aparelho.js?v=3';
+import {lerHorarios,horarioH,demoHorarios,acaoHorario} from './horario.js?v=2';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=16';
+import {aprendizado} from './levar.js?v=21';
+import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=9';
 import {nomesDoRadar} from './outros.js?v=1';
-import {subirLigado,scriptCria} from './subirconta.js?v=17';
-import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=10';
+import {subirLigado,scriptCria} from './subirconta.js?v=18';
+import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=11';
 import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=2';
 import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=1';
 
@@ -174,6 +175,12 @@ export function scriptPresenca(rows){
   const v=String(e&&e.corresp||'');
   return/^v(1[7-9]|[2-9]\d|\d{3,})(\D|$)/.test(v)&&/aplica/.test(v);
 }
+// script v18+ que aplica: põe a programação de anúncios sem a faixa que só gasta
+export function scriptHorario(rows){
+  const e=(rows||[]).filter(r=>r.rel==='env').reduce((a,r)=>!a||r.em>a.em?r:a,null);
+  const v=String(e&&e.corresp||'');
+  return/^v(1[8-9]|[2-9]\d|\d{3,})(\D|$)/.test(v)&&/aplica/.test(v);
+}
 // script v12+ que aplica: põe palavra nova (termo que vendeu)
 export function scriptPalavra(rows){
   const e=(rows||[]).filter(r=>r.rel==='env').reduce((a,r)=>!a||r.em>a.em?r:a,null);
@@ -189,7 +196,7 @@ export function saude(em,agora=Date.now()){
 }
 
 /* ---------- carga (banco ou demo) ---------- */
-let MEM=null,carregando=null,MUD=[],GEO=[],DEV=[];   // MUD: mudanças do Google na tela (o botão Desfazer usa o índice)
+let MEM=null,carregando=null,MUD=[],GEO=[],DEV=[],HOR=[];   // MUD: mudanças do Google na tela (o botão Desfazer usa o índice)
 export const contaCache=()=>MEM;
 export function limparConta(){MEM=null;carregando=null}
 export function carregarConta(){
@@ -354,9 +361,11 @@ export function contaH(C,nomes,{ex=false}={}){
   const geo=geoLigado()?foraPaisH(GEO,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptPresenca(C.rows),acoes:acoesDe(),est:estadoH}):'';
   DEV=geoLigado()?lerAparelhos(C.rows):[];
   const dev=geoLigado()?aparelhoH(DEV,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptPresenca(C.rows),acoes:acoesDe(),est:estadoH}):'';
+  HOR=horLigado()?lerHorarios(C.rows):[];
+  const hor=horLigado()?horarioH(HOR,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptHorario(C.rows),acoes:acoesDe(),est:estadoH}):'';
   const tit=fazer?`${fazer} ${fazer===1?'produto pede':'produtos pedem'} uma ação hoje`:itens.length?'Nada pra mexer hoje':'Nenhuma campanha com produto do ZenSpy ainda';
   return`<div class="gfaixa gconta"><p class="agkick">📡 Tua conta do Google Ads${ex?' (exemplo)':''} <small>${L.em?`lida ${esc(hora(L.em))}`:''}</small></p>
-  ${pol}${fun}${geo}${dev}${mud}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
+  ${pol}${fun}${geo}${dev}${hor}${mud}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
   ${itens.length?`<ul>${itens.map(x=>linhaProduto(x,ex)).join('')}</ul>`:''}
   ${L.soltas.length?`<ul class="gsoltas">${L.soltas.slice(0,3).map(c=>soltaH(c,nomes,L.moeda)).join('')}</ul>`:''}
   <p class="cnote">Números que o script mandou da tua conta${pilotoLigado()?'':' (só leitura)'}. Cada ordem usa a comissão do Piloto e a mesma régua dele; uma mudança por vez e uns 3 dias pra ver o efeito.${ex?' Na tua conta, vêm os teus números todo dia.':''}${pilotoLigado()?' Com ✅ Aplicar na conta, o script faz a mudança por você depois que você confirma.':''}</p></div>`;
@@ -366,7 +375,7 @@ export function contaH(C,nomes,{ex=false}={}){
 export function painelContaH(nomes){
   const C=MEM;
   if(!C)return'';
-  if(C.demo){if(!C.rows&&nomes&&nomes.length){nomesDemo(nomes);C.rows=demoRows(nomes);C.freios=demoFreios(nomes,{[nomes[0]]:`${nomes[0]} · US`,[nomes[2]]:`${nomes[2]} · teste`});C.subidas=demoSubidas(nomes,'',{titulos,negativas:NEGATIVAS});if(acelLigado())C.acel=demoAcel(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(metaLigado())C.metas=demoMeta(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(polLigado())C.rows.push(...demoPoliticas(nomes));if(mudLigado())C.rows.push(...demoMudancas(nomes));if(funLigado())C.rows.push(...demoFunil(nomes));if(geoLigado())C.rows.push(...demoForaPais(nomes),...demoAparelhos(nomes))}return C.rows?contaH(C,Object.keys(S.products),{ex:true}):''}
+  if(C.demo){if(!C.rows&&nomes&&nomes.length){nomesDemo(nomes);C.rows=demoRows(nomes);C.freios=demoFreios(nomes,{[nomes[0]]:`${nomes[0]} · US`,[nomes[2]]:`${nomes[2]} · teste`});C.subidas=demoSubidas(nomes,'',{titulos,negativas:NEGATIVAS});if(acelLigado())C.acel=demoAcel(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(metaLigado())C.metas=demoMeta(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(polLigado())C.rows.push(...demoPoliticas(nomes));if(mudLigado())C.rows.push(...demoMudancas(nomes));if(funLigado())C.rows.push(...demoFunil(nomes));if(geoLigado())C.rows.push(...demoForaPais(nomes),...demoAparelhos(nomes));if(horLigado())C.rows.push(...demoHorarios(nomes))}return C.rows?contaH(C,Object.keys(S.products),{ex:true}):''}
   if(C.rows&&C.rows.length)return contaH(C,Object.keys(S.products));
   if(C.off||load(KD,0))return'';
   return convidarH();
@@ -445,16 +454,18 @@ export async function aprovarBons(n,btn,rerender){
 }
 // aprova tirar o aparelho que só gasta (-100%)
 export async function aprovarAparelho(i,btn,rerender){return aprovarLinha(acaoAparelho(DEV[+i]),btn,rerender,'tira o aparelho')}
+// aprova tirar a faixa do dia que só gasta (programação de anúncios)
+export async function aprovarHorario(i,btn,rerender){return aprovarLinha(acaoHorario(HOR[+i]),btn,rerender,'tira esse horário',scriptHorario)}
 // aprova trocar o local da campanha pra Presença (gente fora do país)
 export async function aprovarPresenca(i,btn,rerender){return aprovarLinha(acaoPresenca(GEO[+i]),btn,rerender,'troca o local')}
-async function aprovarLinha(linha,btn,rerender,faz){
+async function aprovarLinha(linha,btn,rerender,faz,novo=scriptPresenca){
   if(!linha)return;
   if(btn)btn.disabled=true;
   if(S.demo||(MEM&&MEM.demo)){MEM.acoes=[{...linha,id:Date.now(),estado:'aprovada',criado_em:new Date().toISOString()},...acoesDe()];rerender();toast(`Na demo nada vai pra conta. Na tua, o script ${faz} na próxima execução.`);return}
   if(!S.sb||!S.email){toast('Entra com a tua conta do ZenSpy pra aprovar.');if(btn)btn.disabled=false;return}
   try{const{data,error}=await S.sb.from('gestor_acoes').insert(linha).select('id,produto,tipo,campanhas,itens,estado,texto,criado_em,aplicado_em,resposta').single();
     if(error||!data){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false;return}
-    MEM.acoes=[data,...acoesDe()];rerender();toast(scriptPresenca(MEM.rows)?`Aprovado. O script ${faz} na próxima execução.`:'Aprovado. Troca o script na conta pelo novo pra ele fazer isso.');
+    MEM.acoes=[data,...acoesDe()];rerender();toast(novo(MEM.rows)?`Aprovado. O script ${faz} na próxima execução.`:'Aprovado. Troca o script na conta pelo novo pra ele fazer isso.');
   }catch(e){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false}
 }
 // aprova o desfazer de uma mudança do Google (na demo fica só na tela)
@@ -586,7 +597,7 @@ export async function desligarMeta(id,btn,rerender){
 function abrirSocorroPol(P){
   if(!P)return;
   const n=produtoDaCampanha(P.campanha,Object.keys(S.products||{}));
-  import('./socorro.js?v=41').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
+  import('./socorro.js?v=42').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
 }
 // cliques e escolhas na faixa (el = o bloco do painel)
 export function ligarConta(el,rerender,{frase}={}){
@@ -617,6 +628,9 @@ export function ligarConta(el,rerender,{frase}={}){
     const a1=e.target.closest('[data-ap1]');if(a1){const c=a1.closest('li').querySelector('[data-apc]');if(c)c.hidden=!c.hidden;return}
     if(e.target.closest('[data-apn]')){const c=e.target.closest('[data-apc]');if(c)c.hidden=true;return}
     const ak=e.target.closest('[data-apk]');if(ak){aprovarAparelho(ak.dataset.apk,ak,rerender);return}
+    const h1=e.target.closest('[data-hr1]');if(h1){const c=h1.closest('li').querySelector('[data-hrc]');if(c)c.hidden=!c.hidden;return}
+    if(e.target.closest('[data-hrn]')){const c=e.target.closest('[data-hrc]');if(c)c.hidden=true;return}
+    const hk=e.target.closest('[data-hrk]');if(hk){aprovarHorario(hk.dataset.hrk,hk,rerender);return}
     const ca=e.target.closest('[data-acanc]');if(ca){cancelar(ca.dataset.acanc,ca,rerender);return}
     const fl=e.target.closest('[data-fliga]');if(fl){const c=fl.closest('li').querySelector('[data-fconf]');if(c)c.hidden=!c.hidden;return}
     if(e.target.closest('[data-fnao]')){const c=e.target.closest('[data-fconf]');if(c)c.hidden=true;return}

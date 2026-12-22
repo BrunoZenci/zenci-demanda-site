@@ -4,11 +4,11 @@ import {$,esc,fmt,nf,usd,cname,listPt,load,save,toast,fmtData} from './util.js';
 import {sinalPais,perTxt,ofertas} from './stats.js?v=14';
 import {checar,htmlChecagem} from './checador.js?v=4';
 import {caixaRadar,ligarRadar} from './radar.js?v=5';
-import {caixaConversoes,ligarConversoes} from './conversoes.js?v=19';
+import {caixaConversoes,ligarConversoes} from './conversoes.js?v=20';
 import {caixaPrevia,ligarPrevia} from './previa.js?v=3';
 import {recursos,caixaRecursos,textoRecursos,linhasRecursos} from './recursos.js?v=3';
-import {caixaPagina,ligarPagina,idiomaInicial,carregarFicha,dadosDe} from './pagina.js?v=33';
-import {recursoPreco,caixaPreco} from './preco.js?v=18';
+import {caixaPagina,ligarPagina,idiomaInicial,carregarFicha,dadosDe} from './pagina.js?v=34';
+import {recursoPreco,caixaPreco} from './preco.js?v=19';
 import {nomeEmpresa,caixaNome,resultadoNome} from './nomeemp.js?v=1';
 import {ANUNCIO,IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {palavrasLocais,negativasLocais,NOME_LINGUA} from './idioma/palavras.js?v=2';
@@ -19,8 +19,8 @@ import {caixaAntes,ligarAntes} from './antes.js?v=5';
 import {caixaForca} from './forca.js?v=3';
 import {bloqueadaPor} from './negativas.js?v=2';
 import {ONDE_DESLIGA} from './autoaplic.js?v=1';
-import {PAIS_EN} from './prevoo.js?v=20';
-import {caixaSubir,ligarSubir,subirLigado} from './subirconta.js?v=17';
+import {PAIS_EN} from './prevoo.js?v=21';
+import {caixaSubir,ligarSubir,subirLigado} from './subirconta.js?v=18';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
