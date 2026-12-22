@@ -65,6 +65,9 @@ window.ZENCI_CONFIG = {
   // a programação de anúncios sem ela). true SÓ depois de rodar supabase/gestor_horario.sql e publicar a zenspy-gestor nova.
   horAuto: true,
   rasAuto: true,
+  // Rede que só gasta (script v20 lê o gasto por rede; a faixa da conta mostra parceiros de pesquisa ou Display sem venda e o
+  // botão desliga na campanha). true SÓ depois de rodar supabase/gestor_redes.sql e publicar a zenspy-gestor nova.
+  netAuto: true,
   funAuto: true,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,

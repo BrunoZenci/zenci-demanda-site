@@ -6,7 +6,7 @@
 // sobe tudo na ação "ZenSpy - Compra" (cria se faltar). Ligado com config vendasAuto.
 import {S} from './state.js';
 import {$,esc,fmt,load,save,toast} from './util.js';
-import {pilotoLigado,NOME_CONV} from './gestorauto.js?v=22';
+import {pilotoLigado,NOME_CONV} from './gestorauto.js?v=23';
 
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
 export const vendasLigado=()=>!!(pilotoLigado()&&cfg().vendasAuto);

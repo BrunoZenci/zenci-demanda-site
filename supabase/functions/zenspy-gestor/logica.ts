@@ -316,6 +316,25 @@ export function horarios(L: unknown, email: string, moeda: string, hoje = new Da
   return [...M.values()];
 }
 
+// Rede que só gasta (Script v20, supabase/gestor_redes.sql): [campanha, BUSCA|PARC|DISP, custo, cliques, conv,
+// parceiros ligados 1|0, Display ligada 1|0] dos últimos 30 dias por campanha de pesquisa ativa e rede. Vira linhas
+// rel 'net' (txt = rede, corresp = o que ainda está ligado: 'P' parceiros, 'D' Display, dia = hoje).
+export const MAX_NET = 90;
+export function redes(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const dia = hoje.toISOString().slice(0, 10), M = new Map<string, any>();
+  for (const r of L.slice(0, MAX_NET)) {
+    if (!Array.isArray(r)) continue;
+    const campanha = limpa(r[0], 255), rede = String(r[1] || "").toUpperCase();
+    if (!campanha || !/^(BUSCA|PARC|DISP)$/.test(rede) || M.has(campanha + "|" + rede)) continue;
+    const custo = numGeo(r[2], 1e9), cliques = numGeo(r[3], 1e8), conv = numGeo(r[4], 1e7);
+    if (custo === null || cliques === null || conv === null) continue;
+    const liga = (r[5] === 1 || r[5] === true ? "P" : "") + (r[6] === 1 || r[6] === true ? "D" : "");
+    M.set(campanha + "|" + rede, { email, rel: "net", dia, campanha, txt: rede, corresp: liga, cliques: Math.round(cliques), custo: Math.round(custo * 100) / 100, conv: Math.round(conv * 100) / 100, imp: 0, moeda, em });
+  }
+  return [...M.values()];
+}
+
 // Rastreio da venda (Script v19, supabase/gestor_rastreio.sql): [['__auto', 1|0], [ação, categoria, 1 se principal,
 // tipo, conversões 30 dias], ...]. Vira linhas rel 'ras' com campanha '__conta': a marcação automática em txt '__auto'
 // (corresp '1' ou '0') e cada ação em txt = nome, corresp = categoria|principal|tipo, conv = conversões.
