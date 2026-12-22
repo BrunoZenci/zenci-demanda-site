@@ -42,6 +42,7 @@ import {ligarAdsEnxutos} from './adsmapa.js?v=1';
 import {ligarOfertasEnxutas} from './ofenx.js?v=1';
 import {ligarPilotoPassos} from './pilpasso.js?v=1';
 import {ligarContinuar} from './continuar.js?v=1';
+import {ligarSegunda} from './segunda.js?v=1';
 import {ligarPrints} from './referencia.js?v=13';
 import {ligarCasos,carregarCasos,casosVitrine} from './casos.js?v=1';
 import {ligarIA,mostrarIA} from './ia.js?v=2';
@@ -291,6 +292,7 @@ function ligarEventos(){
   ligarAdsEnxutos();  // no só o essencial, as leituras em volta dos anúncios do dossiê viram atalhos
   ligarOfertasEnxutas();  // no só o essencial, Onde promover mostra a melhor oferta e guarda as outras plataformas
   ligarPilotoPassos();  // no só o essencial, o Piloto abre só o passo em que a pessoa está
+  ligarSegunda();  // faixa "Segunda chance": produto pausado cujo mercado mudou depois da pausa
   ligarContinuar();  // faixa "Continuar de onde parou" com o próximo passo do Piloto de cada produto começado
   const fechaNovid=()=>{$('novid').hidden=true;save('zs_novid',NOVID)};
   $('novidX').addEventListener('click',fechaNovid);
