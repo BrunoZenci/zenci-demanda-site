@@ -337,6 +337,36 @@ export function resultadosAcel(L: unknown) {
   return out;
 }
 
+// Meta de CPA automática (supabase/gestor_meta.sql, ideia 80): a meta armada vira o que o Script v15 confere 1x por dia.
+// Só vai meta na moeda da conta (empate e meta final convertidos no painel com a cotação do assinante).
+export const MAX_METAS = 10;
+export function paraMeta(r: any, moeda = "") {
+  if (!r || !Number.isInteger(Number(r.id)) || r.estado !== "armado") return null;
+  const campanha = limpa(r.campanha, 255);
+  const empate = Math.round(Number(r.empate) * 100) / 100, alvo = Math.round(Number(r.alvo) * 100) / 100;
+  const atual = r.meta_atual === null || r.meta_atual === undefined || r.meta_atual === "" ? null : Math.round(Number(r.meta_atual) * 100) / 100;
+  const ultimo = r.ultimo_em ? String(r.ultimo_em).slice(0, 10) : "";
+  if (!campanha || !(empate > 0 && empate <= 1e6) || !(alvo > 0 && alvo < empate) || (atual !== null && !(atual > 0 && atual <= 1e6)) || (ultimo && !DATA.test(ultimo))) return null;
+  if (moeda && moedaOk(r.moeda) !== moeda) return null;
+  return { id: Number(r.id), campanha, empate, alvo, atual, ultimo };
+}
+// resposta do Script: [{id, meta, mudou, dia, msg}] -> o que gravar (só ids novos; meta com 2 casas; dia da conta)
+export function resultadosMeta(L: unknown) {
+  if (!Array.isArray(L)) return [];
+  const vistos = new Set<number>(), out: { id: number; mudou: boolean; meta: number | null; dia: string; resposta: string }[] = [];
+  for (const r of L.slice(0, MAX_METAS * 3)) {
+    const id = Number(r && r.id);
+    if (!Number.isInteger(id) || id <= 0 || vistos.has(id)) continue;
+    vistos.add(id);
+    const m = r.meta === null || r.meta === undefined || r.meta === "" ? NaN : Math.round(Number(r.meta) * 100) / 100;
+    const ok = Number.isFinite(m) && m > 0 && m <= 1e6;
+    const dia = DATA.test(String(r.dia || "")) ? String(r.dia) : "";
+    const mudou = r.mudou === true && !!dia && ok;
+    out.push({ id, mudou, meta: ok ? m : null, dia: mudou ? dia : "", resposta: limpa(r.msg, 300) });
+  }
+  return out;
+}
+
 // Reembolso desfaz a venda (supabase/gestor_reembolso.sql): o postback de reembolso ou estorno vira {reembolso} pra
 // marcar_reembolso_de achar a venda; a venda que já subiu vai pro Script v14 como retratação (RETRACT).
 export function daReembolso(pega: (...k: string[]) => string, agora = Date.now()) {
