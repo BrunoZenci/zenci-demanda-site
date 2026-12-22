@@ -69,12 +69,13 @@ export const rasLigado=()=>!!(autoLigado()&&cfg().rasAuto);
 export const netLigado=()=>!!(autoLigado()&&cfg().netAuto);
 export const qsLigado=()=>!!(autoLigado()&&cfg().qsAuto);
 export const titLigado=()=>!!(autoLigado()&&cfg().titAuto);
+export const apaLigado=()=>!!(autoLigado()&&cfg().apaAuto);
 export const metaLigado=()=>!!(freioLigado()&&cfg().metaAuto);
 const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zenspy-gestor/`;
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v23';
+export const VERSAO='v24';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -599,6 +600,35 @@ function recursosAnuncio() {
   return out.slice(0, 160);
 }
 
+// campanhas de pesquisa ativas e o que o Google diz delas: status principal, motivos, impressões e custo dos últimos
+// 7 dias e quantas palavras ativas estão com volume de pesquisa baixo, abaixo do lance da primeira página (só lance
+// manual) ou reprovadas: [campanha, status, [motivos], impressões, custo, palavras, raras, abaixo, reprovadas],
+// as 20 com menos impressões
+function paradas() {
+  var C = {}, out = [], it, r, nm, k;
+  try {
+    it = AdsApp.search("SELECT campaign.name, campaign.primary_status, campaign.primary_status_reasons, campaign.bidding_strategy_type FROM campaign WHERE campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
+    while (it.hasNext()) {
+      r = it.next(); var cp = r.campaign || {}; nm = String(cp.name || '');
+      if (!nm) continue;
+      C[nm] = [nm, String(cp.primaryStatus || ''), (cp.primaryStatusReasons || []).slice(0, 6).map(String), 0, 0, 0, 0, 0, 0, String(cp.biddingStrategyType || '') === 'MANUAL_CPC'];
+    }
+    it = AdsApp.search("SELECT campaign.name, metrics.impressions, metrics.cost_micros FROM campaign WHERE campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH' AND segments.date DURING LAST_7_DAYS");
+    while (it.hasNext()) { r = it.next(); nm = String((r.campaign || {}).name || ''); if (!C[nm]) continue; var m = r.metrics || {}; C[nm][3] += Number(m.impressions || 0); C[nm][4] += Number(m.costMicros || 0) / 1e6; }
+    it = AdsApp.search("SELECT campaign.name, ad_group_criterion.system_serving_status, ad_group_criterion.approval_status, ad_group_criterion.effective_cpc_bid_micros, ad_group_criterion.position_estimates.first_page_cpc_micros FROM ad_group_criterion WHERE ad_group_criterion.type = 'KEYWORD' AND ad_group_criterion.negative = FALSE AND ad_group_criterion.status = 'ENABLED' AND ad_group.status = 'ENABLED' AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
+    while (it.hasNext()) {
+      r = it.next(); nm = String((r.campaign || {}).name || ''); if (!C[nm]) continue;
+      var g = r.adGroupCriterion || {}, pe = g.positionEstimates || {}, fp = Number(pe.firstPageCpcMicros || 0), lc = Number(g.effectiveCpcBidMicros || 0);
+      C[nm][5]++;
+      if (g.systemServingStatus === 'RARELY_SERVED') C[nm][6]++;
+      if (C[nm][9] && fp > 0 && lc > 0 && lc < fp) C[nm][7]++;
+      if (g.approvalStatus === 'DISAPPROVED') C[nm][8]++;
+    }
+  } catch (x) { Logger.log('Não consegui ler o status das campanhas: ' + (x && x.message || x)); return null; }
+  for (k in C) { C[k][4] = Math.round(C[k][4] * 100) / 100; out.push(C[k].slice(0, 9)); }
+  return out.sort(function (a, b) { return a[3] - b[3]; }).slice(0, 20);
+}
+
 // rastreio da venda: marcação automática e ações de conversão ativas, com quanto cada uma somou na coluna
 // Conversões nos últimos 30 dias (é o que o lance e a ordem do dia contam como venda):
 // [['__auto', 1|0], [nome, categoria, 1 se principal, tipo, conversões 30 dias], ...] até 25 ações
@@ -749,7 +779,7 @@ function funil(comLink) {
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
-  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios(), ras: rastreio(), net: redes(), qs: qualidadeKw(), tit: recursosAnuncio() });
+  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios(), ras: rastreio(), net: redes(), qs: qualidadeKw(), tit: recursosAnuncio(), apa: paradas() });
   var F = (aplica && R0 && R0.freios) || [], rf = [], PA0 = [];
   for (var f = 0; f < F.length && f < 20; f++) {
     var z;

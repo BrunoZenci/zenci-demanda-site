@@ -364,6 +364,29 @@ export function qualidadeKw(L: unknown, email: string, moeda: string, hoje = new
   return [...M.values()];
 }
 
+// Campanha que não aparece (Script v24, supabase/gestor_aparece.sql): [campanha, status principal, [motivos],
+// impressões 7 dias, custo 7 dias, palavras ativas, com volume baixo, abaixo da primeira página, reprovadas], até 20.
+// Vira linhas rel 'apa' (txt = motivos separados por vírgula ou '-', corresp = "status|palavras|reprovadas",
+// cliques = volume baixo, conv = abaixo da primeira página, imp e custo = 7 dias).
+export const MAX_APA = 20;
+const codApa = (x: unknown) => { const s = String(x ?? "").toUpperCase(); return /^[A-Z_]{1,40}$/.test(s) ? s : ""; };
+export function paradas(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const dia = hoje.toISOString().slice(0, 10), M = new Map<string, any>();
+  for (const r of L.slice(0, MAX_APA)) {
+    if (!Array.isArray(r)) continue;
+    const campanha = limpa(r[0], 255), st = codApa(r[1]).slice(0, 13);
+    if (!campanha || M.has(campanha)) continue;
+    const mot = (Array.isArray(r[2]) ? r[2] : []).map(codApa).filter(Boolean).slice(0, 6);
+    const imp = numGeo(r[3], 2e9), custo = numGeo(r[4], 1e9), kws = numGeo(r[5], 1e6), raras = numGeo(r[6], 1e6), abaixo = numGeo(r[7], 1e6), reprov = numGeo(r[8], 1e6);
+    if ([imp, custo, kws, raras, abaixo, reprov].some((x) => x === null)) continue;
+    let txt = "";
+    for (const m of mot) if ((txt ? txt.length + 1 : 0) + m.length <= 200) txt += (txt ? "," : "") + m;
+    M.set(campanha, { email, rel: "apa", dia, campanha, txt: txt || "-", corresp: `${st}|${Math.round(kws!)}|${Math.round(reprov!)}`.slice(0, 30), cliques: Math.round(raras!), conv: Math.round(abaixo!), imp: Math.round(imp!), custo: Math.round(custo! * 100) / 100, moeda, em });
+  }
+  return [...M.values()];
+}
+
 // Títulos e descrições (Script v22, supabase/gestor_titulos.sql): [campanha, id do anúncio, 'H' ou 'D', texto,
 // impressões 30 dias, 1 se fixado] dos 8 anúncios responsivos ativos que mais apareceram, até 160 recursos. Vira linhas
 // rel 'tit' (txt = texto, corresp = "id|H|0", imp = impressões, dia = hoje).

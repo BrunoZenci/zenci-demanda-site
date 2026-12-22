@@ -321,7 +321,7 @@ function baixar(){
 export const tipoSocorro=c=>c.status==='suspensa'||/suspen|suspend/i.test(c.motivo||'')?'conta':'anuncio';
 function abrirNoSocorro(c){
   const d=$('contasD');d.close?d.close():d.removeAttribute('open');
-  import('./socorro.js?v=46').then(m=>m.abrirSocorro({texto:c.motivo||'',tipo:tipoSocorro(c),produto:listaProdutos(c)[0]||''}))
+  import('./socorro.js?v=47').then(m=>m.abrirSocorro({texto:c.motivo||'',tipo:tipoSocorro(c),produto:listaProdutos(c)[0]||''}))
     .catch(e=>{console.error(e);toast('Não deu pra abrir o Socorro agora. Recarrega a página.')});
 }
 
