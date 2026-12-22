@@ -55,7 +55,7 @@ function botaoH(g,i,{aplica,podeAplicar,acoes,est}){
 }
 export function aparelhoH(G,{ex=false,aplica=false,podeAplicar=false,acoes=[],est=null}={}){
   if(!G||!G.length)return'';
-  const li=G.slice(0,5).map((g,i)=>`<li class="ggeo g"><span>📵 Na campanha <b>${esc(g.campanha)}</b>, o <b>${esc(NOME[g.dev])}</b> gastou ${esc(din(g.custo,g.moeda))} (${Math.round(g.pct*100)}% do gasto, ${g.cliques} ${g.cliques===1?'clique':'cliques'}) em 30 dias sem nenhuma venda. Os outros aparelhos venderam ${esc(vd(g.vendas))}, a maioria no ${esc(NOME[g.bom])}.</span>${botaoH(g,i,{aplica,podeAplicar,acoes,est})}</li>`).join('');
+  const li=G.slice(0,5).map((g,i)=>`<li class="ggeo g"><span>📵 Na campanha <b>${esc(g.campanha)}</b>, o <b>${esc(NOME[g.dev])}</b> gastou ${esc(din(g.custo,g.moeda))} (${Math.round(g.pct*100)}% do gasto, ${g.cliques} ${g.cliques===1?'clique':'cliques'}) em 30 dias sem nenhuma venda. Os outros aparelhos trouxeram ${esc(vd(g.vendas))}, a maioria no ${esc(NOME[g.bom])}.</span>${botaoH(g,i,{aplica,podeAplicar,acoes,est})}</li>`).join('');
   return`<div class="ggeob"><p class="gctit"><b>Aparelho que só gasta</b></p><ul>${li}</ul>
   <p class="cnote">Do relatório de dispositivos da tua conta${ex?' (aqui é um exemplo)':''}. Página de review costuma vender mais num aparelho que no outro; com 30 dias sem venda num deles e vendas no resto, tirar esse aparelho guarda verba pro que vende. Se a página mudou nesses dias, espera mais antes de decidir.</p></div>`;
 }

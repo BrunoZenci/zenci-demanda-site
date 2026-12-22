@@ -48,6 +48,11 @@
 // o gasto dos últimos 14 dias com quem estava fora do local escolhido (user_location_view, targeting_location falso)
 // e o tipo de local da campanha. Campanha sem nenhuma linha "dentro do local" fica de fora (sem local escolhido). Com o
 // Piloto que aplica, a ação desfazer com o item 'presenca' troca o local da campanha pra Presença.
+// Horário que só gasta (script v18, supabase/gestor_horario.sql): na chamada leve o script manda, por campanha ativa e
+// faixa do dia (madrugada, manhã, tarde, noite, no fuso da conta), custo, cliques e vendas dos últimos 30 dias, e se a
+// campanha já tem programação de anúncios. Com o Piloto que aplica, a ação desfazer com o item sem_madrugada,
+// sem_manha, sem_tarde ou sem_noite põe uma programação com as outras faixas, todos os dias, só em campanha sem
+// programação; se o Google recusar no meio, tira o que já pôs.
 import {S} from './state.js';
 
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
@@ -59,12 +64,13 @@ export const polLigado=()=>!!(autoLigado()&&cfg().polAuto);
 export const mudLigado=()=>!!(autoLigado()&&cfg().mudAuto);
 export const funLigado=()=>!!(autoLigado()&&cfg().funAuto);
 export const geoLigado=()=>!!(autoLigado()&&cfg().geoAuto);
+export const horLigado=()=>!!(autoLigado()&&cfg().horAuto);
 export const metaLigado=()=>!!(freioLigado()&&cfg().metaAuto);
 const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zenspy-gestor/`;
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v17';
+export const VERSAO='v18';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -235,6 +241,26 @@ function desfazer(c, itens) {
     if (!pl.hasNext()) return { ok: false, msg: 'Não achei esse aparelho na campanha.' };
     var p = pl.next();
     try { if (p.getBidModifier() !== 0) { p.setBidModifier(0); feito++; } } catch (x) { return { ok: false, msg: 'O Google recusou: ' + String(x && x.message || x).slice(0, 200) }; }
+  }
+  var HOR = { sem_madrugada: [0, 6], sem_manha: [6, 12], sem_tarde: [12, 18], sem_noite: [18, 24] }, corta = [], k;
+  for (k in HOR) if (quer[k]) corta.push(HOR[k]);
+  if (corta.length) {
+    if (c.targeting().adSchedules().get().hasNext()) return { ok: false, msg: 'A campanha já tem programação de anúncios: o ZenSpy não mexe nela. Tira esse horário na mão, em Programação de anúncios.' };
+    var fx = [], a0 = null, h, dias = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'], postos = [], d, j;
+    for (h = 0; h <= 24; h++) {
+      var fica = h < 24 && !corta.some(function (x) { return h >= x[0] && h < x[1]; });
+      if (fica && a0 === null) a0 = h;
+      if (!fica && a0 !== null) { fx.push([a0, h]); a0 = null; }
+    }
+    if (!fx.length) return { ok: false, msg: 'Não sobraria nenhum horário na campanha.' };
+    for (d = 0; d < dias.length; d++) for (j = 0; j < fx.length; j++) {
+      var op = c.addAdSchedule({ dayOfWeek: dias[d], startHour: fx[j][0], startMinute: 0, endHour: fx[j][1], endMinute: 0 });
+      if (!op.isSuccessful()) {
+        for (var q = 0; q < postos.length; q++) try { postos[q].remove(); } catch (x) {}
+        return { ok: false, msg: 'O Google recusou a programação: ' + String((op.getErrors && op.getErrors().join('; ')) || '').slice(0, 200) };
+      }
+      postos.push(op.getResult()); feito++;
+    }
   }
   if (quer.palavras) {
     var tz = AdsApp.currentAccount().getTimeZone(), de = Utilities.formatDate(new Date(Date.now() - 13 * 864e5), tz, 'yyyy-MM-dd'), ate = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss'), rns = [], alvo = [];
@@ -460,6 +486,26 @@ function politica() {
   return out;
 }
 
+// custo, cliques e vendas dos últimos 30 dias por campanha ativa e faixa do dia, no fuso da conta:
+// [campanha, faixa (MAD 0-6h, MAN 6-12h, TAR 12-18h, NOI 18-24h), custo, cliques, conv, 1 se já tem programação]
+function horarios() {
+  var M = {}, ag = {}, out = [], it, k, n = 0, B = ['MAD', 'MAN', 'TAR', 'NOI'];
+  try {
+    it = AdsApp.search("SELECT campaign.name FROM campaign_criterion WHERE campaign_criterion.type = 'AD_SCHEDULE' AND campaign.status = 'ENABLED'");
+    while (it.hasNext()) ag[String((it.next().campaign || {}).name || '')] = 1;
+    it = AdsApp.search("SELECT campaign.name, segments.hour, metrics.cost_micros, metrics.clicks, metrics.conversions FROM campaign WHERE segments.date DURING LAST_30_DAYS AND campaign.status = 'ENABLED' AND metrics.cost_micros > 0");
+    while (it.hasNext()) {
+      var r = it.next(), c = r.campaign || {}, h = Number((r.segments || {}).hour), m = r.metrics || {};
+      if (!c.name || !(h >= 0 && h < 24)) continue;
+      k = c.name + '|' + B[Math.floor(h / 6)];
+      if (!M[k]) { if (n >= 120) continue; n++; M[k] = [String(c.name), B[Math.floor(h / 6)], 0, 0, 0, ag[c.name] ? 1 : 0]; }
+      M[k][2] += Number(m.costMicros || 0) / 1e6; M[k][3] += Number(m.clicks || 0); M[k][4] += Number(m.conversions || 0);
+    }
+  } catch (x) { Logger.log('Não consegui ler os horários: ' + (x && x.message || x)); return null; }
+  for (k in M) { M[k][2] = Math.round(M[k][2] * 100) / 100; M[k][4] = Math.round(M[k][4] * 100) / 100; out.push(M[k]); }
+  return out;
+}
+
 // custo, cliques e vendas dos últimos 30 dias por campanha ativa e aparelho: [campanha, aparelho, custo, cliques, conv]
 function aparelhos() {
   var out = [], it;
@@ -570,7 +616,7 @@ function funil(comLink) {
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
-  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos() });
+  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios() });
   var F = (aplica && R0 && R0.freios) || [], rf = [], PA0 = [];
   for (var f = 0; f < F.length && f < 20; f++) {
     var z;
