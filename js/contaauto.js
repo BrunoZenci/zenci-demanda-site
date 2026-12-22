@@ -27,6 +27,7 @@ import {lerQualidade,qualidadeH,demoQualidade} from './qualidade.js?v=1';
 import {lerTitulos,titulosH,demoTitulos,trocas,acaoTitulo,scriptTitulo} from './titfracos.js?v=4';
 import {lerRastreio,rastreioH,demoRastreio} from './rastreio.js?v=6';
 import {lerParadas,paradasH,demoParadas} from './naoaparece.js?v=1';
+import {irmaosDe,irmaosH} from './irmao.js?v=1';
 import {lerQuedas,quedasH,demoQuedas} from './caiuconta.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {delta} from './stats.js?v=14';
@@ -356,6 +357,9 @@ export function contaH(C,nomes,{ex=false}={}){
   itens.sort((a,b)=>(a.O?ord[a.O.c]:4)-(b.O?ord[b.O.c]:4)||((b.tot||{}).custo||0)-((a.tot||{}).custo||0));
   const pa=ex||scriptAplica(C.rows),fz=ex||scriptFreia(C.rows),fr=ex||scriptFrase(C.rows);const cr=ex||scriptCriaRows(C.rows),pl=ex||scriptPalavra(C.rows),xa=ex||scriptAcelera(C.rows),xm=ex||scriptMeta(C.rows);for(const x of itens){x.moeda=L.moeda||'USD';x.podeAplicar=pa;x.freia=fz;x.frase=fr;x.cot=cot;x.cria=cr;x.pal=pl;x.acelera=xa;x.ajusta=xm}
   ULT=itens;
+  // repetir o que deu certo (ideia 94): produto escalando aponta produtos irmãos do radar ainda sem teste
+  const naConta=L.prods.map(P=>P.n);
+  const irm=irmaosH(itens.filter(x=>x.O&&x.O.c==='e').map(x=>{const cc=gd(x.n).cc||paisDaCampanha(x.n);return{n:x.n,cc,I:irmaosDe(x.n,{cc,fora:naConta})}}),{ex});
   const fazer=itens.filter(x=>x.O&&x.O.c!=='a').length;
   const ont=L.ontem.dia?`<p class="gcontem">${esc(dm(L.ontem.dia))}: ${esc(dinheiro(L.ontem.custo,L.moeda||'USD'))} gastos e ${fmt(Math.round(L.ontem.conv*10)/10)} ${Math.round(L.ontem.conv)===1?'venda':'vendas'} em ${fmt(L.ontem.camps)} ${L.ontem.camps===1?'campanha':'campanhas'}.</p>`:'';
   const aviso=sd.st==='parado'?`<p class="gcaviso">⚠ O script não manda nada desde ${esc(hora(L.em))}. No Google Ads, abre <b>Scripts</b> e confere se ele está ativo, com frequência <b>Diariamente</b>, e se a última execução deu erro (link <b>Registros</b>). A ordem abaixo é de números velhos.</p>`:'';
@@ -384,6 +388,7 @@ export function contaH(C,nomes,{ex=false}={}){
   return`<div class="gfaixa gconta"><p class="agkick">📡 Tua conta do Google Ads${ex?' (exemplo)':''} <small>${L.em?`lida ${esc(hora(L.em))}`:''}</small></p>
   ${apa}${ras}${pol}${fun}${cai}${geo}${dev}${hor}${net}${qs}${tf}${mud}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
   ${itens.length?`<ul>${itens.map(x=>linhaProduto(x,ex)).join('')}</ul>`:''}
+  ${irm}
   ${L.soltas.length?`<ul class="gsoltas">${L.soltas.slice(0,3).map(c=>soltaH(c,nomes,L.moeda)).join('')}</ul>`:''}
   <p class="cnote">Números que o script mandou da tua conta${pilotoLigado()?'':' (só leitura)'}. Cada ordem usa a comissão do Piloto e a mesma régua dele; uma mudança por vez e uns 3 dias pra ver o efeito.${ex?' Na tua conta, vêm os teus números todo dia.':''}${pilotoLigado()?' Com ✅ Aplicar na conta, o script faz a mudança por você depois que você confirma.':''}</p></div>`;
 }
