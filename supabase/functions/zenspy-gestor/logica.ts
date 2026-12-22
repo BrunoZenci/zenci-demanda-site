@@ -75,7 +75,7 @@ export function trocaOk(s: string) {
 }
 const lista = (v: unknown, max: number) => (Array.isArray(v) ? v : []).map((x) => limpa(x, 200)).filter(Boolean).slice(0, max);
 // linha do banco -> o que o Script recebe (só o necessário, já limpo de novo)
-export function paraScript(r: any, geo = false, hor = false) {   // geo: Script v17 (local pra Presença, aparelho); hor: v18 (programação sem a faixa)
+export function paraScript(r: any, geo = false, hor = false, aim = false) {   // geo: Script v17 (local pra Presença, aparelho); hor: v18 (programação sem a faixa); aim: v25 (desliga o AI Max)
   if (!r || !TIPOS.has(r.tipo) || !Number.isInteger(Number(r.id))) return null;
   const campanhas = lista(r.campanhas, 20);
   if (!campanhas.length) return null;
@@ -83,7 +83,8 @@ export function paraScript(r: any, geo = false, hor = false) {   // geo: Script 
   if (["pausar_kw", "negativa", "lance", "negativa_frase", "desfazer", "palavra", "titulo"].includes(r.tipo) && !itens.length) return null;
   if (r.tipo === "titulo" && (campanhas.length !== 1 || itens.length > MAX_TROCA_TIT || !itens.every(trocaOk))) return null;
   if (r.tipo === "palavra" && (itens.length > 10 || !itens.every(palavraOk))) return null;
-  if (r.tipo === "desfazer" && (campanhas.length !== 1 || !itens.every((s) => ["parceiros", "display", "palavras", "presenca", "sem_celular", "sem_pc", "sem_tablet", ...ITENS_HOR].includes(s)))) return null;
+  if (r.tipo === "desfazer" && (campanhas.length !== 1 || !itens.every((s) => ["parceiros", "display", "palavras", "presenca", "sem_celular", "sem_pc", "sem_tablet", "sem_aimax", ...ITENS_HOR].includes(s)))) return null;
+  if (r.tipo === "desfazer" && itens.includes("sem_aimax") && (!aim || itens.length !== 1)) return null;
   if (r.tipo === "desfazer" && itens.some((s) => s === "presenca" || s.startsWith("sem_")) && !geo) return null;
   if (r.tipo === "desfazer" && itens.some((s) => ITENS_HOR.includes(s)) && !hor) return null;
   const pct = r.pct === null || r.pct === undefined ? null : Number(r.pct);

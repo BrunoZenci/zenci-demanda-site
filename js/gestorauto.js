@@ -284,6 +284,23 @@ function desfazer(c, itens) {
       feito++;
     }
   }
+  if (quer.sem_aimax) {
+    // v25: desliga o AI Max para Pesquisa na campanha; com personalização de texto ou expansão de URL ligadas, o Google pede desligar as duas junto
+    var am = false, auto = [];
+    try {
+      it = AdsApp.search('SELECT campaign.ai_max_setting.enable_ai_max, campaign.asset_automation_settings FROM campaign WHERE campaign.id = ' + id);
+      var cm = it.hasNext() ? (it.next().campaign || {}) : {};
+      am = !!((cm.aiMaxSetting || {}).enableAiMax);
+      auto = (cm.assetAutomationSettings || []).filter(function (x) { return x && x.assetAutomationStatus === 'OPTED_IN' && /^(TEXT_ASSET_AUTOMATION|FINAL_URL_EXPANSION_TEXT_ASSET_AUTOMATION)$/.test(String(x.assetAutomationType || '')); });
+    } catch (x) { return { ok: false, msg: 'Não consegui ler o AI Max da campanha: ' + String(x && x.message || x).slice(0, 160) }; }
+    if (am) {
+      var up = { resourceName: 'customers/' + cid + '/campaigns/' + id, aiMaxSetting: { enableAiMax: false } }, mk = 'ai_max_setting.enable_ai_max';
+      if (auto.length) { up.assetAutomationSettings = [{ assetAutomationType: 'TEXT_ASSET_AUTOMATION', assetAutomationStatus: 'OPTED_OUT' }, { assetAutomationType: 'FINAL_URL_EXPANSION_TEXT_ASSET_AUTOMATION', assetAutomationStatus: 'OPTED_OUT' }]; mk += ',asset_automation_settings'; }
+      r = AdsApp.mutate({ campaignOperation: { update: up, updateMask: mk } });
+      if (!r.isSuccessful()) return { ok: false, msg: 'O Google recusou: ' + String(r.getErrorMessages().join('; ')).slice(0, 200) };
+      feito++;
+    }
+  }
   var APS = [['sem_celular', 'mobile'], ['sem_pc', 'desktop'], ['sem_tablet', 'tablet']];
   for (i = 0; i < APS.length; i++) {
     if (!quer[APS[i][0]]) continue;

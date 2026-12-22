@@ -11,8 +11,8 @@
 import {S} from './state.js';
 import {esc,fmt,load,save,toast,cname} from './util.js';
 import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=45';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=119';
-import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=13';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=120';
+import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=14';
 import {leituraParcela} from './parcela.js?v=26';
 import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,geoLigado,horLigado,rasLigado,netLigado,qsLigado,titLigado,apaLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=27';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=3';
@@ -28,18 +28,18 @@ import {lerTitulos,titulosH,demoTitulos,trocas,acaoTitulo,scriptTitulo} from './
 import {lerRastreio,rastreioH,demoRastreio} from './rastreio.js?v=7';
 import {lerParadas,paradasH,demoParadas} from './naoaparece.js?v=1';
 import {irmaosDe,irmaosH} from './irmao.js?v=1';
-import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=2';
+import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=3';
 import {lerQuedas,quedasH,demoQuedas} from './caiuconta.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {delta} from './stats.js?v=14';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=24';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=25';
 import {aprendizado} from './levar.js?v=27';
-import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=17';
+import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=18';
 import {nomesDoRadar} from './outros.js?v=1';
 import {subirLigado,scriptCria} from './subirconta.js?v=24';
 import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=17';
-import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=5';
-import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=4';
+import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=6';
+import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=5';
 
 const KV='zs_campprod';   // {campanha: produto} escolhido pelo assinante; '-' = não é de produto
 const KD='zs_contaoff';   // "agora não" no convite de ligar a conta
@@ -120,7 +120,7 @@ export function ordemDoProduto(P,rows,{com0,cot=1,gd={},taxa=0,prox=null,cc=null
   // termo que vendeu dentro da meta e ainda não é palavra vira palavra [exata] com um toque (ideia 78)
   const bons=ter.length?bonsDe({n:P.n,ter,kws,com,fora:feitasP,nomes}):null;
   // o AI Max vende ou só gasta (ideia 95, Script v25 marca o termo que veio dele)
-  const aim=ter.length?aiMaxDe({ter,com}):null;
+  const aim=ter.length?aiMaxDe({ter,com,linhas:termo?termo.linhas:[]}):null;
   // escalar pro próximo país: o que o teste ensinou na conta vai junto (ideia 76)
   const apr=O.c==='e'&&O.pais&&kws.length?aprendizado({cc:ccC,kws,dec:k=>decidir(k,com),termosV:ter.length?termosQueVenderam(ter,kws,P.n,com):[],
     nomes,negEx:neg.map(t=>t.txt),negFr:lim?[...lim.exatas,...lim.frases].map(t=>t.txt):[]}):null;
@@ -186,6 +186,12 @@ export function scriptPresenca(rows){
   const e=(rows||[]).filter(r=>r.rel==='env').reduce((a,r)=>!a||r.em>a.em?r:a,null);
   const v=String(e&&e.corresp||'');
   return/^v(1[7-9]|[2-9]\d|\d{3,})(\D|$)/.test(v)&&/aplica/.test(v);
+}
+// script v25+ que aplica: desliga o AI Max da campanha (ideia 97)
+export function scriptAiMax(rows){
+  const e=(rows||[]).filter(r=>r.rel==='env').reduce((a,r)=>!a||r.em>a.em?r:a,null);
+  const v=String(e&&e.corresp||'');
+  return/^v(2[5-9]|[3-9][0-9]|[0-9]{3,})([^0-9]|$)/.test(v)&&/aplica/.test(v);
 }
 // script v18+ que aplica: põe a programação de anúncios sem a faixa que só gasta
 export function scriptHorario(rows){
@@ -302,7 +308,7 @@ function linhaProduto(X,ex){
   const fr=freioLigado()?freioH(X,{F:freiosDe(),trava:+dadosPiloto(X.n).trava||0,cot:X.cot||1,freia:X.freia,din:dinheiro,hora,fun:funLigado()}):'';
   const xl=acelLigado()?acelH(X,{A:acelsDe(),F:freiosDe(),rows:MEM&&MEM.rows,cot:X.cot||1,acelera:X.acelera,din:dinheiro,hora}):'';
   const ml=metaLigado()?metaH(X,{M:metasDe(),F:freiosDe(),cot:X.cot||1,ajusta:X.ajusta,din:dinheiro,hora}):'';
-  const lim=aiMaxH(X.n,X.aim,X.camps,{din:v=>dinheiro(v,'USD')})+limpezaLinha(X)+bonsLinha(X);
+  const lim=aiMaxH(X.n,X.aim,X.camps,{din:v=>dinheiro(v,'USD'),aplica:pilotoLigado(),podeAplicar:X.aim?X.desliga:false,acoes:acoesDe(),est:estadoH})+limpezaLinha(X)+bonsLinha(X);
   const esp=subirLigado()?escalarH(X,{subidas:subidasDe(),cria:X.cria,freio:freioLigado(),din:dinheiro}):'';
   return`<li class="gl ${O.c}"><button type="button" data-p="${esc(X.n)}" data-gopil="1"><b>${esc(X.n)}</b><span>${esc(O.t)}</span><small>${esc(O.p)}</small><small class="gcres">${esc(res+pf)}</small></button>${bt}${cf}${A?estadoH(A):''}${esp}${lim}${fr}${xl}${ml}</li>`;
 }
@@ -360,7 +366,7 @@ export function contaH(C,nomes,{ex=false}={}){
   });
   const ord={p:0,r:1,e:2,a:3};
   itens.sort((a,b)=>(a.O?ord[a.O.c]:4)-(b.O?ord[b.O.c]:4)||((b.tot||{}).custo||0)-((a.tot||{}).custo||0));
-  const pa=ex||scriptAplica(C.rows),fz=ex||scriptFreia(C.rows),fr=ex||scriptFrase(C.rows);const cr=ex||scriptCriaRows(C.rows),pl=ex||scriptPalavra(C.rows),xa=ex||scriptAcelera(C.rows),xm=ex||scriptMeta(C.rows);for(const x of itens){x.moeda=L.moeda||'USD';x.podeAplicar=pa;x.freia=fz;x.frase=fr;x.cot=cot;x.cria=cr;x.pal=pl;x.acelera=xa;x.ajusta=xm}
+  const pa=ex||scriptAplica(C.rows),fz=ex||scriptFreia(C.rows),fr=ex||scriptFrase(C.rows);const cr=ex||scriptCriaRows(C.rows),pl=ex||scriptPalavra(C.rows),xa=ex||scriptAcelera(C.rows),xm=ex||scriptMeta(C.rows);const am=ex||scriptAiMax(C.rows);for(const x of itens){x.desliga=am;x.moeda=L.moeda||'USD';x.podeAplicar=pa;x.freia=fz;x.frase=fr;x.cot=cot;x.cria=cr;x.pal=pl;x.acelera=xa;x.ajusta=xm}
   ULT=itens;
   // repetir o que deu certo (ideia 94): produto escalando aponta produtos irmãos do radar ainda sem teste
   const naConta=L.prods.map(P=>P.n);
@@ -482,6 +488,7 @@ export async function aprovarBons(n,btn,rerender){
 // aprova tirar o aparelho que só gasta (-100%)
 export async function aprovarAparelho(i,btn,rerender){return aprovarLinha(acaoAparelho(DEV[+i]),btn,rerender,'tira o aparelho')}
 // aprova tirar a faixa do dia que só gasta (programação de anúncios)
+export async function aprovarAiMax(camp,btn,rerender){return aprovarLinha(acaoAiMax(camp),btn,rerender,'desliga o AI Max',scriptAiMax)}
 export async function aprovarHorario(i,btn,rerender){return aprovarLinha(acaoHorario(HOR[+i]),btn,rerender,'tira esse horário',scriptHorario)}
 // aprova desligar parceiros de pesquisa ou Display que só gastam
 // aprova trocar os textos fracos do anúncio pelos do kit
@@ -659,6 +666,9 @@ export function ligarConta(el,rerender,{frase}={}){
     const a1=e.target.closest('[data-ap1]');if(a1){const c=a1.closest('li').querySelector('[data-apc]');if(c)c.hidden=!c.hidden;return}
     if(e.target.closest('[data-apn]')){const c=e.target.closest('[data-apc]');if(c)c.hidden=true;return}
     const ak=e.target.closest('[data-apk]');if(ak){aprovarAparelho(ak.dataset.apk,ak,rerender);return}
+    const am1=e.target.closest('[data-am1]');if(am1){const c=am1.closest('.gaimax').querySelector(`[data-amc="${am1.dataset.am1}"]`);if(c)c.hidden=!c.hidden;return}
+    const amk=e.target.closest('[data-amk]');if(amk){aprovarAiMax(amk.dataset.amk,amk,rerender);return}
+    const amn=e.target.closest('[data-amn]');if(amn){const c=amn.closest('.gcconf');if(c)c.hidden=true;return}
     const h1=e.target.closest('[data-hr1]');if(h1){const c=h1.closest('li').querySelector('[data-hrc]');if(c)c.hidden=!c.hidden;return}
     if(e.target.closest('[data-hrn]')){const c=e.target.closest('[data-hrc]');if(c)c.hidden=true;return}
     const hk=e.target.closest('[data-hrk]');if(hk){aprovarHorario(hk.dataset.hrk,hk,rerender);return}

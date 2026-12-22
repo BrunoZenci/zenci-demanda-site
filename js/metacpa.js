@@ -6,7 +6,7 @@
 // A ajuda do Google recomenda começar a meta na média dos últimos 30 dias e julgar com 30+ conversões (answer 6268632).
 // Só liga com o freio de prejuízo armado no produto. Ligado com config metaAuto, depois de supabase/gestor_meta.sql.
 import {esc} from './util.js';
-import {CPA_PCT} from './plano.js?v=17';
+import {CPA_PCT} from './plano.js?v=18';
 
 const r2=x=>Math.round(x*100)/100;
 const dm=d=>d?`${String(d).slice(8,10)}/${String(d).slice(5,7)}`:'';
