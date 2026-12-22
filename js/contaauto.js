@@ -10,11 +10,11 @@
 // campanhas quando o prejuízo chega na trava do Piloto.
 import {S} from './state.js';
 import {esc,fmt,load,save,toast,cname} from './util.js';
-import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=42';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=114';
+import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=43';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=115';
 import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=10';
-import {leituraParcela} from './parcela.js?v=23';
-import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,geoLigado,horLigado,rasLigado,netLigado,qsLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=24';
+import {leituraParcela} from './parcela.js?v=24';
+import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,geoLigado,horLigado,rasLigado,netLigado,qsLigado,titLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=25';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=3';
 import {lerPoliticas,politicaH,textoSocorro,demoPoliticas} from './politica.js?v=2';
 import {lerMudancas,mudouH,demoMudancas,acaoDesfazer} from './gmexeu.js?v=4';
@@ -24,13 +24,14 @@ import {lerAparelhos,aparelhoH,demoAparelhos,acaoAparelho} from './aparelho.js?v
 import {lerHorarios,horarioH,demoHorarios,acaoHorario} from './horario.js?v=2';
 import {lerRedes,redesH,demoRedes,acaoRede,scriptRede} from './redes.js?v=2';
 import {lerQualidade,qualidadeH,demoQualidade} from './qualidade.js?v=1';
-import {lerRastreio,rastreioH,demoRastreio} from './rastreio.js?v=4';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=19';
-import {aprendizado} from './levar.js?v=24';
-import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=12';
+import {lerTitulos,titulosH,demoTitulos} from './titfracos.js?v=3';
+import {lerRastreio,rastreioH,demoRastreio} from './rastreio.js?v=5';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=20';
+import {aprendizado} from './levar.js?v=25';
+import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=13';
 import {nomesDoRadar} from './outros.js?v=1';
-import {subirLigado,scriptCria} from './subirconta.js?v=21';
-import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=14';
+import {subirLigado,scriptCria} from './subirconta.js?v=22';
+import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=15';
 import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=2';
 import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=1';
 
@@ -371,8 +372,9 @@ export function contaH(C,nomes,{ex=false}={}){
   const tit=fazer?`${fazer} ${fazer===1?'produto pede':'produtos pedem'} uma ação hoje`:itens.length?'Nada pra mexer hoje':'Nenhuma campanha com produto do ZenSpy ainda';
   const ras=rasLigado()?rastreioH(lerRastreio(C.rows),{ex}):'';
   const qs=qsLigado()?qualidadeH(lerQualidade(C.rows),{ex}):'';
+  const tf=titLigado()?titulosH(lerTitulos(C.rows),{ex,kitDe:c=>{const n=produtoDaCampanha(c,nomes);return n&&n!=='-'?titulos(n):null}}):'';
   return`<div class="gfaixa gconta"><p class="agkick">📡 Tua conta do Google Ads${ex?' (exemplo)':''} <small>${L.em?`lida ${esc(hora(L.em))}`:''}</small></p>
-  ${ras}${pol}${fun}${geo}${dev}${hor}${net}${qs}${mud}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
+  ${ras}${pol}${fun}${geo}${dev}${hor}${net}${qs}${tf}${mud}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
   ${itens.length?`<ul>${itens.map(x=>linhaProduto(x,ex)).join('')}</ul>`:''}
   ${L.soltas.length?`<ul class="gsoltas">${L.soltas.slice(0,3).map(c=>soltaH(c,nomes,L.moeda)).join('')}</ul>`:''}
   <p class="cnote">Números que o script mandou da tua conta${pilotoLigado()?'':' (só leitura)'}. Cada ordem usa a comissão do Piloto e a mesma régua dele; uma mudança por vez e uns 3 dias pra ver o efeito.${ex?' Na tua conta, vêm os teus números todo dia.':''}${pilotoLigado()?' Com ✅ Aplicar na conta, o script faz a mudança por você depois que você confirma.':''}</p></div>`;
@@ -382,7 +384,7 @@ export function contaH(C,nomes,{ex=false}={}){
 export function painelContaH(nomes){
   const C=MEM;
   if(!C)return'';
-  if(C.demo){if(!C.rows&&nomes&&nomes.length){nomesDemo(nomes);C.rows=demoRows(nomes);C.freios=demoFreios(nomes,{[nomes[0]]:`${nomes[0]} · US`,[nomes[2]]:`${nomes[2]} · teste`});C.subidas=demoSubidas(nomes,'',{titulos,negativas:NEGATIVAS});if(acelLigado())C.acel=demoAcel(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(metaLigado())C.metas=demoMeta(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(polLigado())C.rows.push(...demoPoliticas(nomes));if(mudLigado())C.rows.push(...demoMudancas(nomes));if(funLigado())C.rows.push(...demoFunil(nomes));if(geoLigado())C.rows.push(...demoForaPais(nomes),...demoAparelhos(nomes));if(horLigado())C.rows.push(...demoHorarios(nomes));if(rasLigado())C.rows.push(...demoRastreio());if(netLigado())C.rows.push(...demoRedes(nomes));if(qsLigado())C.rows.push(...demoQualidade(nomes))}return C.rows?contaH(C,Object.keys(S.products),{ex:true}):''}
+  if(C.demo){if(!C.rows&&nomes&&nomes.length){nomesDemo(nomes);C.rows=demoRows(nomes);C.freios=demoFreios(nomes,{[nomes[0]]:`${nomes[0]} · US`,[nomes[2]]:`${nomes[2]} · teste`});C.subidas=demoSubidas(nomes,'',{titulos,negativas:NEGATIVAS});if(acelLigado())C.acel=demoAcel(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(metaLigado())C.metas=demoMeta(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(polLigado())C.rows.push(...demoPoliticas(nomes));if(mudLigado())C.rows.push(...demoMudancas(nomes));if(funLigado())C.rows.push(...demoFunil(nomes));if(geoLigado())C.rows.push(...demoForaPais(nomes),...demoAparelhos(nomes));if(horLigado())C.rows.push(...demoHorarios(nomes));if(rasLigado())C.rows.push(...demoRastreio());if(netLigado())C.rows.push(...demoRedes(nomes));if(qsLigado())C.rows.push(...demoQualidade(nomes));if(titLigado())C.rows.push(...demoTitulos(nomes,titulos))}return C.rows?contaH(C,Object.keys(S.products),{ex:true}):''}
   if(C.rows&&C.rows.length)return contaH(C,Object.keys(S.products));
   if(C.off||load(KD,0))return'';
   return convidarH();
@@ -606,7 +608,7 @@ export async function desligarMeta(id,btn,rerender){
 function abrirSocorroPol(P){
   if(!P)return;
   const n=produtoDaCampanha(P.campanha,Object.keys(S.products||{}));
-  import('./socorro.js?v=45').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
+  import('./socorro.js?v=46').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
 }
 // cliques e escolhas na faixa (el = o bloco do painel)
 export function ligarConta(el,rerender,{frase}={}){

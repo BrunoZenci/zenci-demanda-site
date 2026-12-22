@@ -354,6 +354,26 @@ export function qualidadeKw(L: unknown, email: string, moeda: string, hoje = new
   return [...M.values()];
 }
 
+// Títulos e descrições (Script v22, supabase/gestor_titulos.sql): [campanha, id do anúncio, 'H' ou 'D', texto,
+// impressões 30 dias, 1 se fixado] dos 8 anúncios responsivos ativos que mais apareceram, até 160 recursos. Vira linhas
+// rel 'tit' (txt = texto, corresp = "id|H|0", imp = impressões, dia = hoje).
+export const MAX_TIT = 160;
+export function recursos(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const dia = hoje.toISOString().slice(0, 10), M = new Map<string, any>();
+  for (const r of L.slice(0, MAX_TIT)) {
+    if (!Array.isArray(r)) continue;
+    const campanha = limpa(r[0], 255), id = String(r[1] ?? "").trim(), tipo = String(r[2] || "").toUpperCase(), txt = limpa(r[3], 100);
+    if (!campanha || !/^\d{1,20}$/.test(id) || !/^[HD]$/.test(tipo) || !txt) continue;
+    const imp = numGeo(r[4], 2e9);
+    if (imp === null) continue;
+    const corresp = `${id}|${tipo}|${r[5] === 1 || r[5] === true ? 1 : 0}`, k = corresp + "|" + txt.toLowerCase();
+    if (M.has(k)) continue;
+    M.set(k, { email, rel: "tit", dia, campanha, txt, corresp, cliques: 0, custo: 0, conv: 0, imp: Math.round(imp), moeda, em });
+  }
+  return [...M.values()];
+}
+
 // Rastreio da venda (Script v19, supabase/gestor_rastreio.sql): [['__auto', 1|0], [ação, categoria, 1 se principal,
 // tipo, conversões 30 dias], ...]. Vira linhas rel 'ras' com campanha '__conta': a marcação automática em txt '__auto'
 // (corresp '1' ou '0') e cada ação em txt = nome, corresp = categoria|principal|tipo, conv = conversões.

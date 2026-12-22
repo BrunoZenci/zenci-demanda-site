@@ -69,6 +69,7 @@ window.ZENCI_CONFIG = {
   // botão desliga na campanha). true SÓ depois de rodar supabase/gestor_redes.sql e publicar a zenspy-gestor nova.
   netAuto: true,
   qsAuto: true,
+  titAuto: true,
   funAuto: true,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,
