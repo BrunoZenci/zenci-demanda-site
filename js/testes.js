@@ -1,15 +1,16 @@
 // Mesa de testes: o status de cada produto na tua operação (quero testar, testando, escalando, pausei,
-// descartei), se já vendeu, há quantos dias está rodando e uma anotação curta. Fica na conta do cliente
+// descartei), se já vendeu (com o "Vendi, e agora?", vendi.js), há quantos dias está rodando e uma anotação curta. Fica na conta do cliente
 // (tabela testes, v16) e no navegador como cópia; sem a tabela, só no navegador.
 // Prova de venda: quantos clientes testaram e venderam cada produto, sem dizer quem (só com 2+ testando).
 import {S} from './state.js';
-import {$,esc,fmt,fmtData,load,save} from './util.js';
+import {$,esc,fmt,fmtData,load,save,cname} from './util.js';
+import {vendiBox,atualizarVendi,contaParaVendi} from './vendi.js?v=2';
 
 export const ST=[['quero','🎯','Quero testar'],['testando','🧪','Testando'],['escalando','🚀','Escalando'],['pausado','⏸','Pausei'],['descartado','✖','Descartei']];
 const K='zs_testes';
 S.testes=S.testes||load(K,{});
 if(!S.testes||typeof S.testes!=='object'||Array.isArray(S.testes))S.testes={};
-let aoMudar=()=>{},abrirNota=null,nuvem=false;
+let aoMudar=()=>{},abrirNota=null,nuvem=false,abrirFrase=null;
 
 const hoje=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const dias=d=>{const t=Date.parse(d+'T12:00:00');return Number.isFinite(t)?Math.max(0,Math.round((Date.parse(hoje()+'T12:00:00')-t)/864e5)):null};
@@ -94,6 +95,7 @@ function vendeu(n){
   t.vendeu=!t.vendeu;
   if(t.vendeu&&!t.st){t.st='testando';t.ini=t.ini||hoje()}   // vendeu = testou
   t.em=hoje();mexeu(n,t);renderTeste(n);aoMudar();
+  if(t.vendeu){const b=$('tVendi');if(b&&b.scrollIntoView)b.scrollIntoView({block:'nearest',behavior:'smooth'})}
 }
 
 export function renderTeste(n){
@@ -106,21 +108,27 @@ export function renderTeste(n){
   const cheio=!!(t.st||t.nota||abrirNota===n);
   const prova=p&&p.testaram?`<p class="tprova" title="${esc(PROVA_TIT)}">👥 Entre os clientes do ZenSpy: <b>${fmt(p.testaram)} testaram</b>${p.venderam?`, <b class="v">${fmt(p.venderam)} ${p.venderam===1?'vendeu':'venderam'}</b>`:', ninguém marcou venda ainda'}.</p>`:'';
   box.innerHTML=`<div class="tbox${cheio?'':' tcurto'}"><div class="th"><b>Meu teste</b><small>${ondeSalva()}</small></div>${prova}
-    <div class="tst" role="group" aria-label="Status do teste">${ST.map(([k,e,r])=>`<button type="button" data-st="${k}" class="${k}" aria-pressed="${t.st===k}">${e} ${r}</button>`).join('')}<button type="button" data-vendeu class="vend" aria-pressed="${!!t.vendeu}">💰 Já vendeu</button>${cheio?'':'<button type="button" class="tadd" data-tnota>+ anotar</button>'}</div>
+    <div class="tst" role="group" aria-label="Status do teste">${ST.map(([k,e,r])=>`<button type="button" data-st="${k}" class="${k}" aria-pressed="${t.st===k}">${e} ${r}</button>`).join('')}<button type="button" data-vendeu class="vend" aria-pressed="${!!t.vendeu}" title="${t.vendeu?'Toca de novo pra desmarcar a venda':'Marca que esse produto vendeu e vê o próximo passo'}">💰 Vendi, e agora?</button>${cheio?'':'<button type="button" class="tadd" data-tnota>+ anotar</button>'}</div>
     ${cheio?`<p class="tdias">${esc(linha)}</p>
     <label class="tnota"><span>Anotações</span><textarea id="tNota" maxlength="600" rows="2" placeholder="Lance, página, país, o que funcionou...">${esc(t.nota||'')}</textarea></label>`:''}
+    ${t.vendeu?vendiBox(n):''}
     ${!S.demo&&nuvem?'<p class="tpriv">Status e venda entram na contagem entre clientes, sem dizer quem. A anotação é só tua.</p>':''}</div>`;
+  if(t.vendeu)contaParaVendi(n,()=>renderTeste(n));
 }
 
-export function ligarTestes(mudou){
-  aoMudar=mudou||aoMudar;
+export function ligarTestes(mudou,opts={}){
+  aoMudar=mudou||aoMudar;abrirFrase=opts.frase||abrirFrase;
   const box=$('dTeste');if(!box)return;
   box.addEventListener('click',e=>{
     if(e.target.closest('[data-tnota]')&&S.aberto){abrirNota=S.aberto;renderTeste(S.aberto);const t=$('tNota');if(t)t.focus();return}
     if(e.target.closest('[data-vendeu]')&&S.aberto){vendeu(S.aberto);return}
+    const vp=e.target.closest('[data-vdpais]');if(vp&&S.aberto){if(abrirFrase)abrirFrase(`${S.aberto} ${cname(vp.dataset.vdpais)}`);return}
     const b=e.target.closest('[data-st]');if(b&&S.aberto)marcar(S.aberto,b.dataset.st)});
   let h=null;
+  const vd=e=>{const k=e.target.dataset&&e.target.dataset.vd;if(!k||!S.aberto)return false;atualizarVendi(S.aberto,k,e.target.value);return true};
+  box.addEventListener('change',e=>{if(e.target.tagName==='SELECT')vd(e)});
   box.addEventListener('input',e=>{
+    if(e.target.tagName!=='SELECT'&&vd(e))return;
     if(e.target.id!=='tNota'||!S.aberto)return;
     const n=S.aberto,v=e.target.value.slice(0,600);
     clearTimeout(h);h=setTimeout(()=>{const t=S.testes[n]||{};t.nota=v;mexeu(n,t)},600);

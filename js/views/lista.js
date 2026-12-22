@@ -7,7 +7,7 @@ import {chipMudou,passaMudou,rotuloFiltroMudou} from '../mudou.js?v=7';
 import {naComparacao} from '../comparar.js?v=7';
 import {notaNome,nichoDaBusca,norm} from '../busca.js?v=10';
 import {renderPraVc} from '../pravc.js';
-import {chipTeste,temTeste,provaTxt,PROVA_TIT,ondeSalva} from '../testes.js?v=2';
+import {chipTeste,temTeste,provaTxt,PROVA_TIT,ondeSalva} from '../testes.js?v=3';
 import {mapaH} from '../mapa.js';
 import {notaDe,anel} from '../nota.js';
 import {produtosDoDominio} from '../concorrentes.js?v=12';
@@ -15,12 +15,12 @@ import {passaAvCom,partesAv} from '../avancado.js';
 import {sparkSvg,fase} from '../spark.js';
 import {nichosH} from '../nichos.js';
 import {refCardH} from '../referencia.js?v=13';
-import {conferirPrimeiro} from '../primeiro.js?v=2';
+import {conferirPrimeiro} from '../primeiro.js?v=3';
 import {temAprov,aprovEm,APROV_TIT,foraCat,FORA_TIT} from '../oculto.js?v=2';
 import {sinalTxt,ehCarrinho,convRede,convTxt,convTit,convForte} from '../carrinho.js?v=1';
 import {satDe,satChip,satTit,firmeNoAr} from '../saturacao.js?v=10';
 import {prodDe,prodChip,prodTit} from '../produtor.js?v=3';
-import {recomendar} from '../agora.js?v=93';
+import {recomendar} from '../agora.js?v=94';
 
 // tipo e nicho recortam tudo (podio, destaques e lista); pais, volume e CPC so a lista
 // stats e selo de cada produto ficam guardados ate mudar a coleta, a regua ou os paises de afiliado
