@@ -1,4 +1,4 @@
-// Casos reais dos assinantes (prova de resultado). Quem marcou "Já vendeu" na mesa de testes pode contar
+// Casos reais dos assinantes (prova de resultado). Quem marcou "Vendi, e agora?" na mesa de testes pode contar
 // o resultado: país, dias, gasto, vendas, comissão, um relato curto e até 3 prints. Nada aparece sem o dono
 // conferir. Cada caso escolhe como aparece: só no número, sem nome ou com apelido (tabela casos, v22 do robô).
 // Sem a tabela (v22 ainda não rodou), tudo aqui some sem travar nada.
@@ -87,7 +87,7 @@ async function enviar(e){
     if(error)throw error;
     d.close();toast('Recebido! Teu caso vai pra conferência e aparece depois de aprovado.');
     await carregarCasos();
-  }catch(err){console.error(err);msg.textContent='Não deu pra enviar agora. Confere se marcou "Já vendeu" nesse produto e tenta de novo.'}
+  }catch(err){console.error(err);msg.textContent='Não deu pra enviar agora. Confere se marcou "Vendi, e agora?" nesse produto e tenta de novo.'}
   finally{$('casoEnviar').disabled=false}
 }
 
@@ -155,7 +155,7 @@ export async function casosVitrine(){
 
 export function ligarCasos(){
   const box=$('dTeste');
-  // a mesa de testes redesenha a caixa dela ao abrir o produto e ao marcar "Já vendeu": a de casos vai junto
+  // a mesa de testes redesenha a caixa dela ao abrir o produto e ao marcar "Vendi, e agora?": a de casos vai junto
   if(box)new MutationObserver(renderNoProduto).observe(box,{childList:true});
   const c=$('dCaso');if(c)c.addEventListener('click',e=>{if(e.target.closest('[data-caso]')&&S.aberto)abrirCaso(S.aberto)});
   const f=$('casoForm');if(f)f.addEventListener('submit',enviar);
