@@ -56,22 +56,32 @@ export const moedaOk = (m: unknown) => (/^[A-Z]{3}$/.test(String(m || "")) ? Str
 // Piloto automático (modo aprovação, supabase/gestor_acoes.sql). O Script só recebe ação quando diz que pode
 // aplicar (aplica: true, Script v3 com SO_LER = false); o Script antigo e o de só leitura nunca recebem nada.
 export const MAX_ACOES = 20;
-const TIPOS = new Set(["pausar_camp", "pausar_kw", "negativa", "lance", "orcamento", "negativa_frase", "desfazer", "palavra"]);
-// que tipo cada versão do Script sabe aplicar: negativa de frase no v9, desfazer no v10, palavra nova no v12
-export function tiposFora(frase: boolean, desf: boolean, pal: boolean) {
-  const fora = [...(frase ? [] : ["negativa_frase"]), ...(desf ? [] : ["desfazer"]), ...(pal ? [] : ["palavra"])];
+const TIPOS = new Set(["pausar_camp", "pausar_kw", "negativa", "lance", "orcamento", "negativa_frase", "desfazer", "palavra", "titulo"]);
+// que tipo cada versão do Script sabe aplicar: negativa de frase no v9, desfazer no v10, palavra nova no v12, troca de título no v23
+export function tiposFora(frase: boolean, desf: boolean, pal: boolean, tit = false) {
+  const fora = [...(frase ? [] : ["negativa_frase"]), ...(desf ? [] : ["desfazer"]), ...(pal ? [] : ["palavra"]), ...(tit ? [] : ["titulo"])];
   return fora.length ? `&tipo=not.in.(${fora.join(",")})` : "";
 }
 // termo que vendeu e vira palavra [exata]: texto que o Google aceita (até 80 letras e 10 palavras, sem aspas nem colchete)
 const palavraOk = (s: string) => s.length <= 80 && s.split(" ").length <= 10 && !/["'\[\]\\+]/.test(s);
+// troca de texto do anúncio responsivo (Script v23): "id do anúncio|H ou D|texto que sai|texto que entra",
+// título até 30 letras, descrição até 90, os dois textos diferentes, no máximo 3 trocas por vez
+export const MAX_TROCA_TIT = 3;
+export function trocaOk(s: string) {
+  const m = /^(\d{1,20})\|([HD])\|([^|]{1,90})\|([^|]{1,90})$/.exec(s);
+  if (!m) return false;
+  const max = m[2] === "H" ? 30 : 90, de = m[3].trim(), para = m[4].trim();
+  return de.length > 0 && para.length > 0 && de.length <= max && para.length <= max && de.toLowerCase() !== para.toLowerCase() && !/[!]{2,}|[<>{}]/.test(para);
+}
 const lista = (v: unknown, max: number) => (Array.isArray(v) ? v : []).map((x) => limpa(x, 200)).filter(Boolean).slice(0, max);
 // linha do banco -> o que o Script recebe (só o necessário, já limpo de novo)
 export function paraScript(r: any, geo = false, hor = false) {   // geo: Script v17 (local pra Presença, aparelho); hor: v18 (programação sem a faixa)
   if (!r || !TIPOS.has(r.tipo) || !Number.isInteger(Number(r.id))) return null;
   const campanhas = lista(r.campanhas, 20);
   if (!campanhas.length) return null;
-  const itens = lista(r.itens, 20).map((s) => s.toLowerCase());
-  if (["pausar_kw", "negativa", "lance", "negativa_frase", "desfazer", "palavra"].includes(r.tipo) && !itens.length) return null;
+  const itens = r.tipo === "titulo" ? lista(r.itens, 20) : lista(r.itens, 20).map((s) => s.toLowerCase());   // título troca com as letras como o assinante viu
+  if (["pausar_kw", "negativa", "lance", "negativa_frase", "desfazer", "palavra", "titulo"].includes(r.tipo) && !itens.length) return null;
+  if (r.tipo === "titulo" && (campanhas.length !== 1 || itens.length > MAX_TROCA_TIT || !itens.every(trocaOk))) return null;
   if (r.tipo === "palavra" && (itens.length > 10 || !itens.every(palavraOk))) return null;
   if (r.tipo === "desfazer" && (campanhas.length !== 1 || !itens.every((s) => ["parceiros", "display", "palavras", "presenca", "sem_celular", "sem_pc", "sem_tablet", ...ITENS_HOR].includes(s)))) return null;
   if (r.tipo === "desfazer" && itens.some((s) => s === "presenca" || s.startsWith("sem_")) && !geo) return null;

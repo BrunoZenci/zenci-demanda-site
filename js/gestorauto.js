@@ -74,7 +74,7 @@ const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zen
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v22';
+export const VERSAO='v23';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -107,6 +107,8 @@ export function scriptAds(chave='',aplica=false){
 // 🎯 meta automática numa campanha, 1x por dia ele confere: com 5 vendas ou mais em 30 dias abaixo da comissão, troca o
 // lance pra CPA desejado com a meta no custo por venda desses 30 dias; depois, no máximo 1x a cada 7 dias, baixa a meta
 // 10% rumo à tua meta final ou sobe 20% quando sobra margem com 30 vendas ou mais. Nunca passa da comissão.
+// Se você aprovar a ✍️ troca de títulos, ele troca no anúncio responsivo só os textos soltos (não fixados) que você
+// aprovou, no máximo 3 por vez; o resto do anúncio fica igual e o Google revisa o anúncio de novo.
 // Quando o script pausa, aplica, cria, sobe vendas, sobe orçamento ou muda a meta, ele te manda um e-mail curto com o que
 // fez (e, 1x por dia, quantos anúncios estão reprovados). Sem novidade, não manda nada. Pra não receber, deixa EMAIL = ''.
 // No modo Visualizar, nada se aplica e nenhum e-mail sai.
@@ -186,6 +188,7 @@ function aplicar(a) {
     }
     else if (a.tipo === 'desfazer') { var rd = desfazer(c, a.itens || []); if (!rd.ok) return rd; feito += rd.n; }
     else if (a.tipo === 'palavra') { feito += palavra(c, a.itens || []); }
+    else if (a.tipo === 'titulo') { var rt = trocarTextos(c, a.itens || []); if (!rt.ok) return rt; feito += rt.n; }
     else if (a.tipo === 'pausar_kw') { K = palavrasDe(c, a.itens); for (j = 0; j < K.length; j++) { K[j].pause(); feito++; } }
     else if (a.tipo === 'lance') {
       if (c.bidding().getStrategyType() !== 'MANUAL_CPC') return { ok: false, msg: 'A campanha não usa CPC manual: lance não muda por palavra.' };
@@ -213,6 +216,48 @@ function palavra(c, itens) {
     if (g.next().newKeywordBuilder().withText('[' + t + ']').build().isSuccessful()) { tem[t] = 1; feito++; }
   }
   return feito;
+}
+// troca títulos e descrições soltos do anúncio responsivo: itens "id do anúncio|H ou D|texto que sai|texto que entra";
+// só troca texto que está no anúncio e não está fixado; o texto novo não pode já estar lá nem passar do tamanho do Google
+function trocarTextos(c, itens) {
+  var cid = AdsApp.currentAccount().getCustomerId().replace(/-/g, ''), P = {}, ordem = [], i, j, m, ad, it, rsa, H, D, L, q, mask, r, n = 0;
+  for (i = 0; i < itens.length && i < 3; i++) {
+    m = String(itens[i]).split('|');
+    if (m.length !== 4 || !/^[0-9]{1,20}$/.test(m[0]) || (m[1] !== 'H' && m[1] !== 'D')) continue;
+    if (!P[m[0]]) { P[m[0]] = []; ordem.push(m[0]); }
+    P[m[0]].push({ t: m[1], de: limpa(m[2]), para: limpa(m[3]) });
+  }
+  if (!ordem.length) return { ok: false, msg: 'Troca sem texto válido.' };
+  for (i = 0; i < ordem.length; i++) {
+    ad = ordem[i];
+    it = AdsApp.search('SELECT ad_group_ad.ad.id, ad_group_ad.ad.responsive_search_ad.headlines, ad_group_ad.ad.responsive_search_ad.descriptions FROM ad_group_ad WHERE campaign.id = ' + c.getId() + ' AND ad_group_ad.ad.id = ' + ad + " AND ad_group_ad.status != 'REMOVED'");
+    if (!it.hasNext()) return { ok: false, msg: 'O anúncio não está mais nessa campanha.' };
+    rsa = ((it.next().adGroupAd || {}).ad || {}).responsiveSearchAd || {};
+    H = (rsa.headlines || []).map(function (x) { return x.pinnedField ? { text: x.text, pinnedField: x.pinnedField } : { text: x.text }; });
+    D = (rsa.descriptions || []).map(function (x) { return x.pinnedField ? { text: x.text, pinnedField: x.pinnedField } : { text: x.text }; });
+    mask = {}; var feitas = 0;
+    for (j = 0; j < P[ad].length; j++) {
+      q = P[ad][j]; L = q.t === 'H' ? H : D;
+      var max = q.t === 'H' ? 30 : 90, achou = -1, ja = false;
+      for (var k = 0; k < L.length; k++) {
+        if (String(L[k].text).toLowerCase() === q.de.toLowerCase() && !L[k].pinnedField) achou = k;
+        if (String(L[k].text).toLowerCase() === q.para.toLowerCase()) ja = true;
+      }
+      if (achou < 0 || ja || !q.para || q.para.length > max) continue;
+      L[achou] = { text: q.para }; feitas++;
+      mask[q.t === 'H' ? 'responsive_search_ad.headlines' : 'responsive_search_ad.descriptions'] = 1;
+    }
+    var campos = Object.keys(mask);
+    if (!campos.length) continue;
+    var upd = { resourceName: 'customers/' + cid + '/ads/' + ad, responsiveSearchAd: {} };
+    if (mask['responsive_search_ad.headlines']) upd.responsiveSearchAd.headlines = H;
+    if (mask['responsive_search_ad.descriptions']) upd.responsiveSearchAd.descriptions = D;
+    r = AdsApp.mutate({ adOperation: { update: upd, updateMask: campos.join(',') } });
+    if (!r.isSuccessful()) return { ok: false, msg: 'O Google recusou a troca: ' + String(r.getErrorMessages().join('; ')).slice(0, 200) };
+    n += feitas;
+  }
+  if (!n) return { ok: false, msg: 'Nada pra trocar: o texto já tinha saído, está fixado ou o novo já está no anúncio.' };
+  return { ok: true, n: n };
 }
 // desfaz só o que recomendação aplicada sozinha pelo Google fez nesta campanha nos últimos 14 dias
 function desfazer(c, itens) {

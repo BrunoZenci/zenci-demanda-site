@@ -6,6 +6,8 @@
 // no tipo e 3+ recursos soltos, o que ficou abaixo de 1/4 da média dos soltos. Sugere trocar por títulos do kit que
 // o anúncio ainda não tem, no máximo 3 por vez. Fixado fica fora da conta (o Google é obrigado a mostrar).
 // Fonte: support.google.com/google-ads/answer/7684791 (anúncio responsivo de pesquisa e o relatório de recursos).
+// Com o Piloto que aplica, "✍️ Trocar na conta" vira ação tipo 'titulo' na gestor_acoes (itens "id do anúncio|H ou D|
+// texto que sai|texto que entra", até 3) e o Script v23 troca só esses textos soltos no anúncio, o resto fica igual.
 // Ligado com config titAuto.
 import {esc} from './util.js';
 
@@ -45,16 +47,52 @@ export function trocas(g,kit){
   return L.filter(t=>!tem.has(String(t).trim().toLowerCase())).slice(0,Math.min(MAX_TROCA,g.fracos.length));
 }
 const n0=x=>new Intl.NumberFormat('pt-BR').format(Math.round(x));
+// pares que saem e entram: o mais fraco sai primeiro
+export function paresTroca(g,sug){
+  const S=sug||g.sug||[];
+  return g.fracos.slice(0,S.length).map((f,i)=>({de:f.txt,para:S[i]})).filter(p=>p.para&&!/\|/.test(p.de+p.para));
+}
+// linha pra gestor_acoes (o Script v23 troca no anúncio)
+export function acaoTitulo(g,sug){
+  const P=g?paresTroca(g,sug):[];
+  if(!g||!g.campanha||!/^\d{1,20}$/.test(g.ad)||!P.length)return null;
+  const[um,varios]=NOME[g.tipo];
+  return{produto:String(g.campanha).slice(0,120),tipo:'titulo',campanhas:[String(g.campanha).slice(0,200)],
+    itens:P.map(p=>`${g.ad}|${g.tipo}|${p.de}|${p.para}`),
+    texto:`Trocar ${P.length===1?`1 ${um}`:`${P.length} ${varios}`} do anúncio na campanha "${g.campanha}": ${P.map(p=>`"${p.de}" por "${p.para}"`).join(', ')}.`.slice(0,300)};
+}
+export function titVivo(acoes,campanha,ad,ag=Date.now()){
+  return(acoes||[]).filter(a=>a.tipo==='titulo'&&Array.isArray(a.campanhas)&&a.campanhas[0]===campanha&&Array.isArray(a.itens)&&a.itens.some(x=>String(x).startsWith(ad+'|'))
+    &&(a.estado==='aprovada'||a.estado==='enviada'||((a.estado==='aplicada'||a.estado==='falhou')&&ag-Date.parse(a.aplicado_em||a.criado_em||0)<14*864e5)))
+    .reduce((a,b)=>!a||b.id>a.id?b:a,null);
+}
+// script v23 que aplica: troca texto do anúncio
+export function scriptTitulo(rows){
+  const e=(rows||[]).filter(r=>r.rel==='env').reduce((a,r)=>!a||r.em>a.em?r:a,null);
+  const v=String(e&&e.corresp||'');
+  return/^v(2[3-9]|[3-9]\d|\d{3,})(\D|$)/.test(v)&&/aplica/.test(v);
+}
+function botaoH(g,i,P,{aplica,podeAplicar,acoes,est}){
+  if(!P.length)return'';
+  const[um,varios]=NOME[g.tipo],qt=P.length===1?`o ${um}`:`os ${P.length} ${varios}`;
+  if(!aplica)return`<p class="cnote">No Google Ads, abre <b>Anúncios</b>, edita esse anúncio e troca ${qt} acima pelos do kit. Deixa os que mais aparecem e o que estiver fixado.</p>`;
+  const A=titVivo(acoes,g.campanha,g.ad);
+  if(A&&(A.estado==='aprovada'||A.estado==='enviada'))return est?est(A):'';
+  if(A&&A.estado==='aplicada')return`${est?est(A):''}<p class="cnote">Trocado há menos de 2 semanas: espera o Google testar os textos novos antes de mexer de novo.</p>`;
+  const feito=A&&est?est(A):'';
+  const lista=P.map(p=>`<li>"${esc(p.de)}" sai, entra <b>"${esc(p.para)}"</b></li>`).join('');
+  return`${feito}<p class="kcsv gcbt"><button type="button" class="kbtn on" data-tt1="${i}">✍️ Trocar na conta</button></p><div class="gcconf" data-ttc="${i}" hidden><p><b>O ZenSpy vai fazer na tua conta:</b> no anúncio da campanha <b>${esc(g.campanha)}</b>, trocar ${qt}:</p><ul class="gqsd">${lista}</ul>${podeAplicar?'':`<p class="cnote">O script que está na tua conta ainda não troca texto. Troca pelo script novo: o botão gera e copia, aí no Google Ads abre <b>Scripts</b>, edita o do ZenSpy, apaga tudo, cola e salva.</p>`}<p class="cnote">Só esses textos mudam; os outros títulos, descrições, o que está fixado, o link e o lance ficam iguais. O Google revisa o anúncio de novo depois da troca. Entra na próxima execução do script e dá pra cancelar até lá.</p><p class="kcsv">${podeAplicar?'':`<button type="button" class="kbtn" data-agera>🔑 Gerar e copiar o script novo</button> `}<button type="button" class="kbtn on" data-ttk="${i}">Confirmar</button> <button type="button" class="kbtn" data-ttn>agora não</button></p></div>`;
+}
 // kitDe(campanha) -> {t,d} do kit do produto da campanha, ou null
-export function titulosH(T,{ex=false,kitDe=()=>null}={}){
+export function titulosH(T,{ex=false,kitDe=()=>null,aplica=false,podeAplicar=false,acoes=[],est=null}={}){
   if(!T||!T.length)return'';
-  const li=T.slice(0,4).map(g=>{
-    const[um,varios]=NOME[g.tipo],sug=trocas(g,kitDe(g.campanha));
+  const li=T.slice(0,4).map((g,i)=>{
+    const[um,varios]=NOME[g.tipo],sug=g.sug||trocas(g,kitDe(g.campanha));
     const fr=g.fracos.slice(0,5).map(x=>`<li>"${esc(x.txt)}": ${n0(x.imp)} ${x.imp===1?'vez':'vezes'}</li>`).join('');
     const top=g.top.map(x=>`"${esc(x.txt)}"`).join(', ');
     const tr=sug.length?`<p>Pra trocar, do kit do ZenSpy: ${sug.map(t=>`<b>${esc(t)}</b>`).join(', ')}.</p>`
       :emIngles(g.textos)?'':`<p>O anúncio não está em inglês: gera o kit no idioma do país e troca por ${varios} de lá.</p>`;
-    return`<li class="ggeo g"><span>✍️ No anúncio da campanha <b>${esc(g.campanha)}</b>, ${g.fracos.length===1?`1 ${um} quase não aparece`:`${g.fracos.length} ${varios} quase não aparecem`} (os outros soltos aparecem ${n0(g.media)} vezes em média nos últimos 30 dias):</span><ul class="gqsd">${fr}</ul><p>Os que o Google mais mostra: ${top}.</p>${tr}</li>`;
+    return`<li class="ggeo g"><span>✍️ No anúncio da campanha <b>${esc(g.campanha)}</b>, ${g.fracos.length===1?`1 ${um} quase não aparece`:`${g.fracos.length} ${varios} quase não aparecem`} (os outros soltos aparecem ${n0(g.media)} vezes em média nos últimos 30 dias):</span><ul class="gqsd">${fr}</ul><p>Os que o Google mais mostra: ${top}.</p>${tr}${botaoH(g,i,paresTroca(g,sug),{aplica,podeAplicar,acoes,est})}</li>`;
   }).join('');
   const nf=T.reduce((s,g)=>s+g.fracos.length,0);
   return`<div class="ggeob"><p class="gctit"><b>${nf===1?'1 texto de anúncio':`${nf} textos de anúncio`} que o Google quase não mostra</b></p><ul>${li}</ul>

@@ -24,7 +24,7 @@ import {lerAparelhos,aparelhoH,demoAparelhos,acaoAparelho} from './aparelho.js?v
 import {lerHorarios,horarioH,demoHorarios,acaoHorario} from './horario.js?v=2';
 import {lerRedes,redesH,demoRedes,acaoRede,scriptRede} from './redes.js?v=2';
 import {lerQualidade,qualidadeH,demoQualidade} from './qualidade.js?v=1';
-import {lerTitulos,titulosH,demoTitulos} from './titfracos.js?v=3';
+import {lerTitulos,titulosH,demoTitulos,trocas,acaoTitulo,scriptTitulo} from './titfracos.js?v=3';
 import {lerRastreio,rastreioH,demoRastreio} from './rastreio.js?v=5';
 import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=20';
 import {aprendizado} from './levar.js?v=25';
@@ -147,7 +147,7 @@ export function textoAcao(a,moeda='USD'){
 }
 // estado da última ação aprovada de cada produto (a mais nova vale)
 const ESTADO={aprovada:'⏳ Aprovado: entra na próxima execução do script (ele roda 1x por dia).',enviada:'📤 O script recebeu e está aplicando.',aplicada:'✅ Aplicado na conta',falhou:'⚠ Não aplicou',vencida:'⌛ Venceu sem sair em 3 dias (os números mudaram): confere a ordem de hoje.'};
-export function ultimaAcao(acoes,n){return(acoes||[]).filter(a=>a.produto===n&&!ehLimpeza(a)&&!ehBons(a)&&a.tipo!=='desfazer'&&a.tipo!=='palavra').reduce((a,b)=>!a||b.id>a.id?b:a,null)}
+export function ultimaAcao(acoes,n){return(acoes||[]).filter(a=>a.produto===n&&!ehLimpeza(a)&&!ehBons(a)&&a.tipo!=='desfazer'&&a.tipo!=='palavra'&&a.tipo!=='titulo').reduce((a,b)=>!a||b.id>a.id?b:a,null)}
 export function estadoH(A){
   if(!A)return'';
   const q=A.aplicado_em?` em ${dm(String(A.aplicado_em).slice(0,10))}`:'';
@@ -200,7 +200,7 @@ export function saude(em,agora=Date.now()){
 }
 
 /* ---------- carga (banco ou demo) ---------- */
-let MEM=null,carregando=null,MUD=[],GEO=[],DEV=[],HOR=[],NET=[];   // MUD: mudanças do Google na tela (o botão Desfazer usa o índice)
+let MEM=null,carregando=null,MUD=[],GEO=[],DEV=[],HOR=[],NET=[],TIT=[];   // MUD: mudanças do Google na tela (o botão Desfazer usa o índice)
 export const contaCache=()=>MEM;
 export function limparConta(){MEM=null;carregando=null}
 export function carregarConta(){
@@ -372,7 +372,8 @@ export function contaH(C,nomes,{ex=false}={}){
   const tit=fazer?`${fazer} ${fazer===1?'produto pede':'produtos pedem'} uma ação hoje`:itens.length?'Nada pra mexer hoje':'Nenhuma campanha com produto do ZenSpy ainda';
   const ras=rasLigado()?rastreioH(lerRastreio(C.rows),{ex}):'';
   const qs=qsLigado()?qualidadeH(lerQualidade(C.rows),{ex}):'';
-  const tf=titLigado()?titulosH(lerTitulos(C.rows),{ex,kitDe:c=>{const n=produtoDaCampanha(c,nomes);return n&&n!=='-'?titulos(n):null}}):'';
+  TIT=titLigado()?lerTitulos(C.rows).slice(0,4).map(g=>{const n=produtoDaCampanha(g.campanha,nomes);return{...g,sug:trocas(g,n&&n!=='-'?titulos(n):null)}}):[];
+  const tf=titLigado()?titulosH(TIT,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptTitulo(C.rows),acoes:acoesDe(),est:estadoH}):'';
   return`<div class="gfaixa gconta"><p class="agkick">📡 Tua conta do Google Ads${ex?' (exemplo)':''} <small>${L.em?`lida ${esc(hora(L.em))}`:''}</small></p>
   ${ras}${pol}${fun}${geo}${dev}${hor}${net}${qs}${tf}${mud}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
   ${itens.length?`<ul>${itens.map(x=>linhaProduto(x,ex)).join('')}</ul>`:''}
@@ -466,6 +467,8 @@ export async function aprovarAparelho(i,btn,rerender){return aprovarLinha(acaoAp
 // aprova tirar a faixa do dia que só gasta (programação de anúncios)
 export async function aprovarHorario(i,btn,rerender){return aprovarLinha(acaoHorario(HOR[+i]),btn,rerender,'tira esse horário',scriptHorario)}
 // aprova desligar parceiros de pesquisa ou Display que só gastam
+// aprova trocar os textos fracos do anúncio pelos do kit
+export async function aprovarTitulo(i,btn,rerender){return aprovarLinha(acaoTitulo(TIT[+i]),btn,rerender,'troca esses textos no anúncio',scriptTitulo)}
 export async function aprovarRede(i,btn,rerender){return aprovarLinha(acaoRede(NET[+i]),btn,rerender,'desliga essa rede',scriptRede)}
 // aprova trocar o local da campanha pra Presença (gente fora do país)
 export async function aprovarPresenca(i,btn,rerender){return aprovarLinha(acaoPresenca(GEO[+i]),btn,rerender,'troca o local')}
@@ -645,6 +648,9 @@ export function ligarConta(el,rerender,{frase}={}){
     const n1=e.target.closest('[data-nt1]');if(n1){const c=n1.closest('li').querySelector('[data-ntc]');if(c)c.hidden=!c.hidden;return}
     if(e.target.closest('[data-ntn]')){const c=e.target.closest('[data-ntc]');if(c)c.hidden=true;return}
     const nk=e.target.closest('[data-ntk]');if(nk){aprovarRede(nk.dataset.ntk,nk,rerender);return}
+    const t1=e.target.closest('[data-tt1]');if(t1){const c=t1.closest('li').querySelector('[data-ttc]');if(c)c.hidden=!c.hidden;return}
+    if(e.target.closest('[data-ttn]')){const c=e.target.closest('[data-ttc]');if(c)c.hidden=true;return}
+    const tk=e.target.closest('[data-ttk]');if(tk){aprovarTitulo(tk.dataset.ttk,tk,rerender);return}
     const ca=e.target.closest('[data-acanc]');if(ca){cancelar(ca.dataset.acanc,ca,rerender);return}
     const fl=e.target.closest('[data-fliga]');if(fl){const c=fl.closest('li').querySelector('[data-fconf]');if(c)c.hidden=!c.hidden;return}
     if(e.target.closest('[data-fnao]')){const c=e.target.closest('[data-fconf]');if(c)c.hidden=true;return}
