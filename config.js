@@ -60,7 +60,7 @@ window.ZENCI_CONFIG = {
   mudAuto: true,
   // Gente fora do país (script v17 lê onde estavam as pessoas; a faixa da conta mostra o gasto de fora e o botão troca
   // o local pra Presença). true SÓ depois de rodar supabase/gestor_forapais.sql e publicar a zenspy-gestor nova.
-  geoAuto: false,
+  geoAuto: true,
   funAuto: true,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,
