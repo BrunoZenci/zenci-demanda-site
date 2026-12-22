@@ -241,11 +241,11 @@ function trocarTextos(c, itens) {
       q = P[ad][j]; L = q.t === 'H' ? H : D;
       var max = q.t === 'H' ? 30 : 90, achou = -1, ja = false;
       for (var k = 0; k < L.length; k++) {
-        if (String(L[k].text).toLowerCase() === q.de.toLowerCase() && !L[k].pinnedField) achou = k;
+        if (String(L[k].text).toLowerCase() === q.de.toLowerCase()) achou = k;   // v25: fixado também troca, na mesma posição
         if (String(L[k].text).toLowerCase() === q.para.toLowerCase()) ja = true;
       }
       if (achou < 0 || ja || !q.para || q.para.length > max) continue;
-      L[achou] = { text: q.para }; feitas++;
+      L[achou] = L[achou].pinnedField ? { text: q.para, pinnedField: L[achou].pinnedField } : { text: q.para }; feitas++;
       mask[q.t === 'H' ? 'responsive_search_ad.headlines' : 'responsive_search_ad.descriptions'] = 1;
     }
     var campos = Object.keys(mask);
@@ -257,7 +257,7 @@ function trocarTextos(c, itens) {
     if (!r.isSuccessful()) return { ok: false, msg: 'O Google recusou a troca: ' + String(r.getErrorMessages().join('; ')).slice(0, 200) };
     n += feitas;
   }
-  if (!n) return { ok: false, msg: 'Nada pra trocar: o texto já tinha saído, está fixado ou o novo já está no anúncio.' };
+  if (!n) return { ok: false, msg: 'Nada pra trocar: o texto já tinha saído ou o novo já está no anúncio.' };
   return { ok: true, n: n };
 }
 // desfaz só o que recomendação aplicada sozinha pelo Google fez nesta campanha nos últimos 14 dias
