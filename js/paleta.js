@@ -5,7 +5,7 @@ import {S} from './state.js';
 import {$,esc,fmt,short,emPais,load} from './util.js';
 import {stats,veredito,ofertas} from './stats.js?v=14';
 import {notaNome,lerFrase,temFiltro,norm,plataformas,ehNome,partesFiltro} from './busca.js?v=10';
-import {nTestes} from './testes.js?v=3';
+import {nTestes} from './testes.js?v=4';
 import {lerBuscas} from './visoes.js?v=12';
 import {ATALHOS} from './avancado.js';
 
