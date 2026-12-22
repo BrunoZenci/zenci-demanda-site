@@ -8,7 +8,7 @@
 // seguem o fuso da conta (support.google.com/google-ads/answer/6372656), que pra afiliado brasileiro quase nunca é o
 // do país do teste; o ZenSpy junta as horas em 4 faixas já na hora de lá. Lance inteligente ignora ajuste de lance por
 // horário, mas respeita a programação (answer/2732132). Com menos de 30 vendas, não manda cortar horário.
-import {lerCsv,numero} from './conversoes.js?v=16';
+import {lerCsv,numero} from './conversoes.js?v=17';
 
 const tira=s=>String(s||'').toLowerCase().replace(/^\uFEFF/,'').replace(/["']/g,'').replace(/\s+/g,' ').trim();
 const RX={

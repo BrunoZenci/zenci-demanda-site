@@ -40,6 +40,10 @@
 // a meta de CPA na campanha com meta automática ligada quando ela já tem 5+ vendas em 30 dias abaixo da comissão (meta
 // = custo por venda dos 30 dias) e depois, no máximo 1x a cada 7 dias, baixa 10% rumo à meta final ou sobe 20% quando
 // sobra margem com 30+ vendas. Nunca passa da comissão, nunca mexe em portfólio, ROAS ou campanha pausada.
+// Aviso por e-mail (script v16, sem tabela nem função nova): quando a execução pausa pelo freio ou pelo funil, aplica
+// uma ordem, cria campanha, sobe ou retira vendas, sobe orçamento ou muda a meta, o próprio script manda um e-mail
+// (MailApp do Google Ads, grátis) pro endereço da linha EMAIL, que vem com o e-mail de login do assinante. No resumo do
+// dia, também avisa quantos anúncios estão reprovados ou limitados. Sem nada novo, não manda nada. EMAIL vazio desliga.
 import {S} from './state.js';
 
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
@@ -55,11 +59,12 @@ const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zen
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v15';
+export const VERSAO='v16';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
   const so=!(aplica&&pilotoLigado());
+  const em=(!S.demo&&/^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(String(S.email||'')))?String(S.email):'';
   return `// ZenSpy: manda pro teu painel os números dos últimos 14 dias desta conta (campanha, palavra, termo de pesquisa,
 // dia, impressões, cliques, custo, conversões, orçamento e parcela de impressões). Programação: de hora em hora (o
 // resumo completo vai 1x por dia; nas outras horas o script só confere o freio) ou diariamente.
@@ -87,9 +92,12 @@ export function scriptAds(chave='',aplica=false){
 // 🎯 meta automática numa campanha, 1x por dia ele confere: com 5 vendas ou mais em 30 dias abaixo da comissão, troca o
 // lance pra CPA desejado com a meta no custo por venda desses 30 dias; depois, no máximo 1x a cada 7 dias, baixa a meta
 // 10% rumo à tua meta final ou sobe 20% quando sobra margem com 30 vendas ou mais. Nunca passa da comissão.
-// No modo Visualizar, nada se aplica.
+// Quando o script pausa, aplica, cria, sobe vendas, sobe orçamento ou muda a meta, ele te manda um e-mail curto com o que
+// fez (e, 1x por dia, quantos anúncios estão reprovados). Sem novidade, não manda nada. Pra não receber, deixa EMAIL = ''.
+// No modo Visualizar, nada se aplica e nenhum e-mail sai.
 var SO_LER = ${so};
 var CHAVE = '${k}'; // tua chave do ZenSpy: não mostra pra ninguém
+var EMAIL = '${em}'; // pra onde vão os avisos do que o script fez ('' = sem e-mail)
 var ENDERECO = '${endereco()}';
 
 function n(x) { var v = Number(x); return isFinite(v) ? v : null; }
@@ -100,6 +108,30 @@ function enviar(corpo) {
   Logger.log('ZenSpy respondeu ' + resp.getResponseCode() + ': ' + resp.getContentText().slice(0, 500));
   if (resp.getResponseCode() !== 200) throw new Error('O ZenSpy não recebeu: ' + resp.getContentText());
   return JSON.parse(resp.getContentText());
+}
+// e-mail curto com o que esta execução fez (MailApp do Google Ads); sem e-mail válido, sem novidade ou no Visualizar, nada
+function avisar(L) {
+  if (!L.length || !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(EMAIL) || AdsApp.getExecutionInfo().isPreview()) return;
+  var conta = limpa(AdsApp.currentAccount().getName()) || AdsApp.currentAccount().getCustomerId();
+  var corpo = 'O script do ZenSpy agiu na conta ' + conta + ':\\n\\n- ' + L.slice(0, 30).join('\\n- ') + '\\n\\nO painel do ZenSpy mostra tudo: https://zenspy.tech/\\nPra não receber mais, deixa EMAIL = \\'\\' no script.';
+  try { MailApp.sendEmail(EMAIL, 'ZenSpy: ' + (L.length === 1 ? 'uma novidade' : L.length + ' novidades') + ' na conta ' + conta, corpo); Logger.log('Avisei por e-mail: ' + L.length + ' novidade(s).'); }
+  catch (e) { Logger.log('Não consegui mandar o e-mail: ' + (e && e.message || e)); }
+}
+function avisosDe(o) {   // o que vale um e-mail, só do que o script fez agora
+  var L = [], i;
+  function em(lista, id) {   // nome da(s) campanha(s) da linha com esse id, pro e-mail dizer onde
+    for (var j = 0; j < (lista || []).length; j++) if (lista[j] && lista[j].id === id) { var c = [].concat(lista[j].campanhas || lista[j].campanha || []).filter(function (x) { return x; }); return c.length ? ' (' + limpa(c.slice(0, 3).join(', ')) + ')' : ''; }
+    return '';
+  }
+  for (i = 0; i < o.rf.length; i++) if (o.rf[i].disparou) L.push('⛔ Pausei' + em(o.F, o.rf[i].id) + ': ' + String(o.rf[i].msg).replace(/^funil:[a-z]+: /, ''));
+  for (i = 0; i < o.res.length; i++) L.push((o.res[i].ok ? '✅ Ordem aplicada: ' : '⚠ Não consegui aplicar a ordem: ') + o.res[i].msg);
+  for (i = 0; i < o.rc.length; i++) L.push((o.rc[i].ok ? '🚀 ' : '⚠ Campanha não criada: ') + o.rc[i].msg);
+  if (o.rv) L.push((o.rv.ok ? '💵 ' : '⚠ Vendas não subiram: ') + o.rv.msg);
+  if (o.rr) L.push((o.rr.ok ? '↩️ ' : '⚠ Reembolsos não saíram do Google: ') + o.rr.msg);
+  for (i = 0; i < o.ra.length; i++) if (o.ra[i].subiu) L.push('📈' + em(o.AC, o.ra[i].id) + ' ' + o.ra[i].msg);
+  for (i = 0; i < o.rm.length; i++) if (o.rm[i].mudou) L.push('🎯' + em(o.MT, o.rm[i].id) + ' ' + o.rm[i].msg);
+  if (o.pol && o.pol.length) L.push('⚠ ' + o.pol.length + (o.pol.length === 1 ? ' anúncio reprovado ou limitado' : ' anúncios reprovados ou limitados') + ' pelo Google agora: o Socorro do ZenSpy mostra como corrigir.');
+  return L;
 }
 function campanhasPorNome(nomes) {
   var quer = {}, achou = [], it = AdsApp.campaigns().get(), c;
@@ -479,8 +511,8 @@ function funil(comLink) {
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
-  var R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: politica(), mud: mudancas() });
-  var F = (aplica && R0 && R0.freios) || [], rf = [];
+  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas() });
+  var F = (aplica && R0 && R0.freios) || [], rf = [], PA0 = [];
   for (var f = 0; f < F.length && f < 20; f++) {
     var z;
     try { z = frear(F[f]); } catch (e) { z = { id: F[f].id, perda: null, disparou: false, msg: String(e && e.message || e).slice(0, 200) }; }
@@ -490,6 +522,7 @@ function main() {
   var FU = R0 ? funil(R0.completo !== false || R0.refaz_link === true) : null;
   if (FU && (FU.length || R0.tem_funil === true)) {   // sem campanha ativa e sem aviso velho: nem chama
     var RF = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), aplica: aplica, moeda: moeda, funil: FU }), PA = (aplica && RF && RF.parar) || [];
+    PA0 = PA;
     for (var pa = 0; pa < PA.length && pa < 20; pa++) {
       var CP = campanhasPorNome(PA[pa].campanhas || []), np = 0;
       for (var q = 0; q < CP.length; q++) if (CP[q].isEnabled()) { CP[q].pause(); np++; }
@@ -503,6 +536,7 @@ function main() {
   }
   if (R0 && R0.completo === false) {   // o resumo do dia já foi: nesta hora, só o freio
     if (rf.length) enviar({ resultados_freios: rf });
+    avisar(avisosDe({ rf: rf, F: F.concat(PA0), res: [], rc: [], rv: null, rr: null, ra: [], rm: [], pol: null }));
     Logger.log('O resumo de hoje já foi. Nesta execução só conferi o freio.');
     return;
   }
@@ -573,6 +607,7 @@ function main() {
     rm.push(zm);
   }
   if (res.length || rc.length || rv || rr || rf.length || ra.length || rm.length) enviar({ resultados: res, resultados_camp: rc, resultados_vendas: rv, resultados_retiradas: rr, resultados_freios: rf, resultados_acel: ra, resultados_metas: rm });
+  avisar(avisosDe({ rf: rf, F: F.concat(PA0), res: res, rc: rc, rv: rv, rr: rr, ra: ra, rm: rm, AC: AC, MT: MT, pol: POL }));
 }
 `;
 }
