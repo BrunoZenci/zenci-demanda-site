@@ -73,8 +73,8 @@ export function paraScript(r: any, geo = false) {   // geo: Script v17, o único
   const itens = lista(r.itens, 20).map((s) => s.toLowerCase());
   if (["pausar_kw", "negativa", "lance", "negativa_frase", "desfazer", "palavra"].includes(r.tipo) && !itens.length) return null;
   if (r.tipo === "palavra" && (itens.length > 10 || !itens.every(palavraOk))) return null;
-  if (r.tipo === "desfazer" && (campanhas.length !== 1 || !itens.every((s) => ["parceiros", "display", "palavras", "presenca"].includes(s)))) return null;
-  if (r.tipo === "desfazer" && itens.includes("presenca") && !geo) return null;
+  if (r.tipo === "desfazer" && (campanhas.length !== 1 || !itens.every((s) => ["parceiros", "display", "palavras", "presenca", "sem_celular", "sem_pc", "sem_tablet"].includes(s)))) return null;
+  if (r.tipo === "desfazer" && itens.some((s) => s === "presenca" || s.startsWith("sem_")) && !geo) return null;
   const pct = r.pct === null || r.pct === undefined ? null : Number(r.pct);
   if (r.tipo === "orcamento" && !(pct! > 0 && pct! <= 0.2 && Number(r.de) > 0)) return null;
   if (r.tipo === "lance" && !(Number.isFinite(pct) && pct! >= -0.5 && pct! <= 0.2 && pct !== 0)) return null;
@@ -277,6 +277,23 @@ export function foraPais(L: unknown, email: string, moeda: string, hoje = new Da
     M.set(campanha, [L2("fora", cf, kf, vf), L2("tudo", ct, kt, vt)]);
   }
   return [...M.values()].flat();
+}
+
+// Aparelho que só gasta: o Script v17 manda [campanha, aparelho, custo, cliques, conv] dos últimos 30 dias por campanha
+// ativa e aparelho. Vira linhas rel 'dev' (txt = MOBILE, DESKTOP ou TABLET, dia = hoje).
+export const MAX_DEV = 90;
+export function aparelhos(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const dia = hoje.toISOString().slice(0, 10), M = new Map<string, any>();
+  for (const r of L.slice(0, MAX_DEV)) {
+    if (!Array.isArray(r)) continue;
+    const campanha = limpa(r[0], 255), dev = String(r[1] || "").toUpperCase();
+    if (!campanha || !/^(MOBILE|DESKTOP|TABLET)$/.test(dev) || M.has(campanha + "|" + dev)) continue;
+    const custo = numGeo(r[2], 1e9), cliques = numGeo(r[3], 1e8), conv = numGeo(r[4], 1e7);
+    if (custo === null || cliques === null || conv === null) continue;
+    M.set(campanha + "|" + dev, { email, rel: "dev", dia, campanha, txt: dev, corresp: "", cliques: Math.round(cliques), custo: Math.round(custo * 100) / 100, conv: Math.round(conv * 100) / 100, imp: 0, moeda, em });
+  }
+  return [...M.values()];
 }
 
 // Funil fora do ar (supabase/gestor_funil.sql): o Script v11 abre em toda execução a página final de cada campanha

@@ -31,7 +31,7 @@
 // ajusta a meta de CPA da campanha (1x a cada 7 dias, entre a meta final e a comissão) e devolve {resultados_metas}.
 // "Verify JWT" DESLIGADO (o Script do Google Ads não tem JWT do Supabase; a chave no endereço é a senha).
 // Sem segredo novo e sem custo (plano grátis: 500 mil chamadas por mês; 1 chamada por assinante por dia).
-import { linhas, campanhas, envio, moedaOk, paraScript, tiposFora, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS, paraFreio, resultadosFreio, MAX_FREIOS, precisaCompleto, politicas, assinaturaPol, mudancas, assinaturaMud, foraPais, funil, refazLink, pararFunil, paraAcel, resultadosAcel, MAX_ACEL, paraRetirada, MAX_RETIRAR, paraMeta, resultadosMeta, MAX_METAS } from "./logica.ts";
+import { linhas, campanhas, envio, moedaOk, paraScript, tiposFora, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS, paraFreio, resultadosFreio, MAX_FREIOS, precisaCompleto, politicas, assinaturaPol, mudancas, assinaturaMud, foraPais, aparelhos, funil, refazLink, pararFunil, paraAcel, resultadosAcel, MAX_ACEL, paraRetirada, MAX_RETIRAR, paraMeta, resultadosMeta, MAX_METAS } from "./logica.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -172,9 +172,9 @@ async function gravarPoliticas(email: string, P: any[]) {
 }
 const V17 = /^v(1[7-9]|[2-9]\d|\d{3,})(\D|$)/;
 // gasto com gente fora do local escolhido (Script v17): troca as linhas 'geo' do assinante a cada chamada leve
-async function gravarForaPais(email: string, P: any[]) {
+async function gravarForaPais(email: string, P: any[], rel = "geo") {
   const e = enc(email);
-  await rest(`gestor_dias?email=eq.${e}&rel=eq.geo`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+  await rest(`gestor_dias?email=eq.${e}&rel=eq.${rel}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   if (P.length) await rest("gestor_dias?on_conflict=email,rel,dia,campanha,txt,corresp", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(P) });
 }
 const V8 = /^v([8-9]|\d{2,})(\D|$)/; const V9 = /^v(9|\d{2,})(\D|$)/; const V10 = /^v\d{2,}(\D|$)/; const V11 = /^v(1[1-9]|[2-9]\d|\d{3,})(\D|$)/; const V12 = /^v(1[2-9]|[2-9]\d|\d{3,})(\D|$)/; const V13 = /^v(1[3-9]|[2-9]\d|\d{3,})(\D|$)/;
@@ -292,6 +292,8 @@ Deno.serve(async (req) => {
     if (V17.test(String(b.versao || ""))) {   // falhar aqui (tabela sem 'geo' ainda) não atrapalha o resto
       const G = foraPais(b.geo, email, moedaOk(b.moeda));
       if (G) await gravarForaPais(email, G).catch(() => {});
+      const A = aparelhos(b.dev, email, moedaOk(b.moeda));
+      if (A) await gravarForaPais(email, A, "dev").catch(() => {});
     }
     let VL: any[] = [];
     if (V11.test(String(b.versao || ""))) VL = await linhasFunil(email).catch(() => []);

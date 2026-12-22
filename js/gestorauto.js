@@ -228,6 +228,14 @@ function desfazer(c, itens) {
       feito++;
     }
   }
+  var APS = [['sem_celular', 'mobile'], ['sem_pc', 'desktop'], ['sem_tablet', 'tablet']];
+  for (i = 0; i < APS.length; i++) {
+    if (!quer[APS[i][0]]) continue;
+    var pl = c.targeting().platforms()[APS[i][1]]().get();
+    if (!pl.hasNext()) return { ok: false, msg: 'Não achei esse aparelho na campanha.' };
+    var p = pl.next();
+    try { if (p.getBidModifier() !== 0) { p.setBidModifier(0); feito++; } } catch (x) { return { ok: false, msg: 'O Google recusou: ' + String(x && x.message || x).slice(0, 200) }; }
+  }
   if (quer.palavras) {
     var tz = AdsApp.currentAccount().getTimeZone(), de = Utilities.formatDate(new Date(Date.now() - 13 * 864e5), tz, 'yyyy-MM-dd'), ate = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss'), rns = [], alvo = [];
     it = AdsApp.search("SELECT change_event.change_resource_name, change_event.campaign FROM change_event WHERE change_event.change_date_time >= '" + de + "' AND change_event.change_date_time <= '" + ate + "' AND change_event.client_type = 'GOOGLE_ADS_RECOMMENDATIONS_SUBSCRIPTION' AND change_event.change_resource_type = 'AD_GROUP_CRITERION' AND change_event.resource_change_operation = 'CREATE' LIMIT 1000");
@@ -452,6 +460,20 @@ function politica() {
   return out;
 }
 
+// custo, cliques e vendas dos últimos 30 dias por campanha ativa e aparelho: [campanha, aparelho, custo, cliques, conv]
+function aparelhos() {
+  var out = [], it;
+  try {
+    it = AdsApp.search("SELECT campaign.name, segments.device, metrics.cost_micros, metrics.clicks, metrics.conversions FROM campaign WHERE segments.date DURING LAST_30_DAYS AND campaign.status = 'ENABLED' AND metrics.cost_micros > 0");
+    while (it.hasNext() && out.length < 90) {
+      var r = it.next(), c = r.campaign || {}, s = r.segments || {}, m = r.metrics || {};
+      if (!c.name || !/^(MOBILE|DESKTOP|TABLET)$/.test(String(s.device || ''))) continue;
+      out.push([String(c.name), String(s.device), Math.round(Number(m.costMicros || 0) / 1e4) / 100, Number(m.clicks || 0), Math.round(Number(m.conversions || 0) * 100) / 100]);
+    }
+  } catch (x) { Logger.log('Não consegui ler os aparelhos: ' + (x && x.message || x)); return null; }
+  return out;
+}
+
 // gasto dos últimos 14 dias com quem estava fora do local escolhido, por campanha ativa:
 // [campanha, tipo de local, custo fora, cliques fora, conversões fora, custo total, cliques total, conversões total]
 function foraDoPais() {
@@ -548,7 +570,7 @@ function funil(comLink) {
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
-  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais() });
+  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos() });
   var F = (aplica && R0 && R0.freios) || [], rf = [], PA0 = [];
   for (var f = 0; f < F.length && f < 20; f++) {
     var z;
