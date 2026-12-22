@@ -79,7 +79,7 @@ const lista=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' e '+L[L.length-1
 
 // ação de desfazer ainda viva pra essa campanha (aprovada, enviada, ou aplicada/falhou há menos de 3 dias)
 export function desfazerVivo(acoes,campanha,ag=Date.now()){
-  return(acoes||[]).filter(a=>a.tipo==='desfazer'&&Array.isArray(a.campanhas)&&a.campanhas[0]===campanha&&(a.estado==='aprovada'||a.estado==='enviada'||((a.estado==='aplicada'||a.estado==='falhou')&&ag-Date.parse(a.aplicado_em||a.criado_em||0)<3*864e5)))
+  return(acoes||[]).filter(a=>a.tipo==='desfazer'&&!(a.itens||[]).some(x=>x==='presenca'||/^sem_/.test(x))&&Array.isArray(a.campanhas)&&a.campanhas[0]===campanha&&(a.estado==='aprovada'||a.estado==='enviada'||((a.estado==='aplicada'||a.estado==='falhou')&&ag-Date.parse(a.aplicado_em||a.criado_em||0)<3*864e5)))
     .reduce((a,b)=>!a||b.id>a.id?b:a,null);
 }
 // botão "Desfazer" (só recomendação aplicada sozinha, só com o Piloto que aplica) e a confirmação

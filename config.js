@@ -58,6 +58,9 @@ window.ZENCI_CONFIG = {
   // nos últimos 14 dias; a faixa da conta mostra). true SÓ depois de rodar supabase/gestor_mudancas.sql e publicar a
   // zenspy-gestor nova.
   mudAuto: true,
+  // Gente fora do país (script v17 lê onde estavam as pessoas; a faixa da conta mostra o gasto de fora e o botão troca
+  // o local pra Presença). true SÓ depois de rodar supabase/gestor_forapais.sql e publicar a zenspy-gestor nova.
+  geoAuto: false,
   funAuto: true,
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,

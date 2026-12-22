@@ -31,7 +31,7 @@
 // ajusta a meta de CPA da campanha (1x a cada 7 dias, entre a meta final e a comissão) e devolve {resultados_metas}.
 // "Verify JWT" DESLIGADO (o Script do Google Ads não tem JWT do Supabase; a chave no endereço é a senha).
 // Sem segredo novo e sem custo (plano grátis: 500 mil chamadas por mês; 1 chamada por assinante por dia).
-import { linhas, campanhas, envio, moedaOk, paraScript, tiposFora, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS, paraFreio, resultadosFreio, MAX_FREIOS, precisaCompleto, politicas, assinaturaPol, mudancas, assinaturaMud, funil, refazLink, pararFunil, paraAcel, resultadosAcel, MAX_ACEL, paraRetirada, MAX_RETIRAR, paraMeta, resultadosMeta, MAX_METAS } from "./logica.ts";
+import { linhas, campanhas, envio, moedaOk, paraScript, tiposFora, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS, paraFreio, resultadosFreio, MAX_FREIOS, precisaCompleto, politicas, assinaturaPol, mudancas, assinaturaMud, foraPais, aparelhos, funil, refazLink, pararFunil, paraAcel, resultadosAcel, MAX_ACEL, paraRetirada, MAX_RETIRAR, paraMeta, resultadosMeta, MAX_METAS } from "./logica.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -103,13 +103,13 @@ const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo
 
 // aprovadas com mais de 3 dias vencem (os números mudaram); enviada sem resposta em 2 dias vira falhou; o resto
 // vai pro Script e passa a "enviada" (só quem ainda está "aprovada": um cancelamento no meio do caminho vence)
-async function entregar(email: string, frase = false, desf = false, pal = false) {   // frase só pro Script v9, desfazer só pro v10, palavra só pro v12
+async function entregar(email: string, frase = false, desf = false, pal = false, geo = false) {   // frase só pro Script v9, desfazer só pro v10, palavra só pro v12
   const e = enc(email), agora = Date.now();
   const d3 = new Date(agora - 3 * 864e5).toISOString(), d2 = new Date(agora - 2 * 864e5).toISOString();
   await rest(`gestor_acoes?email=eq.${e}&estado=eq.aprovada&criado_em=lt.${d3}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: "vencida" }) });
   await rest(`gestor_acoes?email=eq.${e}&estado=eq.enviada&enviado_em=lt.${d2}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: "falhou", resposta: "O Script não confirmou se aplicou." }) });
   const A = (await rest(`gestor_acoes?email=eq.${e}&estado=eq.aprovada${tiposFora(frase, desf, pal)}&select=id,tipo,campanhas,itens,pct,de&order=id.asc&limit=${MAX_ACOES}`)) || [];
-  const ok = A.map(paraScript).filter(Boolean) as any[];
+  const ok = A.map((a: any) => paraScript(a, geo)).filter(Boolean) as any[];
   if (!ok.length) return [];
   const marcadas = (await rest(`gestor_acoes?email=eq.${e}&estado=eq.aprovada&id=in.(${ok.map((a) => a.id).join(",")})&select=id`, {
     method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ estado: "enviada", enviado_em: new Date().toISOString() }),
@@ -168,6 +168,13 @@ async function gravarPoliticas(email: string, P: any[]) {
   const velhas = (await rest(`gestor_dias?email=eq.${e}&rel=eq.pol&select=campanha,corresp,txt,cliques`)) || [];
   if (assinaturaPol(velhas) === assinaturaPol(P)) return;
   await rest(`gestor_dias?email=eq.${e}&rel=eq.pol`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+  if (P.length) await rest("gestor_dias?on_conflict=email,rel,dia,campanha,txt,corresp", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(P) });
+}
+const V17 = /^v(1[7-9]|[2-9]\d|\d{3,})(\D|$)/;
+// gasto com gente fora do local escolhido (Script v17): troca as linhas 'geo' do assinante a cada chamada leve
+async function gravarForaPais(email: string, P: any[], rel = "geo") {
+  const e = enc(email);
+  await rest(`gestor_dias?email=eq.${e}&rel=eq.${rel}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   if (P.length) await rest("gestor_dias?on_conflict=email,rel,dia,campanha,txt,corresp", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(P) });
 }
 const V8 = /^v([8-9]|\d{2,})(\D|$)/; const V9 = /^v(9|\d{2,})(\D|$)/; const V10 = /^v\d{2,}(\D|$)/; const V11 = /^v(1[1-9]|[2-9]\d|\d{3,})(\D|$)/; const V12 = /^v(1[2-9]|[2-9]\d|\d{3,})(\D|$)/; const V13 = /^v(1[3-9]|[2-9]\d|\d{3,})(\D|$)/;
@@ -282,6 +289,12 @@ Deno.serve(async (req) => {
       const D = mudancas(b.mud, email, moedaOk(b.moeda));
       if (D) await gravarMudancas(email, D).catch(() => {});
     }
+    if (V17.test(String(b.versao || ""))) {   // falhar aqui (tabela sem 'geo' ainda) não atrapalha o resto
+      const G = foraPais(b.geo, email, moedaOk(b.moeda));
+      if (G) await gravarForaPais(email, G).catch(() => {});
+      const A = aparelhos(b.dev, email, moedaOk(b.moeda));
+      if (A) await gravarForaPais(email, A, "dev").catch(() => {});
+    }
     let VL: any[] = [];
     if (V11.test(String(b.versao || ""))) VL = await linhasFunil(email).catch(() => []);
     return json({ ok: true, leve: true, completo, freios, refaz_link: refazLink(VL), tem_funil: VL.length > 0 });
@@ -340,7 +353,7 @@ Deno.serve(async (req) => {
     await rest(`gestor_dias?email=eq.${enc(email)}&dia=lt.${corte}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   } catch { return json({ ok: false, erro: "Não consegui gravar agora, o Script tenta de novo amanhã." }, 503); }
   let acoes: any[] = [], novas: any[] = [];
-  if (b && b.aplica === true) acoes = await entregar(email, V9.test(String(b.versao || "")), V10.test(String(b.versao || "")), V12.test(String(b.versao || ""))).catch(() => []);   // falhar aqui não perde o resumo do dia
+  if (b && b.aplica === true) acoes = await entregar(email, V9.test(String(b.versao || "")), V10.test(String(b.versao || "")), V12.test(String(b.versao || "")), V17.test(String(b.versao || ""))).catch(() => []);   // falhar aqui não perde o resumo do dia
   if (b && b.aplica === true && V4.test(String(b.versao || ""))) novas = await entregarCampanhas(email).catch(() => []);
   let vendas: any[] = [], ligadas = false, retiradas: any[] = [];
   if (b && b.aplica === true && V5.test(String(b.versao || ""))) {

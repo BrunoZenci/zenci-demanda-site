@@ -5,7 +5,7 @@
 // roda antes de ele ativar no Google Ads. Ligado com config campanhaAuto (depois do SQL e da função nova).
 import {S} from './state.js';
 import {$,esc,fmt,load,save,toast} from './util.js';
-import {pilotoLigado,scriptAds,chaveNova,VERSAO} from './gestorauto.js?v=18';
+import {pilotoLigado,scriptAds,chaveNova,VERSAO} from './gestorauto.js?v=20';
 
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
 export const subirLigado=()=>!!(pilotoLigado()&&cfg().campanhaAuto);
