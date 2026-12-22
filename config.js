@@ -49,6 +49,8 @@ window.ZENCI_CONFIG = {
   // meta e a campanha perde busca por orçamento). true SÓ depois de rodar supabase/gestor_acelerador.sql e publicar a
   // zenspy-gestor nova. false = a ordem do dia segue dizendo quando escalar.
   acelAuto: true,
+  // Meta de CPA automática (ideia 80): depois de supabase/gestor_meta.sql e da função zenspy-gestor com metas (Script v15).
+  metaAuto: true,
   // Reprovação avisa sozinha (o script v7 manda os anúncios que o Google reprovou ou limitou; a faixa da conta mostra e
   // abre o Socorro). true SÓ depois de rodar supabase/gestor_politica.sql e publicar a zenspy-gestor nova.
   polAuto: true,

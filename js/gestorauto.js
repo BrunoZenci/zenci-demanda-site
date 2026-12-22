@@ -36,6 +36,10 @@
 // sobe o orçamento da campanha com acelerador ligado em até 20% (10% em conta nova), sem passar do teto que o assinante
 // escolheu, quando cada um dos 3 últimos dias completos teve venda com custo por venda dentro da meta, a campanha perde
 // busca por orçamento e o último aumento foi há 3+ dias. Nunca baixa, nunca ativa, nunca mexe em orçamento compartilhado.
+// Meta de CPA automática (config metaAuto, depois de supabase/gestor_meta.sql): o script v15 que aplica, 1x por dia, põe
+// a meta de CPA na campanha com meta automática ligada quando ela já tem 5+ vendas em 30 dias abaixo da comissão (meta
+// = custo por venda dos 30 dias) e depois, no máximo 1x a cada 7 dias, baixa 10% rumo à meta final ou sobe 20% quando
+// sobra margem com 30+ vendas. Nunca passa da comissão, nunca mexe em portfólio, ROAS ou campanha pausada.
 import {S} from './state.js';
 
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
@@ -46,11 +50,12 @@ export const acelLigado=()=>!!(freioLigado()&&cfg().acelAuto);
 export const polLigado=()=>!!(autoLigado()&&cfg().polAuto);
 export const mudLigado=()=>!!(autoLigado()&&cfg().mudAuto);
 export const funLigado=()=>!!(autoLigado()&&cfg().funAuto);
+export const metaLigado=()=>!!(freioLigado()&&cfg().metaAuto);
 const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zenspy-gestor/`;
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v14';
+export const VERSAO='v15';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -78,7 +83,10 @@ export function scriptAds(chave='',aplica=false){
 // numa campanha, 1x por dia ele sobe o orçamento dela em até 20% (10% em conta nova), sem passar do teu teto, só quando
 // os 3 últimos dias tiveram venda dentro da meta, ela perde busca por orçamento e o último aumento foi há 3 dias ou mais;
 // ele nunca baixa nem ativa nada. Se uma venda que ele já subiu for reembolsada ou estornada na rede, ele retira
-// essa venda da ação "ZenSpy - Compra" (ajuste de conversão), pro lance não aprender com venda que voltou.
+// essa venda da ação "ZenSpy - Compra" (ajuste de conversão), pro lance não aprender com venda que voltou. Se você ligou a
+// 🎯 meta automática numa campanha, 1x por dia ele confere: com 5 vendas ou mais em 30 dias abaixo da comissão, troca o
+// lance pra CPA desejado com a meta no custo por venda desses 30 dias; depois, no máximo 1x a cada 7 dias, baixa a meta
+// 10% rumo à tua meta final ou sobe 20% quando sobra margem com 30 vendas ou mais. Nunca passa da comissão.
 // No modo Visualizar, nada se aplica.
 var SO_LER = ${so};
 var CHAVE = '${k}'; // tua chave do ZenSpy: não mostra pra ninguém
@@ -325,6 +333,61 @@ function acelerar(A) {
   return { id: A.id, subiu: true, orc: novo, dia: dia(0), msg: 'Subi o orçamento de ' + atual + ' pra ' + novo + ': 3 dias com venda dentro da meta de ' + A.meta + '.' };
 }
 
+// meta de CPA automática: põe ou ajusta a meta da campanha (1x a cada 7 dias), entre a meta final e a comissão
+function metaCpa(M) {
+  var tz = AdsApp.currentAccount().getTimeZone(), agora = new Date().getTime();
+  function dia(k) { return Utilities.formatDate(new Date(agora - k * 864e5), tz, 'yyyy-MM-dd'); }
+  function r2(x) { return Math.round(x * 100) / 100; }
+  var fora = { id: M.id, meta: M.atual || null, mudou: false, msg: '' };
+  if (!(M.empate > 0) || !(M.alvo > 0) || !(M.alvo < M.empate)) { fora.msg = 'Meta automática com dado inválido.'; return fora; }
+  var C = campanhasPorNome([M.campanha]), c = null;
+  for (var i = 0; i < C.length; i++) if (C[i].isEnabled()) c = C[i];
+  if (!c) { fora.msg = 'Campanha pausada ou não encontrada: nada pra ajustar.'; return fora; }
+  var id = String(c.getId()), it = AdsApp.search('SELECT campaign.bidding_strategy_type, campaign.bidding_strategy, campaign.target_cpa.target_cpa_micros, campaign.maximize_conversions.target_cpa_micros FROM campaign WHERE campaign.id = ' + id);
+  if (!it.hasNext()) { fora.msg = 'Não consegui ler o lance da campanha.'; return fora; }
+  var cp = it.next().campaign || {}, tipo = String(cp.biddingStrategyType || '');
+  if (cp.biddingStrategy) { fora.msg = 'A campanha usa uma estratégia de portfólio: a meta automática não mexe nela.'; return fora; }
+  var cur = null;
+  if (tipo === 'TARGET_CPA') cur = n(cp.targetCpa && cp.targetCpa.targetCpaMicros);
+  else if (tipo === 'MAXIMIZE_CONVERSIONS') cur = n(cp.maximizeConversions && cp.maximizeConversions.targetCpaMicros);
+  else if (['MANUAL_CPC', 'ENHANCED_CPC', 'TARGET_SPEND'].indexOf(tipo) < 0) { fora.msg = 'A campanha usa ' + tipo + ': a meta automática só mexe em cliques, CPC manual ou conversões.'; return fora; }
+  cur = cur > 0 ? r2(cur / 1e6) : null;
+  fora.meta = cur;
+  function tot(a, b) {
+    var q = AdsApp.search("SELECT metrics.cost_micros, metrics.conversions FROM campaign WHERE campaign.id = " + id + " AND segments.date BETWEEN '" + dia(a) + "' AND '" + dia(b) + "'"), t = { c: 0, v: 0 }, x;
+    while (q.hasNext()) { x = q.next(); t.c += (n(x.metrics.costMicros) || 0) / 1e6; t.v += n(x.metrics.conversions) || 0; }
+    return t;
+  }
+  var t30 = tot(30, 1), cpa30 = t30.v > 0 ? t30.c / t30.v : null, novo = null, porque = '';
+  if (cur === null) {
+    if (t30.v < 5) { fora.msg = 'Com ' + Math.round(t30.v) + ' venda(s) em 30 dias, espera chegar a 5 pra pôr a meta.'; return fora; }
+    if (cpa30 > M.empate) { fora.msg = 'Cada venda saiu por ' + r2(cpa30) + ' em 30 dias, acima da comissão de ' + M.empate + ': acerta as palavras antes de pôr a meta.'; return fora; }
+    novo = cpa30 >= M.alvo ? cpa30 : Math.min(M.alvo, cpa30 * 1.2);
+    porque = 'troquei o lance pra CPA desejado com a meta no custo por venda dos 30 dias (' + Math.round(t30.v) + ' vendas)';
+  } else {
+    if (M.atual && Math.abs(cur - M.atual) > 0.01) { fora.msg = 'A meta mudou pra ' + cur + ' fora do ZenSpy: sigo a partir dela.'; return fora; }
+    if (cur > M.empate) { novo = M.empate; porque = 'a meta passava da comissão, baixei pro empate'; }
+    else if (M.ultimo && M.ultimo > dia(7)) { fora.msg = 'Mudou em ' + M.ultimo + ': espera 7 dias pra ver o efeito.'; return fora; }
+    else {
+      var t7 = tot(7, 1), cpa7 = t7.v > 0 ? t7.c / t7.v : null;
+      if (t30.v >= 30 && cpa30 < cur * 0.8 && cur < M.alvo) { novo = Math.min(M.alvo, cur * 1.2); porque = 'sobrou margem com ' + Math.round(t30.v) + ' vendas em 30 dias, subi a meta pra ganhar mais vendas'; }
+      else if (cur > M.alvo && t7.v >= 3 && cpa7 <= cur * 1.1) { novo = Math.max(M.alvo, cur * 0.9); porque = 'os 7 dias venderam perto da meta, baixei 10% rumo a ' + M.alvo; }
+      else if (cur <= M.alvo + 0.005) { fora.msg = 'Já está na meta final de ' + M.alvo + '.'; return fora; }
+      else { fora.msg = 'Com ' + Math.round(t7.v) + ' venda(s) em 7 dias' + (cpa7 ? ' a ' + r2(cpa7) : '') + ', a meta de ' + cur + ' fica como está.'; return fora; }
+    }
+  }
+  novo = r2(Math.min(novo, M.empate));
+  if (!(novo > 0) || (cur !== null && Math.abs(novo - cur) < 0.01)) { fora.msg = 'A meta de ' + cur + ' fica como está.'; return fora; }
+  var cid = AdsApp.currentAccount().getCustomerId().replace(/-/g, ''), rn = 'customers/' + cid + '/campaigns/' + id, mc = String(Math.round(novo * 1e6)), r;
+  if (tipo === 'MAXIMIZE_CONVERSIONS') r = AdsApp.mutate({ campaignOperation: { update: { resourceName: rn, maximizeConversions: { targetCpaMicros: mc } }, updateMask: 'maximize_conversions.target_cpa_micros' } });
+  else {
+    r = AdsApp.mutate({ campaignOperation: { update: { resourceName: rn, targetCpa: { targetCpaMicros: mc } }, updateMask: 'target_cpa.target_cpa_micros' } });
+    if (!r.isSuccessful() && tipo !== 'TARGET_CPA') r = AdsApp.mutate({ campaignOperation: { update: { resourceName: rn, maximizeConversions: { targetCpaMicros: mc } }, updateMask: 'maximize_conversions.target_cpa_micros' } });
+  }
+  if (!r.isSuccessful()) { fora.msg = 'O Google recusou a meta: ' + String(r.getErrorMessages().join('; ')).slice(0, 200); return fora; }
+  return { id: M.id, meta: novo, mudou: true, dia: dia(0), msg: 'Meta de ' + (cur === null ? 'CPA' : cur) + ' pra ' + novo + ': ' + porque + '.' };
+}
+
 // anúncios ativos que o Google reprovou ou limitou agora: [campanha, status, [tópicos da política]]
 function politica() {
   var out = [], it;
@@ -502,7 +565,14 @@ function main() {
     Logger.log('Acelerador ' + AC[ac].id + ': ' + za.msg);
     ra.push(za);
   }
-  if (res.length || rc.length || rv || rr || rf.length || ra.length) enviar({ resultados: res, resultados_camp: rc, resultados_vendas: rv, resultados_retiradas: rr, resultados_freios: rf, resultados_acel: ra });
+  var MT = (aplica && R && R.metas) || [], rm = [];
+  for (var mt = 0; mt < MT.length && mt < 10; mt++) {
+    var zm;
+    try { zm = metaCpa(MT[mt]); } catch (e) { zm = { id: MT[mt].id, meta: null, mudou: false, msg: String(e && e.message || e).slice(0, 200) }; }
+    Logger.log('Meta ' + MT[mt].id + ': ' + zm.msg);
+    rm.push(zm);
+  }
+  if (res.length || rc.length || rv || rr || rf.length || ra.length || rm.length) enviar({ resultados: res, resultados_camp: rc, resultados_vendas: rv, resultados_retiradas: rr, resultados_freios: rf, resultados_acel: ra, resultados_metas: rm });
 }
 `;
 }
