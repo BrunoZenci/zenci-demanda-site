@@ -335,6 +335,25 @@ export function redes(L: unknown, email: string, moeda: string, hoje = new Date(
   return [...M.values()];
 }
 
+// Índice de qualidade (Script v21, supabase/gestor_qualidade.sql): [campanha, palavra, nota 1-10, CTR esperada,
+// relevância, página (1 abaixo, 2 na média, 3 acima, 0 sem dado), custo, cliques, vendas] dos últimos 30 dias, até 60
+// palavras. Vira linhas rel 'qs' (txt = palavra, corresp = "nota|ctr relevância página", ex. "3|221", dia = hoje).
+export const MAX_QS = 60;
+const nvQs = (x: unknown) => { const n = Number(x); return n === 1 || n === 2 || n === 3 ? n : 0; };
+export function qualidadeKw(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const dia = hoje.toISOString().slice(0, 10), M = new Map<string, any>();
+  for (const r of L.slice(0, MAX_QS)) {
+    if (!Array.isArray(r)) continue;
+    const campanha = limpa(r[0], 255), txt = limpa(r[1], 255), nota = Math.round(Number(r[2]));
+    if (!campanha || !txt || !(nota >= 1 && nota <= 10) || M.has(campanha + "|" + txt)) continue;
+    const custo = numGeo(r[6], 1e9), cliques = numGeo(r[7], 1e8), conv = numGeo(r[8], 1e7);
+    if (custo === null || cliques === null || conv === null) continue;
+    M.set(campanha + "|" + txt, { email, rel: "qs", dia, campanha, txt, corresp: `${nota}|${nvQs(r[3])}${nvQs(r[4])}${nvQs(r[5])}`, cliques: Math.round(cliques), custo: Math.round(custo * 100) / 100, conv: Math.round(conv * 100) / 100, imp: 0, moeda, em });
+  }
+  return [...M.values()];
+}
+
 // Rastreio da venda (Script v19, supabase/gestor_rastreio.sql): [['__auto', 1|0], [ação, categoria, 1 se principal,
 // tipo, conversões 30 dias], ...]. Vira linhas rel 'ras' com campanha '__conta': a marcação automática em txt '__auto'
 // (corresp '1' ou '0') e cada ação em txt = nome, corresp = categoria|principal|tipo, conv = conversões.

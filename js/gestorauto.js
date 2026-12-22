@@ -67,12 +67,13 @@ export const geoLigado=()=>!!(autoLigado()&&cfg().geoAuto);
 export const horLigado=()=>!!(autoLigado()&&cfg().horAuto);
 export const rasLigado=()=>!!(autoLigado()&&cfg().rasAuto);
 export const netLigado=()=>!!(autoLigado()&&cfg().netAuto);
+export const qsLigado=()=>!!(autoLigado()&&cfg().qsAuto);
 export const metaLigado=()=>!!(freioLigado()&&cfg().metaAuto);
 const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zenspy-gestor/`;
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v20';
+export const VERSAO='v21';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -508,6 +509,29 @@ function redes() {
   return out;
 }
 
+// índice de qualidade: nota (1 a 10) e as 3 partes de cada palavra ativa que gastou nos últimos 30 dias, as 60 que
+// mais gastaram: [campanha, palavra, nota, CTR esperada, relevância do anúncio, experiência na página (1 abaixo da
+// média, 2 na média, 3 acima, 0 sem dado), custo, cliques, vendas]
+function qualidadeKw() {
+  var Q = {}, out = [], it, r, k, NV = { BELOW_AVERAGE: 1, AVERAGE: 2, ABOVE_AVERAGE: 3 };
+  try {
+    it = AdsApp.search("SELECT campaign.name, ad_group.id, ad_group_criterion.criterion_id, ad_group_criterion.keyword.text, ad_group_criterion.quality_info.quality_score, ad_group_criterion.quality_info.search_predicted_ctr, ad_group_criterion.quality_info.creative_quality_score, ad_group_criterion.quality_info.post_click_quality_score FROM ad_group_criterion WHERE ad_group_criterion.type = 'KEYWORD' AND ad_group_criterion.negative = FALSE AND ad_group_criterion.status = 'ENABLED' AND ad_group.status = 'ENABLED' AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
+    while (it.hasNext()) {
+      r = it.next(); var c = r.adGroupCriterion || {}, qi = c.qualityInfo || {}, nota = Number(qi.qualityScore || 0);
+      if (!nota) continue;
+      Q[(r.adGroup || {}).id + '~' + c.criterionId] = [String((r.campaign || {}).name || ''), String((c.keyword || {}).text || ''), nota, NV[qi.searchPredictedCtr] || 0, NV[qi.creativeQualityScore] || 0, NV[qi.postClickQualityScore] || 0, 0, 0, 0];
+    }
+    it = AdsApp.search("SELECT ad_group.id, ad_group_criterion.criterion_id, metrics.cost_micros, metrics.clicks, metrics.conversions FROM keyword_view WHERE segments.date DURING LAST_30_DAYS AND campaign.status = 'ENABLED' AND metrics.cost_micros > 0");
+    while (it.hasNext()) {
+      r = it.next(); k = (r.adGroup || {}).id + '~' + (r.adGroupCriterion || {}).criterionId; var m = r.metrics || {};
+      if (!Q[k]) continue;
+      Q[k][6] += Number(m.costMicros || 0) / 1e6; Q[k][7] += Number(m.clicks || 0); Q[k][8] += Number(m.conversions || 0);
+    }
+  } catch (x) { Logger.log('Não consegui ler o índice de qualidade: ' + (x && x.message || x)); return null; }
+  for (k in Q) if (Q[k][6] > 0) { Q[k][6] = Math.round(Q[k][6] * 100) / 100; Q[k][8] = Math.round(Q[k][8] * 100) / 100; out.push(Q[k]); }
+  return out.sort(function (a, b) { return b[6] - a[6]; }).slice(0, 60);
+}
+
 // rastreio da venda: marcação automática e ações de conversão ativas, com quanto cada uma somou na coluna
 // Conversões nos últimos 30 dias (é o que o lance e a ordem do dia contam como venda):
 // [['__auto', 1|0], [nome, categoria, 1 se principal, tipo, conversões 30 dias], ...] até 25 ações
@@ -658,7 +682,7 @@ function funil(comLink) {
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
-  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios(), ras: rastreio(), net: redes() });
+  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios(), ras: rastreio(), net: redes(), qs: qualidadeKw() });
   var F = (aplica && R0 && R0.freios) || [], rf = [], PA0 = [];
   for (var f = 0; f < F.length && f < 20; f++) {
     var z;

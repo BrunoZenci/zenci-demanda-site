@@ -8,8 +8,8 @@
 // novo. Nada gasta antes de ele ativar no Google Ads. Quando a campanha nova aparece na conta, o freio do produto
 // oferece incluir ela (js/freio.js).
 import {esc,fmt,cname,emPais} from './util.js';
-import {planoCampanha,PAISES_CONTA} from './kit.js?v=41';
-import {levarPara,levarTxt} from './levar.js?v=23';
+import {planoCampanha,PAISES_CONTA} from './kit.js?v=42';
+import {levarPara,levarTxt} from './levar.js?v=24';
 
 const VIVA=['aprovada','enviada','criada'];
 const ESTADO={aprovada:'⏳ Aprovada: o script cria pausada na próxima execução (ele roda 1x por dia). Dá pra cancelar até lá.',

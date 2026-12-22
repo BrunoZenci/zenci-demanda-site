@@ -4,7 +4,7 @@ import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save,fmtDat
 import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,ofertas,cpcRef,tend3m,pctTxt,saiaLongo,soCelular,comCelular,CELULAR_DESDE,quedaDe} from '../stats.js?v=14';
 import {nichoDe,rotuloNicho} from '../nicho.js';
 import {dadosExtra} from '../api.js?v=17';
-import {renderKit} from '../kit.js?v=41';
+import {renderKit} from '../kit.js?v=42';
 import {fraseMudou,chaveColeta} from '../mudou.js?v=7';
 import {renderSazonal,ligarSazonal} from '../sazonal.js';
 import {cmpBtn} from '../comparar.js?v=7';
@@ -25,7 +25,7 @@ import {provaTxt} from '../testes.js?v=2';
 import {renderNumeros,ligarNumeros,contaComunidade} from '../numeros.js?v=1';
 import {linkTransp,ESPIAO_TIT,ESPIAO_DICA} from '../espiao.js?v=1';
 import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=9';
-import {renderPiloto} from '../piloto.js?v=113';
+import {renderPiloto} from '../piloto.js?v=114';
 import {seloMarcaH,carregarMarca} from '../marca.js?v=3';
 import {caixaGerenteH} from '../gerente.js?v=1';
 ligarSazonal();ligarRelatorio();
@@ -272,7 +272,7 @@ function renderAds(n,X,C){
      :`<div class="kbox"><p>Nenhum anúncio cita ${esc(n)} pelo nome. Quem aparece nessa busca são lojas genéricas: espaço pra um anúncio focado no produto.</p></div>`)
    +(out.length?`<details class="adx"${rel.length?'':' open'}><summary>${out.length} ${pl(out.length,'outro')} ${pl(out.length,'anúncio')} na mesma busca (lojas genéricas)</summary>${out.map(adH).join('')}</details>`:'')+tambemH(n);
   // pacotes da referencia x ficha do produtor (a ficha chega depois, do banco; na demo, na hora)
-  if(document.getElementById('refPac'))import('../pagina.js?v=36').then(m=>m.carregarFicha(n)).then(f=>{
+  if(document.getElementById('refPac'))import('../pagina.js?v=37').then(m=>m.carregarFicha(n)).then(f=>{
     const el=document.getElementById('refPac');if(!el||S.aberto!==n)return;
     const pgs=[ref,...(Array.isArray(ref.pg)?ref.pg:[])].filter(x=>x&&x.dom),t=pacoteDifTxt((S.meta[n]||{}).prints,pgs,f);
     if(t){el.textContent=t;el.hidden=false}
