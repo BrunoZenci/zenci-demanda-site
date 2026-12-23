@@ -54,24 +54,24 @@ export function conferirTexto(txt,R,tipo='H'){
       if(!(x>0)||ECONOMIA.test(antes)||ACIMA.test(antes)||DEPOIS.test(depois))continue;
       if(ABAIXO.test(antes)){
         if(R.min<=x)continue;
-        erros.push({k:'preco',t:`diz abaixo de ${us(x)}; o frasco mais barato na página sai por ${us(R.min)}`});
+        erros.push({k:'preco',x,v:R.min,abaixo:true,t:`diz abaixo de ${us(x)}; o frasco mais barato na página sai por ${us(R.min)}`});
         const novo=Math.ceil(R.min/10)*10+(Math.ceil(R.min/10)*10===R.min?10:0);
         troca.push({i:i+m[0].indexOf(bruto),n:bruto.length,por:igual(bruto,novo)});continue;
       }
       if(validos.some(v=>perto(x,v)))continue;
       const alvo=[...R.pg,...R.tot].reduce((a,v)=>Math.abs(v-x)<Math.abs(a-x)?v:a);
-      erros.push({k:'preco',t:`diz ${us(x)}; na página o frasco sai por ${R.min===R.max?us(R.min):`${us(R.min)} a ${us(R.max)}`}`});
+      erros.push({k:'preco',x,v:alvo,t:`diz ${us(x)}; na página o frasco sai por ${R.min===R.max?us(R.min):`${us(R.min)} a ${us(R.max)}`}`});
       troca.push({i:i+m[0].indexOf(bruto),n:bruto.length,por:igual(bruto,alvo)});
     }
   }
   if(R.dias&&GAR.test(s))for(const m of s.matchAll(RE_DIAS)){
     const x=+m[1];if(x===R.dias||x<14)continue;
-    erros.push({k:'garantia',t:`diz garantia de ${x} dias; o produtor dá ${R.dias}`});
+    erros.push({k:'garantia',x,v:R.dias,t:`diz garantia de ${x} dias; o produtor dá ${R.dias}`});
     troca.push({i:m.index,n:m[1].length,por:String(R.dias)});
   }
   if(R.pct!=null&&OFF.test(s))for(const m of s.matchAll(RE_PCT)){
     const x=+m[1];if(x<=R.pct+2)continue;
-    erros.push({k:'desconto',t:`diz ${x}% de desconto; o maior desconto na página é ${R.pct}%`});
+    erros.push({k:'desconto',x,v:R.pct,t:`diz ${x}% de desconto; o maior desconto na página é ${R.pct}%`});
     troca.push(R.pct>=5?{i:m.index,n:m[1].length,por:String(R.pct)}:null);
   }
   if(!erros.length)return{erros,novo:null};
