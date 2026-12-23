@@ -11,8 +11,8 @@
 import {S} from './state.js';
 import {esc,fmt,load,save,toast,cname} from './util.js';
 import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=57';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam,guardarCom} from './piloto.js?v=138';
-import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=32';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam,guardarCom} from './piloto.js?v=139';
+import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=33';
 import {leituraParcela} from './parcela.js?v=30';
 import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,geoLigado,horLigado,rasLigado,netLigado,qsLigado,titLigado,apaLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=31';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=3';
@@ -28,21 +28,23 @@ import {lerTitulos,titulosH,demoTitulos,trocas,acaoTitulo,scriptTitulo} from './
 import {lerRastreio,rastreioH,demoRastreio} from './rastreio.js?v=12';
 import {lerParadas,paradasH,demoParadas} from './naoaparece.js?v=1';
 import {irmaosDe,irmaosH} from './irmao.js?v=1';
-import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=22';
+import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=23';
 import {lerQuedas,quedasH,demoQuedas} from './caiuconta.js?v=2';
 import {lerPrecoErrado,precoErradoH,acaoPreco,dadosProduto,demoPreco,scriptFixado} from './precoanuncio.js?v=7';
 import {carregarFicha} from './pagina.js?v=45';
 import {lerValor,valorH,demoValor} from './lancevalor.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {delta} from './stats.js?v=14';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=43';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=44';
 import {aprendizado} from './levar.js?v=39';
-import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=36';
+import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=37';
+import {comuContaDe,comuContaH,acaoComuNeg,acaoComuPal,ehComu} from './comuconta.js?v=1';
+import {brutasDe as negComuDe,palavrasBrutasDe as palComuDe,carregarNegComu} from './negcomu.js?v=3';
 import {nomesDoRadar} from './outros.js?v=1';
 import {subirLigado,scriptCria} from './subirconta.js?v=29';
 import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=29';
-import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=24';
-import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=23';
+import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=25';
+import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=24';
 import {pagLigado,carregarPaginas,lerPaginas,radarVivoH,demoPaginas} from './radarvivo.js?v=1';
 import {lerPaginaProdutor,paginaProdutorH,demoDefasada} from './paginaprodutor.js?v=4';
 import {lerLinkPagina,linkPaginaH,demoLinkPagina,NICK_DEMO} from './linkpagina.js?v=2';
@@ -132,7 +134,11 @@ export function ordemDoProduto(P,rows,{com0,cot=1,gd={},taxa=0,prox=null,cc=null
   // escalar pro próximo país: o que o teste ensinou na conta vai junto (ideia 76)
   const apr=O.c==='e'&&O.pais&&kws.length?aprendizado({cc:ccC,kws,dec:k=>decidir(k,com),termosV:ter.length?termosQueVenderam(ter,kws,P.n,com):[],
     nomes,negEx:neg.map(t=>t.txt),negFr:lim?[...lim.exatas,...lim.frases].map(t=>t.txt):[]}):null;
-  return{n:P.n,O,tot,com,lucro:tot.vendas*com-tot.custo,par,camps:P.camps,ac,lim,apr,bons,aim};
+  // o que a comunidade já aprendeu nesse produto e a conta ainda não usa (ideia 117)
+  let comu=null;try{comu=comuContaDe({n:P.n,ter,kws,neg:negComuDe(P.n),pal:palComuDe(P.n),
+    foraN:[...feitas,...(ac&&/^negativa/.test(ac.tipo)?ac.itens:[]),...(lim?[...lim.exatas,...lim.frases].map(t=>t.txt):[])],
+    foraP:[...feitasP,...(bons?bons.itens.map(t=>t.txt):[])]})}catch(e){comu=null}
+  return{n:P.n,O,tot,com,lucro:tot.vendas*com-tot.custo,par,camps:P.camps,ac,lim,apr,bons,aim,comu};
 }
 
 // a ordem no formato que o Script aplica: campanhas do produto e, pro orçamento, o valor de agora (o Script só
@@ -163,7 +169,7 @@ export function textoAcao(a,moeda='USD'){
 }
 // estado da última ação aprovada de cada produto (a mais nova vale)
 const ESTADO={aprovada:'⏳ Aprovado: entra na próxima execução do script (ele roda 1x por dia).',enviada:'📤 O script recebeu e está aplicando.',aplicada:'✅ Aplicado na conta',falhou:'⚠ Não aplicou',vencida:'⌛ Venceu sem sair em 3 dias (os números mudaram): confere a ordem de hoje.'};
-export function ultimaAcao(acoes,n){return(acoes||[]).filter(a=>a.produto===n&&!ehLimpeza(a)&&!ehBons(a)&&a.tipo!=='desfazer'&&a.tipo!=='palavra'&&a.tipo!=='titulo').reduce((a,b)=>!a||b.id>a.id?b:a,null)}
+export function ultimaAcao(acoes,n){return(acoes||[]).filter(a=>a.produto===n&&!ehLimpeza(a)&&!ehBons(a)&&!ehComu(a)&&a.tipo!=='desfazer'&&a.tipo!=='palavra'&&a.tipo!=='titulo').reduce((a,b)=>!a||b.id>a.id?b:a,null)}
 export function estadoH(A){
   if(!A)return'';
   const q=A.aplicado_em?` em ${dm(String(A.aplicado_em).slice(0,10))}`:'';
@@ -292,7 +298,9 @@ export function demoRows(nomes=DEMO_NOMES,hoje=new Date()){
     for(let i=14;i>=1;i--){add('kw',i,camp,`${k} review`,'PHRASE',9,21,i===4||i===9?1:0,80);
       add('camp',i,camp,'campanha','',11,27,i===4||i===9?1:0,95,{estado:'ENABLED',orc:30,parc:.71,perd_orc:.04,perd_rank:.25})}
     for(const i of [2,5,7,11])add('termo',i,camp,`${k} login`,'NEAR_PHRASE',2,6,0,20);
-    add('termo',4,camp,`${k} review`,'EXACT',9,21,1,80);add('termo',9,camp,`${k} review`,'EXACT',9,21,1,80)
+    add('termo',4,camp,`${k} review`,'EXACT',9,21,1,80);add('termo',9,camp,`${k} review`,'EXACT',9,21,1,80);
+    // o que a comunidade já aprendeu (ideia 117): termos sem venda que as negativas dela pegam e uma busca que vendeu pra outros
+    for(const[i,t,cli,custo]of[[3,`${k} for dogs`,3,7.4],[8,`neuropathy shoes ${k}`,2,5.1],[12,`diy ${k} recipe`,1,2.9],[6,`${k} discount code`,3,4.2]])add('termo',i,camp,t,'BROAD',cli,custo,0,cli*10)
     // AI Max (Script v25): buscas que as palavras não pegavam, gastando sem venda
     for(const[i,t,cor,cli,custo]of[[3,'nerve pain relief cream','AI_MAX_BROAD_MATCH',18,62],[6,'why do my feet tingle at night','AI_MAX_KEYWORDLESS',16,52],[9,'best vitamins for nerves','AI_MAX_BROAD_MATCH',12,38]])add('termo',i,camp,t,cor,cli,custo,0,cli*12)}
   if(c){const camp=`${c} · teste`,k=kw(c);   // gastou 3x a meta sem venda
@@ -322,7 +330,7 @@ function linhaProduto(X,ex){
   const fr=freioLigado()?freioH(X,{F:freiosDe(),trava:+dadosPiloto(X.n).trava||0,cot:X.cot||1,freia:X.freia,din:dinheiro,hora,fun:funLigado()}):'';
   const xl=acelLigado()?acelH(X,{A:acelsDe(),F:freiosDe(),rows:MEM&&MEM.rows,cot:X.cot||1,acelera:X.acelera,din:dinheiro,hora}):'';
   const ml=metaLigado()?metaH(X,{M:metasDe(),F:freiosDe(),cot:X.cot||1,ajusta:X.ajusta,din:dinheiro,hora}):'';
-  const lim=aiMaxH(X.n,X.aim,X.camps,{din:v=>dinheiro(v,'USD'),aplica:pilotoLigado(),podeAplicar:X.aim?X.desliga:false,acoes:acoesDe(),est:estadoH})+limpezaLinha(X)+bonsLinha(X);
+  const lim=aiMaxH(X.n,X.aim,X.camps,{din:v=>dinheiro(v,'USD'),aplica:pilotoLigado(),podeAplicar:X.aim?X.desliga:false,acoes:acoesDe(),est:estadoH})+limpezaLinha(X)+bonsLinha(X)+comuLinha(X);
   const esp=subirLigado()?escalarH(X,{subidas:subidasDe(),cria:X.cria,freio:freioLigado(),din:dinheiro}):'';
   return`<li class="gl ${O.c}"><button type="button" data-p="${esc(X.n)}" data-gopil="1"><b>${esc(X.n)}</b><span>${esc(O.t)}</span><small>${esc(O.p)}</small><small class="gcres">${esc(res+pf)}</small></button>${bt}${cf}${A?estadoH(A):''}${esp}${lim}${fr}${xl}${ml}</li>`;
 }
@@ -343,6 +351,12 @@ function bonsLinha(X){
   return bonsH(X.n,X.bons,X.camps,{esc,din:v=>dinheiro(v,'USD'),aplica:pilotoLigado()&&!pend,podeAplicar:X.pal,ativas});
 }
 const acoesDe=()=>(MEM&&MEM.acoes)||[];
+// o que a comunidade já aprendeu e a conta ainda não usa (ideia 117), com o estado do que já foi aprovado
+function comuLinha(X){
+  const ag=Date.now(),vivas=pilotoLigado()?acoesDe().filter(a=>a.produto===X.n&&ehComu(a)&&(a.estado==='aprovada'||a.estado==='enviada'||((a.estado==='aplicada'||a.estado==='falhou')&&ag-Date.parse(a.aplicado_em||a.criado_em||0)<3*864e5))):[];
+  const pend=vivas.some(a=>a.estado==='aprovada'||a.estado==='enviada');
+  try{return comuContaH(X.n,X.comu,{esc,din:v=>dinheiro(v,'USD'),aplica:pilotoLigado()&&!pend,ex:!!(MEM&&MEM.demo),ativas:vivas.slice(0,2).map(estadoH)})}catch(e){return''}
+}
 
 function soltaH(c,nomes,moeda){
   const ops=nomes.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
@@ -384,6 +398,9 @@ async function fichasDaConta(rows,pg=[]){
   const camps=[...(titLigado()?rows.filter(r=>r.rel==='tit').map(r=>r.campanha):[]),...(pagLigado()?(pg||[]).flatMap(p=>String(p&&p.campanhas||'').split(', ')):[])];   // página no ar x produtor (ideia 113) também precisa da ficha
   const L=[...new Set(camps.map(c=>produtoDaCampanha(c,nomes)).filter(n=>n&&n!=='-'))].slice(0,8);
   await Promise.all(L.map(n=>carregarFicha(n).catch(()=>null)));
+  // negativas e buscas da comunidade dos produtos que têm termos na conta (ideia 117); sem o SQL, nada aparece
+  const LC=[...new Set(rows.filter(r=>r.rel==='termo'||r.rel==='kw').map(r=>produtoDaCampanha(r.campanha,nomes)).filter(n=>n&&n!=='-'))].slice(0,8);
+  await Promise.all(LC.map(n=>carregarNegComu(n).catch(()=>false)));
 }
 export function contaH(C,nomes,{ex=false}={}){
   const L=lerConta(C.rows,nomes);
@@ -534,6 +551,12 @@ export async function aprovarBons(n,btn,rerender){
     if(error||!data){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false;return}
     MEM.acoes=[data,...acoesDe()];rerender();toast(X.pal?'Aprovado. O script põe as palavras na próxima execução.':'Aprovado. Troca o script na conta pelo novo pra ele pôr as palavras.');
   }catch(e){toast('Não consegui aprovar agora. Tenta de novo daqui a pouco.');if(btn)btn.disabled=false}
+}
+// aprova o que a comunidade já aprendeu (ideia 117): negativas de frase ou palavras [exata]
+export async function aprovarComu(n,qual,btn,rerender){
+  const X=ULT.find(x=>x.n===n);if(!X||!X.comu)return;
+  const a=qual==='neg'?acaoComuNeg(X.comu,X.camps):acaoComuPal(X.comu,X.camps);if(!a)return;
+  return aprovarLinha({...a,produto:String(n).slice(0,120)},btn,rerender,qual==='neg'?'põe as negativas':'põe as palavras',scriptPalavra);
 }
 // aprova tirar o aparelho que só gasta (-100%)
 export async function aprovarAparelho(i,btn,rerender){return aprovarLinha(acaoAparelho(DEV[+i]),btn,rerender,'tira o aparelho')}
@@ -729,6 +752,9 @@ export function ligarConta(el,rerender,{frase}={}){
     const bo=e.target.closest('[data-bons]');if(bo){const c=bo.closest('.gbons').querySelector('[data-bconf]');if(c)c.hidden=!c.hidden;return}
     if(e.target.closest('[data-bnao]')){const c=e.target.closest('[data-bconf]');if(c)c.hidden=true;return}
     const bk=e.target.closest('[data-bok]');if(bk){aprovarBons(bk.dataset.bok,bk,rerender);return}
+    const qb=e.target.closest('[data-qneg],[data-qpal]');if(qb){const c=qb.closest('.gcomu').querySelector(`[data-qconf="${qb.dataset.qneg!=null?'neg':'pal'}"]`);if(c)c.hidden=!c.hidden;return}
+    if(e.target.closest('[data-qnao]')){const c=e.target.closest('[data-qconf]');if(c)c.hidden=true;return}
+    const qk=e.target.closest('[data-qnok],[data-qpok]');if(qk){aprovarComu(qk.dataset.qnok!=null?qk.dataset.qnok:qk.dataset.qpok,qk.dataset.qnok!=null?'neg':'pal',qk,rerender);return}
     const md=e.target.closest('[data-mdesf]');if(md){const c=md.closest('li').querySelector('[data-mconf]');if(c)c.hidden=!c.hidden;return}
     if(e.target.closest('[data-mnao]')){const c=e.target.closest('[data-mconf]');if(c)c.hidden=true;return}
     const mo=e.target.closest('[data-mok]');if(mo){aprovarDesfazer(mo.dataset.mok,mo,rerender);return}
