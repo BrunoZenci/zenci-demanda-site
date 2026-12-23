@@ -81,3 +81,28 @@ export function demoProdutorHist(n,hist){
   const ds=[...new Set(hist.filter(r=>r.pais==='US').map(r=>r.data))].sort().slice(-3);
   return hist.concat(ds.map((data,i)=>({pais:'US',dominio:'example.com',data,titulo:'Exemplo Gluco Official Site',posicao:i?1:2})));
 }
+
+// ideia 123: o O que anunciar agora pesa o país onde o produtor disputa a marca. Lê o histórico só dos
+// candidatos do topo (o mesmo que o dossiê lê, guardado no cache do api.js) e guarda o resultado aqui.
+const MARCA={},LENDO=new Set();
+export const brigaMarca=n=>MARCA[n]||null;
+export async function lerMarcas(ns,dadosExtra,{demo=false,meta={},alvos}={}){
+  const falta=[...new Set(ns||[])].filter(n=>!(n in MARCA)&&!LENDO.has(n));
+  if(!falta.length)return false;
+  falta.forEach(n=>LENDO.add(n));
+  await Promise.all(falta.map(n=>Promise.resolve().then(()=>dadosExtra(n)).then(X=>{
+    const h=(X&&X.hist)||[];MARCA[n]=produtorNaBusca(demo?demoProdutorHist(n,h):h,sitesDoProdutor(meta[n],demo),alvos);
+  }).catch(()=>{MARCA[n]=null}).finally(()=>LENDO.delete(n))));
+  return falta.some(n=>MARCA[n]);
+}
+// produtor na busca do país agora: em 1º na metade ou mais das vezes em que apareceu (2+), pesa mais
+export function pesoMarca(R,cc){
+  const p=disputaNoPais(R,cc);if(!p)return 1;
+  return p.ap>=2&&p.topo*2>=p.ap?.8:.9;
+}
+// o motivo, em português simples, pro O que anunciar agora
+export function motivoMarca(R,cc){
+  const p=disputaNoPais(R,cc);if(!p)return null;
+  const lv=R.livres.filter(x=>x!==p.cc).slice(0,3);
+  return `O produtor anuncia a própria marca ${emPais(p.cc)}${p.novo?' (começou na última coleta)':`: apareceu em ${p.ap} de ${p.tot} ${pl(p.tot,'olhada')}${p.topo?`, em 1º em ${p.topo}`:''}`}. O clique na marca sai mais caro e muito produtor que anuncia proíbe afiliado nela: confere a regra dele antes de montar${lv.length?`. Onde ele não apareceu: ${lv.map(cname).join(', ')}`:''}.`;
+}
