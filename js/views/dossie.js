@@ -1,5 +1,5 @@
 // Painel lateral do produto: resumo, paises, ofertas, kit e anuncios dos concorrentes.
-import {S} from '../state.js';
+import {S,ALVOS} from '../state.js';
 import {$,esc,fmt,nf,usd,short,pl,cname,emPais,listPt,selo,urlSegura,save,fmtData} from '../util.js';
 import {stats,veredito,sinalPais,perTxt,delta,ads,isGrav,ofertas,cpcRef,tend3m,pctTxt,saiaLongo,soCelular,comCelular,CELULAR_DESDE,quedaDe} from '../stats.js?v=14';
 import {nichoDe,rotuloNicho} from '../nicho.js';
@@ -16,6 +16,7 @@ import {chamadasH} from '../cta.js?v=1';
 import {vidaDosAnuncios,vidaTxt,textoTxt,firme,pesoVida,versoesTexto} from '../vida.js?v=6';
 import {refDossieH,pacoteDifTxt} from '../referencia.js?v=13';
 import {leilao,leilaoLeitura} from '../leilao.js?v=1';
+import {produtorNaBusca,sitesDoProdutor,produtorMarcaH,demoProdutorHist} from '../produtormarca.js?v=1';
 import {carregarConc,qtdDominio,tambemAnuncia} from '../concorrentes.js?v=13';
 import {desdeFav} from '../favdesde.js';
 import {textoProd,checkoutTroca,precoTroca} from '../produtor.js?v=3';
@@ -256,6 +257,8 @@ function renderAds(n,X,C){
   const rx=rel.length>=2?raioX(n,rel,camp):'';
   const vers=vale&&rel.length?versoesH(n,X.hist,C):'';
   const leil=vale&&rel.length?leilaoH(n,X.hist):'';
+  // o produtor anuncia a própria marca (ideia 122): país a país, pelo site dele nos anúncios coletados
+  let pmar='';try{pmar=vale?produtorMarcaH(n,produtorNaBusca(S.demo?demoProdutorHist(n,X.hist):X.hist,sitesDoProdutor(S.meta[n],S.demo),ALVOS),{ex:S.demo}):''}catch(e){pmar=''}
   // copy de referencia do robo (a mesma do card): vem primeiro na lista e ganha a etiqueta (se ja nao for o texto firme)
   const ref=(S.meta[n]||{}).campeao,refDom=ref&&ref.dom?String(ref.dom).toLowerCase():'';
   const eRef=x=>!!refDom&&String(x.dominio||'').toLowerCase()===refDom;
@@ -268,7 +271,7 @@ function renderAds(n,X,C){
     $('dAds').innerHTML=`<div class="kbox"><p>${livre}</p></div><details class="adx"><summary>Quem anunciava na coleta de ${esc(fmtData(V.ult))} (${L.length} ${pl(L.length,'anúncio')})</summary>${L.map(adH).join('')}</details>`;return}
   const vres=vale&&rel.length?resumoVida(rel.map(x=>semIdade(x)?null:vd(x)),rel.filter(semIdade).length):'';
   const ncel=rel.filter(x=>x.cel).length;
-  $('dAds').innerHTML=(rel.length&&ref?refDossieH(n,ref,(S.meta[n]||{}).prints,checkoutTroca(n),precoTroca(n)):'')+(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy", ${comCelular(n)?'no computador e no celular':'só no computador'})${ncel?`. 📱 <b>${ncel}</b> ${pl(ncel,'só aparece','só aparecem')} no celular: ${pl(ncel,'desligou','desligaram')} o computador pro produtor não ver`:''}.</p>`+vres+rx+vers+leil+`<p class="count espd">${esc(ESPIAO_DICA)}</p>`+rel.map(adH).join('')
+  $('dAds').innerHTML=(rel.length&&ref?refDossieH(n,ref,(S.meta[n]||{}).prints,checkoutTroca(n),precoTroca(n)):'')+(rel.length?`<p class="count" style="margin:0">${rel.length} ${pl(rel.length,'anunciante')} falando de ${esc(n)} na última coleta ("${esc(n)} review" e "${esc(n)} buy", ${comCelular(n)?'no computador e no celular':'só no computador'})${ncel?`. 📱 <b>${ncel}</b> ${pl(ncel,'só aparece','só aparecem')} no celular: ${pl(ncel,'desligou','desligaram')} o computador pro produtor não ver`:''}.</p>`+vres+rx+pmar+vers+leil+`<p class="count espd">${esc(ESPIAO_DICA)}</p>`+rel.map(adH).join('')
      :`<div class="kbox"><p>Nenhum anúncio cita ${esc(n)} pelo nome. Quem aparece nessa busca são lojas genéricas: espaço pra um anúncio focado no produto.</p></div>`)
    +(out.length?`<details class="adx"${rel.length?'':' open'}><summary>${out.length} ${pl(out.length,'outro')} ${pl(out.length,'anúncio')} na mesma busca (lojas genéricas)</summary>${out.map(adH).join('')}</details>`:'')+tambemH(n);
   // pacotes da referencia x ficha do produtor (a ficha chega depois, do banco; na demo, na hora)

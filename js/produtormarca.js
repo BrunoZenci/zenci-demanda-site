@@ -1,0 +1,83 @@
+// O produtor anuncia a própria marca (ideia 122): quando o dono do produto paga clique na busca do nome dele no país,
+// o afiliado disputa o topo com a página oficial, que tem Índice de qualidade alto, e o clique sai mais caro; muitos
+// produtores que fazem isso também proíbem afiliado de anunciar a marca. O robô já guarda quem apareceu em cada
+// coleta e país (anuncios) e o ZenSpy já sabe o site do produtor (meta.url e as ofertas). Aqui ele cruza os dois e
+// mostra, país a país, onde o produtor aparece, quantas vezes em 1º, se começou agora, e onde ele não anuncia.
+// Só lê o que o robô já coletou: não gasta dado novo.
+import {esc,pl,cname,emPais} from './util.js';
+import {redeDoHost} from './outrarede.js?v=2';
+import {chaveColeta} from './mudou.js?v=7';
+
+// sites que hospedam a página de muitos produtores: aparecer neles não é o produtor anunciando
+const HOSPEDA=/(^|\.)(example\.com|clickfunnels\.com|myshopify\.com|wixsite\.com|wordpress\.com|blogspot\.com|amazon\.[a-z.]+|walmart\.com|ebay\.[a-z.]+|google\.com|youtube\.com|facebook\.com)$/i;
+const host=u=>{try{return new URL(/^https?:/i.test(u)?u:'https://'+u).hostname.toLowerCase().replace(/^www\./,'')}catch(e){return''}};
+// domínio registrável aproximado (exemplo.co.uk fica com 3 partes)
+export function dom(h){
+  const p=String(h||'').toLowerCase().replace(/^www\./,'').split('.').filter(Boolean);
+  if(p.length<2)return'';
+  const dois=p.length>=3&&/^(co|com|org|net|gov|ac)$/.test(p[p.length-2])&&p[p.length-1].length===2;
+  return p.slice(dois?-3:-2).join('.');
+}
+// sites do produtor: o da ficha e os das ofertas, menos rede de afiliado, loja e hospedagem genérica
+export function sitesDoProdutor(meta,hospedaDemo=false){
+  const m=meta||{},S=new Set();
+  for(const u of[m.url,...((Array.isArray(m.ofertas)?m.ofertas:[]).map(o=>o&&o.url))]){
+    const h=host(String(u||''));if(!h)continue;
+    if(redeDoHost(h))continue;
+    if(HOSPEDA.test(h)&&!(hospedaDemo&&/(^|\.)example\.com$/.test(h)))continue;
+    const d=dom(h);if(d)S.add(d);
+  }
+  return[...S];
+}
+
+// hist [{pais,dominio,data,posicao}] + sites do produtor -> {paises:[{cc,ap,tot,topo,agora,novo}], livres:[cc], doms}
+// ou null quando o produtor não aparece. agora = apareceu na última coleta do país; novo = só na última.
+export function produtorNaBusca(hist,sites,paisesAlvo=[]){
+  const D=new Set((sites||[]).map(dom).filter(Boolean));
+  if(!D.size||!Array.isArray(hist)||!hist.length)return null;
+  const por=new Map();   // cc -> Map(coleta -> {tem, pos})
+  for(const r of hist){
+    const cc=String(r&&r.pais||''),dt=String(r&&r.data||'');
+    if(!cc||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(dt))continue;
+    const k=chaveColeta(dt);
+    if(!por.has(cc))por.set(cc,new Map());
+    const M=por.get(cc);if(!M.has(k))M.set(k,{tem:false,topo:false});
+    if(D.has(dom(r.dominio))){const x=M.get(k);x.tem=true;if(Number(r.posicao)===1)x.topo=true}
+  }
+  const paises=[],vistos=new Set();
+  for(const[cc,M]of por){
+    vistos.add(cc);
+    const ks=[...M.keys()].sort(),ult=ks[ks.length-1],ap=ks.filter(k=>M.get(k).tem).length;
+    if(!ap)continue;
+    const agora=M.get(ult).tem,novo=agora&&ap===1&&ks.length>=2;
+    paises.push({cc,ap,tot:ks.length,topo:ks.filter(k=>M.get(k).topo).length,agora,novo});
+  }
+  if(!paises.length)return null;
+  paises.sort((a,b)=>b.agora-a.agora||b.ap/b.tot-a.ap/a.tot);
+  const livres=[...new Set([...vistos,...(paisesAlvo||[])])].filter(cc=>vistos.has(cc)&&!paises.some(p=>p.cc===cc));
+  return{paises,livres,doms:[...D]};
+}
+
+// o produtor disputa a marca agora no país? (pra quem escolhe país ou lê a conta)
+export function disputaNoPais(R,cc){
+  const p=R&&R.paises.find(x=>x.cc===String(cc||'').toUpperCase());
+  return p&&p.agora?p:null;
+}
+
+export function produtorMarcaH(n,R,{ex=false}={}){
+  if(!R)return'';
+  const ag=R.paises.filter(p=>p.agora),ant=R.paises.filter(p=>!p.agora);
+  if(!ag.length&&!ant.length)return'';
+  const nome=cc=>esc(cname(cc)||cc);
+  const li=p=>`<li><b>${nome(p.cc)}</b>: apareceu em ${p.ap} de ${p.tot} ${pl(p.tot,'olhada')}${p.topo?`, em 1º lugar em ${p.topo}`:''}${p.novo?' · <b>começou agora</b>':p.agora?'':' · não apareceu na última'}</li>`;
+  const tit=ag.length?`O produtor anuncia a própria marca ${ag.length===1?esc(emPais(ag[0].cc)):`em ${ag.length} países`}`:'O produtor já anunciou a própria marca';
+  const livres=R.livres.length?`<p class="cnote">Onde o produtor não apareceu: ${R.livres.slice(0,6).map(nome).join(', ')}. Nesses o topo fica entre afiliados.</p>`:'';
+  return`<div class="kbox pmarca"><p><b>🏷️ ${tit}</b></p><ul>${[...ag,...ant].slice(0,6).map(li).join('')}</ul><p class="cnote">${ag.length?'Onde ele anuncia, o afiliado disputa o topo com a página oficial, que costuma ter Índice de qualidade alto, e o clique sai mais caro. Produtor que anuncia a marca muitas vezes também proíbe afiliado de anunciar nela: confere a regra na página de afiliados dele antes de subir.':'Ele não apareceu na última coleta, mas pode voltar: confere a regra de marca na página de afiliados dele.'}</p>${livres}<p class="cnote">Visto pelo site do produtor (${esc(R.doms.slice(0,2).join(', '))}) nos anúncios que o robô já coletou${ex?' (exemplo fictício na demonstração)':''}. O robô olha poucas vezes por semana: é sinal, não o número do Google.</p></div>`;
+}
+
+// demonstração: o produtor do Exemplo Gluco entra nos EUA nas 3 últimas coletas, em 1º nas 2 últimas
+export function demoProdutorHist(n,hist){
+  if(n!=='Exemplo Gluco'||!Array.isArray(hist)||!hist.length)return hist;
+  const ds=[...new Set(hist.filter(r=>r.pais==='US').map(r=>r.data))].sort().slice(-3);
+  return hist.concat(ds.map((data,i)=>({pais:'US',dominio:'example.com',data,titulo:'Exemplo Gluco Official Site',posicao:i?1:2})));
+}

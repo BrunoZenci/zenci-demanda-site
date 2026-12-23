@@ -22,6 +22,7 @@ import {bloqueadaPor} from './negativas.js?v=2';
 import {brutasDe,filtrarComunidade,carregarNegComu,palavrasBrutasDe,filtrarPalavras} from './negcomu.js?v=3';
 import {essencial} from './modo.js?v=1';
 import {cpcInicial,lanceCurto} from './lancereal.js?v=5';
+import {produtorNaBusca,sitesDoProdutor,disputaNoPais,demoProdutorHist} from './produtormarca.js?v=1';
 
 /* ---------- leitura da frase (sem IA) ---------- */
 export const normaliza=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
@@ -278,7 +279,10 @@ async function rodar(txt){
     const c=esc1.top[0];ctx.c=c;
     await passo('produto',barrasH(esc1.top,esc1.total,esc1.medidos,ped,esc1.trocouPais),1300,r);prog(2);
     // palavras medidas da coleta (o mesmo que o produto aberto mostra); sem conexão, só as de fundo de funil
-    let pal=[];try{const{dadosExtra}=await import('./api.js?v=18');pal=(await dadosExtra(c.n)).pal||[]}catch(e){console.error(e)}
+    let pal=[],hist=[];try{const{dadosExtra}=await import('./api.js?v=18');const X=await dadosExtra(c.n);pal=X.pal||[];hist=X.hist||[]}catch(e){console.error(e)}
+    // o produtor anuncia a própria marca no país escolhido (ideia 122): aviso no passo das palavras
+    let pmarH='';try{const R=produtorNaBusca(S.demo?demoProdutorHist(c.n,hist):hist,sitesDoProdutor(S.meta[c.n],S.demo),ALVOS),p=disputaNoPais(R,c.cc);
+      if(p){const lv=R.livres.filter(x=>x!==c.cc).slice(0,2);pmarH=`<p class="chk a">🏷️ O produtor anuncia a própria marca ${esc(emPais(c.cc))}${p.novo?' (começou na última coleta)':`: apareceu em ${p.ap} de ${p.tot} olhadas${p.topo?`, em 1º em ${p.topo}`:''}`}. O clique na marca sai mais caro, e produtor que anuncia muitas vezes proíbe afiliado nela: confere a regra dele antes de subir${lv.length?`. Onde ele não apareceu: ${lv.map(x=>esc(cname(x))).join(', ')}`:''}.</p>`}}catch(e){pmarH=''}
     await carregarFicha(c.n);   // o que o robô leu na página do produtor: a página sai preenchida
     try{await carregarNegComu(c.n)}catch(e){}   // negativas da comunidade desse produto, se houver
     ctx.idioma=idiomaInicial(c.n,ped.europa||c.cc);
@@ -287,7 +291,7 @@ async function rodar(txt){
     const radarH=await radarTxt(K.pagina,c.n);
     await passo('pagina',`<div class="frpg"><iframe id="frPgV" title="Prévia da página de review de ${esc(c.n)}" sandbox="" loading="lazy" srcdoc="${esc(K.pagina)}"></iframe></div><div id="frRad">${radarH}</div>
       <p class="cnote">Presell de review <span id="frIdN">${esc(NOME_IDI[ctx.idioma]||'em inglês')}</span> (o idioma troca no fim, em Mais ajustes da página), pronta pra subir na tua hospedagem. No formato das reviews que aprovam em saúde, no tema do produto, já com foto, preços, rótulo e garantia lidos na página do produtor.</p>${resumoFicha((S.ficha||{})[c.n])}`,1300,r);prog(3);
-    await passo('palavras',`<p>${fmt(K.kws.length)} palavras pra ${esc(cname(c.cc))}${K.medidas?`, ${fmt(Math.min(K.medidas,K.kws.length))} delas medidas na coleta`:''}, em [exata] e "frase", e ${fmt(K.negs.length)} negativas (loja, quem já comprou, quem não compra).</p>${K.lev?`<p class="chk ok">🧳 ${esc(levarTxt(K.lev,cname))}</p>`:''}${K.palsComu&&K.palsComu.length?`<p class="chk ok">👥 ${fmt(K.palsComu.length)} ${K.palsComu.length===1?'busca vendeu':'buscas venderam'} pra outros assinantes nesse produto e ${K.palsComu.length===1?'entra':'entram'} na campanha: ${esc(K.palsComu.slice(0,3).join(', '))}${K.palsComu.length>3?' e outras':''}.</p>`:''}${K.negsComu&&K.negsComu.length?`<p class="chk ok">👥 ${fmt(K.negsComu.length)} ${K.negsComu.length===1?'negativa vem':'negativas vêm'} de outros assinantes que já pagaram clique sem venda nesse produto: ${esc(K.negsComu.slice(0,4).map(r=>r.palavra).join(', '))}${K.negsComu.length>4?' e outras':''}.</p>`:''}
+    await passo('palavras',`${pmarH}<p>${fmt(K.kws.length)} palavras pra ${esc(cname(c.cc))}${K.medidas?`, ${fmt(Math.min(K.medidas,K.kws.length))} delas medidas na coleta`:''}, em [exata] e "frase", e ${fmt(K.negs.length)} negativas (loja, quem já comprou, quem não compra).</p>${K.lev?`<p class="chk ok">🧳 ${esc(levarTxt(K.lev,cname))}</p>`:''}${K.palsComu&&K.palsComu.length?`<p class="chk ok">👥 ${fmt(K.palsComu.length)} ${K.palsComu.length===1?'busca vendeu':'buscas venderam'} pra outros assinantes nesse produto e ${K.palsComu.length===1?'entra':'entram'} na campanha: ${esc(K.palsComu.slice(0,3).join(', '))}${K.palsComu.length>3?' e outras':''}.</p>`:''}${K.negsComu&&K.negsComu.length?`<p class="chk ok">👥 ${fmt(K.negsComu.length)} ${K.negsComu.length===1?'negativa vem':'negativas vêm'} de outros assinantes que já pagaram clique sem venda nesse produto: ${esc(K.negsComu.slice(0,4).map(r=>r.palavra).join(', '))}${K.negsComu.length>4?' e outras':''}.</p>`:''}
       <div id="frKw">${kwsH(K)}</div>`,1100,r);prog(4);
     await passo('anuncio',`<p>${fmt(K.T.length)} títulos (até 30 letras) e ${fmt(K.D.length)} descrições (até 90) <span id="frIdA">${esc(NOME_IDI[ctx.idioma]||'em inglês')}</span>, no idioma da página, dentro das regras de saúde do Google Ads, mais ${fmt(K.R.sl.length)} sitelinks e ${fmt(K.R.co.length)} frases de destaque.</p>
       <ul class="frads" id="frAds">${K.T.slice(0,6).map((x,i)=>`<li style="--d:${i*90}ms">${esc(x)}</li>`).join('')}</ul><div id="frForB">${linhaForca(c.n,K.T,K.D,esc)}</div>`,1100,r);prog(5);
