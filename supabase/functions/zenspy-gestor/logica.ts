@@ -326,6 +326,25 @@ export function valores(L: unknown, email: string, moeda: string, hoje = new Dat
   return [...M.values()];
 }
 
+// Negativas que valem pra campanha inteira (Script v28, supabase/gestor_negativas.sql, ideia 119): [campanha, texto,
+// tipo, 'C' da campanha ou 'L' de lista compartilhada]. Vira linhas rel 'neg' (txt = negativa em minúsculas,
+// corresp = "E|C", "P|L", "B|C"..., dia = hoje). O site confere se alguma bloqueia palavra ou busca que vendeu.
+export const MAX_NEG = 1200;
+export function negativasDe(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const dia = hoje.toISOString().slice(0, 10), M = new Map<string, any>();
+  for (const r of L.slice(0, MAX_NEG)) {
+    if (!Array.isArray(r)) continue;
+    const campanha = limpa(r[0], 255), txt = limpa(r[1], 80).toLowerCase(), mt = String(r[2] || "").toUpperCase(), nv = r[3] === "L" ? "L" : "C";
+    const t = mt === "EXACT" ? "E" : mt === "PHRASE" ? "P" : mt === "BROAD" ? "B" : "";
+    if (!campanha || !txt || !t) continue;
+    const corresp = `${t}|${nv}`, k = `${campanha}|${txt}|${corresp}`;
+    if (M.has(k)) continue;
+    M.set(k, { email, rel: "neg", dia, campanha, txt, corresp, cliques: 0, custo: 0, conv: 0, imp: 0, moeda, em });
+  }
+  return [...M.values()];
+}
+
 // Horário que só gasta: o Script v18 manda [campanha, faixa, custo, cliques, conv, 1 se já tem programação] dos últimos
 // 30 dias por campanha ativa e faixa do dia (MAD, MAN, TAR, NOI). Vira linhas rel 'hor' (txt = faixa, corresp =
 // 'agenda' quando a campanha já tem programação de anúncios, dia = hoje).

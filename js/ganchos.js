@@ -10,7 +10,7 @@
 // e preço e frete só nos EUA (a ficha é da página americana). Não usa "official": afiliado não é o site oficial.
 // A parte que lê e decide não mexe na tela.
 import {esc} from './util.js';
-import {titVivo} from './titfracos.js?v=9';
+import {titVivo} from './titfracos.js?v=10';
 
 const INGLES=new Set(['US','GB','UK','CA','AU','NZ','IE']);
 const MAX_H=30,MAX_ITENS=2,MAX_CAMPS=3,MIN_SITES=3;

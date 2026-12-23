@@ -75,7 +75,7 @@ const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zen
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v27';
+export const VERSAO='v28';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -648,6 +648,26 @@ function paradas() {
   return out.sort(function (a, b) { return a[3] - b[3]; }).slice(0, 20);
 }
 
+// negativas que valem pra campanha inteira, de cada campanha de pesquisa ativa: as da própria campanha e as das
+// listas compartilhadas ligadas a ela (a de grupo fica de fora: costuma ser de propósito, pra separar um grupo do
+// outro): [campanha, texto, tipo (EXACT, PHRASE, BROAD), 'C' ou 'L'], até 1200
+function negativasConta() {
+  var out = [], vis = {}, it, r, L = {}, ids;
+  function add(c, t, mt, nv) { var k = c + '|' + t + '|' + mt; if (!c || !t || vis[k] || out.length >= 1200) return; vis[k] = 1; out.push([c, t, mt, nv]); }
+  try {
+    it = AdsApp.search("SELECT campaign.name, campaign_criterion.keyword.text, campaign_criterion.keyword.match_type FROM campaign_criterion WHERE campaign_criterion.negative = TRUE AND campaign_criterion.type = 'KEYWORD' AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
+    while (it.hasNext()) { r = it.next(); var kc = (r.campaignCriterion || {}).keyword || {}; add(String((r.campaign || {}).name || ''), String(kc.text || ''), String(kc.matchType || ''), 'C'); }
+    it = AdsApp.search("SELECT campaign.name, shared_set.id FROM campaign_shared_set WHERE campaign_shared_set.status = 'ENABLED' AND shared_set.type = 'NEGATIVE_KEYWORDS' AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
+    while (it.hasNext()) { r = it.next(); var sid = String((r.sharedSet || {}).id || ''); if (sid) (L[sid] = L[sid] || []).push(String((r.campaign || {}).name || '')); }
+    ids = Object.keys(L).slice(0, 30);
+    if (ids.length) {
+      it = AdsApp.search("SELECT shared_set.id, shared_criterion.keyword.text, shared_criterion.keyword.match_type FROM shared_criterion WHERE shared_criterion.type = 'KEYWORD' AND shared_set.id IN (" + ids.join(',') + ")");
+      while (it.hasNext()) { r = it.next(); var ks = (r.sharedCriterion || {}).keyword || {}, cs = L[String((r.sharedSet || {}).id || '')] || []; for (var i = 0; i < cs.length; i++) add(cs[i], String(ks.text || ''), String(ks.matchType || ''), 'L'); }
+    }
+  } catch (x) { Logger.log('Não consegui ler as negativas: ' + (x && x.message || x)); return out.length ? out : null; }
+  return out;
+}
+
 // rastreio da venda: marcação automática e ações de conversão ativas, com quanto cada uma somou na coluna
 // Conversões nos últimos 30 dias (é o que o lance e a ordem do dia contam como venda):
 // [['__auto', 1|0], [nome, categoria, 1 se principal, tipo, conversões 30 dias], ...] até 25 ações
@@ -870,7 +890,7 @@ function funil(comLink, H) {
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
-  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios(), ras: rastreio(), net: redes(), qs: qualidadeKw(), tit: recursosAnuncio(), apa: paradas(), val: valorVendas() });
+  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios(), ras: rastreio(), net: redes(), qs: qualidadeKw(), tit: recursosAnuncio(), apa: paradas(), val: valorVendas(), neg: negativasConta() });
   var F = (aplica && R0 && R0.freios) || [], rf = [], PA0 = [], IV0 = [];
   for (var f = 0; f < F.length && f < 20; f++) {
     var z;
