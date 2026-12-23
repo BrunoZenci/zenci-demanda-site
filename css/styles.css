@@ -36,6 +36,7 @@ a.logo:hover b span{filter:drop-shadow(0 0 6px rgba(255,46,136,.9))}
 .top{position:relative;overflow:hidden;background:linear-gradient(180deg,transparent calc(78.4% - 1.5px),#ff5fa6 calc(78.4% - 1.5px),#ffd1e6 78.4%,#ff5fa6 calc(78.4% + 1.5px),transparent calc(78.4% + 1.5px)),linear-gradient(180deg,#2a0d4a 0%,#5a1460 34%,#b3245e 62%,#ff6b4a 78.4%,#5b1650 78.4%,#2a0d3d 88%,#14081f 100%);padding:18px 0 46px}
 .top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(180deg,transparent,rgba(20,8,31,.55))}
 .bar,.greet,.search,.hint{position:relative;z-index:2}
+.bar{z-index:5}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .who{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px;font-size:14px}
 .who>*{flex-shrink:0}.who .btn{white-space:nowrap}
