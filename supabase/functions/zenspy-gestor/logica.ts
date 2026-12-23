@@ -308,6 +308,24 @@ export function aparelhos(L: unknown, email: string, moeda: string, hoje = new D
   return [...M.values()];
 }
 
+// Comissão de verdade (Script v27, supabase/gestor_comissao.sql, ideia 115): [campanha, vendas, valor] da ação
+// "ZenSpy - Compra" nos últimos 30 dias, por campanha. Vira linhas rel 'val' (txt 'compra', conv = vendas,
+// custo = VALOR das vendas na moeda da conta, não gasto; dia = hoje).
+export const MAX_VAL = 60;
+export function valores(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const dia = hoje.toISOString().slice(0, 10), M = new Map<string, any>();
+  for (const r of L.slice(0, MAX_VAL)) {
+    if (!Array.isArray(r)) continue;
+    const campanha = limpa(r[0], 255);
+    if (!campanha || M.has(campanha)) continue;
+    const conv = numGeo(r[1], 1e7), valor = numGeo(r[2], 1e9);
+    if (conv === null || valor === null || !(conv > 0)) continue;
+    M.set(campanha, { email, rel: "val", dia, campanha, txt: "compra", corresp: "", cliques: 0, custo: Math.round(valor * 100) / 100, conv: Math.round(conv * 100) / 100, imp: 0, moeda, em });
+  }
+  return [...M.values()];
+}
+
 // Horário que só gasta: o Script v18 manda [campanha, faixa, custo, cliques, conv, 1 se já tem programação] dos últimos
 // 30 dias por campanha ativa e faixa do dia (MAD, MAN, TAR, NOI). Vira linhas rel 'hor' (txt = faixa, corresp =
 // 'agenda' quando a campanha já tem programação de anúncios, dia = hoje).

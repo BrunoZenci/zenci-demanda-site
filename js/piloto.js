@@ -12,45 +12,45 @@
 // A parte que lê e decide (lerRelatorio, juntar, decidir, negativasDe) não mexe na tela: dá pra testar fora.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,load,save,toast,cname,emPais} from './util.js';  // copiar: o clique em data-cp é tratado no main.js
-import {lerCsv,numero} from './conversoes.js?v=29';
-import {linkOk,campoRede,idiomaInicial,duvidasOk,duvRotulo,duvLinha} from './pagina.js?v=44';
+import {lerCsv,numero} from './conversoes.js?v=30';
+import {linkOk,campoRede,idiomaInicial,duvidasOk,duvRotulo,duvLinha} from './pagina.js?v=45';
 import {checarLink,linkH,erroLink} from './link.js?v=1';
-import {nomeKw,intencao,titulos} from './kit.js?v=56';
-import {CPA_PCT} from './plano.js?v=33';
+import {nomeKw,intencao,titulos} from './kit.js?v=57';
+import {CPA_PCT} from './plano.js?v=34';
 import {stats,veredito,proibeGoogle,delta} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
-import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance,proximoPais} from './gestor.js?v=29';
+import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance,proximoPais} from './gestor.js?v=30';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
-import {contaDoProduto} from './contas.js?v=58';
+import {contaDoProduto} from './contas.js?v=59';
 import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
-import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=23';
-import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=32';
+import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=24';
+import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=33';
 import {lerLog,leituraLog,ipsH} from './ipruim.js?v=1';
-import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=79';
+import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=81';
 import {naoAparece,apareceH} from './aparece.js?v=1';
 import {porQueCaiu,caiuH} from './caiu.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
-import {lerAnuncios,recado,recadoH,RECADO_CSS} from './recado.js?v=28';
+import {lerAnuncios,recado,recadoH,RECADO_CSS} from './recado.js?v=29';
 import {lerNegativas,conflitos,negativasH,NEG_CSS} from './negativas.js?v=2';
-import {lerEditor,campanhaDo,conferir,prevooH,PVOO_CSS} from './prevoo.js?v=30';
+import {lerEditor,campanhaDo,conferir,prevooH,PVOO_CSS} from './prevoo.js?v=31';
 import {pedacos,pedacosH,NGR_CSS} from './ngramas.js?v=1';
 import {perguntas,perguntasH,PQS_CSS} from './perguntas.js?v=3';
 import {anuncioDuvidas} from './duvanuncio.js?v=1';
-import {lerRecursos,fracos,fracosH,FRC_CSS} from './fracos.js?v=27';
+import {lerRecursos,fracos,fracosH,FRC_CSS} from './fracos.js?v=28';
 import {nomesDoRadar,outros,outrosH,OUT_CSS} from './outros.js?v=1';
-import {lerLeilao,cruzar,leilaoH,LCONTA_CSS} from './leilaoconta.js?v=27';
-import {lerDemora,leituraDemora,demoraH,DEM_CSS} from './demora.js?v=26';
-import {lerFunil,leituraFunil,funilH,FUN_CSS,lerGanhosRede,reembRede,reembH} from './funil.js?v=29';
+import {lerLeilao,cruzar,leilaoH,LCONTA_CSS} from './leilaoconta.js?v=28';
+import {lerDemora,leituraDemora,demoraH,DEM_CSS} from './demora.js?v=27';
+import {lerFunil,leituraFunil,funilH,FUN_CSS,lerGanhosRede,reembRede,reembH} from './funil.js?v=30';
 import {carregarConc} from './concorrentes.js?v=13';
 import {amplas,amplasH,ONDE_DESLIGA,AUT_CSS} from './autoaplic.js?v=1';
-import {lerParcela,leituraParcela,parcelaH} from './parcela.js?v=29';
-import {autoLigado,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=30';
+import {lerParcela,leituraParcela,parcelaH} from './parcela.js?v=30';
+import {autoLigado,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=31';
 import {pausaReal} from './lancereal.js?v=5';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao,resultadosDe} from './comunidade.js?v=1';
 import {versus,versusH,VS_CSS} from './versus.js?v=1';
-import {aprendizado,guardar as guardarAp,levarH,LEV_CSS} from './levar.js?v=38';
+import {aprendizado,guardar as guardarAp,levarH,LEV_CSS} from './levar.js?v=39';
 
 const MAX=2e7;           // 20 MB de relatório é muito mais que o normal
 const PAUSA=3,REVISA=2;  // múltiplos da meta de CPA gastos sem venda
@@ -496,8 +496,10 @@ function marcarPasso(n,i,on){
 
 function guardar(n,campo,val){
   const D=dados(),v=D[n]||{p:[]};if(val&&!(Array.isArray(val)&&!val.length))v[campo]=val;else delete v[campo];
-  if((v.p||[]).some(Boolean)||v.trava||v.cc||v.chk||v.ordem||v.lance||v.reemb||v.ini||v.h1||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
+  if((v.p||[]).some(Boolean)||v.com||v.trava||v.cc||v.chk||v.ordem||v.lance||v.reemb||v.ini||v.h1||(v.mud&&v.mud.length))D[n]=v;else delete D[n];save(K,D);
 }
+// comissão do produto vinda de fora da tela do Piloto (ideia 115: média das vendas de verdade)
+export function guardarCom(n,v){if(n&&v>0){guardar(n,'com',Math.round(v*100)/100);P=null}}
 
 // título de página inventado pro exemplo: fala de preço e não de "se funciona", pra o aviso aparecer
 const EX_H1=n=>{const p=nomeKw(n).replace(/\b\w/g,c=>c.toUpperCase())||'Produto';return`${p} Review: Ingredients, Price and Refund`};
@@ -714,7 +716,7 @@ export function ligarPiloto(opts={}){
   box.addEventListener('click',e=>{
     const n=S.aberto;if(!n)return;
     if(e.target.closest('#pPack')){pacote(n);return}
-    if(e.target.closest('#pGera')){import('./contaauto.js?v=50').then(m=>m.gerarECopiar()).catch(()=>toast('Não consegui gerar agora. Tenta de novo.'));return}
+    if(e.target.closest('#pGera')){import('./contaauto.js?v=51').then(m=>m.gerarECopiar()).catch(()=>toast('Não consegui gerar agora. Tenta de novo.'));return}
     const pp=e.target.closest('[data-proxpais]');if(pp&&opts.frase){if(ALVOS.includes(pp.dataset.proxpais))opts.frase(`${n} ${cname(pp.dataset.proxpais)}`);return}
     const trb=e.target.closest('[data-tr]');if(trb){const a=trb.dataset.tr;
       if(a==='start')tr=treinoNovo();else if(a==='next')tr=tr&&seguir(tr);else if(tr&&a.startsWith('op:'))tr=responder(tr,a.slice(3),decidir);
