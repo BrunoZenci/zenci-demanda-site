@@ -6,8 +6,9 @@
 // Fontes: páginas de política do Google Ads (links em cada motivo) e
 // support.google.com/adspolicy/answer/9841640 (suspensões) e /9338593 (contestar anúncio reprovado).
 import {$,esc,copiar,toast} from './util.js';
-import {radar,htmlRadar} from './radar.js?v=5';
-import {analisarAnuncio,textoCorrigido,CAMPOS,IDIOMAS} from './reprovado.js?v=53';
+import {radar,htmlRadar} from './radar.js?v=6';
+import {analisarAnuncio,textoCorrigido,CAMPOS,IDIOMAS} from './reprovado.js?v=54';
+import {acharInfeccao,limparCodigo} from './infeccao.js?v=1';
 
 const G='https://support.google.com/adspolicy/answer/';
 const VISAO=G+'9841640?hl=pt-BR';
@@ -93,6 +94,17 @@ export const MOTIVOS=[
       'Produto com aviso ou ação de órgão do governo.'],
     corr:[c('rotulo','Conferi o rótulo com a lista de substâncias não aprovadas do Google.','I checked the product label against Google\'s list of unapproved substances.','Conferi o rótulo do produto com a lista de substâncias não aprovadas do Google.'),
       c('remedio','Tirei comparação com remédio de receita e nome de remédio do anúncio, das palavras e da página.','I removed every comparison to prescription drugs and every prescription drug name from my ads, keywords and landing page.','Tirei toda comparação com remédio de receita e todo nome de remédio dos anúncios, das palavras-chave e da página.')]},
+  {id:'infectado',nome:'Site infectado ou invadido',en:'Compromised sites',grave:false,link:G+'15938376?hl=pt-BR',
+    rx:/compromised sites?|malicious (?:or unwanted )?software|unwanted software|\bmalware\b|site (?:infectado|comprometido|invadido|hackeado)|sites? comprometidos?|software (?:malicioso|indesejado)|sitios? (?:comprometidos?|infectados?|hackeados?)|software (?:malicioso|no deseado)|COMPROMISED|MALICIOUS_SOFTWARE/i,
+    causas:['Plugin, tema ou WordPress desatualizado que alguém usou pra entrar e pôr código no site.',
+      'Senha da Hostinger, do FTP ou do WordPress vazada ou fraca.',
+      'Script copiado de outra presell, de um "modelo grátis" ou de um plugin pirata, que traz código escondido.',
+      'Regra no .htaccess que manda quem vem do Google ou do celular pra outro site (o dono abre direto e não vê).',
+      'Script de terceiro que parou de ser do dono original e passou a servir outra coisa.'],
+    corr:[c('limpo','Achei e tirei o código que não era meu (scripts, quadros, links e regras do .htaccess).','I found and removed the code that had been injected into my website: unknown scripts, hidden frames, spam links and redirect rules.','Achei e tirei o código que tinha sido colocado no meu site: scripts desconhecidos, quadros escondidos, links de spam e regras de redirecionamento.'),
+      c('senhas','Troquei as senhas da hospedagem, do FTP e do painel do site.','I changed the passwords for my hosting account, FTP and website admin panel.','Troquei as senhas da hospedagem, do FTP e do painel do site.'),
+      c('atualizei','Atualizei o painel do site, os temas e os plugins, e apaguei os que não uso.','I updated my website software, themes and plugins, and deleted the ones I do not use.','Atualizei o sistema do site, os temas e os plugins, e apaguei os que não uso.'),
+      c('console','O Search Console não mostra mais problema de segurança e pedi a revisão lá.','Google Search Console no longer reports security issues for my website, and I requested a review there.','O Google Search Console não mostra mais problemas de segurança no meu site, e pedi a revisão lá.')]},
   {id:'pagamento',nome:'Atividade de pagamento suspeita',en:'Suspicious payment activity',grave:true,link:VISAO,
     rx:/suspicious payment|pagamento suspeit|atividade de pagamento|actividad de pago sospechosa|payment (?:verification|method)|verifica[cç][aã]o (?:do )?pagamento/i,
     causas:['Cartão de outra pessoa, ou cartão que já pagou uma conta suspensa.',
@@ -138,7 +150,7 @@ export const GERAIS=[
 const RADAR_DE={evasao:/redirecionamento|rob[oô] do google|embaralhado|trava pra sair|pop-up/i,praticas:/oficial|selo ou logo/i,
   deturpacao:/aviso de afiliado|contador|privacidade|contato|termos de uso|selo ou logo|\baval\b/i,
   afirmacoes:/\bcura\b|garantido|\baval\b|milagre|emagrec|antes e depois|doen[cç]a/i,
-  ponte:/pouco texto|texto curto|iframe|texto escondido/i,destino:/redirecionamento|celular/i,saude:/\bcura\b|\baval\b|rem[eé]dio|receita|aviso de sa[uú]de/i,marca:/oficial/i,limitado:/oficial|aviso de afiliado/i};
+  ponte:/pouco texto|texto curto|iframe|texto escondido/i,destino:/redirecionamento|celular/i,saude:/\bcura\b|\baval\b|rem[eé]dio|receita|aviso de sa[uú]de/i,marca:/oficial/i,infectado:/invadido|embaralhado|redirecionamento/i,limitado:/oficial|aviso de afiliado/i};
 
 export function reconhecer(texto){
   const t=String(texto||'');
@@ -181,7 +193,7 @@ export function rascunho({motivos=[],tipo='conta',marcados=[],idioma='en',url=''
 /* ---------- tela ---------- */
 const EXEMPLO='Your Google Ads account has been suspended due to a violation of the Google Ads policy on Circumventing systems.';
 const novo=()=>({motivos:[],tipo:'conta',marcados:new Set(),idioma:'en',pagina:'',produto:'',url:'',radar:false,
-  ad:{t:'',d:'',s:'',f:'',url:'',prod:'',idi:'en'},adFeito:false});
+  ad:{t:'',d:'',s:'',f:'',url:'',prod:'',idi:'en'},adFeito:false,inf:{pg:'',ht:'',dom:'',feito:false}});
 let estado=novo();
 
 function casca(){
@@ -237,7 +249,7 @@ function resH(){
     <label class="kurl"><span class="sr">Rascunho</span><textarea id="socRasc" rows="11" spellcheck="false"></textarea></label>
     <p class="kcsv"><button type="button" class="btn sig" id="socCp"><b>Copiar o rascunho</b></button></p>
     <p class="cnote">Troca o que está entre colchetes e lê antes de mandar. Escreve só o que você fez de verdade: informação falsa na contestação ou na verificação é motivo de suspensão sem volta. O ZenSpy não manda nada: você copia e envia pela tua conta.</p></div>`;
-  return topo+(estado.tipo==='anuncio'?adBoxH():'')+`<details class="socpd"${estado.tipo==='anuncio'?'':' open'}><summary>Como contestar</summary>${comoH()}</details>`+motivosH+gerais+pagina+rasc;
+  return topo+(estado.tipo==='anuncio'?adBoxH():'')+`<details class="socpd"${estado.tipo==='anuncio'?'':' open'}><summary>Como contestar</summary>${comoH()}</details>`+motivosH+(estado.motivos.includes('infectado')?infecH():'')+gerais+pagina+rasc;
 }
 
 /* ---------- anúncio reprovado (js/reprovado.js) ---------- */
@@ -314,6 +326,7 @@ function devolve(){
   if((estado.ad.s||estado.ad.f)&&$('socAdS'))$('socAdS').closest('details').open=true;
   if(estado.adFeito&&$('socAdR'))rodarAd();
   if(estado.radar&&estado.pagina&&pg)rodarRadar();
+  if($('socInfPg')){$('socInfPg').value=estado.inf.pg;$('socInfHt').value=estado.inf.ht;if(estado.inf.feito)rodarInf()}
   atualizaRasc();
 }
 function desenhar(){
@@ -337,6 +350,58 @@ function rodarRadar(){
   out.innerHTML=extra+htmlRadar(r);
 }
 
+/* ---------- site infectado (js/infeccao.js) ---------- */
+const SB='https://transparencyreport.google.com/safe-browsing/search?url=';
+const domDe=v=>String(v||'').trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/[\/?#\s].*$/,'').replace(/[^a-z0-9.-]/g,'').slice(0,100);
+function infecH(){
+  const d=domDe(estado.inf.dom||estado.url);
+  return`<div class="kbox socinf"><h4>🧹 Achar e tirar o código que não é teu</h4>
+  <p>Site infectado quer dizer que tem código de outra pessoa na tua página. Trocar o anúncio ou subir outro não resolve: a correção é no site.</p>
+  <ol class="socpassos">
+    <li>Troca antes as senhas da hospedagem, do FTP e do painel do site. Se não trocar, quem entrou põe o código de volta.</li>
+    <li>No Search Console do domínio, abre <b>Segurança e ações manuais → Problemas de segurança</b>: lá aparecem as páginas marcadas e o tipo de problema.</li>
+    <li>Cola aqui embaixo o código da página (no gerenciador de arquivos da Hostinger, abre o index.html ou o index.php) e, se tiver, o .htaccess da mesma pasta. O ZenSpy aponta o trecho e devolve o arquivo sem ele.</li>
+    <li>Sobe o arquivo limpo no lugar do antigo e atualiza o painel do site, os temas e os plugins. Apaga o que não usa.</li>
+    <li>Pede a revisão no Search Console. Depois, no Google Ads, vai na coluna <b>Status</b> do anúncio → Contestar → "Fiz mudanças pra seguir a política". O Google pode levar até 72 horas pra ler o site de novo.</li></ol>
+  <p class="kcsv"><input id="socInfD" class="socin" placeholder="Domínio da página (ex.: meusite.com)" aria-label="Domínio da página" spellcheck="false" maxlength="100" value="${esc(d)}"></p>
+  <p class="cnote" id="socInfSB">${d?`<a href="${esc(SB+encodeURIComponent(d))}" target="_blank" rel="noopener">Ver se o Google marca ${esc(d)} como perigoso (Safe Browsing)</a>`:'Põe o domínio pra ver se o Google marca o site como perigoso.'}</p>
+  <label class="kurl"><span class="sr">Código da página</span><textarea id="socInfPg" rows="4" spellcheck="false" placeholder="Código da página: &lt;!doctype html&gt;…"></textarea></label>
+  <label class="kurl"><span class="sr">.htaccess</span><textarea id="socInfHt" rows="3" spellcheck="false" placeholder=".htaccess (opcional): RewriteEngine On…"></textarea></label>
+  <p class="kcsv"><button type="button" class="btn sig" id="socInfR"><b>Procurar o código invadido</b></button></p>
+  <div id="socInfRes" aria-live="polite"></div>
+  <p class="cnote">O ZenSpy lê só o que você colar, no teu navegador: arquivo que você não colou (outros .php, banco de dados, plugins) ele não vê. Se o Search Console seguir marcando depois de limpar, chama o suporte da hospedagem ou um técnico de segurança.</p></div>`;
+}
+const listaInf=(R,qual)=>R.achados.map(a=>`<li class="${a.nivel}"><span class="chkt">${a.nivel==='r'?'⛔':'⚠️'} ${esc(a.titulo)} <small>linha ${a.linha}</small></span><p>${esc(a.motivo)}</p><small><code>${esc(a.trecho)}</code></small>${a.rem?'':`<p class="cnote">Esse trecho fica no arquivo: tira à mão depois de trocar as senhas.</p>`}</li>`).join('');
+function resInf(R,nome){
+  if(!R)return'';
+  if(R.erro)return`<p class="chk a">${esc(R.erro)}</p>`;
+  const r=R.achados.filter(a=>a.nivel==='r').length,a=R.achados.length-r,rem=R.achados.some(x=>x.rem);
+  const topo=r?`<p class="chk r"><b>${nome}: ${r} ${r===1?'trecho com cara de invasão':'trechos com cara de invasão'}.</b>${a?` E ${a} pra conferir se foi você que pôs.`:''}</p>`
+    :a?`<p class="chk a"><b>${nome}: nada com cara de invasão.</b> ${a} ${a===1?'trecho pede':'trechos pedem'} pra conferir se foi você que pôs.</p>`
+    :`<p class="chk ok"><b>${nome}: nada com cara de invasão pela régua do ZenSpy.</b> O código pode estar em outro arquivo (outro .php, plugin, banco de dados): o Search Console mostra qual página o Google marcou.</p>`;
+  return topo+(R.achados.length?`<ul class="chkl">${listaInf(R)}</ul>`:'')
+    +(rem?`<p class="kcsv"><button type="button" class="kbtn" data-infbx="${R.htaccess?'ht':'pg'}">⬇️ Baixar ${R.htaccess?'o .htaccess':'a página'} sem ${r+a===1?'esse trecho':'esses trechos'}</button></p>`:'');
+}
+function rodarInf(){
+  const pg=$('socInfPg'),ht=$('socInfHt'),out=$('socInfRes');if(!pg||!out)return;
+  estado.inf.pg=pg.value;estado.inf.ht=ht?ht.value:'';estado.inf.dom=domDe(($('socInfD')||{}).value);estado.inf.feito=true;
+  const o={dominio:estado.inf.dom};
+  const R1=estado.inf.pg.trim()?acharInfeccao(estado.inf.pg,o):null,R2=estado.inf.ht.trim()?acharInfeccao(estado.inf.ht,o):null;
+  estado.inf.r1=R1;estado.inf.r2=R2;
+  if(!R1&&!R2){out.innerHTML='<p class="chk a">Cola o código da página ou o .htaccess primeiro.</p>';return}
+  out.innerHTML=resInf(R1,'Página')+resInf(R2,'.htaccess');
+}
+export function arquivoLimpo(qual){
+  const R=qual==='ht'?estado.inf.r2:estado.inf.r1,src=qual==='ht'?estado.inf.ht:estado.inf.pg;
+  return R&&!R.erro?limparCodigo(src,R.achados):'';
+}
+function baixarInf(qual){
+  const t=arquivoLimpo(qual);if(!t){toast('Procura o código primeiro.');return}
+  const nome=qual==='ht'?'htaccess-limpo.txt':'pagina-limpa.html';
+  try{const u=URL.createObjectURL(new Blob([t],{type:qual==='ht'?'text/plain':'text/html'}));const a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch{}
+  toast(qual==='ht'?'Arquivo baixado. Na Hostinger, abre o .htaccess, troca o conteúdo por este e salva.':'Página baixada. Confere se abre certo antes de subir no lugar da antiga.');
+}
+
 function lerAdSeTem(){if($('socAdT'))lerAd()}
 
 function ler(txt){
@@ -355,6 +420,8 @@ function ligar(){
     if(e.target.closest('#socLer')){ler($('socTxt').value);return}
     if(e.target.closest('#socEx')){$('socTxt').value=EXEMPLO;ler(EXEMPLO);return}
     if(e.target.closest('#socRad')){rodarRadar();return}
+    if(e.target.closest('#socInfR')){rodarInf();return}
+    const ib=e.target.closest('[data-infbx]');if(ib){baixarInf(ib.dataset.infbx);return}
     if(e.target.closest('#socAd')){lerAdSeTem();estado.tipo='anuncio';desenhar();const t=$('socAdT');if(t){t.scrollIntoView&&t.scrollIntoView({block:'center'});t.focus()}return}
     if(e.target.closest('#socAna')){rodarAd();return}
     if(e.target.closest('#socAdCp')){copiar(($('socAdOut')||{}).value||'');toast('Anúncio corrigido copiado. Troca no Google Ads e salva: ele volta pra revisão.');return}
@@ -376,6 +443,8 @@ function ligar(){
   d.addEventListener('input',e=>{const id=e.target.id;
     if(/^socAd[TDSFUP]$/.test(id)){lerAd();return}
     if(id==='socPg'){estado.pagina=e.target.value;return}
+    if(id==='socInfPg'||id==='socInfHt'){estado.inf[id==='socInfPg'?'pg':'ht']=e.target.value;return}
+    if(id==='socInfD'){const d=domDe(e.target.value);estado.inf.dom=d;const sb=$('socInfSB');if(sb)sb.innerHTML=d?`<a href="${esc(SB+encodeURIComponent(d))}" target="_blank" rel="noopener">Ver se o Google marca ${esc(d)} como perigoso (Safe Browsing)</a>`:'Põe o domínio pra ver se o Google marca o site como perigoso.';return}
     if(id==='socUrl'||id==='socProd'){estado[id==='socUrl'?'url':'produto']=e.target.value;atualizaRasc()}});
 }
 

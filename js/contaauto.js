@@ -10,13 +10,13 @@
 // campanhas quando o prejuízo chega na trava do Piloto.
 import {S} from './state.js';
 import {esc,fmt,load,save,toast,cname} from './util.js';
-import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=52';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=128';
-import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=22';
+import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=53';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=129';
+import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=23';
 import {leituraParcela} from './parcela.js?v=27';
 import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,geoLigado,horLigado,rasLigado,netLigado,qsLigado,titLigado,apaLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=28';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=3';
-import {lerPoliticas,politicaH,textoSocorro,demoPoliticas} from './politica.js?v=2';
+import {lerPoliticas,politicaH,textoSocorro,demoPoliticas} from './politica.js?v=3';
 import {lerMudancas,mudouH,demoMudancas,acaoDesfazer} from './gmexeu.js?v=4';
 import {lerFunil,funilH,demoFunil} from './foradoar.js?v=1';
 import {lerForaPais,foraPaisH,demoForaPais,acaoPresenca} from './forapais.js?v=2';
@@ -28,21 +28,21 @@ import {lerTitulos,titulosH,demoTitulos,trocas,acaoTitulo,scriptTitulo} from './
 import {lerRastreio,rastreioH,demoRastreio} from './rastreio.js?v=9';
 import {lerParadas,paradasH,demoParadas} from './naoaparece.js?v=1';
 import {irmaosDe,irmaosH} from './irmao.js?v=1';
-import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=11';
+import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=12';
 import {lerQuedas,quedasH,demoQuedas} from './caiuconta.js?v=1';
-import {lerPrecoErrado,precoErradoH,acaoPreco,dadosProduto,demoPreco,scriptFixado} from './precoanuncio.js?v=2';
-import {carregarFicha} from './pagina.js?v=41';
+import {lerPrecoErrado,precoErradoH,acaoPreco,dadosProduto,demoPreco,scriptFixado} from './precoanuncio.js?v=3';
+import {carregarFicha} from './pagina.js?v=42';
 import {lerValor,valorH,demoValor} from './lancevalor.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {delta} from './stats.js?v=14';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=33';
-import {aprendizado} from './levar.js?v=34';
-import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=26';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=34';
+import {aprendizado} from './levar.js?v=35';
+import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=27';
 import {nomesDoRadar} from './outros.js?v=1';
 import {subirLigado,scriptCria} from './subirconta.js?v=25';
-import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=24';
-import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=14';
-import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=13';
+import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=25';
+import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=15';
+import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=14';
 
 const KV='zs_campprod';   // {campanha: produto} escolhido pelo assinante; '-' = não é de produto
 const KD='zs_contaoff';   // "agora não" no convite de ligar a conta
@@ -662,7 +662,7 @@ export async function desligarMeta(id,btn,rerender){
 function abrirSocorroPol(P){
   if(!P)return;
   const n=produtoDaCampanha(P.campanha,Object.keys(S.products||{}));
-  import('./socorro.js?v=55').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
+  import('./socorro.js?v=56').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
 }
 // cliques e escolhas na faixa (el = o bloco do painel)
 export function ligarConta(el,rerender,{frase}={}){

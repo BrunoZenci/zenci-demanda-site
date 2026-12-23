@@ -11,7 +11,7 @@ import {S} from './state.js';
 import {checarLink,linkH,erroLink} from './link.js?v=1';
 import {scriptPresell} from './conversoes.js?v=27';
 import {headConsent,bannerConsent,campoConsent,lerConsent,ehEuropa} from './consent.js?v=2';
-import {radar,htmlRadar} from './radar.js?v=5';
+import {radar,htmlRadar} from './radar.js?v=6';
 import {nichoDe} from './nicho.js';
 import {zipar} from './zip.js?v=1';
 import {TX,NIL,INGL,IDIOMAS,idiomaDoPais,idiomaOk,dataLonga,mesAno,dinheiro,lerDose,doseFrase,dicaFrase,porcaoFrase,seloL,alergL} from './pagina-texto.js?v=2';
