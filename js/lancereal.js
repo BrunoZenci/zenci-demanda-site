@@ -68,3 +68,11 @@ export function lucroReal(n,cc){
   return{cpa,pay:L.pay,folga,k:folga>=1/FOLGA?'lucra':folga>=1?'empata':'perde',ass:L.ass,vendas:L.vendas};
 }
 export const pesoLucro=R=>!R?1:R.k==='lucra'?1.3:R.k==='empata'?1.1:.6;
+
+// Próximo país pelo lucro real (ideia 109): ao escalar, o país escolhido era só o de mais busca por anunciante.
+// Onde quem testou perdeu dinheiro vai pro fim da fila; onde sobra lucro vem antes. Frase curta pra quem mostra o país.
+export const ordemLucro=R=>!R?1:R.k==='lucra'?0:R.k==='empata'?1:2;
+export function lucroPaisTxt(R){
+  if(!R)return'';
+  return ` Quem testou lá: cada venda saiu por ${din(R.cpa)} pra comissão de ${din(R.pay)}${R.k==='lucra'?', sobra lucro com folga':R.k==='empata'?', lucra pouco':', deu prejuízo: só leva com página e anúncio melhores que a média'}.`;
+}

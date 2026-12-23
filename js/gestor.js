@@ -15,8 +15,9 @@
 // sem eles, da conversão do carrinho que a rede publica.
 import {S,ALVOS} from './state.js';
 import {fmt,usd,cname,emPais} from './util.js';
-import {CPA_PCT} from './plano.js?v=25';
+import {CPA_PCT} from './plano.js?v=26';
 import {stats} from './stats.js?v=14';
+import {lucroReal,ordemLucro,lucroPaisTxt} from './lancereal.js?v=5';
 
 const us=v=>'US$ '+(v>=100||Math.abs(v-Math.round(v))<.005?fmt(v):usd(v));
 const DIA=864e5;
@@ -50,7 +51,9 @@ export function podeEscalar(dias,com){
 export function proximoPais(n,atual){
   const p=S.products[n];if(!p||!p.c)return null;
   const L=ALVOS.filter(cc=>cc!==atual&&p.c[cc]&&p.c[cc].ads!=null&&(p.c[cc].vol||0)>=(S.th&&S.th.m||0))
-    .map(cc=>({cc,vol:p.c[cc].vol||0,ads:p.c[cc].ads,per:(p.c[cc].vol||0)/((p.c[cc].ads||0)+1)})).sort((a,b)=>b.per-a.per);
+    .map(cc=>({cc,vol:p.c[cc].vol||0,ads:p.c[cc].ads,per:(p.c[cc].vol||0)/((p.c[cc].ads||0)+1),lr:lucroReal(n,cc)}))
+    // ideia 109: com resultado real de quem testou, o país que dá lucro vem antes e o que deu prejuízo vai pro fim
+    .sort((a,b)=>ordemLucro(a.lr)-ordemLucro(b.lr)||b.per-a.per);
   return L[0]||null;
 }
 export const paisDaCampanha=n=>{const p=S.products[n];const b=p?stats(p).best:null;return b&&b.cc||'US'};
@@ -126,7 +129,7 @@ export function ordemDoDia({n,lista,neg=[],tot,com,dec,trava=0,dias=[],cc,prox=[
   const dg=dec(tot);
   if(dg[0]==='p')return o('p','⏸ Esse produto não deu: pausa a campanha',`${dg[2]}${prox[0]?` O próximo parecido pra testar é ${prox[0]}.`:''}`,{prox:prox[0]||null,ac:{tipo:'pausar_camp'}});
   if(E.ok){const pp=proximoPais(n,cc);
-    return o('e','🚀 Pode escalar',`O custo por venda ficou dentro da meta de ${us(meta)} nos 3 últimos dias. ${cn&&cn.idade!=null&&cn.idade<CONTA_NOVA?`A conta${cn.apelido?` ${cn.apelido}`:''} tem só ${cn.idade} ${cn.idade===1?'dia':'dias'}: sobe o orçamento em até 10% e espera uns 3 dias antes do próximo aumento. Conta nova que muda o gasto de uma vez costuma chamar revisão.`:'Sobe o orçamento em até 20% e espera uns 3 dias antes do próximo aumento.'}${pp?` E já dá pra levar ${emPais(pp.cc)}: a campanha sai pronta, traduzida no idioma de lá.`:''}`,{pais:pp,ac:{tipo:'orcamento',pct:cn&&cn.idade!=null&&cn.idade<CONTA_NOVA?.1:.2}})}
+    return o('e','🚀 Pode escalar',`O custo por venda ficou dentro da meta de ${us(meta)} nos 3 últimos dias. ${cn&&cn.idade!=null&&cn.idade<CONTA_NOVA?`A conta${cn.apelido?` ${cn.apelido}`:''} tem só ${cn.idade} ${cn.idade===1?'dia':'dias'}: sobe o orçamento em até 10% e espera uns 3 dias antes do próximo aumento. Conta nova que muda o gasto de uma vez costuma chamar revisão.`:'Sobe o orçamento em até 20% e espera uns 3 dias antes do próximo aumento.'}${pp?` E já dá pra levar ${emPais(pp.cc)}: a campanha sai pronta, traduzida no idioma de lá.${lucroPaisTxt(pp.lr)}`:''}`,{pais:pp,ac:{tipo:'orcamento',pct:cn&&cn.idade!=null&&cn.idade<CONTA_NOVA?.1:.2}})}
   const by=c=>lista.filter(k=>dec(k)[0]===c);   // a lista já vem do maior custo pro menor
   const P=by('p');if(P.length)return o('p',`⏸ Pausa a palavra "${P[0].txt}"`,dec(P[0])[2]+(P.length>1?` Tem mais ${fmt(P.length-1)} pra pausar na tabela.`:''),{cp:P.map(k=>k.txt).join('\n'),cpRot:P.length>1?`copiar as ${fmt(P.length)}`:'copiar a palavra',ac:{tipo:'pausar_kw',itens:P.slice(0,20).map(k=>k.txt)}});
   if(neg.length){const g=[...neg].sort((a,b)=>b.custo-a.custo);
