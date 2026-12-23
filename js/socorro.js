@@ -7,7 +7,7 @@
 // support.google.com/adspolicy/answer/9841640 (suspensões) e /9338593 (contestar anúncio reprovado).
 import {$,esc,copiar,toast} from './util.js';
 import {radar,htmlRadar} from './radar.js?v=6';
-import {analisarAnuncio,textoCorrigido,CAMPOS,IDIOMAS} from './reprovado.js?v=54';
+import {analisarAnuncio,textoCorrigido,CAMPOS,IDIOMAS} from './reprovado.js?v=55';
 import {acharInfeccao,limparCodigo} from './infeccao.js?v=1';
 
 const G='https://support.google.com/adspolicy/answer/';
@@ -453,6 +453,7 @@ export function abrirSocorro(o={}){
   const d=$('socD');if(!d)return;
   estado=novo();
   if(o.produto){estado.produto=String(o.produto);estado.ad.prod=estado.produto}
+  if(o.dominio)estado.inf.dom=String(o.dominio).slice(0,120);
   $('socC').innerHTML=casca();
   if(!ligado){ligar();ligado=true}
   d.showModal?d.showModal():d.setAttribute('open','');

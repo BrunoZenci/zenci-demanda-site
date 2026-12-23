@@ -9,7 +9,7 @@
 // Só lê o que já existe (mesa de testes, tabela medicoes, paginas_produtor); sem coleta nova, sem custo.
 import {$,esc,fmt,fmtData,load,emPais,pl} from './util.js';
 import {S,ALVOS} from './state.js';
-import {aprendeuDe} from './levar.js?v=35';
+import {aprendeuDe} from './levar.js?v=36';
 
 const DIA=864e5,ESPERA=7,MAX=3;
 const dIso=t=>new Date(t).toISOString().slice(0,10);

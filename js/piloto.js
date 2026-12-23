@@ -12,45 +12,45 @@
 // A parte que lê e decide (lerRelatorio, juntar, decidir, negativasDe) não mexe na tela: dá pra testar fora.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,load,save,toast,cname,emPais} from './util.js';  // copiar: o clique em data-cp é tratado no main.js
-import {lerCsv,numero} from './conversoes.js?v=27';
-import {linkOk,campoRede,idiomaInicial,duvidasOk,duvRotulo,duvLinha} from './pagina.js?v=42';
+import {lerCsv,numero} from './conversoes.js?v=28';
+import {linkOk,campoRede,idiomaInicial,duvidasOk,duvRotulo,duvLinha} from './pagina.js?v=43';
 import {checarLink,linkH,erroLink} from './link.js?v=1';
-import {nomeKw,intencao,titulos} from './kit.js?v=53';
-import {CPA_PCT} from './plano.js?v=27';
+import {nomeKw,intencao,titulos} from './kit.js?v=54';
+import {CPA_PCT} from './plano.js?v=28';
 import {stats,veredito,proibeGoogle,delta} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
-import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance,proximoPais} from './gestor.js?v=23';
+import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance,proximoPais} from './gestor.js?v=24';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
-import {contaDoProduto} from './contas.js?v=55';
+import {contaDoProduto} from './contas.js?v=56';
 import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
-import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=17';
-import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=30';
+import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=18';
+import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=31';
 import {lerLog,leituraLog,ipsH} from './ipruim.js?v=1';
-import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=67';
+import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=69';
 import {naoAparece,apareceH} from './aparece.js?v=1';
 import {porQueCaiu,caiuH} from './caiu.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
-import {lerAnuncios,recado,recadoH,RECADO_CSS} from './recado.js?v=26';
+import {lerAnuncios,recado,recadoH,RECADO_CSS} from './recado.js?v=27';
 import {lerNegativas,conflitos,negativasH,NEG_CSS} from './negativas.js?v=2';
-import {lerEditor,campanhaDo,conferir,prevooH,PVOO_CSS} from './prevoo.js?v=28';
+import {lerEditor,campanhaDo,conferir,prevooH,PVOO_CSS} from './prevoo.js?v=29';
 import {pedacos,pedacosH,NGR_CSS} from './ngramas.js?v=1';
 import {perguntas,perguntasH,PQS_CSS} from './perguntas.js?v=3';
 import {anuncioDuvidas} from './duvanuncio.js?v=1';
-import {lerRecursos,fracos,fracosH,FRC_CSS} from './fracos.js?v=25';
+import {lerRecursos,fracos,fracosH,FRC_CSS} from './fracos.js?v=26';
 import {nomesDoRadar,outros,outrosH,OUT_CSS} from './outros.js?v=1';
-import {lerLeilao,cruzar,leilaoH,LCONTA_CSS} from './leilaoconta.js?v=24';
-import {lerDemora,leituraDemora,demoraH,DEM_CSS} from './demora.js?v=24';
-import {lerFunil,leituraFunil,funilH,FUN_CSS,lerGanhosRede,reembRede,reembH} from './funil.js?v=27';
+import {lerLeilao,cruzar,leilaoH,LCONTA_CSS} from './leilaoconta.js?v=25';
+import {lerDemora,leituraDemora,demoraH,DEM_CSS} from './demora.js?v=25';
+import {lerFunil,leituraFunil,funilH,FUN_CSS,lerGanhosRede,reembRede,reembH} from './funil.js?v=28';
 import {carregarConc} from './concorrentes.js?v=12';
 import {amplas,amplasH,ONDE_DESLIGA,AUT_CSS} from './autoaplic.js?v=1';
-import {lerParcela,leituraParcela,parcelaH} from './parcela.js?v=27';
-import {autoLigado,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=28';
+import {lerParcela,leituraParcela,parcelaH} from './parcela.js?v=28';
+import {autoLigado,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=29';
 import {pausaReal} from './lancereal.js?v=5';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao,resultadosDe} from './comunidade.js?v=1';
 import {versus,versusH,VS_CSS} from './versus.js?v=1';
-import {aprendizado,guardar as guardarAp,levarH,LEV_CSS} from './levar.js?v=35';
+import {aprendizado,guardar as guardarAp,levarH,LEV_CSS} from './levar.js?v=36';
 
 const MAX=2e7;           // 20 MB de relatório é muito mais que o normal
 const PAUSA=3,REVISA=2;  // múltiplos da meta de CPA gastos sem venda
@@ -714,7 +714,7 @@ export function ligarPiloto(opts={}){
   box.addEventListener('click',e=>{
     const n=S.aberto;if(!n)return;
     if(e.target.closest('#pPack')){pacote(n);return}
-    if(e.target.closest('#pGera')){import('./contaauto.js?v=44').then(m=>m.gerarECopiar()).catch(()=>toast('Não consegui gerar agora. Tenta de novo.'));return}
+    if(e.target.closest('#pGera')){import('./contaauto.js?v=45').then(m=>m.gerarECopiar()).catch(()=>toast('Não consegui gerar agora. Tenta de novo.'));return}
     const pp=e.target.closest('[data-proxpais]');if(pp&&opts.frase){if(ALVOS.includes(pp.dataset.proxpais))opts.frase(`${n} ${cname(pp.dataset.proxpais)}`);return}
     const trb=e.target.closest('[data-tr]');if(trb){const a=trb.dataset.tr;
       if(a==='start')tr=treinoNovo();else if(a==='next')tr=tr&&seguir(tr);else if(tr&&a.startsWith('op:'))tr=responder(tr,a.slice(3),decidir);
