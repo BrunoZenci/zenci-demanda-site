@@ -19,6 +19,7 @@ import {marcaDe} from './marca.js?v=3';
 import {caixaGerenteH} from './gerente.js?v=1';
 import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=16';
 import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache,lerConta,produtoDaCampanha} from './contaauto.js?v=37';
+import {comparar,versusContaH,DEMO_CONTA} from './versusconta.js?v=1';
 import {resultadosDaConta,enviarComuAuto,comuAutoH,comuAutoLigada,mudarComuAuto,demoComuAuto} from './comuauto.js?v=1';
 import {carregarVeteranos,veteranos,veteranosH} from './veteranos.js?v=1';
 
@@ -158,12 +159,13 @@ let COMU=[];
 function comuAutoAgora(top){
   const C=contaCache();
   if(!C||!C.rows||!C.rows.length)return'';
-  if(C.demo)return comuAutoH(demoComuAuto(top),{ex:true});
+  if(C.demo)return comuAutoH(demoComuAuto(top),{ex:true})+versusContaH(comparar(DEMO_CONTA,resultadosDe),{demo:true});
   const nomes=Object.keys(S.products),Lc=lerConta(C.rows,nomes);
   const cot=Lc.moeda&&Lc.moeda!=='USD'?(+load('zs_cot',0)||0):1;
   COMU=resultadosDaConta(C.rows,{produtoDe:c=>produtoDaCampanha(c,nomes),idDe:n=>(S.meta[n]||{}).id,moeda:Lc.moeda,cot});
   if(comuAutoLigada())enviarComuAuto(COMU).catch(()=>{});
-  return comuAutoH(COMU);
+  // tua conta x quem testou o mesmo, sem baixar relatório (ideia 106)
+  return comuAutoH(COMU)+versusContaH(comparar(COMU,resultadosDe));
 }
 
 export function renderAgora(){
