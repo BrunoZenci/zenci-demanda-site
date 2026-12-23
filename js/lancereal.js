@@ -46,3 +46,15 @@ export function lanceCurto(n,cc,medido){
   const caro=L.cpcReal>L.empate||(+medido>0&&+medido>L.empate);
   return` · clique vale até ${din(L.empate)}${caro?' ⚠️ caro pra comissão':''}`;
 }
+
+// Quando pausar pela conversão real (ideia 107): a régua do Piloto pausa com 3 metas gastas sem venda, igual pra
+// todo produto. Com a conversão de quem testou no país, dá pra dizer em quantos cliques sem venda isso deixa de
+// ser azar: revisa quando a chance de zero venda cai pra 20% e pausa quando cai pra 5%. Pausa no que vier primeiro.
+export function pausaReal(n,cc){
+  if(!n||!cc)return null;
+  const r=resultadosDe(n).find(x=>x.pais===cc);
+  if(!r||r.cliques<MIN_CLIQUES||r.vendas<MIN_VENDAS)return null;
+  const c=r.vendas/r.cliques;if(!(c>0&&c<1))return null;
+  const k=p=>Math.ceil(Math.log(p)/Math.log(1-c));
+  return{pais:cc,conv:c*100,cada:Math.round(1/c),rev:k(.2),pausa:k(.05),ass:r.assinantes};
+}
