@@ -11,8 +11,8 @@
 import {S} from './state.js';
 import {esc,fmt,load,save,toast,cname} from './util.js';
 import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=46';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=121';
-import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=15';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=122';
+import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=16';
 import {leituraParcela} from './parcela.js?v=27';
 import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,geoLigado,horLigado,rasLigado,netLigado,qsLigado,titLigado,apaLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=28';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=3';
@@ -25,23 +25,23 @@ import {lerHorarios,horarioH,demoHorarios,acaoHorario} from './horario.js?v=2';
 import {lerRedes,redesH,demoRedes,acaoRede,scriptRede} from './redes.js?v=2';
 import {lerQualidade,qualidadeH,demoQualidade} from './qualidade.js?v=1';
 import {lerTitulos,titulosH,demoTitulos,trocas,acaoTitulo,scriptTitulo} from './titfracos.js?v=6';
-import {lerRastreio,rastreioH,demoRastreio} from './rastreio.js?v=8';
+import {lerRastreio,rastreioH,demoRastreio} from './rastreio.js?v=9';
 import {lerParadas,paradasH,demoParadas} from './naoaparece.js?v=1';
 import {irmaosDe,irmaosH} from './irmao.js?v=1';
-import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=4';
+import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=5';
 import {lerQuedas,quedasH,demoQuedas} from './caiuconta.js?v=1';
 import {lerPrecoErrado,precoErradoH,acaoPreco,dadosProduto,demoPreco,scriptFixado} from './precoanuncio.js?v=2';
 import {carregarFicha} from './pagina.js?v=41';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {delta} from './stats.js?v=14';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=26';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=27';
 import {aprendizado} from './levar.js?v=28';
-import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=19';
+import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=20';
 import {nomesDoRadar} from './outros.js?v=1';
 import {subirLigado,scriptCria} from './subirconta.js?v=25';
 import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=18';
-import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=7';
-import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=6';
+import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=8';
+import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=7';
 
 const KV='zs_campprod';   // {campanha: produto} escolhido pelo assinante; '-' = não é de produto
 const KD='zs_contaoff';   // "agora não" no convite de ligar a conta

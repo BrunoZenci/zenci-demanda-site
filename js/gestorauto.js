@@ -654,6 +654,8 @@ function rastreio() {
   try {
     it = AdsApp.search('SELECT customer.auto_tagging_enabled FROM customer');
     if (it.hasNext()) out.push(['__auto', (it.next().customer || {}).autoTaggingEnabled ? 1 : 0]);
+    var EV = envioVendas();
+    if (EV) out.push(EV);
     it = AdsApp.search('SELECT segments.conversion_action_name, metrics.conversions FROM campaign WHERE segments.date DURING LAST_30_DAYS AND metrics.conversions > 0');
     while (it.hasNext()) { r = it.next(); var nm = String((r.segments || {}).conversionActionName || ''); if (nm) conv[nm] = (conv[nm] || 0) + Number((r.metrics || {}).conversions || 0); }
     it = AdsApp.search("SELECT conversion_action.name, conversion_action.category, conversion_action.primary_for_goal, conversion_action.type FROM conversion_action WHERE conversion_action.status = 'ENABLED' LIMIT 25");
@@ -664,6 +666,31 @@ function rastreio() {
     }
   } catch (x) { Logger.log('Não consegui ler o rastreio das vendas: ' + (x && x.message || x)); return null; }
   return out;
+}
+
+// venda devolvida que o Google não contou: resumo de envio da ação ZenSpy - Compra nos últimos 7 dias
+// ['__envio', status, contadas, recusadas, em análise, [[erro, fração], até 3]]; null sem envio ou se a conta não deixar ler
+// (developers.google.com/google-ads/api/docs/conversions/upload-summaries)
+function envioVendas() {
+  var P = 'offline_conversion_upload_conversion_action_summary', it, ok = 0, fa = 0, pe = 0, st = '', E = {}, tem = false, RUIM = { NEEDS_ATTENTION: 2, EXCELLENT: 1 };
+  try {
+    it = AdsApp.search('SELECT ' + P + '.conversion_action_name, ' + P + '.status, ' + P + '.daily_summaries, ' + P + '.alerts, ' + P + '.successful_event_count, ' + P + '.total_event_count, ' + P + '.pending_event_count FROM ' + P);
+    while (it.hasNext()) {
+      var s = it.next().offlineConversionUploadConversionActionSummary || {}, D = s.dailySummaries || [], A = s.alerts || [], i;
+      if (String(s.conversionActionName || '') !== CONV) continue;
+      tem = true;
+      if ((RUIM[s.status] || 0) >= (RUIM[st] || 0)) st = String(s.status || '');
+      if (D.length) for (i = 0; i < D.length; i++) { ok += Number(D[i].successfulCount || 0); fa += Number(D[i].failedCount || 0); pe += Number(D[i].pendingCount || 0); }
+      else { var t = Number(s.totalEventCount || 0), o = Number(s.successfulEventCount || 0), q = Number(s.pendingEventCount || 0); ok += o; pe += q; fa += Math.max(0, t - o - q); }
+      for (i = 0; i < A.length; i++) {
+        var er = A[i].error || {}, k = Object.keys(er)[0], c = k ? String(er[k] || '') : '', f = Number(A[i].errorPercentage || 0);
+        if (/^[A-Z_0-9]{1,30}$/.test(c) && f >= 0 && (!E[c] || E[c] < f)) E[c] = Math.min(1, f);
+      }
+    }
+  } catch (x) { Logger.log('Não consegui ler o resumo de envio das vendas: ' + (x && x.message || x)); return null; }
+  if (!tem) return null;
+  var L = Object.keys(E).map(function (c) { return [c, Math.round(E[c] * 1000) / 1000]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3);
+  return ['__envio', st, ok, fa, pe, L];
 }
 
 // custo, cliques e vendas dos últimos 30 dias por campanha ativa e faixa do dia, no fuso da conta:

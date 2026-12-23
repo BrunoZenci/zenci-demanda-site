@@ -414,15 +414,32 @@ export function recursos(L: unknown, email: string, moeda: string, hoje = new Da
 export const MAX_RAS = 25;
 const codRas = (x: unknown) => { const s = String(x || "").toUpperCase(); return /^[A-Z_0-9]{1,40}$/.test(s) ? s.slice(0, 22) : ""; };
 const tipoRas = (x: unknown) => { const s = codRas(x); return /^GOOGLE_ANALYTICS/.test(s) ? "GA4" : /^UPLOAD/.test(s) ? "UP" : /^WEBPAGE/.test(s) ? "WEB" : s.slice(0, 4); };
+// Venda devolvida que o Google não contou (Script v25): no mesmo 'ras' vem ["__envio", status, contadas, recusadas,
+// em análise, [[erro, fração 0-1], até 3]], dos últimos 7 dias de envio da ação ZenSpy - Compra
+// (offline_conversion_upload_conversion_action_summary; developers.google.com/google-ads/api/docs/conversions/upload-summaries).
+// Vira txt '__envio' (corresp = status, cliques = contadas, custo = recusadas, imp = em análise) e até 3 txt '__erro'
+// (corresp = código do erro, conv = % das vendas com esse erro).
+const codErro = (x: unknown) => { const s = String(x || "").toUpperCase(); return /^[A-Z_0-9]{1,30}$/.test(s) ? s : ""; };
+function envioRas(r: unknown[], base: Record<string, unknown>, M: Map<string, any>) {
+  const ok = numGeo(r[2], 1e6), fa = numGeo(r[3], 1e6), pe = numGeo(r[4], 1e6);
+  if (ok === null || fa === null || pe === null) return;
+  M.set("__envio", { ...base, txt: "__envio", corresp: codErro(r[1]) || "?", cliques: Math.round(ok), custo: Math.round(fa), imp: Math.round(pe), conv: 0 });
+  for (const a of (Array.isArray(r[5]) ? r[5] : []).slice(0, 3)) {
+    const c = Array.isArray(a) ? codErro(a[0]) : "", p = Array.isArray(a) ? numGeo(a[1], 1) : null;
+    if (!c || p === null || M.has("__erro|" + c)) continue;
+    M.set("__erro|" + c, { ...base, txt: "__erro", corresp: c, conv: Math.round(p * 1000) / 10 });
+  }
+}
 export function rastreio(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
   if (!Array.isArray(L)) return null;
   const dia = hoje.toISOString().slice(0, 10), M = new Map<string, any>();
   const base = { email, rel: "ras", dia, campanha: "__conta", cliques: 0, custo: 0, imp: 0, moeda, em };
-  for (const r of L.slice(0, MAX_RAS + 1)) {
+  for (const r of L.slice(0, MAX_RAS + 2)) {
     if (!Array.isArray(r)) continue;
     if (r[0] === "__auto") { if (!M.has("__auto")) M.set("__auto", { ...base, txt: "__auto", corresp: r[1] === 1 || r[1] === true ? "1" : "0", conv: 0 }); continue; }
+    if (r[0] === "__envio") { if (!M.has("__envio")) envioRas(r, base, M); continue; }
     const nome = limpa(r[0], 200), conv = numGeo(r[4], 1e7);
-    if (!nome || nome === "__auto" || conv === null || M.has(nome)) continue;
+    if (!nome || nome.startsWith("__") || conv === null || M.has(nome)) continue;
     M.set(nome, { ...base, txt: nome, corresp: [codRas(r[1]), r[2] === 1 || r[2] === true ? "1" : "0", tipoRas(r[3])].join("|").slice(0, 30), conv: Math.round(conv * 100) / 100 });
   }
   return [...M.values()];
