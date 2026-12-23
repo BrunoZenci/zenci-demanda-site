@@ -26,6 +26,7 @@ export function carregarDemo(){
   S.meta['Exemplo Lung'].tipo='ecommerce';S.meta['Exemplo Hear'].tipo='ecommerce';
   S.meta['Exemplo Slim'].payout=172;S.meta['Exemplo Slim'].ofertas=[{plataforma:'SmartAdv',sinal_nome:'EPC',sinal_venda:2.76,payout:172,conversao:2.4,url:'https://example.com/exemplo-slim'},{plataforma:'BuyGoods',sinal_nome:'EPC',sinal_venda:3.1,payout:190,restricoes:'proíbe brand bidding (anunciar no nome do produto)'},{plataforma:'ClickBank',sinal_nome:'Gravity',sinal_venda:31.2,payout:149,id_plataforma:'EXSLIM'},{plataforma:'MaxWeb',sinal_nome:'EPC',sinal_venda:2.1,payout:140,trending:12.5}];
   S.meta['Exemplo Gluco'].ofertas=[{plataforma:'MaxWeb',sinal_nome:'EPC',sinal_venda:4.59,payout:150,conversao:3.4,trending:43.2,url:'https://example.com/exemplo-gluco'}];
+  S.meta['Exemplo Nerve'].ofertas=[{plataforma:'MaxWeb',sinal_nome:'EPC',sinal_venda:4.59,payout:150,conversao:2.8,url:'https://example.com/exemplo-nerve'},{plataforma:'ClickBank',sinal_nome:'Gravity',sinal_venda:22.4,payout:150,id_plataforma:'EXNERVE'},{plataforma:'BuyGoods',sinal_nome:'EPC',sinal_venda:3.9,payout:195,conversao:2.6}];   // a mesma oferta em 3 redes (ideia 114)
   // ofertas que pedem aprovacao do gerente (Everflow: visibility require_approval)
   S.meta['Exemplo Vision'].ofertas=[{plataforma:'SmartAdv',sinal_nome:'EPC',sinal_venda:4.41,payout:150,visibilidade:'require_approval'}];
   S.meta['Exemplo Sleep'].ofertas=[{plataforma:'ClickBank',sinal_nome:'Gravity',sinal_venda:16,payout:150,id_plataforma:'EXSLEEP'}];

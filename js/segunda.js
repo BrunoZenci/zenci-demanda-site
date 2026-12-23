@@ -9,7 +9,7 @@
 // Só lê o que já existe (mesa de testes, tabela medicoes, paginas_produtor); sem coleta nova, sem custo.
 import {$,esc,fmt,fmtData,load,emPais,pl} from './util.js';
 import {S,ALVOS} from './state.js';
-import {aprendeuDe} from './levar.js?v=37';
+import {aprendeuDe} from './levar.js?v=38';
 
 const DIA=864e5,ESPERA=7,MAX=3;
 const dIso=t=>new Date(t).toISOString().slice(0,10);
@@ -92,7 +92,7 @@ async function freiosDisparados(){
 
 async function medicoesDe(L){
   const R=new Map();
-  if(S.demo){const d=await import('./demo.js?v=18');for(const x of L)R.set(x.n,d.demoHistorico?d.demoHistorico(x.n):[]);return R}
+  if(S.demo){const d=await import('./demo.js?v=19');for(const x of L)R.set(x.n,d.demoHistorico?d.demoHistorico(x.n):[]);return R}
   if(!S.sb)return R;
   const porId=new Map();for(const x of L){const id=(S.meta[x.n]||{}).id;if(id!=null)porId.set(id,x.n)}
   if(!porId.size)return R;
