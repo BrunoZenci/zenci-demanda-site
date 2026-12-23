@@ -67,7 +67,7 @@ export function planoTxt(P,orc,rot=x=>x){
 /* ---------- tela ---------- */
 let ligado=false,abrirProd=null,pegarLinhas=null;
 async function deps(){
-  const [st,ut,sa,ni,no,te,sat]=await Promise.all([import('./state.js'),import('./util.js'),import('./stats.js?v=14'),import('./nicho.js'),import('./nota.js'),import('./testes.js?v=9'),import('./saturacao.js?v=10')]);
+  const [st,ut,sa,ni,no,te,sat]=await Promise.all([import('./state.js'),import('./util.js'),import('./stats.js?v=14'),import('./nicho.js'),import('./nota.js'),import('./testes.js?v=10'),import('./saturacao.js?v=10')]);
   return{S:st.S,...ut,...sa,...ni,...no,te,sat};
 }
 function candidatos(L,d){
