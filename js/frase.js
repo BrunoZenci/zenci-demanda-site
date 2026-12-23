@@ -9,19 +9,19 @@ import {checarLink,linkH,erroLink} from './link.js?v=1';
 import {$,esc,fmt,usd,cname,emPais,fmtData,selo,toast,save} from './util.js';
 import {stats,sinalPais,perTxt,restricaoBruta,proibeGoogle,quedaDe,tend3m,pctTxt} from './stats.js?v=14';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
-import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js?v=48';
+import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js?v=49';
 import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio,campoVideo,lerVideo,previaVideo,avisoVideoRuim,guiaNoAr,baixarZip,campoOrdem,lerOrdem,campoVersao,campoRede} from './pagina.js?v=41';
 import {htmlPrevia} from './previa.js?v=3';
 import {campoConsent,lerConsent,ehEuropa} from './consent.js?v=2';
 import {IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {recursos} from './recursos.js?v=3';
 import {linhaForca} from './forca.js?v=3';
-import {aprendeuDe,levarPara,levarTxt} from './levar.js?v=30';
+import {aprendeuDe,levarPara,levarTxt} from './levar.js?v=31';
 import {palavrasLocais,negativasLocais,NOME_LINGUA} from './idioma/palavras.js?v=2';
 import {bloqueadaPor} from './negativas.js?v=2';
-import {brutasDe,filtrarComunidade,carregarNegComu,palavrasBrutasDe,filtrarPalavras} from './negcomu.js?v=2';
+import {brutasDe,filtrarComunidade,carregarNegComu,palavrasBrutasDe,filtrarPalavras} from './negcomu.js?v=3';
 import {essencial} from './modo.js?v=1';
-import {cpcInicial,lanceCurto} from './lancereal.js?v=1';
+import {cpcInicial,lanceCurto} from './lancereal.js?v=2';
 
 /* ---------- leitura da frase (sem IA) ---------- */
 export const normaliza=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
