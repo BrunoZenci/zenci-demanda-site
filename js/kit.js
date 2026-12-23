@@ -22,7 +22,7 @@ import {brutasDe,filtrarComunidade,blocoNegComu,ligarNegComu,carregarNegComu,pal
 import {ONDE_DESLIGA} from './autoaplic.js?v=1';
 import {PAIS_EN} from './prevoo.js?v=28';
 import {caixaSubir,ligarSubir,subirLigado} from './subirconta.js?v=25';
-import {cpcInicial,lanceTxt} from './lancereal.js?v=3';
+import {cpcInicial,lanceTxt} from './lancereal.js?v=4';
 import {carregarComunidade} from './comunidade.js?v=1';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".

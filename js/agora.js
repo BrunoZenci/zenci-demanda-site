@@ -7,18 +7,19 @@
 // "mais chance", com os motivos, a data da coleta e o aviso quando o dado é fino.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,cname,emPais,fmtData,load,save} from './util.js';
-import {candidatos,palavras} from './frase.js?v=75';
+import {candidatos,palavras} from './frase.js?v=76';
 import {pctTxt} from './stats.js?v=14';
 import {satDe} from './saturacao.js?v=10';
 import {prodDe,fraseMud} from './produtor.js?v=3';
-import {provaDe} from './testes.js?v=12';
+import {provaDe} from './testes.js?v=13';
 import {resultadosDe,carregarComunidade} from './comunidade.js?v=1';
 import {convRede} from './carrinho.js?v=1';
 import {temAprov,aprovEm} from './oculto.js?v=2';
 import {marcaDe} from './marca.js?v=3';
 import {caixaGerenteH} from './gerente.js?v=1';
-import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=20';
-import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache,lerConta,produtoDaCampanha} from './contaauto.js?v=41';
+import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=21';
+import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache,lerConta,produtoDaCampanha} from './contaauto.js?v=42';
+import {lucroReal,pesoLucro} from './lancereal.js?v=4';
 import {comparar,versusContaH,DEMO_CONTA} from './versusconta.js?v=2';
 import {resultadosDaConta,enviarComuAuto,comuAutoH,comuAutoLigada,mudarComuAuto,demoComuAuto} from './comuauto.js?v=2';
 import {carregarVeteranos,veteranos,veteranosH} from './veteranos.js?v=2';
@@ -46,7 +47,10 @@ export function chance(c,{sat,prod,conv,prova,com}={}){
   const cc=contaClique(c.cpc,c.pay);
   if(cc){if(cc.empate>5)return-1;if(conv&&conv.pct>=cc.empate*2)sc*=1.12;else if(conv&&conv.pct<cc.empate)sc*=.85}
   if(sat)sc*=sat.k==='r'?.8:.92;
-  if(com&&com.length){const v=com.reduce((a,r)=>a+(r.vendas||0),0);sc*=v>0?1.15:.9}
+  // ideia 108: com dado bastante, pesa o lucro real de quem testou no país (lancereal.js); senão, só se vendeu
+  const lr=lucroReal(c.n,c.cc);
+  if(lr)sc*=pesoLucro(lr);
+  else if(com&&com.length){const v=com.reduce((a,r)=>a+(r.vendas||0),0);sc*=v>0?1.15:.9}
   else if(prova&&prova.testaram){sc*=prova.venderam?1.08:1}
   if(prod)sc*=.97;   // a página mudou: ainda vale, mas confere antes
   return sc;
@@ -84,7 +88,8 @@ export function porque(c){
   // comunidade e assinantes
   if(c.com&&c.com.length){
     const cl=c.com.reduce((a,r)=>a+(r.cliques||0),0),v=c.com.reduce((a,r)=>a+(r.vendas||0),0),as=Math.max(...c.com.map(r=>r.assinantes||0));
-    out.push([v?'b':'a',`Resultado dos assinantes: ${fmt(as)}+ assinantes somaram ${fmt(cl)} cliques e ${fmt(v)} ${v===1?'venda':'vendas'} nesse produto (soma anônima, sem dizer quem).`]);
+    const lr=lucroReal(c.n,c.cc);
+    out.push([lr?(lr.k==='perde'?'a':'b'):v?'b':'a',`Resultado dos assinantes: ${fmt(as)}+ assinantes somaram ${fmt(cl)} cliques e ${fmt(v)} ${v===1?'venda':'vendas'} nesse produto (soma anônima, sem dizer quem).${lr?` Cada venda saiu por ${us(lr.cpa)} pra comissão de ${us(lr.pay)}: ${lr.k==='lucra'?'sobra lucro com folga':lr.k==='empata'?'lucra pouco, o lance precisa ser justo':'quem testou perdeu dinheiro, só entra com página e anúncio melhores que a média'}.`:''}`]);
   }else if(c.prova&&c.prova.testaram){
     out.push(['i',c.prova.venderam?`Mesa de testes: ${fmt(c.prova.testaram)} clientes testaram e ${fmt(c.prova.venderam)} ${c.prova.venderam===1?'marcou':'marcaram'} venda.`:`Mesa de testes: ${fmt(c.prova.testaram)} clientes do ZenSpy estão testando.`]);
   }

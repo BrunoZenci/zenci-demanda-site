@@ -19,7 +19,7 @@ export function lanceReal(n,cc){
   if(!r||r.cliques<MIN_CLIQUES||r.vendas<MIN_VENDAS)return null;
   const conv=r.vendas/r.cliques,empate=r2(pay*conv),teto=r2(empate*FOLGA);
   if(!(teto>=0.01))return null;
-  return{pais:cc,conv:conv*100,empate,teto,cpcReal:r2(r.custo/r.cliques),ass:r.assinantes,cliques:r.cliques,vendas:r.vendas,pay};
+  return{pais:cc,conv:conv*100,empate,teto,cpcReal:r2(r.custo/r.cliques),ass:r.assinantes,cliques:r.cliques,vendas:r.vendas,custo:r.custo,pay};
 }
 
 // limite de CPC pra começar: o menor entre o medido e 60% do empate; sem dado real, o medido
@@ -58,3 +58,13 @@ export function pausaReal(n,cc){
   const k=p=>Math.ceil(Math.log(p)/Math.log(1-c));
   return{pais:cc,conv:c*100,cada:Math.round(1/c),rev:k(.2),pausa:k(.05),ass:r.assinantes};
 }
+
+// Escolha pelo lucro real (ideia 108): o O que anunciar agora dava o mesmo empurrão pra qualquer produto em que
+// assinante vendeu. Agora pesa quanto a venda custou de verdade no país contra a comissão.
+// -> {cpa, pay, folga: comissão ÷ custo por venda, k: 'lucra' | 'empata' | 'perde'} ou null
+export function lucroReal(n,cc){
+  const L=lanceReal(n,cc);if(!L||!(L.conv>0))return null;
+  const cpa=r2(L.custo/L.vendas),folga=L.pay/cpa;
+  return{cpa,pay:L.pay,folga,k:folga>=1/FOLGA?'lucra':folga>=1?'empata':'perde',ass:L.ass,vendas:L.vendas};
+}
+export const pesoLucro=R=>!R?1:R.k==='lucra'?1.3:R.k==='empata'?1.1:.6;
