@@ -11,8 +11,8 @@
 import {S} from './state.js';
 import {esc,fmt,load,save,toast,cname} from './util.js';
 import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=57';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam,guardarCom} from './piloto.js?v=137';
-import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=31';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam,guardarCom} from './piloto.js?v=138';
+import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=32';
 import {leituraParcela} from './parcela.js?v=30';
 import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,geoLigado,horLigado,rasLigado,netLigado,qsLigado,titLigado,apaLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=31';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=3';
@@ -28,24 +28,24 @@ import {lerTitulos,titulosH,demoTitulos,trocas,acaoTitulo,scriptTitulo} from './
 import {lerRastreio,rastreioH,demoRastreio} from './rastreio.js?v=12';
 import {lerParadas,paradasH,demoParadas} from './naoaparece.js?v=1';
 import {irmaosDe,irmaosH} from './irmao.js?v=1';
-import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=21';
+import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=22';
 import {lerQuedas,quedasH,demoQuedas} from './caiuconta.js?v=2';
 import {lerPrecoErrado,precoErradoH,acaoPreco,dadosProduto,demoPreco,scriptFixado} from './precoanuncio.js?v=7';
 import {carregarFicha} from './pagina.js?v=45';
 import {lerValor,valorH,demoValor} from './lancevalor.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {delta} from './stats.js?v=14';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=42';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=43';
 import {aprendizado} from './levar.js?v=39';
-import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=35';
+import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=36';
 import {nomesDoRadar} from './outros.js?v=1';
 import {subirLigado,scriptCria} from './subirconta.js?v=29';
 import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=29';
-import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=23';
-import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=22';
+import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=24';
+import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=23';
 import {pagLigado,carregarPaginas,lerPaginas,radarVivoH,demoPaginas} from './radarvivo.js?v=1';
 import {lerPaginaProdutor,paginaProdutorH,demoDefasada} from './paginaprodutor.js?v=4';
-import {lerLinkPagina,linkPaginaH,demoLinkPagina,NICK_DEMO} from './linkpagina.js?v=1';
+import {lerLinkPagina,linkPaginaH,demoLinkPagina,NICK_DEMO} from './linkpagina.js?v=2';
 import {lerOutraRede,outraRedeH,redeDoHost} from './outrarede.js?v=2';
 import {valoresDaConta,valoresDoPostback,lerComissaoReal,comissaoRealH,demoComissao} from './comreal.js?v=1';
 
@@ -417,7 +417,7 @@ export function contaH(C,nomes,{ex=false}={}){
   // página no ar que ficou pra trás do produtor (ideia 113): preço, garantia e checkout da página contra o produtor
   const ppr=pagLigado()&&C.paginas&&C.paginas.length?paginaProdutorH(lerPaginaProdutor(C.paginas,{produtoDe:c=>produtoDaCampanha(c,nomes),dadosDe:(n,c)=>fichaDaCampanha(c,nomes),trocas:n=>({prc:precoTroca(n),ck:checkoutTroca(n)})}),{ex}):'';
   // o botão da página no ar paga outra pessoa (ideia 116): ID de afiliado dos links de compra da página
-  const lpg=pagLigado()&&C.paginas&&C.paginas.length?linkPaginaH(lerLinkPagina(C.paginas,{produtoDe:c=>produtoDaCampanha(c,nomes),nick:ex?NICK_DEMO:S.cbNick,refDe:n=>(((S.pgLink||{})[n]||{}).link||''),metaDe:n=>(S.meta||{})[n]||{}}),{ex}):'';
+  let lpg='';try{lpg=pagLigado()&&C.paginas&&C.paginas.length?linkPaginaH(lerLinkPagina(C.paginas,{produtoDe:c=>produtoDaCampanha(c,nomes),nick:ex?NICK_DEMO:S.cbNick,refDe:n=>(((S.pgLink||{})[n]||{}).link||''),metaDe:n=>(S.meta||{})[n]||{}}),{ex}):''}catch(e){lpg=''}
   MUD=mudLigado()?lerMudancas(C.rows):[];
   const mud=mudLigado()?mudouH(MUD,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptDesfaz(C.rows),acoes:acoesDe(),est:estadoH}):'';
   GEO=geoLigado()?lerForaPais(C.rows):[];
@@ -458,7 +458,7 @@ export function contaH(C,nomes,{ex=false}={}){
 export function painelContaH(nomes){
   const C=MEM;
   if(!C)return'';
-  if(C.demo){if(!C.rows&&nomes&&nomes.length){nomesDemo(nomes);C.rows=demoRows(nomes);C.freios=demoFreios(nomes,{[nomes[0]]:`${nomes[0]} · US`,[nomes[2]]:`${nomes[2]} · teste`});C.subidas=demoSubidas(nomes,'',{titulos,negativas:NEGATIVAS});if(acelLigado())C.acel=demoAcel(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(metaLigado())C.metas=demoMeta(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(polLigado())C.rows.push(...demoPoliticas(nomes));if(mudLigado())C.rows.push(...demoMudancas(nomes));if(funLigado())C.rows.push(...demoFunil(nomes));if(pagLigado())C.paginas=demoLinkPagina(demoDefasada(demoPaginas(nomes),nomes[1]),nomes[0]);if(geoLigado())C.rows.push(...demoForaPais(nomes),...demoAparelhos(nomes));if(horLigado())C.rows.push(...demoHorarios(nomes));if(rasLigado())C.rows.push(...demoRastreio());if(netLigado())C.rows.push(...demoRedes(nomes));if(qsLigado())C.rows.push(...demoQualidade(nomes));if(titLigado())C.rows.push(...demoTitulos(nomes,titulos),...demoPreco(nomes[1]));if(apaLigado())C.rows.push(...demoParadas(nomes));if(valorLigado())C.vendas=demoValor();if(comLigado())C.rows.push(...demoComissao(nomes));C.rows.push(...demoQuedas(nomes))}return C.rows?contaH(C,Object.keys(S.products),{ex:true}):''}
+  if(C.demo){if(!C.rows&&nomes&&nomes.length){nomesDemo(nomes);C.rows=demoRows(nomes);C.freios=demoFreios(nomes,{[nomes[0]]:`${nomes[0]} · US`,[nomes[2]]:`${nomes[2]} · teste`});C.subidas=demoSubidas(nomes,'',{titulos,negativas:NEGATIVAS});if(acelLigado())C.acel=demoAcel(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(metaLigado())C.metas=demoMeta(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(polLigado())C.rows.push(...demoPoliticas(nomes));if(mudLigado())C.rows.push(...demoMudancas(nomes));if(funLigado())C.rows.push(...demoFunil(nomes));if(pagLigado()){C.paginas=demoDefasada(demoPaginas(nomes),nomes[1]);try{C.paginas=demoLinkPagina(C.paginas,nomes[0])}catch(e){}}if(geoLigado())C.rows.push(...demoForaPais(nomes),...demoAparelhos(nomes));if(horLigado())C.rows.push(...demoHorarios(nomes));if(rasLigado())C.rows.push(...demoRastreio());if(netLigado())C.rows.push(...demoRedes(nomes));if(qsLigado())C.rows.push(...demoQualidade(nomes));if(titLigado())C.rows.push(...demoTitulos(nomes,titulos),...demoPreco(nomes[1]));if(apaLigado())C.rows.push(...demoParadas(nomes));if(valorLigado())C.vendas=demoValor();if(comLigado())C.rows.push(...demoComissao(nomes));C.rows.push(...demoQuedas(nomes))}return C.rows?contaH(C,Object.keys(S.products),{ex:true}):''}
   if(C.rows&&C.rows.length)return contaH(C,Object.keys(S.products));
   if(C.off||load(KD,0))return'';
   return convidarH();
