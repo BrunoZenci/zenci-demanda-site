@@ -9,6 +9,8 @@
 // Fica de fora palavra de quem está decidindo comprar (review, price, scam…): pro afiliado de fundo de funil essas
 // são as buscas que vendem, mesmo que tenham gastado sem vender numa conta. E palavra que bloquearia palavra-chave
 // do kit também fica de fora.
+// Ideia 102, no mesmo aceite: as buscas que venderam dentro da meta e o ZenSpy pôs como palavra na conta (ideia
+// 78). Quem vai testar recebe as que venderam pra 3+ assinantes, e elas entram nas palavras do kit e da campanha.
 import {S} from './state.js';
 import {$,esc,toast} from './util.js';
 import {bloqueadaPor} from './negativas.js?v=2';
@@ -25,7 +27,13 @@ const DEMO={
   'Exemplo Slim':[{palavra:'ozempic',assinantes:7},{palavra:'diy',assinantes:9,geral:true}]
 };
 
+// buscas que venderam (ideia 102), fictícias na demonstração
+const DEMO_PAL={
+  'Exemplo Gluco':[{termo:'exemplo gluco 6 bottles',assinantes:5},{termo:'exemplo gluco official website',assinantes:4},{termo:'exemplo gluco customer reviews',assinantes:3}],
+  'Exemplo Nerve':[{termo:'exemplo nerve discount code',assinantes:4}]
+};
 const cache=new Map();   // produto_id -> [{palavra,assinantes,geral}]
+const cachePal=new Map();   // produto_id -> [{termo,assinantes}]
 let ligada=false,mandou=false;
 const ligou=()=>{try{return localStorage.getItem(LS)==='1'}catch(e){return false}};
 const marcar=v=>{try{v?localStorage.setItem(LS,'1'):localStorage.removeItem(LS)}catch(e){}};
@@ -51,11 +59,33 @@ export function filtrarComunidade(L,{base=[],kws=[],nome=''}={}){
   return out;
 }
 
+// buscas que venderam pra outros: formato, régua, citam o produto, não repetem palavra do kit e nenhuma negativa do
+// kit bloqueia. As mais repetidas primeiro, até 10.
+export const RX_PAL=/^[a-z0-9][a-z0-9'&-]*( [a-z0-9'&-]+){0,5}$/;
+export function filtrarPalavras(L,{kws=[],negs=[],nome=''}={}){
+  const ja=new Set(kws.map(x=>String(x||'').toLowerCase().trim()));
+  const doNome=String(nome||'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>=3);
+  const out=[];
+  for(const r of (L||[]).slice().sort((a,b)=>b.assinantes-a.assinantes)){
+    const k=String(r&&r.termo||'').toLowerCase().replace(/\s+/g,' ').trim(),a=r&&r.assinantes|0;
+    if(!RX_PAL.test(k)||k.length<3||k.length>80||a<MIN_NEG||ja.has(k))continue;
+    if(!doNome.length||!k.split(' ').some(w=>doNome.includes(w)))continue;
+    if(bloqueadaPor(k,negs))continue;
+    ja.add(k);out.push({termo:k,assinantes:a});
+    if(out.length>=10)break;
+  }
+  return out;
+}
+
 const idDe=n=>{const m=S.meta[n];return m&&m.id!=null?+m.id:null};
 // o que já chegou do banco pra esse produto (síncrono, pro kit montar a lista)
 export function brutasDe(n){
   if(S.demo)return DEMO[n]||[];
   const id=idDe(n);return id!=null?cache.get(id)||[]:[];
+}
+export function palavrasBrutasDe(n){
+  if(S.demo)return DEMO_PAL[n]||[];
+  const id=idDe(n);return id!=null?cachePal.get(id)||[]:[];
 }
 export const negComuLigada=()=>S.demo||ligada;
 
@@ -66,10 +96,11 @@ export async function carregarNegComu(n){
   if(ligou()&&!mandou){mandou=true;try{await S.sb.rpc('compartilhar_negativas')}catch(e){}}
   if(cache.has(id))return false;
   try{
-    const{data,error}=await S.sb.rpc('negativas_comunidade',{p_produto:id});
+    const[{data,error},pal]=await Promise.all([S.sb.rpc('negativas_comunidade',{p_produto:id}),S.sb.rpc('palavras_comunidade',{p_produto:id}).catch(()=>({error:1}))]);
     if(error)return false;   // sem o SQL: a parte da comunidade não aparece
     ligada=true;
     cache.set(id,(data||[]).map(r=>({palavra:String(r.palavra||''),assinantes:r.assinantes|0,geral:!!r.geral})));
+    cachePal.set(id,pal&&!pal.error?(pal.data||[]).map(r=>({termo:String(r.termo||''),assinantes:r.assinantes|0})):[]);
     return true;
   }catch(e){return false}
 }
@@ -82,8 +113,8 @@ export function blocoNegComu(L){
     :`<p class="cnote">👥 Ainda não há ${MIN_NEG} assinantes com a mesma negativa nesse produto. Quando houver, ela aparece aqui e entra no arquivo do Editor.</p>`;
   if(S.demo)return lista;
   const on=ligou();
-  return lista+`<label class="cacc"><input type="checkbox" id="ncAceito"${on?' checked':''}> Compartilhar de forma anônima as negativas de frase que o ZenSpy aplicou na minha conta</label>
-   <p class="cnote">Vai só o produto e a palavra (como "insulin" ou "for dogs"). Não vai teu e-mail, tua conta, o termo de pesquisa inteiro, custo nem campanha. Os outros só veem a palavra quando ${MIN_NEG}+ assinantes puseram a mesma. Desmarcar tira tudo que você mandou.</p>`;
+  return lista+`<label class="cacc"><input type="checkbox" id="ncAceito"${on?' checked':''}> Compartilhar de forma anônima as negativas de frase e as buscas que venderam que o ZenSpy aplicou na minha conta</label>
+   <p class="cnote">Vai só o produto, a palavra negativa (como "insulin" ou "for dogs") e a busca que virou palavra porque vendeu. Não vai teu e-mail, tua conta, custo, venda nem campanha. Os outros só veem quando ${MIN_NEG}+ assinantes puseram a mesma. Desmarcar tira tudo que você mandou.</p>`;
 }
 
 // liga o aceite (o kit chama depois de pintar a caixa); repintar: refaz a caixa com a lista nova
@@ -99,7 +130,14 @@ export function ligarNegComu(repintar){
         const{error}=await S.sb.rpc('apagar_minhas_negativas');if(error)throw error;
         marcar(false);toast('Pronto: tuas negativas saíram da soma.');
       }
-      cache.clear();if(repintar)repintar();
+      cache.clear();cachePal.clear();if(repintar)repintar();
     }catch(e){console.error(e);ck.checked=!ck.checked;toast('Não deu agora. Tenta de novo daqui a pouco.')}
   };
+}
+
+// caixa das buscas que venderam pra outros assinantes (no kit, logo depois das palavras)
+export function blocoPalComu(L,fmtKw=k=>k){
+  if(!negComuLigada()||!L.length)return'';
+  const dica=S.demo?' <small>(buscas fictícias na demonstração)</small>':'';
+  return`<div class="kbox"><h4>👥 Buscas que venderam pra outros assinantes</h4><p class="cnote">${L.length===1?'Essa busca vendeu':`Essas ${L.length} buscas venderam`} dentro da meta pra ${MIN_NEG}+ assinantes, que puseram como palavra na conta${dica}. Entram no arquivo do Editor e na campanha direto na conta junto com as tuas.</p><ul class="negs">${L.map(r=>`<li>${esc(fmtKw(r.termo))} <span class="tag" title="${r.assinantes} assinantes venderam com essa busca">👥 ${r.assinantes}</span></li>`).join('')}</ul></div>`;
 }

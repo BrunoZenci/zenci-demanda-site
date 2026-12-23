@@ -18,7 +18,7 @@ import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {caixaAntes,ligarAntes} from './antes.js?v=5';
 import {caixaForca} from './forca.js?v=3';
 import {bloqueadaPor} from './negativas.js?v=2';
-import {brutasDe,filtrarComunidade,blocoNegComu,ligarNegComu,carregarNegComu} from './negcomu.js?v=2';
+import {brutasDe,filtrarComunidade,blocoNegComu,ligarNegComu,carregarNegComu,palavrasBrutasDe,filtrarPalavras,blocoPalComu} from './negcomu.js?v=2';
 import {ONDE_DESLIGA} from './autoaplic.js?v=1';
 import {PAIS_EN} from './prevoo.js?v=28';
 import {caixaSubir,ligarSubir,subirLigado} from './subirconta.js?v=25';
@@ -196,7 +196,10 @@ export function renderKit(n,s,X){
   // negativas no idioma da página (grátis, kostenlos, loja do país); fica de fora a que bloquear palavra do kit
   const negsLocDe=()=>{const ks=[...lista.map(([k])=>k),...sug,...locaisDe()];return negativasLocais(idi).filter(g=>!NEGATIVAS.includes(g)&&!ks.some(k=>bloqueadaPor(k,[g])))};
   // negativas que 3+ assinantes já puseram nesse produto depois de pagar clique sem venda (ideia 101)
-  const negsComuDe=()=>filtrarComunidade(brutasDe(n),{base:[...NEGATIVAS,...negsLocDe()],kws:[...lista.map(([k])=>k),...sug,...locaisDe()],nome:puro});
+  // buscas que venderam pra 3+ assinantes nesse produto (ideia 102)
+  const palsComuR=()=>filtrarPalavras(palavrasBrutasDe(n),{kws:[...lista.map(([k])=>k),...sug,...locaisDe()],negs:[...NEGATIVAS,...negsLocDe()],nome:puro});
+  const palsComuDe=()=>palsComuR().map(r=>r.termo);
+  const negsComuDe=()=>filtrarComunidade(brutasDe(n),{base:[...NEGATIVAS,...negsLocDe()],kws:[...lista.map(([k])=>k),...sug,...locaisDe(),...palsComuDe()],nome:puro});
   const negsDe=()=>[...NEGATIVAS,...negsLocDe(),...negsComuDe().map(r=>r.neg)];
   // meta do CPA desejado: 60% da comissao, o exemplo da Operacao dos Campeoes (cap. 2 e 5)
   const pay=+m.payout||0,metaCpa=pay?Math.round(pay*.6):0;
@@ -219,7 +222,7 @@ export function renderKit(n,s,X){
     return caixa(`Palavras em ${esc(lng)} ${btnCp(L.map(kwFmt).join('\n'),'copiar todas')}`,`<p class="cnote">🗣️ ${L.length} palavras de quem está comprando ou comparando, em ${esc(lng)}, o idioma da página e dos anúncios. O robô mede as buscas em inglês, então estas vão sem medida: confere no Planejador de palavras-chave do Google antes de subir e tira a que não tiver busca. Elas entram no arquivo do Editor junto com as outras; voltando a página pro inglês, saem.</p><ul class="negs">${L.map(k=>`<li>${esc(kwFmt(k))} <span class="tag">sem medida</span></li>`).join('')}</ul>`)};
   const htmlNegs=()=>{const L=negsLocDe(),lng=L.length?NOME_LINGUA[idi]||'':'';
     return caixa(`Palavras negativas ${btnCp(negsDe().join('\n'),'copiar todas')}`,`<p>Corta quem procura loja (Amazon, Walmart…), quem já comprou (cancelar, rastrear pedido) e quem não compra (vídeo, receita caseira, vaga de afiliado). Revisa antes de subir: se o produto vende na Amazon, tira "amazon".</p>${lng?`<p class="cnote">🗣️ Mais ${L.length} em ${esc(lng)}, o idioma da página e dos anúncios: quem busca de graça, feito em casa, a loja do país ou já comprou. Elas entram no arquivo do Editor junto com as outras; voltando a página pro inglês, saem.</p>`:''}<ul class="negs">${NEGATIVAS.map(k=>`<li>${esc(k)}</li>`).join('')}${L.map(k=>`<li>${esc(k)} <span class="tag">em ${esc(lng)}</span></li>`).join('')}</ul>${blocoNegComu(negsComuDe())}`)};
-  const pintarNeg=()=>{const kn=$('kNeg');if(!kn)return;kn.innerHTML=htmlNegs();ligarNegComu(()=>{carregarNegComu(n).then(()=>{if(S.aberto===n)pintarNeg()})})};
+  const pintarNeg=()=>{const kp=$('kPalC');if(kp)kp.innerHTML=blocoPalComu(palsComuR(),kwFmt);const kn=$('kNeg');if(!kn)return;kn.innerHTML=htmlNegs();ligarNegComu(()=>{carregarNegComu(n).then(()=>{if(S.aberto===n)pintarNeg()})})};
   // oferta sem brand bidding (a rede proibe anunciar no nome): o nome fica so pra medir a procura; o anuncio vai
   // pelas palavras do nicho que a rede indicar na nota da oferta ("palavras do nicho: a, b, c")
   const semBrand=/brand/i.test((ofertas(m)[0]||{}).restricoes||'');
@@ -252,6 +255,7 @@ export function renderKit(n,s,X){
    +(X.pal.length?caixa(`Palavras-chave <span><button type="button" class="kbtn" data-kf="exata" aria-pressed="${S.fmtKw==='exata'}">[exata]</button> <button type="button" class="kbtn" data-kf="frase" aria-pressed="${S.fmtKw==='frase'}">"frase"</button> ${btnCp(todas,'copiar todas')}</span>`,
       `${fundo}<table class="kw"><tr><td></td><td>buscas (Tier 1)</td><td>CPC topo EUA</td></tr>${kwRows}</table>`):'')
    +(semBrand?'':`<div id="kKwL">${htmlLocais()}</div>`)
+   +`<div id="kPalC">${blocoPalComu(palsComuR(),kwFmt)}</div>`
    +`<div id="kNeg">${htmlNegs()}</div>`
    +(semBrand||!lista.length?'':caixa('Campanha pronta pro Google Ads Editor',`<p>Não é planilha pra abrir: é a campanha inteira num arquivo pro <b>Google Ads Editor</b>, o programa gratuito do Google que monta campanhas no teu computador e sobe pra conta. Em vez de criar tudo na mão, entram de uma vez a campanha de pesquisa, o grupo de anúncios, as palavras em [exata] e "frase", as negativas e, com a URL da tua review, o anúncio com os títulos e descrições daqui e os sitelinks. As frases de destaque entram sempre.</p>
      <ol style="margin:8px 0 10px;padding-left:20px"><li>Baixa o arquivo no botão aqui embaixo (ele termina em .csv, o formato que o Editor lê; não precisa abrir).</li><li>No Editor, abre a tua conta e vai em <b>Conta → Importar → Do arquivo…</b> e escolhe o arquivo.</li><li>Clica em <b>Importar</b> e depois em <b>Manter as mudanças propostas</b>.</li><li>Confere o lance (o do item Lance, aqui em cima), o país, o idioma e o orçamento, e publica a conta pelo Editor.</li></ol>
@@ -303,7 +307,7 @@ export function renderKit(n,s,X){
     if(url&&!/^https:\/\/[^\s/]+\.[^\s]+$/i.test(url.trim())){toast('A URL precisa começar com https://. Sem URL, a campanha sai sem o anúncio.');return}
     S.kitUrl=S.kitUrl||{};if(url.trim())S.kitUrl[n]=url.trim();else delete S.kitUrl[n];save('zs_kiturl',S.kitUrl);
     const fx=$('kFix');if(fx){S.fixaDom=fx.checked;save('zs_fixadom',S.fixaDom)}
-    const txt=planilhaEditor({nome:n,pais:p1?p1.cc:'',kws:[...lista.map(([k])=>k),...locaisDe()],negs:negsDe(),titulos:T,descricoes:D,url,orc:S.orc,cpc:p1&&p1.cpc,sitelinks:R.sl,frases:R.co,fixaDom:S.fixaDom});
+    const txt=planilhaEditor({nome:n,pais:p1?p1.cc:'',kws:[...lista.map(([k])=>k),...locaisDe(),...palsComuDe()],negs:negsDe(),titulos:T,descricoes:D,url,orc:S.orc,cpc:p1&&p1.cpc,sitelinks:R.sl,frases:R.co,fixaDom:S.fixaDom});
     pintarPreco();
     baixarUtf16(txt,`zenspy-${puro.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'campanha'}-editor.csv`);
     toast(url.trim()?'Campanha baixada. No Google Ads Editor: Conta → Importar → Do arquivo…':'Campanha baixada sem o anúncio (faltou a URL). No Google Ads Editor: Conta → Importar → Do arquivo…');
@@ -313,6 +317,6 @@ export function renderKit(n,s,X){
     const url=(($('kUrl')||{}).value||'').trim(),fx=$('kFix');
     if(url&&/^https:\/\/[^\s/]+\.[^\s]+$/i.test(url)){S.kitUrl=S.kitUrl||{};S.kitUrl[n]=url;save('zs_kiturl',S.kitUrl)}
     if(fx){S.fixaDom=fx.checked;save('zs_fixadom',S.fixaDom)}
-    return{nome:n,pais:p1?p1.cc:'',idioma:idi,kws:[...lista.map(([k])=>k),...locaisDe()],negs:negsDe(),titulos:T,descricoes:D,url,cpc:p1&&p1.cpc,sitelinks:R.sl,frases:R.co,fixaDom:fx?fx.checked:S.fixaDom};
+    return{nome:n,pais:p1?p1.cc:'',idioma:idi,kws:[...lista.map(([k])=>k),...locaisDe(),...palsComuDe()],negs:negsDe(),titulos:T,descricoes:D,url,cpc:p1&&p1.cpc,sitelinks:R.sl,frases:R.co,fixaDom:fx?fx.checked:S.fixaDom};
   },planoCampanha);
 }
