@@ -32,6 +32,7 @@ import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=5';
 import {lerQuedas,quedasH,demoQuedas} from './caiuconta.js?v=1';
 import {lerPrecoErrado,precoErradoH,acaoPreco,dadosProduto,demoPreco,scriptFixado} from './precoanuncio.js?v=2';
 import {carregarFicha} from './pagina.js?v=41';
+import {lerValor,valorH,demoValor} from './lancevalor.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {delta} from './stats.js?v=14';
 import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=27';
@@ -224,7 +225,7 @@ export function carregarConta(){
   if(carregando)return carregando;
   if(S.demo){MEM={rows:null,demo:true};return Promise.resolve(MEM)}   // os produtos da demo chegam no painelContaH
   if(!autoLigado()||!S.sb||!S.email)return Promise.resolve({rows:null,off:true});   // sem guardar: o painel liga antes do login e da demo, e pede de novo depois
-  carregando=Promise.all([carregarDaConta(),carregarAcoes(),carregarFreios(),carregarSubidas(),carregarAcel(),carregarMetas()]).then(async([r,a,f,s,x,m])=>{await fichasDaConta(r.rows);MEM=r.rows?{rows:r.rows,acoes:a,freios:f,subidas:s,acel:x,metas:m}:{rows:null,vazio:!!r.vazio,erro:r.vazio?'':r.erro};carregando=null;return MEM});
+  carregando=Promise.all([carregarDaConta(),carregarAcoes(),carregarFreios(),carregarSubidas(),carregarAcel(),carregarMetas(),carregarVendas()]).then(async([r,a,f,s,x,m,v])=>{await fichasDaConta(r.rows);MEM=r.rows?{rows:r.rows,acoes:a,freios:f,subidas:s,acel:x,metas:m,vendas:v}:{rows:null,vazio:!!r.vazio,erro:r.vazio?'':r.erro};carregando=null;return MEM});
   return carregando;
 }
 
@@ -250,6 +251,12 @@ async function carregarMetas(){
   try{const{data,error}=await S.sb.from('gestor_metas').select('id,produto,campanha,empate,alvo,moeda,desde,estado,meta_atual,ultimo_em,mudancas,conferido_em,resposta').order('id',{ascending:false}).limit(40);return error?[]:(data||[])}catch(e){return[]}
 }
 const metasDe=()=>(MEM&&MEM.metas)||[];
+// vendas da rede dos últimos 30 dias (gestor_vendas), só valor e estado: o lance pelo valor da comissão (ideia 100)
+const valorLigado=()=>!!(pilotoLigado()&&((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{}).vendasAuto);
+async function carregarVendas(){
+  if(!valorLigado()||!S.sb||!S.email)return[];
+  try{const{data,error}=await S.sb.from('gestor_vendas').select('valor,hora,estado,reemb_em').gte('hora',new Date(Date.now()-30*864e5).toISOString()).limit(2000);return error?[]:(data||[])}catch(e){return[]}
+}
 // campanhas que subiram pelo ZenSpy (gestor_campanhas): o escalar pro próximo país clona o plano da que deu certo
 async function carregarSubidas(){
   if(!subirLigado()||!S.sb||!S.email)return[];
@@ -412,9 +419,11 @@ export function contaH(C,nomes,{ex=false}={}){
   const tf=titLigado()?titulosH(TIT,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptTitulo(C.rows),acoes:acoesDe(),est:estadoH}):'';
   // preço ou garantia do anúncio que não bate com a página (ideia 98): textos do Script contra a ficha do produtor
   PRE=titLigado()?lerPrecoErrado(C.rows,c=>fichaDaCampanha(c,nomes)):[];
+  // lance pelo valor real da comissão (ideia 100): comissões que variam e campanha com vendas suficientes
+  const val=valorLigado()?valorH(lerValor(C.vendas||(MEM&&MEM.vendas)||[],C.rows,{metas:C.metas||metasDe()}),{ex,din:dinheiro}):'';
   const pre=titLigado()?precoErradoH(PRE,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptTitulo(C.rows),fixado:ex||scriptFixado(C.rows),acoes:acoesDe(),est:estadoH}):'';
   return`<div class="gfaixa gconta"><p class="agkick">📡 Tua conta do Google Ads${ex?' (exemplo)':''} <small>${L.em?`lida ${esc(hora(L.em))}`:''}</small></p>
-  ${apa}${ras}${pol}${fun}${cai}${geo}${dev}${hor}${net}${qs}${pre}${tf}${mud}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
+  ${apa}${ras}${pol}${fun}${cai}${geo}${dev}${hor}${net}${qs}${val}${pre}${tf}${mud}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
   ${itens.length?`<ul>${itens.map(x=>linhaProduto(x,ex)).join('')}</ul>`:''}
   ${irm}
   ${L.soltas.length?`<ul class="gsoltas">${L.soltas.slice(0,3).map(c=>soltaH(c,nomes,L.moeda)).join('')}</ul>`:''}
@@ -425,7 +434,7 @@ export function contaH(C,nomes,{ex=false}={}){
 export function painelContaH(nomes){
   const C=MEM;
   if(!C)return'';
-  if(C.demo){if(!C.rows&&nomes&&nomes.length){nomesDemo(nomes);C.rows=demoRows(nomes);C.freios=demoFreios(nomes,{[nomes[0]]:`${nomes[0]} · US`,[nomes[2]]:`${nomes[2]} · teste`});C.subidas=demoSubidas(nomes,'',{titulos,negativas:NEGATIVAS});if(acelLigado())C.acel=demoAcel(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(metaLigado())C.metas=demoMeta(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(polLigado())C.rows.push(...demoPoliticas(nomes));if(mudLigado())C.rows.push(...demoMudancas(nomes));if(funLigado())C.rows.push(...demoFunil(nomes));if(geoLigado())C.rows.push(...demoForaPais(nomes),...demoAparelhos(nomes));if(horLigado())C.rows.push(...demoHorarios(nomes));if(rasLigado())C.rows.push(...demoRastreio());if(netLigado())C.rows.push(...demoRedes(nomes));if(qsLigado())C.rows.push(...demoQualidade(nomes));if(titLigado())C.rows.push(...demoTitulos(nomes,titulos),...demoPreco(nomes[1]));if(apaLigado())C.rows.push(...demoParadas(nomes));C.rows.push(...demoQuedas(nomes))}return C.rows?contaH(C,Object.keys(S.products),{ex:true}):''}
+  if(C.demo){if(!C.rows&&nomes&&nomes.length){nomesDemo(nomes);C.rows=demoRows(nomes);C.freios=demoFreios(nomes,{[nomes[0]]:`${nomes[0]} · US`,[nomes[2]]:`${nomes[2]} · teste`});C.subidas=demoSubidas(nomes,'',{titulos,negativas:NEGATIVAS});if(acelLigado())C.acel=demoAcel(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(metaLigado())C.metas=demoMeta(nomes,{[nomes[0]]:`${nomes[0]} · US`});if(polLigado())C.rows.push(...demoPoliticas(nomes));if(mudLigado())C.rows.push(...demoMudancas(nomes));if(funLigado())C.rows.push(...demoFunil(nomes));if(geoLigado())C.rows.push(...demoForaPais(nomes),...demoAparelhos(nomes));if(horLigado())C.rows.push(...demoHorarios(nomes));if(rasLigado())C.rows.push(...demoRastreio());if(netLigado())C.rows.push(...demoRedes(nomes));if(qsLigado())C.rows.push(...demoQualidade(nomes));if(titLigado())C.rows.push(...demoTitulos(nomes,titulos),...demoPreco(nomes[1]));if(apaLigado())C.rows.push(...demoParadas(nomes));if(valorLigado())C.vendas=demoValor();C.rows.push(...demoQuedas(nomes))}return C.rows?contaH(C,Object.keys(S.products),{ex:true}):''}
   if(C.rows&&C.rows.length)return contaH(C,Object.keys(S.products));
   if(C.off||load(KD,0))return'';
   return convidarH();
