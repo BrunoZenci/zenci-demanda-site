@@ -7,18 +7,22 @@
 // "mais chance", com os motivos, a data da coleta e o aviso quando o dado é fino.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,cname,emPais,fmtData,load,save} from './util.js';
-import {candidatos,palavras} from './frase.js?v=71';
+import {candidatos,palavras} from './frase.js?v=77';
 import {pctTxt} from './stats.js?v=14';
 import {satDe} from './saturacao.js?v=10';
 import {prodDe,fraseMud} from './produtor.js?v=3';
-import {provaDe} from './testes.js?v=8';
+import {provaDe} from './testes.js?v=14';
 import {resultadosDe,carregarComunidade} from './comunidade.js?v=1';
 import {convRede} from './carrinho.js?v=1';
 import {temAprov,aprovEm} from './oculto.js?v=2';
 import {marcaDe} from './marca.js?v=3';
 import {caixaGerenteH} from './gerente.js?v=1';
-import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=16';
-import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache} from './contaauto.js?v=37';
+import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=22';
+import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache,lerConta,produtoDaCampanha} from './contaauto.js?v=43';
+import {lucroReal,pesoLucro} from './lancereal.js?v=5';
+import {comparar,versusContaH,DEMO_CONTA} from './versusconta.js?v=2';
+import {resultadosDaConta,enviarComuAuto,comuAutoH,comuAutoLigada,mudarComuAuto,demoComuAuto} from './comuauto.js?v=2';
+import {carregarVeteranos,veteranos,veteranosH} from './veteranos.js?v=2';
 
 export const CPA_PCT=.6;          // meta do CPA desejado: 60% da comissão (o mesmo do kit, do planejador e do Piloto)
 export const PAUSA=3,REVISA=2;    // régua do Piloto do teste: múltiplos da meta gastos sem venda
@@ -43,7 +47,10 @@ export function chance(c,{sat,prod,conv,prova,com}={}){
   const cc=contaClique(c.cpc,c.pay);
   if(cc){if(cc.empate>5)return-1;if(conv&&conv.pct>=cc.empate*2)sc*=1.12;else if(conv&&conv.pct<cc.empate)sc*=.85}
   if(sat)sc*=sat.k==='r'?.8:.92;
-  if(com&&com.length){const v=com.reduce((a,r)=>a+(r.vendas||0),0);sc*=v>0?1.15:.9}
+  // ideia 108: com dado bastante, pesa o lucro real de quem testou no país (lancereal.js); senão, só se vendeu
+  const lr=lucroReal(c.n,c.cc);
+  if(lr)sc*=pesoLucro(lr);
+  else if(com&&com.length){const v=com.reduce((a,r)=>a+(r.vendas||0),0);sc*=v>0?1.15:.9}
   else if(prova&&prova.testaram){sc*=prova.venderam?1.08:1}
   if(prod)sc*=.97;   // a página mudou: ainda vale, mas confere antes
   return sc;
@@ -81,7 +88,8 @@ export function porque(c){
   // comunidade e assinantes
   if(c.com&&c.com.length){
     const cl=c.com.reduce((a,r)=>a+(r.cliques||0),0),v=c.com.reduce((a,r)=>a+(r.vendas||0),0),as=Math.max(...c.com.map(r=>r.assinantes||0));
-    out.push([v?'b':'a',`Resultado dos assinantes: ${fmt(as)}+ assinantes somaram ${fmt(cl)} cliques e ${fmt(v)} ${v===1?'venda':'vendas'} nesse produto (soma anônima, sem dizer quem).`]);
+    const lr=lucroReal(c.n,c.cc);
+    out.push([lr?(lr.k==='perde'?'a':'b'):v?'b':'a',`Resultado dos assinantes: ${fmt(as)}+ assinantes somaram ${fmt(cl)} cliques e ${fmt(v)} ${v===1?'venda':'vendas'} nesse produto (soma anônima, sem dizer quem).${lr?` Cada venda saiu por ${us(lr.cpa)} pra comissão de ${us(lr.pay)}: ${lr.k==='lucra'?'sobra lucro com folga':lr.k==='empata'?'lucra pouco, o lance precisa ser justo':'quem testou perdeu dinheiro, só entra com página e anúncio melhores que a média'}.`:''}`]);
   }else if(c.prova&&c.prova.testaram){
     out.push(['i',c.prova.venderam?`Mesa de testes: ${fmt(c.prova.testaram)} clientes testaram e ${fmt(c.prova.venderam)} ${c.prova.venderam===1?'marcou':'marcaram'} venda.`:`Mesa de testes: ${fmt(c.prova.testaram)} clientes do ZenSpy estão testando.`]);
   }
@@ -151,6 +159,20 @@ function cardH(c,i,orc){
   </article>`;
 }
 
+// resultado real dos assinantes alimentado sozinho pela conta ligada (ideia 103, js/comuauto.js)
+let COMU=[];
+function comuAutoAgora(top){
+  const C=contaCache();
+  if(!C||!C.rows||!C.rows.length)return'';
+  if(C.demo)return comuAutoH(demoComuAuto(top),{ex:true})+versusContaH(comparar(DEMO_CONTA,resultadosDe),{demo:true});
+  const nomes=Object.keys(S.products),Lc=lerConta(C.rows,nomes);
+  const cot=Lc.moeda&&Lc.moeda!=='USD'?(+load('zs_cot',0)||0):1;
+  COMU=resultadosDaConta(C.rows,{produtoDe:c=>produtoDaCampanha(c,nomes),idDe:n=>(S.meta[n]||{}).id,moeda:Lc.moeda,cot});
+  if(comuAutoLigada())enviarComuAuto(COMU).catch(()=>{});
+  // tua conta x quem testou o mesmo, sem baixar relatório (ideia 106)
+  return comuAutoH(COMU)+versusContaH(comparar(COMU,resultadosDe));
+}
+
 export function renderAgora(){
   const el=$('agora');if(!el)return;
   if(!Object.keys(S.products).length){el.hidden=true;return}
@@ -159,14 +181,16 @@ export function renderAgora(){
   const abas=PAISES.map(cc=>`<button type="button" class="agpais${cc===paisSel?' on':''}" data-agpais="${cc}" aria-pressed="${cc===paisSel}">${cc?esc(cname(cc)):'Todos os países'}</button>`).join('');
   const quando=S.ultima?`Pelos dados da coleta de ${fmtData(S.ultima)}${dias!=null&&dias>VELHA?` (há ${fmt(dias)} dias: a próxima pode mudar a escolha)`:''}.`:'';
   const CONTA=painelContaH(R.top.map(c=>c.n)),cob=cobertos();   // conta do Google Ads lida sozinha (js/contaauto.js)
+  const CA=comuAutoAgora(R.top.map(c=>c.n));   // resultado da conta somado sozinho na comunidade (ideia 103)
   let ords=ordensSalvas(load('zs_piloto',{})).filter(o=>!cob.includes(o.n)),ex=false;
   let sem=ordensSalvas(load('zs_piloto',{}),20);
   if(!ords.length&&!CONTA&&S.demo&&R.top[0]){ords=[{n:R.top[0].n,t:'⏸ Pausa a palavra "'+R.top[0].n.toLowerCase()+'"',c:'p',em:''}];ex=true;   // demo: mostra como fica
     const tt=['🚀 Pode escalar','⏸ Esse produto não deu: pausa a campanha','⏳ Hoje não mexe em nada'];sem=R.top.slice(0,3).map((c,i)=>({n:c.n,t:tt[i],c:'epa'[i],em:''}))}
-  el.innerHTML=`${CONTA}${faixaOrdensH(ords,esc,ex,semanaDe(sem))}<div class="aghead"><div><p class="agkick">🎯 O que anunciar agora</p><h2>${R.top.length?`${R.top.length===1?'O produto':`Os ${R.top.length} produtos`} com mais chance de vender ${paisSel?esc(emPais(paisSel)):'agora'}`:'Nada com folga '+(paisSel?esc(emPais(paisSel)):'nesta coleta')}</h2><p class="agquando">${esc(quando)} Espaço pra anunciar, procura, conta do clique, tendência, concorrência entrando, página do produtor, conversão da rede e o resultado dos assinantes.</p></div>
+  el.innerHTML=`${CONTA}${CA}${faixaOrdensH(ords,esc,ex,semanaDe(sem))}<div class="aghead"><div><p class="agkick">🎯 O que anunciar agora</p><h2>${R.top.length?`${R.top.length===1?'O produto':`Os ${R.top.length} produtos`} com mais chance de vender ${paisSel?esc(emPais(paisSel)):'agora'}`:'Nada com folga '+(paisSel?esc(emPais(paisSel)):'nesta coleta')}</h2><p class="agquando">${esc(quando)} Espaço pra anunciar, procura, conta do clique, tendência, concorrência entrando, página do produtor, conversão da rede e o resultado dos assinantes.</p></div>
     <div class="agpaises" role="group" aria-label="País">${abas}</div></div>
     ${R.top.length?`<div class="aggrid">${R.top.map((c,i)=>cardH(c,i,orc)).join('')}</div>`
       :`<p class="agvaz">${paisSel?`Nenhum produto com folga e procura ${esc(emPais(paisSel))} nesta coleta. Olha em “Todos os países”.`:'Aparece quando a coleta tiver procura e anunciantes medidos.'}</p>`}
+    ${veteranosH(veteranos(),{paisSel})}
     <p class="agnota">“Mais chance” não é venda garantida: é a leitura dos dados de fora (busca, anúncios, rede). O que decide é o teu teste, com a régua de pausa. Anúncio sem promessa de cura ou de resultado, dentro das regras do Google.</p>`;
   el.hidden=false;
   if(!contaCache())carregarConta().then(C=>{if(C&&!C.off){guardarOrdens();renderAgora()}}).catch(()=>{});   // depois do login ou da demo
@@ -176,7 +200,10 @@ export function ligarAgora(opts){
   ctx=opts;const el=$('agora');if(!el)return;
   // resultado dos assinantes chega depois: redesenha quando vier
   try{Promise.resolve(carregarComunidade()).then(()=>renderAgora()).catch(()=>{})}catch(e){}
+  // onde quem escala acabou de entrar (ideia 104): chega depois, redesenha quando vier
+  try{Promise.resolve(carregarVeteranos()).then(()=>renderAgora()).catch(()=>{})}catch(e){}
   ligarConta(el,()=>{renderAgora()},{frase:t=>ctx&&ctx.frase&&ctx.frase(t)});
+  el.addEventListener('change',e=>{if(e.target&&e.target.id==='caAceito')mudarComuAuto(e.target.checked,COMU).then(()=>renderAgora()).catch(()=>{})});
   el.addEventListener('click',e=>{
     const p=e.target.closest('[data-agpais]');
     if(p){paisSel=p.dataset.agpais;save('zs_agora_pais',paisSel);renderAgora();return}

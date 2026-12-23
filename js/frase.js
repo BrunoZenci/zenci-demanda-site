@@ -9,17 +9,19 @@ import {checarLink,linkH,erroLink} from './link.js?v=1';
 import {$,esc,fmt,usd,cname,emPais,fmtData,selo,toast,save} from './util.js';
 import {stats,sinalPais,perTxt,restricaoBruta,proibeGoogle,quedaDe,tend3m,pctTxt} from './stats.js?v=14';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
-import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js?v=46';
+import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js?v=52';
 import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio,campoVideo,lerVideo,previaVideo,avisoVideoRuim,guiaNoAr,baixarZip,campoOrdem,lerOrdem,campoVersao,campoRede} from './pagina.js?v=41';
 import {htmlPrevia} from './previa.js?v=3';
 import {campoConsent,lerConsent,ehEuropa} from './consent.js?v=2';
 import {IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {recursos} from './recursos.js?v=3';
 import {linhaForca} from './forca.js?v=3';
-import {aprendeuDe,levarPara,levarTxt} from './levar.js?v=28';
+import {aprendeuDe,levarPara,levarTxt} from './levar.js?v=34';
 import {palavrasLocais,negativasLocais,NOME_LINGUA} from './idioma/palavras.js?v=2';
 import {bloqueadaPor} from './negativas.js?v=2';
+import {brutasDe,filtrarComunidade,carregarNegComu,palavrasBrutasDe,filtrarPalavras} from './negcomu.js?v=3';
 import {essencial} from './modo.js?v=1';
+import {cpcInicial,lanceCurto} from './lancereal.js?v=5';
 
 /* ---------- leitura da frase (sem IA) ---------- */
 export const normaliza=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
@@ -147,15 +149,20 @@ export function montar(c,{pal=[],orc,ano,idioma}={}){
   // o mesmo produto já testado em outro país: leva o que o teste ensinou (palavras que venderam, negativas)
   const{kws:L1,negs:NG,lev}=levarPara(aprendeuDe(c.n),{kws:L0,negs:NEGATIVAS,cc:c.cc});
   // campanha fora do inglês: soma as de fundo de funil no idioma da página (sem medida, confere no Planejador)
-  const locais=palavrasLocais(nomeKw(c.n),idioma,(S.meta[c.n]||{}).tipo==='ecommerce').filter(k=>!L1.includes(k)),L=[...L1,...locais];
+  const locais=palavrasLocais(nomeKw(c.n),idioma,(S.meta[c.n]||{}).tipo==='ecommerce').filter(k=>!L1.includes(k));
+  // buscas que venderam pra 3+ assinantes nesse produto (ideia 102), menos as que uma negativa bloqueia
+  const palsComu=filtrarPalavras(palavrasBrutasDe(c.n),{kws:[...L1,...locais],negs:NG,nome:nomeKw(c.n)}).map(r=>r.termo),L=[...L1,...locais,...palsComu];
   // negativas no idioma da página, menos a que bloquear palavra da campanha
-  const negsLoc=negativasLocais(idioma).filter(g=>!NG.some(x=>(typeof x==='string'?x:x.txt)===g)&&!L.some(k=>bloqueadaPor(k,[g]))),NGT=[...NG,...negsLoc];
+  const negsLoc=negativasLocais(idioma).filter(g=>!NG.some(x=>(typeof x==='string'?x:x.txt)===g)&&!L.some(k=>bloqueadaPor(k,[g])));
+  // negativas que 3+ assinantes já puseram nesse produto depois de pagar clique sem venda (ideia 101)
+  const negsComu=filtrarComunidade(brutasDe(c.n),{base:[...NG.map(x=>typeof x==='string'?x:x.txt),...negsLoc],kws:L,nome:nomeKw(c.n)});
+  const NGT=[...NG,...negsLoc,...negsComu.map(r=>r.neg)];
   const{t:T,d:D}=titulos(c.n,idioma);
   const R=recursos(ano,idioma);
   const m=S.meta[c.n]||{};
   const pagina=htmlPagina({nome:c.n,link:'',site:'',tipo:m.tipo,ano,dados:(S.ficha||{})[c.n]||{},idioma});
-  const csv=url=>planilhaEditor({nome:c.n,pais:c.cc,kws:L,negs:NGT,titulos:T,descricoes:D,url,orc:orc||S.orc||10,cpc:c.cpc,sitelinks:R.sl,frases:R.co});
-  return{kws:L,medidas,locais,negsLoc,idioma,negs:NGT,lev,T,D,R,pagina,csv};
+  const csv=url=>planilhaEditor({nome:c.n,pais:c.cc,kws:L,negs:NGT,titulos:T,descricoes:D,url,orc:orc||S.orc||10,cpc:cpcInicial(c.n,c.cc,c.cpc),sitelinks:R.sl,frases:R.co});
+  return{kws:L,medidas,locais,negsLoc,negsComu,palsComu,idioma,negs:NGT,lev,T,D,R,pagina,csv};
 }
 
 /* ---------- tela ---------- */
@@ -241,7 +248,7 @@ function barrasH(top,total,medidos,ped,trocou){
   return`<p>Comparei ${ped.produto?'':`${fmt(medidos)} `}${quem}${onde}${S.ultima?`, com os dados da coleta de ${esc(fmtData(S.ultima))}`:''}. ${total>1?`${fmt(total)} têm espaço pra anunciar; esses são os 3 melhores:`:'Esse é o que tem espaço pra anunciar:'}</p>
     <ul class="frbars">${top.map((x,i)=>`<li class="${i?'':'win'}"><div class="frbn">${i?'':'🏆 '}<b>${esc(x.n)}</b> ${selo(x.v)} <small>${esc(cname(x.cc))}</small></div>
       <div class="frbt"><i style="--w:${Math.round(x.sc/max*100)}%"></i></div>
-      <small>${esc(perTxt(x))}${x.cpc?` · CPC ~US$ ${esc(usd(x.cpc))}`:''}${x.pay?` · comissão US$ ${esc(fmt(x.pay))}`:''}${x.tend&&x.tend.k==='up'&&x.tend.pct!=null?` · procura ${esc(pctTxt(x.tend.pct))} em 3 meses`:''}</small></li>`).join('')}</ul>`;
+      <small>${esc(perTxt(x))}${x.cpc?` · CPC ~US$ ${esc(usd(x.cpc))}`:''}${esc(lanceCurto(x.n,x.cc,x.cpc))}${x.pay?` · comissão US$ ${esc(fmt(x.pay))}`:''}${x.tend&&x.tend.k==='up'&&x.tend.pct!=null?` · procura ${esc(pctTxt(x.tend.pct))} em 3 meses`:''}</small></li>`).join('')}</ul>`;
 }
 
 async function rodar(txt){
@@ -273,13 +280,14 @@ async function rodar(txt){
     // palavras medidas da coleta (o mesmo que o produto aberto mostra); sem conexão, só as de fundo de funil
     let pal=[];try{const{dadosExtra}=await import('./api.js?v=17');pal=(await dadosExtra(c.n)).pal||[]}catch(e){console.error(e)}
     await carregarFicha(c.n);   // o que o robô leu na página do produtor: a página sai preenchida
+    try{await carregarNegComu(c.n)}catch(e){}   // negativas da comunidade desse produto, se houver
     ctx.idioma=idiomaInicial(c.n,ped.europa||c.cc);
     const K=montar(c,{pal,orc:ped.orc,idioma:ctx.idioma});ctx.K=K;ctx.pal=pal;ctx.orc=ped.orc;
     const m=S.meta[c.n]||{};
     const radarH=await radarTxt(K.pagina,c.n);
     await passo('pagina',`<div class="frpg"><iframe id="frPgV" title="Prévia da página de review de ${esc(c.n)}" sandbox="" loading="lazy" srcdoc="${esc(K.pagina)}"></iframe></div><div id="frRad">${radarH}</div>
       <p class="cnote">Presell de review <span id="frIdN">${esc(NOME_IDI[ctx.idioma]||'em inglês')}</span> (o idioma troca no fim, em Mais ajustes da página), pronta pra subir na tua hospedagem. No formato das reviews que aprovam em saúde, no tema do produto, já com foto, preços, rótulo e garantia lidos na página do produtor.</p>${resumoFicha((S.ficha||{})[c.n])}`,1300,r);prog(3);
-    await passo('palavras',`<p>${fmt(K.kws.length)} palavras pra ${esc(cname(c.cc))}${K.medidas?`, ${fmt(Math.min(K.medidas,K.kws.length))} delas medidas na coleta`:''}, em [exata] e "frase", e ${fmt(K.negs.length)} negativas (loja, quem já comprou, quem não compra).</p>${K.lev?`<p class="chk ok">🧳 ${esc(levarTxt(K.lev,cname))}</p>`:''}
+    await passo('palavras',`<p>${fmt(K.kws.length)} palavras pra ${esc(cname(c.cc))}${K.medidas?`, ${fmt(Math.min(K.medidas,K.kws.length))} delas medidas na coleta`:''}, em [exata] e "frase", e ${fmt(K.negs.length)} negativas (loja, quem já comprou, quem não compra).</p>${K.lev?`<p class="chk ok">🧳 ${esc(levarTxt(K.lev,cname))}</p>`:''}${K.palsComu&&K.palsComu.length?`<p class="chk ok">👥 ${fmt(K.palsComu.length)} ${K.palsComu.length===1?'busca vendeu':'buscas venderam'} pra outros assinantes nesse produto e ${K.palsComu.length===1?'entra':'entram'} na campanha: ${esc(K.palsComu.slice(0,3).join(', '))}${K.palsComu.length>3?' e outras':''}.</p>`:''}${K.negsComu&&K.negsComu.length?`<p class="chk ok">👥 ${fmt(K.negsComu.length)} ${K.negsComu.length===1?'negativa vem':'negativas vêm'} de outros assinantes que já pagaram clique sem venda nesse produto: ${esc(K.negsComu.slice(0,4).map(r=>r.palavra).join(', '))}${K.negsComu.length>4?' e outras':''}.</p>`:''}
       <div id="frKw">${kwsH(K)}</div>`,1100,r);prog(4);
     await passo('anuncio',`<p>${fmt(K.T.length)} títulos (até 30 letras) e ${fmt(K.D.length)} descrições (até 90) <span id="frIdA">${esc(NOME_IDI[ctx.idioma]||'em inglês')}</span>, no idioma da página, dentro das regras de saúde do Google Ads, mais ${fmt(K.R.sl.length)} sitelinks e ${fmt(K.R.co.length)} frases de destaque.</p>
       <ul class="frads" id="frAds">${K.T.slice(0,6).map((x,i)=>`<li style="--d:${i*90}ms">${esc(x)}</li>`).join('')}</ul><div id="frForB">${linhaForca(c.n,K.T,K.D,esc)}</div>`,1100,r);prog(5);

@@ -15,20 +15,20 @@ import {$,esc,fmt,usd,load,save,toast,cname,emPais} from './util.js';  // copiar
 import {lerCsv,numero} from './conversoes.js?v=27';
 import {linkOk,campoRede,idiomaInicial,duvidasOk,duvRotulo,duvLinha} from './pagina.js?v=41';
 import {checarLink,linkH,erroLink} from './link.js?v=1';
-import {nomeKw,intencao,titulos} from './kit.js?v=46';
-import {CPA_PCT} from './plano.js?v=20';
+import {nomeKw,intencao,titulos} from './kit.js?v=52';
+import {CPA_PCT} from './plano.js?v=26';
 import {stats,veredito,proibeGoogle,delta} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
-import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance,proximoPais} from './gestor.js?v=16';
+import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance,proximoPais} from './gestor.js?v=22';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
-import {contaDoProduto} from './contas.js?v=48';
+import {contaDoProduto} from './contas.js?v=54';
 import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
-import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=10';
+import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=16';
 import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=30';
 import {lerLog,leituraLog,ipsH} from './ipruim.js?v=1';
-import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=53';
+import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=65';
 import {naoAparece,apareceH} from './aparece.js?v=1';
 import {porQueCaiu,caiuH} from './caiu.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
@@ -47,9 +47,10 @@ import {carregarConc} from './concorrentes.js?v=12';
 import {amplas,amplasH,ONDE_DESLIGA,AUT_CSS} from './autoaplic.js?v=1';
 import {lerParcela,leituraParcela,parcelaH} from './parcela.js?v=27';
 import {autoLigado,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto.js?v=28';
+import {pausaReal} from './lancereal.js?v=5';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao,resultadosDe} from './comunidade.js?v=1';
 import {versus,versusH,VS_CSS} from './versus.js?v=1';
-import {aprendizado,guardar as guardarAp,levarH,LEV_CSS} from './levar.js?v=28';
+import {aprendizado,guardar as guardarAp,levarH,LEV_CSS} from './levar.js?v=34';
 
 const MAX=2e7;           // 20 MB de relatório é muito mais que o normal
 const PAUSA=3,REVISA=2;  // múltiplos da meta de CPA gastos sem venda
@@ -163,8 +164,8 @@ export function juntar(linhas,cot=1){
 
 /* ---------- a decisão ---------- */
 const us=v=>'US$ '+(v>=100||Math.abs(v-Math.round(v))<.005?fmt(v):usd(v));
-// k: {custo (US$), vendas}; com: comissão por venda (US$) -> [classe, rótulo, motivo]
-export function decidir(k,com){
+// k: {custo (US$), vendas, cliques}; com: comissão por venda (US$); R: pausaReal (lancereal.js) ou nada -> [classe, rótulo, motivo]
+export function decidir(k,com,R){
   const meta=com*CPA_PCT,c=k.custo,v=k.vendas;
   if(v>0){
     const cpa=c/v;
@@ -175,9 +176,13 @@ export function decidir(k,com){
     if(c>=PAUSA*meta&&cpa>=1.5*com)return['p','⏸ Pausar',`Cada venda saiu por ${us(cpa)}, bem mais que a comissão de ${us(com)}. Dá prejuízo a cada venda.`];
     return['r','⚠ Revisar',`Cada venda saiu por ${us(cpa)}, acima da comissão de ${us(com)}. Baixa o lance em 15 a 20% ou testa outro anúncio antes de pausar.`];
   }
+  // ideia 107: com a conversão de quem testou no país, os cliques sem venda dizem antes se é azar
+  const cl=+k.cliques||0,deles=R?` Quem testou no país vende 1 a cada ${fmt(R.cada)} cliques.`:'';
+  if(R&&cl>=R.pausa&&c<PAUSA*meta)return['p','⏸ Pausar',`${fmt(cl)} cliques e ${us(c)} sem venda.${deles} Com a conversão deles, a chance de ser azar é de uns 5%: o problema está na página, no link ou no clique, não na sorte.`];
   if(c>=PAUSA*meta)return['p','⏸ Pausar',`Gastou ${us(c)} sem venda, ${PAUSA}× a meta de ${us(meta)} ou mais. A chance de ser azar é de uns 5%.`];
-  if(c>=REVISA*meta)return['r','⚠ Revisar',`Gastou ${us(c)} sem venda. Confere os termos de pesquisa e baixa o lance; pausa se chegar a ${us(PAUSA*meta)}.`];
-  return['a','⏳ Deixar rodar',`Pouco dado ainda. Pausa se chegar a ${us(PAUSA*meta)} sem venda (faltam ${us(PAUSA*meta-c)}).`];
+  if(R&&cl>=R.rev&&c<REVISA*meta)return['r','⚠ Revisar',`${fmt(cl)} cliques sem venda.${deles} Confere a página, o link de afiliado e os termos de pesquisa; pausa se chegar a ${fmt(R.pausa)} cliques ou ${us(PAUSA*meta)}.`];
+  if(c>=REVISA*meta)return['r','⚠ Revisar',`Gastou ${us(c)} sem venda. Confere os termos de pesquisa e baixa o lance; pausa se chegar a ${R?`${fmt(R.pausa)} cliques ou `:''}${us(PAUSA*meta)}.`];
+  return['a','⏳ Deixar rodar',`Pouco dado ainda. Pausa se chegar a ${us(PAUSA*meta)}${R?` ou ${fmt(R.pausa)} cliques`:''} sem venda (faltam ${us(PAUSA*meta-c)}${R?` ou ${fmt(Math.max(0,R.pausa-cl))} cliques`:''}).`];
 }
 
 // termos de pesquisa que gastaram sem vender e não são de comprador: quem já comprou (login, reembolso…)
@@ -323,7 +328,7 @@ export function renderPiloto(n){
      <p>No Google Ads, em <b>Metas → Conversões → Nova ação → Importar → cliques</b>, cria a ação "Venda afiliado". Confere em <b>Administrador → Configurações da conta</b> que a <b>Marcação automática</b> está ligada: sem ela o Google não manda o gclid e nenhuma venda volta. O script da página já guarda o gclid no teu link. Se usa modelo de acompanhamento ou redirecionador, põe o rastreio no <b>Sufixo do URL final</b>: redirecionador no meio costuma perder o gclid. Quando sair venda, sobe o relatório da rede na <b>Ponte de conversões</b>, lá no kit: é isso que faz a coluna Conversões aparecer palavra por palavra.</p>
      <p class="kcsv"><button type="button" class="kbtn" id="pTstP">🧪 testar a ponte antes de gastar</button></p><div id="pTstR" aria-live="polite"></div></li>
     <li class="${pp[2]?'ok':''}">${ch(2,'3. Rodar com a régua de pausa')}
-     <p>${com?`Meta do CPA: <b>US$ ${fmt(meta)}</b> (60% da comissão de US$ ${fmt(com)}). Sem venda, revisa com US$ ${fmt(REVISA*meta)} gastos e <b>pausa com US$ ${fmt(PAUSA*meta)}</b>. Com US$ ${fmt(orc)} por dia, isso dá uns ${dias} ${dias===1?'dia':'dias'} de teste.`:'Confere a comissão na plataforma e põe no passo 4: a régua sai dela (meta de 60% da comissão, pausa com 3 metas sem venda).'}</p>
+     <p>${com?`Meta do CPA: <b>US$ ${fmt(meta)}</b> (60% da comissão de US$ ${fmt(com)}). Sem venda, revisa com US$ ${fmt(REVISA*meta)} gastos e <b>pausa com US$ ${fmt(PAUSA*meta)}</b>. Com US$ ${fmt(orc)} por dia, isso dá uns ${dias} ${dias===1?'dia':'dias'} de teste.${(R=>R?` Pelo resultado de quem testou em ${esc(cname(cc))} (1 venda a cada ${fmt(R.cada)} cliques), pausa também com <b>${fmt(R.pausa)} cliques sem venda</b>, se chegar antes.`:'')(pausaReal(n,cc))}`:'Confere a comissão na plataforma e põe no passo 4: a régua sai dela (meta de 60% da comissão, pausa com 3 metas sem venda).'}</p>
      <div class="convg"><label>Trava de prejuízo: quanto você aceita perder nesse produto (US$)<input id="pTrava" type="number" inputmode="decimal" min="0" step="1" placeholder="${meta?`a régua sugere ${fmt(PAUSA*meta)}`:'ex.: 100'}" value="${trava||''}"></label>
      <label>País da campanha<select id="pCc">${ALVOS.map(c=>`<option value="${c}" ${c===cc?'selected':''}>${esc(cname(c))}</option>`).join('')}</select></label></div>
      <div class="convg"><label>Lance da campanha agora<select id="pLance">${LANCES.map(([v,t])=>`<option value="${v}" ${v===((g.lance||{}).t||'')?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
@@ -424,7 +429,7 @@ function mostrar(n){
   if(!ult.kw&&!ult.termo){out.innerHTML=ult.neg&&!SG.length&&!ult.ads&&!ult.par&&!LEI&&!DEMs&&!FUN0?'<p>Recebi as negativas. Escolhe junto o relatório de Palavras-chave e o de Termos de pesquisa pra eu conferir se alguma bloqueia palavra tua ou termo que vendeu.</p>':SG.length||ult.ads||ult.par||IPS||LEI||DEMs||FUN0?FUN0+demoraH(DEMs,{esc,fmt})+parcelaH(leituraParcela(ult.par),esc)+LEI+segH(SG,esc,us,fmt)+IPS+(ult.ads?'<p class="cnote">Pra conferir se os títulos do anúncio falam das palavras que mais gastam, escolhe junto o relatório de Palavras-chave.</p>':'')+'<p class="cnote">Pra ordem do dia e a decisão por palavra, escolhe também o relatório de Palavras-chave.</p>':'<p>Escolhe o relatório de Palavras-chave.</p>';return}
   const lista=kws.length?kws:ter;
   const tot=lista.reduce((a,k)=>({custo:a.custo+k.custo,vendas:a.vendas+k.vendas,cliques:a.cliques+k.cliques,impr:a.impr+(k.impr||0)}),{custo:0,vendas:0,cliques:0,impr:0});
-  const lucro=tot.vendas*com-tot.custo,dg=decidir(tot,com);
+  const lucro=tot.vendas*com-tot.custo,dg=decidir(tot,com,pausaReal(n,(g0=>ALVOS.includes(g0.cc)?g0.cc:paisDaCampanha(n))(dados()[n]||{})));
   ult.tot=tot;
   const semConv=!base.temConv||tot.vendas===0;
   const linhas=lista.slice(0,60).map(k=>{const d=decidir(k,com);return`<tr><td>${esc(k.txt)}${k.tipo?`<small>${ehAiMax(k.tipo)?'🤖 AI Max (expansão do Google)':esc(k.tipo)}</small>`:''}</td><td class="n">${fmt(k.cliques)}</td><td class="n">${us(k.custo)}</td><td class="n">${fmt(k.vendas)}</td><td><span class="dz ${d[0]}">${d[1]}</span><small>${esc(d[2])}</small></td></tr>`}).join('');
@@ -709,7 +714,7 @@ export function ligarPiloto(opts={}){
   box.addEventListener('click',e=>{
     const n=S.aberto;if(!n)return;
     if(e.target.closest('#pPack')){pacote(n);return}
-    if(e.target.closest('#pGera')){import('./contaauto.js?v=37').then(m=>m.gerarECopiar()).catch(()=>toast('Não consegui gerar agora. Tenta de novo.'));return}
+    if(e.target.closest('#pGera')){import('./contaauto.js?v=43').then(m=>m.gerarECopiar()).catch(()=>toast('Não consegui gerar agora. Tenta de novo.'));return}
     const pp=e.target.closest('[data-proxpais]');if(pp&&opts.frase){if(ALVOS.includes(pp.dataset.proxpais))opts.frase(`${n} ${cname(pp.dataset.proxpais)}`);return}
     const trb=e.target.closest('[data-tr]');if(trb){const a=trb.dataset.tr;
       if(a==='start')tr=treinoNovo();else if(a==='next')tr=tr&&seguir(tr);else if(tr&&a.startsWith('op:'))tr=responder(tr,a.slice(3),decidir);
