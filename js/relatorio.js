@@ -4,7 +4,7 @@
 import {S} from './state.js';
 import {fmtData,cname,toast} from './util.js';
 import {stats,veredito,sinalPais,ads} from './stats.js?v=14';
-import {dadosExtra} from './api.js?v=17';
+import {dadosExtra} from './api.js?v=18';
 
 // célula segura: sem tab/quebra de linha e sem virar fórmula (texto de anúncio vem de fora: "=HYPERLINK(...)")
 export function cel(v){

@@ -21,7 +21,7 @@ import {bloqueadaPor} from './negativas.js?v=2';
 import {brutasDe,filtrarComunidade,blocoNegComu,ligarNegComu,carregarNegComu,palavrasBrutasDe,filtrarPalavras,blocoPalComu} from './negcomu.js?v=3';
 import {ONDE_DESLIGA} from './autoaplic.js?v=1';
 import {PAIS_EN} from './prevoo.js?v=30';
-import {caixaSubir,ligarSubir,subirLigado} from './subirconta.js?v=27';
+import {caixaSubir,ligarSubir,subirLigado} from './subirconta.js?v=28';
 import {cpcInicial,lanceTxt} from './lancereal.js?v=5';
 import {carregarComunidade} from './comunidade.js?v=1';
 

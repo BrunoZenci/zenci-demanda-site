@@ -10,9 +10,9 @@
 // campanhas quando o prejuízo chega na trava do Piloto.
 import {S} from './state.js';
 import {esc,fmt,load,save,toast,cname} from './util.js';
-import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=55';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=133';
-import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=27';
+import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=56';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=135';
+import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=29';
 import {leituraParcela} from './parcela.js?v=29';
 import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,geoLigado,horLigado,rasLigado,netLigado,qsLigado,titLigado,apaLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=30';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=3';
@@ -28,23 +28,24 @@ import {lerTitulos,titulosH,demoTitulos,trocas,acaoTitulo,scriptTitulo} from './
 import {lerRastreio,rastreioH,demoRastreio} from './rastreio.js?v=11';
 import {lerParadas,paradasH,demoParadas} from './naoaparece.js?v=1';
 import {irmaosDe,irmaosH} from './irmao.js?v=1';
-import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=16';
-import {lerQuedas,quedasH,demoQuedas} from './caiuconta.js?v=1';
+import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=19';
+import {lerQuedas,quedasH,demoQuedas} from './caiuconta.js?v=2';
 import {lerPrecoErrado,precoErradoH,acaoPreco,dadosProduto,demoPreco,scriptFixado} from './precoanuncio.js?v=6';
 import {carregarFicha} from './pagina.js?v=44';
 import {lerValor,valorH,demoValor} from './lancevalor.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {delta} from './stats.js?v=14';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=38';
-import {aprendizado} from './levar.js?v=37';
-import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=31';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=40';
+import {aprendizado} from './levar.js?v=38';
+import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=33';
 import {nomesDoRadar} from './outros.js?v=1';
-import {subirLigado,scriptCria} from './subirconta.js?v=27';
-import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=27';
-import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=19';
-import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=18';
+import {subirLigado,scriptCria} from './subirconta.js?v=28';
+import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=28';
+import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=21';
+import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=20';
 import {pagLigado,carregarPaginas,lerPaginas,radarVivoH,demoPaginas} from './radarvivo.js?v=1';
 import {lerPaginaProdutor,paginaProdutorH,demoDefasada} from './paginaprodutor.js?v=3';
+import {lerOutraRede,outraRedeH,redeDoHost} from './outrarede.js?v=2';
 
 const KV='zs_campprod';   // {campanha: produto} escolhido pelo assinante; '-' = não é de produto
 const KD='zs_contaoff';   // "agora não" no convite de ligar a conta
@@ -404,6 +405,10 @@ export function contaH(C,nomes,{ex=false}={}){
   const armadas=new Set((C.freios||[]).filter(f=>f.estado==='armado').flatMap(f=>f.campanhas||[]));
   FUN=funLigado()?lerFunil(C.rows):[];
   const fun=FUN.length?funilH(FUN,{hora,ex,freio:c=>armadas.has(c)}):'';
+  // o mesmo produto paga mais em outra rede (ideia 114): rede pelo host do link no funil, comissão do Piloto
+  const redeFun={};for(const f of FUN){const n=produtoDaCampanha(f.campanha,nomes);const r=redeDoHost(f.host);if(n&&n!=='-'&&r&&!redeFun[n])redeFun[n]=r}
+  const gn=String((load('zs_ger',{})||{}).nome||'').replace(/[\r\n<>]+/g,' ').trim().slice(0,60);
+  const ore=outraRedeH(lerOutraRede(itens.filter(x=>x.tot),{redeDe:n=>redeFun[n]||'',metaDe:n=>(S.meta||{})[n]||{}}),{ex,nome:gn});
   const rpv=pagLigado()&&C.paginas&&C.paginas.length?radarVivoH(lerPaginas(C.paginas,c=>produtoDaCampanha(c,Object.keys(S.products||{}))),{hora,ex}):'';
   // página no ar que ficou pra trás do produtor (ideia 113): preço, garantia e checkout da página contra o produtor
   const ppr=pagLigado()&&C.paginas&&C.paginas.length?paginaProdutorH(lerPaginaProdutor(C.paginas,{produtoDe:c=>produtoDaCampanha(c,nomes),dadosDe:(n,c)=>fichaDaCampanha(c,nomes),trocas:n=>({prc:precoTroca(n),ck:checkoutTroca(n)})}),{ex}):'';
@@ -431,7 +436,7 @@ export function contaH(C,nomes,{ex=false}={}){
   const val=valorLigado()?valorH(lerValor(C.vendas||(MEM&&MEM.vendas)||[],C.rows,{metas:C.metas||metasDe()}),{ex,din:dinheiro}):'';
   const pre=titLigado()?precoErradoH(PRE,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptTitulo(C.rows),fixado:ex||scriptFixado(C.rows),acoes:acoesDe(),est:estadoH}):'';
   return`<div class="gfaixa gconta"><p class="agkick">📡 Tua conta do Google Ads${ex?' (exemplo)':''} <small>${L.em?`lida ${esc(hora(L.em))}`:''}</small></p>
-  ${apa}${ras}${pol}${fun}${rpv}${ppr}${cai}${geo}${dev}${hor}${net}${qs}${val}${pre}${tf}${mud}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
+  ${apa}${ras}${pol}${fun}${rpv}${ppr}${cai}${geo}${dev}${hor}${net}${qs}${val}${ore}${pre}${tf}${mud}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
   ${itens.length?`<ul>${itens.map(x=>linhaProduto(x,ex)).join('')}</ul>`:''}
   ${irm}
   ${L.soltas.length?`<ul class="gsoltas">${L.soltas.slice(0,3).map(c=>soltaH(c,nomes,L.moeda)).join('')}</ul>`:''}
@@ -670,14 +675,14 @@ export async function desligarMeta(id,btn,rerender){
 function abrirSocorroPol(P){
   if(!P)return;
   const n=produtoDaCampanha(P.campanha,Object.keys(S.products||{}));
-  import('./socorro.js?v=58').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
+  import('./socorro.js?v=59').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
 }
 // sinal de invasão na página -> Socorro já em Site infectado, com o domínio da página
 function abrirSocorroInf(f){
   if(!f)return;
   const n=produtoDaCampanha(f.campanha,Object.keys(S.products||{}));
   const dom=String(f.pag||'').replace(/^https?:\/\//i,'').replace(/^www\./i,'').replace(/[\/?#].*$/,'');
-  import('./socorro.js?v=58').then(m=>m.abrirSocorro({texto:'Ad disapproved: Compromised sites',tipo:'anuncio',produto:n&&n!=='-'?n:'',dominio:dom})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
+  import('./socorro.js?v=59').then(m=>m.abrirSocorro({texto:'Ad disapproved: Compromised sites',tipo:'anuncio',produto:n&&n!=='-'?n:'',dominio:dom})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
 }
 // cliques e escolhas na faixa (el = o bloco do painel)
 export function ligarConta(el,rerender,{frase}={}){

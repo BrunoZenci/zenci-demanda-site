@@ -65,7 +65,7 @@ export function porProduto(R){
 
 async function carregar(){
   if(S.demo){
-    const m=await import('./demo.js?v=18');
+    const m=await import('./demo.js?v=19');
     rows=calcular(Object.keys(S.products).flatMap(n=>m.demoExtra(n).hist.map(r=>({n,pais:r.pais,dominio:r.dominio,data:r.data}))));
     return;
   }
