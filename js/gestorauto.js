@@ -823,7 +823,12 @@ function invasao(html, pagina) {
   if (/hacked\\s+by\\b/i.test(t.replace(/<script\\b[\\s\\S]*?<\\/script>/gi, ''))) c.push('h');
   return c;
 }
-function funil(comLink) {
+// radar das páginas no ar (ideia 112): cópia enxuta da página (sem comentário, estilo, svg e imagem embutida) e o md5
+// dela; só vai pro ZenSpy a que mudou desde a última (pag_hash da chamada leve), até 10 por execução
+var PAGS = [], PAGU = [];
+function enxugar(t) { return String(t || '').replace(/<!--[\\s\\S]*?-->/g, '').replace(/<style\\b[\\s\\S]*?<\\/style>/gi, '').replace(/<svg\\b[\\s\\S]*?<\\/svg>/gi, '<svg></svg>').replace(/(src|href|srcset)\\s*=\\s*(["'])data:[^"']*\\2/gi, '$1=$2data:$2').replace(/[ \\t\\r]+/g, ' ').replace(/\\n\\s*\\n+/g, '\\n').slice(0, 150000); }
+function md5(t) { var b = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, t, Utilities.Charset.UTF_8), h = ''; for (var i = 0; i < b.length; i++) h += (((b[i] + 256) % 256) + 256).toString(16).slice(1); return h; }
+function funil(comLink, H) {
   var out = [], vistas = {}, it, r, P, L, u, p, al, iv;
   try {
     it = AdsApp.search("SELECT campaign.name, ad_group_ad.ad.final_urls FROM ad_group_ad WHERE ad_group_ad.status = 'ENABLED' AND ad_group.status = 'ENABLED' AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
@@ -831,9 +836,11 @@ function funil(comLink) {
       r = it.next(); u = String(((r.adGroupAd && r.adGroupAd.ad && r.adGroupAd.ad.finalUrls) || [])[0] || '').replace(/[?#].*$/, '');
       if (!/^https?:\\/\\//i.test(u) || vistas[r.campaign.name + '|' + u]) continue;
       vistas[r.campaign.name + '|' + u] = 1;
+      if (H && PAGU.indexOf(u.slice(0, 160)) < 0) PAGU.push(u.slice(0, 160));
       P = seguir(u, 5);
       if (P.c < 200 || P.c >= 300) { out.push([r.campaign.name, u, P.c, null, null, false]); continue; }
       iv = invasao(P.t, P.u);
+      if (H && PAGS.length < 10) { var ex = enxugar(P.t), hh = ex.replace(/\\s/g, '') ? md5(ex) : ''; if (hh && H[u.slice(0, 160)] !== hh && !PAGS.some(function (x) { return x[0] === u.slice(0, 160); })) PAGS.push([u.slice(0, 160), hh, ex]); }
       al = linkAfiliado(P.t, P.u);
       if (!al) { out.push([r.campaign.name, u, P.c, '', null, false, iv]); continue; }
       if (!comLink) { out.push([r.campaign.name, u, P.c, hostDe(al), null, false, iv]); continue; }
@@ -857,9 +864,10 @@ function main() {
     Logger.log('Freio ' + F[f].id + ': ' + z.msg);
     rf.push(z);
   }
-  var FU = R0 ? funil(R0.completo !== false || R0.refaz_link === true) : null;
-  if (FU && (FU.length || R0.tem_funil === true)) {   // sem campanha ativa e sem aviso velho: nem chama
-    var RF = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), aplica: aplica, moeda: moeda, funil: FU }), PA = (aplica && RF && RF.parar) || [];
+  var HP = R0 && R0.pag_hash && typeof R0.pag_hash === 'object' ? R0.pag_hash : null;
+  var FU = R0 ? funil(R0.completo !== false || R0.refaz_link === true, HP) : null;
+  if (FU && (FU.length || R0.tem_funil === true || (HP && Object.keys(HP).length))) {   // sem campanha ativa e sem aviso velho: nem chama
+    var RF = enviar(HP ? { versao: '${VERSAO}' + (aplica ? '-aplica' : ''), aplica: aplica, moeda: moeda, funil: FU, pag: PAGS, pag_urls: PAGU } : { versao: '${VERSAO}' + (aplica ? '-aplica' : ''), aplica: aplica, moeda: moeda, funil: FU }), PA = (aplica && RF && RF.parar) || [];
     PA0 = PA; IV0 = (RF && RF.inv) || [];
     for (var pa = 0; pa < PA.length && pa < 20; pa++) {
       var CP = campanhasPorNome(PA[pa].campanhas || []), np = 0;

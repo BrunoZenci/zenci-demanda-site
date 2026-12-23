@@ -501,6 +501,24 @@ export function invNovos(P: any[], velhas: any[] = []) {
   }
   return out.slice(0, 10);
 }
+// Radar das páginas no ar (supabase/gestor_paginas.sql, ideia 112): o Script v26 manda {pag:[[url, md5, html enxuto]]}
+// só da página cujo código mudou (compara com pag_hash da chamada leve) e {pag_urls:[...]} com todas as páginas
+// conferidas agora; a função troca a cópia e apaga a de página que saiu do ar nas campanhas.
+export const MAX_PAG = 10, MAX_HTML = 150000;
+export function paginas(L: unknown, email: string, funilL: unknown = [], em = new Date().toISOString()) {
+  if (!Array.isArray(L)) return [];
+  const C = new Map<string, Set<string>>();
+  if (Array.isArray(funilL)) for (const r of funilL.slice(0, MAX_FUN)) if (Array.isArray(r)) { const u = urlOk(r[1]), c = limpa(r[0], 255); if (u && c) (C.get(u) || C.set(u, new Set()).get(u)!).add(c); }
+  const M = new Map<string, any>();
+  for (const r of L.slice(0, MAX_PAG)) {
+    if (!Array.isArray(r)) continue;
+    const url = urlOk(r[0]), hash = String(r[1] || "").toLowerCase(), html = typeof r[2] === "string" ? r[2] : "";
+    if (!url || !/^[0-9a-f]{32}$/.test(hash) || !html.trim() || html.length > MAX_HTML || M.has(url)) continue;
+    M.set(url, { email, url, hash, html, campanhas: [...(C.get(url) || [])].join(", ").slice(0, 500), mudou_em: em, em });
+  }
+  return [...M.values()];
+}
+export const urlsPag = (L: unknown) => Array.isArray(L) ? [...new Set(L.slice(0, MAX_FUN).map(urlOk).filter(Boolean))] : null;
 // link ruim na última leitura: o Script confere o link de novo na próxima hora (não espera o dia seguinte)
 export const refazLink = (velhas: any[]) => (velhas || []).some((r) => r && (r.corresp === "link" || r.corresp === "oferta"));
 // campanhas de freio armado com a página ou o link fora do ar em 2+ conferências seguidas -> o Script pausa só essas

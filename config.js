@@ -74,6 +74,7 @@ window.ZENCI_CONFIG = {
   // supabase/gestor_aparece.sql e publicar a zenspy-gestor com V24.
   apaAuto: true,
   funAuto: true,
+  pagAuto: true,     // radar das páginas no ar (ideia 112): supabase/gestor_paginas.sql + função zenspy-gestor nova
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,
   // true = toca sozinho no primeiro toque na pagina, ate pra quem nunca ligou. false = so quando a pessoa liga.

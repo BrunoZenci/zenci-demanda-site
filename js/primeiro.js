@@ -4,7 +4,7 @@
 // ("primeiros passos") traz de volta. Fica guardado neste navegador.
 import {S} from './state.js';
 import {$,esc,load,save} from './util.js';
-import {nTestes} from './testes.js?v=16';
+import {nTestes} from './testes.js?v=17';
 import {estadoAtual} from './visoes.js?v=12';
 
 const K='zs_primeiro';

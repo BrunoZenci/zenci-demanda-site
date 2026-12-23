@@ -8,7 +8,7 @@
 // Desligar em um toque (ideia 97, supabase/gestor_aimax.sql): com o Piloto que aplica, o botão vira ação tipo desfazer
 // com o item sem_aimax (uma campanha por ação) e o Script v25 desliga o AI Max para Pesquisa nela.
 import {esc} from './util.js';
-import {ehAiMax} from './piloto.js?v=130';
+import {ehAiMax} from './piloto.js?v=131';
 
 // ter: termos juntados do produto (juntar do Piloto, {txt,tipo,cliques,custo,vendas}); com: comissão real por venda
 // linhas: termos do relatório com a campanha ({camp,tipo,custo}), pra saber em qual campanha o AI Max gastou
