@@ -12,6 +12,13 @@ import {MIN_ASS,ligadaComunidade,tirarTudo} from './comunidade.js?v=1';
 
 export const MIN_CLIQUES=30,MIN_DIAS=3;
 const KA='zs_comuauto',KE='zs_comuauto_env';
+
+// estilo próprio (a caixa .comu só tinha estilo dentro do Piloto)
+if(typeof document!=='undefined'&&!document.getElementById('cautocss')){
+  const st=document.createElement('style');st.id='cautocss';
+  st.textContent='.cauto{margin:0 0 14px;padding:8px 14px;border-radius:14px;border:1px solid var(--line)}.cauto p{margin:4px 0}.cauto small{opacity:.75;font-weight:400}.cauto .cacc{display:flex;gap:8px;align-items:flex-start;margin:6px 0}';
+  document.head.appendChild(st);
+}
 export const comuAutoLigada=()=>load(KA,0)===1;
 
 // país do fim do nome da campanha ("ZenSpy · Exemplo Gluco · US"); UK vira GB

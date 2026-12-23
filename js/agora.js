@@ -20,6 +20,7 @@ import {caixaGerenteH} from './gerente.js?v=1';
 import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=16';
 import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache,lerConta,produtoDaCampanha} from './contaauto.js?v=37';
 import {resultadosDaConta,enviarComuAuto,comuAutoH,comuAutoLigada,mudarComuAuto,demoComuAuto} from './comuauto.js?v=1';
+import {carregarVeteranos,veteranos,veteranosH} from './veteranos.js?v=1';
 
 export const CPA_PCT=.6;          // meta do CPA desejado: 60% da comissão (o mesmo do kit, do planejador e do Piloto)
 export const PAUSA=3,REVISA=2;    // régua do Piloto do teste: múltiplos da meta gastos sem venda
@@ -182,6 +183,7 @@ export function renderAgora(){
     <div class="agpaises" role="group" aria-label="País">${abas}</div></div>
     ${R.top.length?`<div class="aggrid">${R.top.map((c,i)=>cardH(c,i,orc)).join('')}</div>`
       :`<p class="agvaz">${paisSel?`Nenhum produto com folga e procura ${esc(emPais(paisSel))} nesta coleta. Olha em “Todos os países”.`:'Aparece quando a coleta tiver procura e anunciantes medidos.'}</p>`}
+    ${veteranosH(veteranos(),{paisSel})}
     <p class="agnota">“Mais chance” não é venda garantida: é a leitura dos dados de fora (busca, anúncios, rede). O que decide é o teu teste, com a régua de pausa. Anúncio sem promessa de cura ou de resultado, dentro das regras do Google.</p>`;
   el.hidden=false;
   if(!contaCache())carregarConta().then(C=>{if(C&&!C.off){guardarOrdens();renderAgora()}}).catch(()=>{});   // depois do login ou da demo
@@ -191,6 +193,8 @@ export function ligarAgora(opts){
   ctx=opts;const el=$('agora');if(!el)return;
   // resultado dos assinantes chega depois: redesenha quando vier
   try{Promise.resolve(carregarComunidade()).then(()=>renderAgora()).catch(()=>{})}catch(e){}
+  // onde quem escala acabou de entrar (ideia 104): chega depois, redesenha quando vier
+  try{Promise.resolve(carregarVeteranos()).then(()=>renderAgora()).catch(()=>{})}catch(e){}
   ligarConta(el,()=>{renderAgora()},{frase:t=>ctx&&ctx.frase&&ctx.frase(t)});
   el.addEventListener('change',e=>{if(e.target&&e.target.id==='caAceito')mudarComuAuto(e.target.checked,COMU).then(()=>renderAgora()).catch(()=>{})});
   el.addEventListener('click',e=>{
