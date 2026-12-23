@@ -18,7 +18,8 @@ import {temAprov,aprovEm} from './oculto.js?v=2';
 import {marcaDe} from './marca.js?v=3';
 import {caixaGerenteH} from './gerente.js?v=1';
 import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=16';
-import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache} from './contaauto.js?v=37';
+import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache,lerConta,produtoDaCampanha} from './contaauto.js?v=37';
+import {resultadosDaConta,enviarComuAuto,comuAutoH,comuAutoLigada,mudarComuAuto,demoComuAuto} from './comuauto.js?v=1';
 
 export const CPA_PCT=.6;          // meta do CPA desejado: 60% da comissão (o mesmo do kit, do planejador e do Piloto)
 export const PAUSA=3,REVISA=2;    // régua do Piloto do teste: múltiplos da meta gastos sem venda
@@ -151,6 +152,19 @@ function cardH(c,i,orc){
   </article>`;
 }
 
+// resultado real dos assinantes alimentado sozinho pela conta ligada (ideia 103, js/comuauto.js)
+let COMU=[];
+function comuAutoAgora(top){
+  const C=contaCache();
+  if(!C||!C.rows||!C.rows.length)return'';
+  if(C.demo)return comuAutoH(demoComuAuto(top),{ex:true});
+  const nomes=Object.keys(S.products),Lc=lerConta(C.rows,nomes);
+  const cot=Lc.moeda&&Lc.moeda!=='USD'?(+load('zs_cot',0)||0):1;
+  COMU=resultadosDaConta(C.rows,{produtoDe:c=>produtoDaCampanha(c,nomes),idDe:n=>(S.meta[n]||{}).id,moeda:Lc.moeda,cot});
+  if(comuAutoLigada())enviarComuAuto(COMU).catch(()=>{});
+  return comuAutoH(COMU);
+}
+
 export function renderAgora(){
   const el=$('agora');if(!el)return;
   if(!Object.keys(S.products).length){el.hidden=true;return}
@@ -159,11 +173,12 @@ export function renderAgora(){
   const abas=PAISES.map(cc=>`<button type="button" class="agpais${cc===paisSel?' on':''}" data-agpais="${cc}" aria-pressed="${cc===paisSel}">${cc?esc(cname(cc)):'Todos os países'}</button>`).join('');
   const quando=S.ultima?`Pelos dados da coleta de ${fmtData(S.ultima)}${dias!=null&&dias>VELHA?` (há ${fmt(dias)} dias: a próxima pode mudar a escolha)`:''}.`:'';
   const CONTA=painelContaH(R.top.map(c=>c.n)),cob=cobertos();   // conta do Google Ads lida sozinha (js/contaauto.js)
+  const CA=comuAutoAgora(R.top.map(c=>c.n));   // resultado da conta somado sozinho na comunidade (ideia 103)
   let ords=ordensSalvas(load('zs_piloto',{})).filter(o=>!cob.includes(o.n)),ex=false;
   let sem=ordensSalvas(load('zs_piloto',{}),20);
   if(!ords.length&&!CONTA&&S.demo&&R.top[0]){ords=[{n:R.top[0].n,t:'⏸ Pausa a palavra "'+R.top[0].n.toLowerCase()+'"',c:'p',em:''}];ex=true;   // demo: mostra como fica
     const tt=['🚀 Pode escalar','⏸ Esse produto não deu: pausa a campanha','⏳ Hoje não mexe em nada'];sem=R.top.slice(0,3).map((c,i)=>({n:c.n,t:tt[i],c:'epa'[i],em:''}))}
-  el.innerHTML=`${CONTA}${faixaOrdensH(ords,esc,ex,semanaDe(sem))}<div class="aghead"><div><p class="agkick">🎯 O que anunciar agora</p><h2>${R.top.length?`${R.top.length===1?'O produto':`Os ${R.top.length} produtos`} com mais chance de vender ${paisSel?esc(emPais(paisSel)):'agora'}`:'Nada com folga '+(paisSel?esc(emPais(paisSel)):'nesta coleta')}</h2><p class="agquando">${esc(quando)} Espaço pra anunciar, procura, conta do clique, tendência, concorrência entrando, página do produtor, conversão da rede e o resultado dos assinantes.</p></div>
+  el.innerHTML=`${CONTA}${CA}${faixaOrdensH(ords,esc,ex,semanaDe(sem))}<div class="aghead"><div><p class="agkick">🎯 O que anunciar agora</p><h2>${R.top.length?`${R.top.length===1?'O produto':`Os ${R.top.length} produtos`} com mais chance de vender ${paisSel?esc(emPais(paisSel)):'agora'}`:'Nada com folga '+(paisSel?esc(emPais(paisSel)):'nesta coleta')}</h2><p class="agquando">${esc(quando)} Espaço pra anunciar, procura, conta do clique, tendência, concorrência entrando, página do produtor, conversão da rede e o resultado dos assinantes.</p></div>
     <div class="agpaises" role="group" aria-label="País">${abas}</div></div>
     ${R.top.length?`<div class="aggrid">${R.top.map((c,i)=>cardH(c,i,orc)).join('')}</div>`
       :`<p class="agvaz">${paisSel?`Nenhum produto com folga e procura ${esc(emPais(paisSel))} nesta coleta. Olha em “Todos os países”.`:'Aparece quando a coleta tiver procura e anunciantes medidos.'}</p>`}
@@ -177,6 +192,7 @@ export function ligarAgora(opts){
   // resultado dos assinantes chega depois: redesenha quando vier
   try{Promise.resolve(carregarComunidade()).then(()=>renderAgora()).catch(()=>{})}catch(e){}
   ligarConta(el,()=>{renderAgora()},{frase:t=>ctx&&ctx.frase&&ctx.frase(t)});
+  el.addEventListener('change',e=>{if(e.target&&e.target.id==='caAceito')mudarComuAuto(e.target.checked,COMU).then(()=>renderAgora()).catch(()=>{})});
   el.addEventListener('click',e=>{
     const p=e.target.closest('[data-agpais]');
     if(p){paisSel=p.dataset.agpais;save('zs_agora_pais',paisSel);renderAgora();return}
