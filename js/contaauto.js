@@ -10,9 +10,9 @@
 // campanhas quando o prejuízo chega na trava do Piloto.
 import {S} from './state.js';
 import {esc,fmt,load,save,toast,cname} from './util.js';
-import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=46';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=122';
-import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=16';
+import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=47';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam} from './piloto.js?v=123';
+import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=17';
 import {leituraParcela} from './parcela.js?v=27';
 import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,geoLigado,horLigado,rasLigado,netLigado,qsLigado,titLigado,apaLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=28';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=3';
@@ -28,21 +28,21 @@ import {lerTitulos,titulosH,demoTitulos,trocas,acaoTitulo,scriptTitulo} from './
 import {lerRastreio,rastreioH,demoRastreio} from './rastreio.js?v=9';
 import {lerParadas,paradasH,demoParadas} from './naoaparece.js?v=1';
 import {irmaosDe,irmaosH} from './irmao.js?v=1';
-import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=5';
+import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=6';
 import {lerQuedas,quedasH,demoQuedas} from './caiuconta.js?v=1';
 import {lerPrecoErrado,precoErradoH,acaoPreco,dadosProduto,demoPreco,scriptFixado} from './precoanuncio.js?v=2';
 import {carregarFicha} from './pagina.js?v=41';
 import {lerValor,valorH,demoValor} from './lancevalor.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {delta} from './stats.js?v=14';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=27';
-import {aprendizado} from './levar.js?v=28';
-import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=20';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=28';
+import {aprendizado} from './levar.js?v=29';
+import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=21';
 import {nomesDoRadar} from './outros.js?v=1';
 import {subirLigado,scriptCria} from './subirconta.js?v=25';
-import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=18';
-import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=8';
-import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=7';
+import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=19';
+import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=9';
+import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=8';
 
 const KV='zs_campprod';   // {campanha: produto} escolhido pelo assinante; '-' = não é de produto
 const KD='zs_contaoff';   // "agora não" no convite de ligar a conta
@@ -662,7 +662,7 @@ export async function desligarMeta(id,btn,rerender){
 function abrirSocorroPol(P){
   if(!P)return;
   const n=produtoDaCampanha(P.campanha,Object.keys(S.products||{}));
-  import('./socorro.js?v=49').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
+  import('./socorro.js?v=50').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
 }
 // cliques e escolhas na faixa (el = o bloco do painel)
 export function ligarConta(el,rerender,{frase}={}){

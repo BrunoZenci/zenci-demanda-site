@@ -18,6 +18,7 @@ import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {caixaAntes,ligarAntes} from './antes.js?v=5';
 import {caixaForca} from './forca.js?v=3';
 import {bloqueadaPor} from './negativas.js?v=2';
+import {brutasDe,filtrarComunidade,blocoNegComu,ligarNegComu,carregarNegComu} from './negcomu.js?v=1';
 import {ONDE_DESLIGA} from './autoaplic.js?v=1';
 import {PAIS_EN} from './prevoo.js?v=28';
 import {caixaSubir,ligarSubir,subirLigado} from './subirconta.js?v=25';
@@ -194,7 +195,9 @@ export function renderKit(n,s,X){
   const locaisDe=()=>palavrasLocais(puro,idi,m.tipo==='ecommerce').filter(k=>!kws[k]&&!bloqueadaPor(k,NEGATIVAS));
   // negativas no idioma da página (grátis, kostenlos, loja do país); fica de fora a que bloquear palavra do kit
   const negsLocDe=()=>{const ks=[...lista.map(([k])=>k),...sug,...locaisDe()];return negativasLocais(idi).filter(g=>!NEGATIVAS.includes(g)&&!ks.some(k=>bloqueadaPor(k,[g])))};
-  const negsDe=()=>[...NEGATIVAS,...negsLocDe()];
+  // negativas que 3+ assinantes já puseram nesse produto depois de pagar clique sem venda (ideia 101)
+  const negsComuDe=()=>filtrarComunidade(brutasDe(n),{base:[...NEGATIVAS,...negsLocDe()],kws:[...lista.map(([k])=>k),...sug,...locaisDe()],nome:puro});
+  const negsDe=()=>[...NEGATIVAS,...negsLocDe(),...negsComuDe().map(r=>r.neg)];
   // meta do CPA desejado: 60% da comissao, o exemplo da Operacao dos Campeoes (cap. 2 e 5)
   const pay=+m.payout||0,metaCpa=pay?Math.round(pay*.6):0;
   const cfgDe=()=>[['Tipo','Pesquisa. Desmarca Parceiros de pesquisa e Rede de Display.'],
@@ -215,7 +218,8 @@ export function renderKit(n,s,X){
   const htmlLocais=()=>{const L=locaisDe();if(!L.length)return'';const lng=NOME_LINGUA[idi]||'';
     return caixa(`Palavras em ${esc(lng)} ${btnCp(L.map(kwFmt).join('\n'),'copiar todas')}`,`<p class="cnote">🗣️ ${L.length} palavras de quem está comprando ou comparando, em ${esc(lng)}, o idioma da página e dos anúncios. O robô mede as buscas em inglês, então estas vão sem medida: confere no Planejador de palavras-chave do Google antes de subir e tira a que não tiver busca. Elas entram no arquivo do Editor junto com as outras; voltando a página pro inglês, saem.</p><ul class="negs">${L.map(k=>`<li>${esc(kwFmt(k))} <span class="tag">sem medida</span></li>`).join('')}</ul>`)};
   const htmlNegs=()=>{const L=negsLocDe(),lng=L.length?NOME_LINGUA[idi]||'':'';
-    return caixa(`Palavras negativas ${btnCp(negsDe().join('\n'),'copiar todas')}`,`<p>Corta quem procura loja (Amazon, Walmart…), quem já comprou (cancelar, rastrear pedido) e quem não compra (vídeo, receita caseira, vaga de afiliado). Revisa antes de subir: se o produto vende na Amazon, tira "amazon".</p>${lng?`<p class="cnote">🗣️ Mais ${L.length} em ${esc(lng)}, o idioma da página e dos anúncios: quem busca de graça, feito em casa, a loja do país ou já comprou. Elas entram no arquivo do Editor junto com as outras; voltando a página pro inglês, saem.</p>`:''}<ul class="negs">${NEGATIVAS.map(k=>`<li>${esc(k)}</li>`).join('')}${L.map(k=>`<li>${esc(k)} <span class="tag">em ${esc(lng)}</span></li>`).join('')}</ul>`)};
+    return caixa(`Palavras negativas ${btnCp(negsDe().join('\n'),'copiar todas')}`,`<p>Corta quem procura loja (Amazon, Walmart…), quem já comprou (cancelar, rastrear pedido) e quem não compra (vídeo, receita caseira, vaga de afiliado). Revisa antes de subir: se o produto vende na Amazon, tira "amazon".</p>${lng?`<p class="cnote">🗣️ Mais ${L.length} em ${esc(lng)}, o idioma da página e dos anúncios: quem busca de graça, feito em casa, a loja do país ou já comprou. Elas entram no arquivo do Editor junto com as outras; voltando a página pro inglês, saem.</p>`:''}<ul class="negs">${NEGATIVAS.map(k=>`<li>${esc(k)}</li>`).join('')}${L.map(k=>`<li>${esc(k)} <span class="tag">em ${esc(lng)}</span></li>`).join('')}</ul>${blocoNegComu(negsComuDe())}`)};
+  const pintarNeg=()=>{const kn=$('kNeg');if(!kn)return;kn.innerHTML=htmlNegs();ligarNegComu(()=>{carregarNegComu(n).then(()=>{if(S.aberto===n)pintarNeg()})})};
   // oferta sem brand bidding (a rede proibe anunciar no nome): o nome fica so pra medir a procura; o anuncio vai
   // pelas palavras do nicho que a rede indicar na nota da oferta ("palavras do nicho: a, b, c")
   const semBrand=/brand/i.test((ofertas(m)[0]||{}).restricoes||'');
@@ -268,6 +272,8 @@ export function renderKit(n,s,X){
   if(ck)ck.onclick=()=>{$('kChkR').innerHTML=htmlChecagem(checar(($('kChkT')||{}).value))};
   if(ckk)ckk.onclick=()=>{$('kChkT').value=[...T,...D,...linhasRecursos(R)].join('\n');$('kChkR').innerHTML=htmlChecagem(checar($('kChkT').value))};
   ligarRadar(n); ligarPagina(n,m.tipo);
+  ligarNegComu(()=>{carregarNegComu(n).then(()=>{if(S.aberto===n)pintarNeg()})});
+  carregarNegComu(n).then(mudou=>{if(mudou&&S.aberto===n)pintarNeg()});
   carregarFicha(n).then(pintarPreco);
   const dk=$('dKit');
   // #dKit fica na página entre um produto e outro: troca o ouvinte em vez de somar
@@ -288,7 +294,7 @@ export function renderKit(n,s,X){
     const box=$('kAds');if(box)box.innerHTML=blocoAds();
     const nm=$('kIdN');if(nm)nm.textContent=IDIOMA_ADS[idi]||'inglês';
     const kl=$('kKwL');if(kl)kl.innerHTML=htmlLocais();
-    const kn=$('kNeg');if(kn)kn.innerHTML=htmlNegs();
+    pintarNeg();
     ligarPrevia(T,D,R);
   });
   const bt=$('kCsv');

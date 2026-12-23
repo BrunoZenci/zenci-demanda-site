@@ -15,7 +15,7 @@
 // sem eles, da conversão do carrinho que a rede publica.
 import {S,ALVOS} from './state.js';
 import {fmt,usd,cname,emPais} from './util.js';
-import {CPA_PCT} from './plano.js?v=20';
+import {CPA_PCT} from './plano.js?v=21';
 import {stats} from './stats.js?v=14';
 
 const us=v=>'US$ '+(v>=100||Math.abs(v-Math.round(v))<.005?fmt(v):usd(v));
