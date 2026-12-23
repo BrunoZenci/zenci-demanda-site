@@ -77,8 +77,11 @@ async function carregar(){
     rows=(data||[]).map(r=>({n:porId[r.produto_id],pais:String(r.pais||''),dominio:String(r.dominio||''),desde:String(r.desde||''),veterano_de:r.veterano_de|0,dias_veterano:r.dias_veterano|0})).filter(r=>r.n);
   }catch(e){rows=null}
 }
+// a chave muda quando os produtos chegam (na demo e no login eles chegam depois da primeira tela)
+const chave=()=>(S.demo?'demo':String(S.ultima||''))+'|'+Object.keys(S.products||{}).length+'|'+Object.keys(S.meta||{}).length;
+export const veteranosVelhos=()=>!pedido||pedido.k!==chave();
 export function carregarVeteranos(){
-  const k=S.demo?'demo':String(S.ultima||'');
+  const k=chave();
   if(pedido&&pedido.k===k)return pedido.p;
   pedido={k,p:carregar().then(()=>true)};
   return pedido.p;

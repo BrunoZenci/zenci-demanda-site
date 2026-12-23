@@ -22,7 +22,7 @@ import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache,
 import {lucroReal,pesoLucro} from './lancereal.js?v=5';
 import {comparar,versusContaH,DEMO_CONTA} from './versusconta.js?v=2';
 import {resultadosDaConta,enviarComuAuto,comuAutoH,comuAutoLigada,mudarComuAuto,demoComuAuto} from './comuauto.js?v=2';
-import {carregarVeteranos,veteranos,veteranosH} from './veteranos.js?v=2';
+import {carregarVeteranos,veteranos,veteranosH,veteranosVelhos} from './veteranos.js?v=3';
 
 export const CPA_PCT=.6;          // meta do CPA desejado: 60% da comissão (o mesmo do kit, do planejador e do Piloto)
 export const PAUSA=3,REVISA=2;    // régua do Piloto do teste: múltiplos da meta gastos sem venda
@@ -193,6 +193,7 @@ export function renderAgora(){
     ${veteranosH(veteranos(),{paisSel})}
     <p class="agnota">“Mais chance” não é venda garantida: é a leitura dos dados de fora (busca, anúncios, rede). O que decide é o teu teste, com a régua de pausa. Anúncio sem promessa de cura ou de resultado, dentro das regras do Google.</p>`;
   el.hidden=false;
+  if(veteranosVelhos())Promise.resolve(carregarVeteranos()).then(()=>renderAgora()).catch(()=>{});   // produtos chegaram depois: lê de novo
   if(!contaCache())carregarConta().then(C=>{if(C&&!C.off){guardarOrdens();renderAgora()}}).catch(()=>{});   // depois do login ou da demo
 }
 
