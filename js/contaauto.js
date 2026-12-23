@@ -39,6 +39,8 @@ import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './lim
 import {aprendizado} from './levar.js?v=39';
 import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=37';
 import {comuContaDe,comuContaH,acaoComuNeg,acaoComuPal,ehComu} from './comuconta.js?v=1';
+import {lerGanchos,ganchosH,acaoGancho,paisDoNome,demoGanchosAds} from './ganchos.js?v=1';
+import {dadosExtra} from './api.js?v=18';
 import {brutasDe as negComuDe,palavrasBrutasDe as palComuDe,carregarNegComu} from './negcomu.js?v=3';
 import {nomesDoRadar} from './outros.js?v=1';
 import {subirLigado,scriptCria} from './subirconta.js?v=29';
@@ -228,7 +230,8 @@ export function saude(em,agora=Date.now()){
 }
 
 /* ---------- carga (banco ou demo) ---------- */
-let MEM=null,carregando=null,MUD=[],GEO=[],DEV=[],HOR=[],NET=[],TIT=[],PRE=[];   // MUD: mudanças do Google na tela (o botão Desfazer usa o índice)
+let MEM=null,carregando=null,MUD=[],GEO=[],DEV=[],HOR=[],NET=[],TIT=[],PRE=[],GAN=[];
+const ADS={};   // anúncios da última coleta de cada produto da conta (ideia 118)   // MUD: mudanças do Google na tela (o botão Desfazer usa o índice)
 export const contaCache=()=>MEM;
 export function limparConta(){MEM=null;carregando=null}
 export function carregarConta(){
@@ -401,6 +404,8 @@ async function fichasDaConta(rows,pg=[]){
   // negativas e buscas da comunidade dos produtos que têm termos na conta (ideia 117); sem o SQL, nada aparece
   const LC=[...new Set(rows.filter(r=>r.rel==='termo'||r.rel==='kw').map(r=>produtoDaCampanha(r.campanha,nomes)).filter(n=>n&&n!=='-'))].slice(0,8);
   await Promise.all(LC.map(n=>carregarNegComu(n).catch(()=>false)));
+  // anúncios do lado no país de cada campanha (ideia 118)
+  if(titLigado()&&!S.demo)await Promise.all(L.map(n=>dadosExtra(n).then(x=>{ADS[n]=(x&&x.ads)||[]}).catch(()=>null)));
 }
 export function contaH(C,nomes,{ex=false}={}){
   const L=lerConta(C.rows,nomes);
@@ -462,9 +467,13 @@ export function contaH(C,nomes,{ex=false}={}){
   CRE=comLigado()?lerComissaoReal(itens,{valores:vals,comDe:n=>+gd(n).com||+((S.meta[n]||{}).payout)||0,piloto:n=>+gd(n).com>0}):[];
   const cre=comissaoRealH(CRE,{ex,freio:n=>(C.freios||freiosDe()).some(f=>f.produto===n&&f.estado==='armado'),meta:n=>(C.metas||metasDe()).some(m=>m.produto===n&&m.estado==='armado')});
   const val=valorLigado()?valorH(lerValor(C.vendas||(MEM&&MEM.vendas)||[],C.rows,{metas:C.metas||metasDe()}),{ex,din:dinheiro}):'';
+  GAN=titLigado()?lerGanchos(C.rows,{produtoDe:c=>produtoDaCampanha(c,nomes),paisDe:(c,n)=>paisDoNome(c)||gd(n).cc||paisDaCampanha(n),
+    adsDe:(n,cc)=>ex?(n===nomes[0]?demoGanchosAds(n,cc):[]):(ADS[n]||null),dadosDe:c=>fichaDaCampanha(c,nomes),
+    fora:(c,ad)=>PRE.filter(g=>g.campanha===c&&g.ad===ad).flatMap(g=>g.itens.map(x=>x.txt))}):[];
+  const gan=titLigado()?ganchosH(GAN,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptTitulo(C.rows),acoes:acoesDe(),est:estadoH}):'';
   const pre=titLigado()?precoErradoH(PRE,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptTitulo(C.rows),fixado:ex||scriptFixado(C.rows),acoes:acoesDe(),est:estadoH}):'';
   return`<div class="gfaixa gconta"><p class="agkick">📡 Tua conta do Google Ads${ex?' (exemplo)':''} <small>${L.em?`lida ${esc(hora(L.em))}`:''}</small></p>
-  ${apa}${ras}${pol}${fun}${rpv}${lpg}${ppr}${cai}${geo}${dev}${hor}${net}${qs}${cre}${val}${ore}${pre}${tf}${mud}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
+  ${apa}${ras}${pol}${fun}${rpv}${lpg}${ppr}${cai}${geo}${dev}${hor}${net}${qs}${cre}${val}${ore}${pre}${gan}${tf}${mud}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
   ${itens.length?`<ul>${itens.map(x=>linhaProduto(x,ex)).join('')}</ul>`:''}
   ${irm}
   ${L.soltas.length?`<ul class="gsoltas">${L.soltas.slice(0,3).map(c=>soltaH(c,nomes,L.moeda)).join('')}</ul>`:''}
@@ -565,6 +574,7 @@ export async function aprovarAiMax(camp,btn,rerender){return aprovarLinha(acaoAi
 export async function aprovarHorario(i,btn,rerender){return aprovarLinha(acaoHorario(HOR[+i]),btn,rerender,'tira esse horário',scriptHorario)}
 // aprova desligar parceiros de pesquisa ou Display que só gastam
 // aprova trocar os textos fracos do anúncio pelos do kit
+export async function aprovarGancho(i,btn,rerender){return aprovarLinha(acaoGancho(GAN[+i]),btn,rerender,'troca esses títulos no anúncio',scriptTitulo)}
 export async function aprovarPreco(i,btn,rerender){return aprovarLinha(acaoPreco(PRE[+i],!!(MEM&&(MEM.demo||scriptFixado(MEM.rows)))),btn,rerender,'corrige esses textos no anúncio',scriptTitulo)}
 export async function aprovarTitulo(i,btn,rerender){return aprovarLinha(acaoTitulo(TIT[+i]),btn,rerender,'troca esses textos no anúncio',scriptTitulo)}
 export async function aprovarRede(i,btn,rerender){return aprovarLinha(acaoRede(NET[+i]),btn,rerender,'desliga essa rede',scriptRede)}
@@ -779,6 +789,9 @@ export function ligarConta(el,rerender,{frase}={}){
     const pe1=e.target.closest('[data-pe1]');if(pe1){const c=pe1.closest('li').querySelector('[data-pec]');if(c)c.hidden=!c.hidden;return}
     if(e.target.closest('[data-pen]')){const c=e.target.closest('[data-pec]');if(c)c.hidden=true;return}
     const pek=e.target.closest('[data-pek]');if(pek){aprovarPreco(pek.dataset.pek,pek,rerender);return}
+    const gn1=e.target.closest('[data-gn1]');if(gn1){const c=gn1.closest('li').querySelector('[data-gnc]');if(c)c.hidden=!c.hidden;return}
+    if(e.target.closest('[data-gnn]')){const c=e.target.closest('[data-gnc]');if(c)c.hidden=true;return}
+    const gnk=e.target.closest('[data-gnk]');if(gnk){aprovarGancho(gnk.dataset.gnk,gnk,rerender);return}
     const ca=e.target.closest('[data-acanc]');if(ca){cancelar(ca.dataset.acanc,ca,rerender);return}
     const fl=e.target.closest('[data-fliga]');if(fl){const c=fl.closest('li').querySelector('[data-fconf]');if(c)c.hidden=!c.hidden;return}
     if(e.target.closest('[data-fnao]')){const c=e.target.closest('[data-fconf]');if(c)c.hidden=true;return}
