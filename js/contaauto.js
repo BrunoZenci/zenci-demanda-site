@@ -42,7 +42,7 @@ import {comuContaDe,comuContaH,acaoComuNeg,acaoComuPal,ehComu} from './comuconta
 import {lerGanchos,ganchosH,acaoGancho,paisDoNome,demoGanchosAds} from './ganchos.js?v=2';
 import {dadosExtra} from './api.js?v=18';
 import {lerBloqueios,bloqueiosH,demoBloqueios} from './negbloqueia.js?v=1';
-import {lerExtensoes,extensoesH,acaoFrases,scriptFrases,demoExtensoes} from './extconta.js?v=1';
+import {lerExtensoes,extensoesH,acaoFrases,acaoPrecos,scriptFrases,demoExtensoes,precosDaPagina,demoPaginaPrecos} from './extconta.js?v=1';
 import {brutasDe as negComuDe,palavrasBrutasDe as palComuDe,carregarNegComu} from './negcomu.js?v=3';
 import {nomesDoRadar} from './outros.js?v=1';
 import {subirLigado,scriptCria} from './subirconta.js?v=30';
@@ -473,7 +473,7 @@ export function contaH(C,nomes,{ex=false}={}){
     adsDe:(n,cc)=>ex?(n===nomes[0]?demoGanchosAds(n,cc):[]):(ADS[n]||null),dadosDe:c=>fichaDaCampanha(c,nomes),
     fora:(c,ad)=>PRE.filter(g=>g.campanha===c&&g.ad===ad).flatMap(g=>g.itens.map(x=>x.txt))}):[];
   let nbl='';try{nbl=bloqueiosH(lerBloqueios(C.rows),{ex})}catch(e){nbl=''}
-  let ext='';try{EXT=lerExtensoes(C.rows,{produtoDe:c=>produtoDaCampanha(c,nomes),paisDe:(c,n)=>gd(n).cc||paisDaCampanha(n)});ext=extensoesH(EXT,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptFrases(C.rows),acoes:acoesDe(),est:estadoH})}catch(e){EXT=[];ext=''}
+  let ext='';try{const pgDe=c=>pagLigado()&&(C.paginas||[]).find(p=>p&&String(p.campanhas||'').split(', ').includes(c));EXT=lerExtensoes(C.rows,{produtoDe:c=>produtoDaCampanha(c,nomes),paisDe:(c,n)=>gd(n).cc||paisDaCampanha(n),precosDe:c=>{const D=fichaDaCampanha(c,nomes);if(ex)return precosDaPagina(demoPaginaPrecos(D),D);const p=pgDe(c);return p?precosDaPagina(p.html,D):null}});ext=extensoesH(EXT,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptFrases(C.rows),acoes:acoesDe(),est:estadoH})}catch(e){EXT=[];ext=''}
   const gan=titLigado()?ganchosH(GAN,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptTitulo(C.rows),acoes:acoesDe(),est:estadoH}):'';
   const pre=titLigado()?precoErradoH(PRE,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptTitulo(C.rows),fixado:ex||scriptFixado(C.rows),acoes:acoesDe(),est:estadoH}):'';
   return`<div class="gfaixa gconta"><p class="agkick">📡 Tua conta do Google Ads${ex?' (exemplo)':''} <small>${L.em?`lida ${esc(hora(L.em))}`:''}</small></p>
@@ -579,6 +579,7 @@ export async function aprovarHorario(i,btn,rerender){return aprovarLinha(acaoHor
 // aprova desligar parceiros de pesquisa ou Display que só gastam
 // aprova trocar os textos fracos do anúncio pelos do kit
 export async function aprovarFrases(i,btn,rerender){return aprovarLinha(acaoFrases(EXT[+i]),btn,rerender,'põe essas frases de destaque na campanha',scriptFrases)}
+export async function aprovarPrecos(i,btn,rerender){return aprovarLinha(acaoPrecos(EXT[+i]),btn,rerender,'põe o preço dos pacotes na campanha',scriptFrases)}
 export async function aprovarGancho(i,btn,rerender){return aprovarLinha(acaoGancho(GAN[+i]),btn,rerender,'troca esses títulos no anúncio',scriptTitulo)}
 export async function aprovarPreco(i,btn,rerender){return aprovarLinha(acaoPreco(PRE[+i],!!(MEM&&(MEM.demo||scriptFixado(MEM.rows)))),btn,rerender,'corrige esses textos no anúncio',scriptTitulo)}
 export async function aprovarTitulo(i,btn,rerender){return aprovarLinha(acaoTitulo(TIT[+i]),btn,rerender,'troca esses textos no anúncio',scriptTitulo)}
@@ -798,8 +799,10 @@ export function ligarConta(el,rerender,{frase}={}){
     if(e.target.closest('[data-gnn]')){const c=e.target.closest('[data-gnc]');if(c)c.hidden=true;return}
     const gnk=e.target.closest('[data-gnk]');if(gnk){aprovarGancho(gnk.dataset.gnk,gnk,rerender);return}
     const ex1=e.target.closest('[data-ex1]');if(ex1){const c=ex1.closest('li').querySelector('[data-exc]');if(c)c.hidden=!c.hidden;return}
-    if(e.target.closest('[data-exn]')){const c=e.target.closest('[data-exc]');if(c)c.hidden=true;return}
+    if(e.target.closest('[data-exn]')){const c=e.target.closest('[data-exc],[data-epc]');if(c)c.hidden=true;return}
     const exk=e.target.closest('[data-exk]');if(exk){aprovarFrases(exk.dataset.exk,exk,rerender);return}
+    const ep1=e.target.closest('[data-ep1]');if(ep1){const c=ep1.closest('li.ggeo').querySelector('[data-epc]');if(c)c.hidden=!c.hidden;return}
+    const epk=e.target.closest('[data-epk]');if(epk){aprovarPrecos(epk.dataset.epk,epk,rerender);return}
     const ca=e.target.closest('[data-acanc]');if(ca){cancelar(ca.dataset.acanc,ca,rerender);return}
     const fl=e.target.closest('[data-fliga]');if(fl){const c=fl.closest('li').querySelector('[data-fconf]');if(c)c.hidden=!c.hidden;return}
     if(e.target.closest('[data-fnao]')){const c=e.target.closest('[data-fconf]');if(c)c.hidden=true;return}

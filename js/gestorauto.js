@@ -192,7 +192,7 @@ function aplicar(a) {
     else if (a.tipo === 'desfazer') { var rd = desfazer(c, a.itens || []); if (!rd.ok) return rd; feito += rd.n; }
     else if (a.tipo === 'palavra') { feito += palavra(c, a.itens || []); }
     else if (a.tipo === 'titulo') { var rt = trocarTextos(c, a.itens || []); if (!rt.ok) return rt; feito += rt.n; }
-    else if (a.tipo === 'recurso') { var rr = porFrases(c, a.itens || []); if (!rr.ok) return rr; feito += rr.n; }
+    else if (a.tipo === 'recurso') { var rr = String((a.itens || [])[0] || '').indexOf('PR|') === 0 ? porPreco(c, a.itens) : porFrases(c, a.itens || []); if (!rr.ok) return rr; feito += rr.n; }
     else if (a.tipo === 'pausar_kw') { K = palavrasDe(c, a.itens); for (j = 0; j < K.length; j++) { K[j].pause(); feito++; } }
     else if (a.tipo === 'lance') {
       if (c.bidding().getStrategyType() !== 'MANUAL_CPC') return { ok: false, msg: 'A campanha não usa CPC manual: lance não muda por palavra.' };
@@ -284,6 +284,34 @@ function porFrases(c, itens) {
   for (i = 0; i < R.length; i++) { if (R[i].isSuccessful()) n++; else err = err.concat(R[i].getErrorMessages()); }
   if (err.length && !n) return { ok: false, msg: 'O Google recusou as frases: ' + String(err.join('; ')).slice(0, 200) };
   return { ok: true, n: Math.floor(n / 2) || 1 };
+}
+function urlDaCampanha(c) {
+  var it = AdsApp.search("SELECT ad_group_ad.ad.final_urls FROM ad_group_ad WHERE campaign.id = " + c.getId() + " AND ad_group_ad.status = 'ENABLED' AND ad_group.status = 'ENABLED'"), u;
+  while (it.hasNext()) { u = String(((((it.next().adGroupAd || {}).ad) || {}).finalUrls || [])[0] || ''); if (/^https?:/i.test(u)) return u; }
+  return '';
+}
+// recurso de preço com os pacotes do produtor (ideia 121): itens "PR|título|descrição|preço", de 3 a 6, um recurso só
+function porPreco(c, itens) {
+  var cid = AdsApp.currentAccount().getCustomerId().replace(/-/g, ''), P = [], i, m, v, it;
+  if (AdsApp.currentAccount().getCurrencyCode() !== 'USD') return { ok: false, msg: 'A conta não é em dólar: o preço dos pacotes fica pra pôr à mão.' };
+  it = AdsApp.search("SELECT campaign_asset.field_type FROM campaign_asset WHERE campaign.id = " + c.getId() + " AND campaign_asset.field_type = 'PRICE' AND campaign_asset.status = 'ENABLED'");
+  if (it.hasNext()) return { ok: false, msg: 'A campanha já tem recurso de preço.' };
+  var url = urlDaCampanha(c);
+  if (!url) return { ok: false, msg: 'Não achei o endereço da página no anúncio da campanha.' };
+  for (i = 0; i < itens.length && P.length < 6; i++) {
+    m = String(itens[i]).split('|'); v = m.length === 4 && m[0] === 'PR' ? Number(m[3]) : 0;
+    if (!(v >= 1 && v <= 9999) || !limpa(m[1]) || !limpa(m[2]) || limpa(m[1]).length > 25 || limpa(m[2]).length > 25) continue;
+    P.push({ header: limpa(m[1]), description: limpa(m[2]), price: { currencyCode: 'USD', amountMicros: micros(v) }, finalUrl: url });
+  }
+  if (P.length < 3) return { ok: false, msg: 'O recurso de preço precisa de 3 pacotes ou mais.' };
+  var tmp = 'customers/' + cid + '/assets/-1';
+  var R = AdsApp.mutateAll([
+    { assetOperation: { create: { resourceName: tmp, priceAsset: { type: 'PRODUCT_TIERS', languageCode: 'en', priceOfferings: P } } } },
+    { campaignAssetOperation: { create: { campaign: 'customers/' + cid + '/campaigns/' + c.getId(), asset: tmp, fieldType: 'PRICE' } } }
+  ]), err = [];
+  for (i = 0; i < R.length; i++) if (!R[i].isSuccessful()) err = err.concat(R[i].getErrorMessages());
+  if (err.length) return { ok: false, msg: 'O Google recusou o preço dos pacotes: ' + String(err.join('; ')).slice(0, 200) };
+  return { ok: true, n: P.length };
 }
 // desfaz só o que recomendação aplicada sozinha pelo Google fez nesta campanha nos últimos 14 dias
 function desfazer(c, itens) {
@@ -694,11 +722,11 @@ function negativasConta() {
 // v28: quantos sitelinks, frases de destaque e snippets cada campanha de pesquisa ativa usa (ideia 120)
 // [['__conta', sl, co, sn], [campanha, sl, co, sn], ...]: conta a campanha e os grupos de anúncios dela; a conta vem à parte
 function recursosConta() {
-  var out = [], C = {}, it, r, A = { sl: 0, co: 0, sn: 0 }, F = { SITELINK: 'sl', CALLOUT: 'co', STRUCTURED_SNIPPET: 'sn' }, n;
-  var W = "IN ('SITELINK', 'CALLOUT', 'STRUCTURED_SNIPPET')";
+  var out = [], C = {}, it, r, A = { sl: 0, co: 0, sn: 0, pr: 0 }, F = { SITELINK: 'sl', CALLOUT: 'co', STRUCTURED_SNIPPET: 'sn', PRICE: 'pr' }, n;
+  var W = "IN ('SITELINK', 'CALLOUT', 'STRUCTURED_SNIPPET', 'PRICE')";
   try {
     it = AdsApp.search("SELECT campaign.name FROM campaign WHERE campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
-    while (it.hasNext()) { n = String((it.next().campaign || {}).name || ''); if (n) C[n] = C[n] || { sl: 0, co: 0, sn: 0 }; }
+    while (it.hasNext()) { n = String((it.next().campaign || {}).name || ''); if (n) C[n] = C[n] || { sl: 0, co: 0, sn: 0, pr: 0 }; }
     it = AdsApp.search("SELECT campaign.name, campaign_asset.field_type FROM campaign_asset WHERE campaign_asset.status = 'ENABLED' AND campaign_asset.field_type " + W + " AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
     while (it.hasNext()) { r = it.next(); n = String((r.campaign || {}).name || ''); var f = F[String((r.campaignAsset || {}).fieldType || '')]; if (C[n] && f) C[n][f]++; }
     it = AdsApp.search("SELECT campaign.name, ad_group_asset.field_type FROM ad_group_asset WHERE ad_group_asset.status = 'ENABLED' AND ad_group_asset.field_type " + W + " AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH' AND ad_group.status = 'ENABLED'");
@@ -706,8 +734,8 @@ function recursosConta() {
     it = AdsApp.search("SELECT customer_asset.field_type FROM customer_asset WHERE customer_asset.status = 'ENABLED' AND customer_asset.field_type " + W);
     while (it.hasNext()) { var h = F[String((it.next().customerAsset || {}).fieldType || '')]; if (h) A[h]++; }
   } catch (x) { Logger.log('Não consegui ler os sitelinks e frases de destaque: ' + (x && x.message || x)); return null; }
-  out.push(['__conta', A.sl, A.co, A.sn]);
-  for (n in C) { if (out.length > 200) break; out.push([n, C[n].sl, C[n].co, C[n].sn]); }
+  out.push(['__conta', A.sl, A.co, A.sn, A.pr]);
+  for (n in C) { if (out.length > 200) break; out.push([n, C[n].sl, C[n].co, C[n].sn, C[n].pr]); }
   return out;
 }
 

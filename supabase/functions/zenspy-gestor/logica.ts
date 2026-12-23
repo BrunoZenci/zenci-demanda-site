@@ -76,6 +76,12 @@ export function trocaOk(s: string) {
 // frase de destaque que falta na campanha (Script v28, ideia 120): "CO|texto", até 25 letras, até 6 por vez
 export const MAX_FRASES_REC = 6;
 export const fraseRecOk = (s: string) => /^CO\|[^|<>{}]{1,25}$/.test(s) && s.slice(3).trim().length > 0 && !/[!]{2,}/.test(s);
+// recurso de preço (ideia 121): "PR|título|descrição|preço em dólar", só letras e números nos textos, de 3 a 6 pacotes
+export const precoRecOk = (s: string) => {
+  const m = /^PR\|([A-Za-z0-9 -]{1,25})\|([A-Za-z0-9 -]{1,25})\|([0-9]{1,4}(?:\.[0-9]{1,2})?)$/.exec(s);
+  return !!m && m[1].trim().length > 0 && m[2].trim().length > 0 && Number(m[3]) >= 1;
+};
+export const recursoOk = (it: string[]) => it.every(fraseRecOk) || (it.length >= 3 && it.every(precoRecOk));
 const lista = (v: unknown, max: number) => (Array.isArray(v) ? v : []).map((x) => limpa(x, 200)).filter(Boolean).slice(0, max);
 // linha do banco -> o que o Script recebe (só o necessário, já limpo de novo)
 export function paraScript(r: any, geo = false, hor = false, aim = false) {   // geo: Script v17 (local pra Presença, aparelho); hor: v18 (programação sem a faixa); aim: v25 (desliga o AI Max)
@@ -84,7 +90,7 @@ export function paraScript(r: any, geo = false, hor = false, aim = false) {   //
   if (!campanhas.length) return null;
   const itens = r.tipo === "titulo" || r.tipo === "recurso" ? lista(r.itens, 20) : lista(r.itens, 20).map((s) => s.toLowerCase());   // título troca com as letras como o assinante viu
   if (["pausar_kw", "negativa", "lance", "negativa_frase", "desfazer", "palavra", "titulo", "recurso"].includes(r.tipo) && !itens.length) return null;
-  if (r.tipo === "recurso" && (campanhas.length !== 1 || itens.length > MAX_FRASES_REC || !itens.every(fraseRecOk))) return null;
+  if (r.tipo === "recurso" && (campanhas.length !== 1 || itens.length > MAX_FRASES_REC || !recursoOk(itens))) return null;
   if (r.tipo === "titulo" && (campanhas.length !== 1 || itens.length > MAX_TROCA_TIT || !itens.every(trocaOk))) return null;
   if (r.tipo === "palavra" && (itens.length > 10 || !itens.every(palavraOk))) return null;
   if (r.tipo === "desfazer" && (campanhas.length !== 1 || !itens.every((s) => ["parceiros", "display", "palavras", "presenca", "sem_celular", "sem_pc", "sem_tablet", "sem_aimax", ...ITENS_HOR].includes(s)))) return null;
@@ -362,7 +368,7 @@ export function extensoesDe(L: unknown, email: string, moeda: string, hoje = new
     if (!campanha || vis.has(campanha)) continue;
     vis.add(campanha);
     const corresp = campanha === "__conta" ? "A" : "C";
-    ["sl", "co", "sn"].forEach((txt, i) => out.push({ email, rel: "rec", dia, campanha, txt, corresp, cliques: 0, custo: 0, conv: 0, imp: n(r[i + 1]), moeda, em }));
+    ["sl", "co", "sn", "pr"].forEach((txt, i) => out.push({ email, rel: "rec", dia, campanha, txt, corresp, cliques: 0, custo: 0, conv: 0, imp: n(r[i + 1]), moeda, em }));
   }
   return out;
 }
