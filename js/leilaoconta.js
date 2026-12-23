@@ -5,8 +5,8 @@
 // Colunas da ajuda do Google (support.google.com/google-ads/answer/2579754): parcela de impressões, taxa de
 // sobreposição, taxa de posição acima, taxa de parte superior da página, taxa absoluta e parcela de superação.
 // "< 10%" vem do Google quando o número é baixo. Só lê o arquivo; nada sai do navegador.
-import {lerCsv} from './conversoes.js?v=25';
-import {pctGoogle} from './parcela.js?v=25';
+import {lerCsv} from './conversoes.js?v=27';
+import {pctGoogle} from './parcela.js?v=27';
 import {dominioLimpo,linkTransp} from './espiao.js?v=1';
 
 const tira=s=>String(s||'').toLowerCase().replace(/^\uFEFF/,'').replace(/["']/g,'').replace(/\s+/g,' ').trim();

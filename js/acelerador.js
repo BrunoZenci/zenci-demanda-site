@@ -5,7 +5,7 @@
 // Só liga com o freio de prejuízo armado no produto: se o teste virar, o freio pausa como sempre.
 // Ligado com config acelAuto, depois de supabase/gestor_acelerador.sql e da função zenspy-gestor nova.
 import {esc} from './util.js';
-import {CPA_PCT} from './plano.js?v=15';
+import {CPA_PCT} from './plano.js?v=20';
 
 export const TETO_X=2;   // teto sugerido: o dobro do orçamento de hoje (o assinante muda antes de ligar)
 const r2=x=>Math.round(x*100)/100;

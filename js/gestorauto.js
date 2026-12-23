@@ -75,7 +75,7 @@ const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zen
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v24';
+export const VERSAO='v25';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -241,11 +241,11 @@ function trocarTextos(c, itens) {
       q = P[ad][j]; L = q.t === 'H' ? H : D;
       var max = q.t === 'H' ? 30 : 90, achou = -1, ja = false;
       for (var k = 0; k < L.length; k++) {
-        if (String(L[k].text).toLowerCase() === q.de.toLowerCase() && !L[k].pinnedField) achou = k;
+        if (String(L[k].text).toLowerCase() === q.de.toLowerCase()) achou = k;   // v25: fixado também troca, na mesma posição
         if (String(L[k].text).toLowerCase() === q.para.toLowerCase()) ja = true;
       }
       if (achou < 0 || ja || !q.para || q.para.length > max) continue;
-      L[achou] = { text: q.para }; feitas++;
+      L[achou] = L[achou].pinnedField ? { text: q.para, pinnedField: L[achou].pinnedField } : { text: q.para }; feitas++;
       mask[q.t === 'H' ? 'responsive_search_ad.headlines' : 'responsive_search_ad.descriptions'] = 1;
     }
     var campos = Object.keys(mask);
@@ -257,7 +257,7 @@ function trocarTextos(c, itens) {
     if (!r.isSuccessful()) return { ok: false, msg: 'O Google recusou a troca: ' + String(r.getErrorMessages().join('; ')).slice(0, 200) };
     n += feitas;
   }
-  if (!n) return { ok: false, msg: 'Nada pra trocar: o texto já tinha saído, está fixado ou o novo já está no anúncio.' };
+  if (!n) return { ok: false, msg: 'Nada pra trocar: o texto já tinha saído ou o novo já está no anúncio.' };
   return { ok: true, n: n };
 }
 // desfaz só o que recomendação aplicada sozinha pelo Google fez nesta campanha nos últimos 14 dias
@@ -280,6 +280,23 @@ function desfazer(c, itens) {
     var gt = it.hasNext() ? String(((it.next().campaign || {}).geoTargetTypeSetting || {}).positiveGeoTargetType || '') : '';
     if (gt !== 'PRESENCE') {
       r = AdsApp.mutate({ campaignOperation: { update: { resourceName: 'customers/' + cid + '/campaigns/' + id, geoTargetTypeSetting: { positiveGeoTargetType: 'PRESENCE' } }, updateMask: 'geo_target_type_setting.positive_geo_target_type' } });
+      if (!r.isSuccessful()) return { ok: false, msg: 'O Google recusou: ' + String(r.getErrorMessages().join('; ')).slice(0, 200) };
+      feito++;
+    }
+  }
+  if (quer.sem_aimax) {
+    // v25: desliga o AI Max para Pesquisa na campanha; com personalização de texto ou expansão de URL ligadas, o Google pede desligar as duas junto
+    var am = false, auto = [];
+    try {
+      it = AdsApp.search('SELECT campaign.ai_max_setting.enable_ai_max, campaign.asset_automation_settings FROM campaign WHERE campaign.id = ' + id);
+      var cm = it.hasNext() ? (it.next().campaign || {}) : {};
+      am = !!((cm.aiMaxSetting || {}).enableAiMax);
+      auto = (cm.assetAutomationSettings || []).filter(function (x) { return x && x.assetAutomationStatus === 'OPTED_IN' && /^(TEXT_ASSET_AUTOMATION|FINAL_URL_EXPANSION_TEXT_ASSET_AUTOMATION)$/.test(String(x.assetAutomationType || '')); });
+    } catch (x) { return { ok: false, msg: 'Não consegui ler o AI Max da campanha: ' + String(x && x.message || x).slice(0, 160) }; }
+    if (am) {
+      var up = { resourceName: 'customers/' + cid + '/campaigns/' + id, aiMaxSetting: { enableAiMax: false } }, mk = 'ai_max_setting.enable_ai_max';
+      if (auto.length) { up.assetAutomationSettings = [{ assetAutomationType: 'TEXT_ASSET_AUTOMATION', assetAutomationStatus: 'OPTED_OUT' }, { assetAutomationType: 'FINAL_URL_EXPANSION_TEXT_ASSET_AUTOMATION', assetAutomationStatus: 'OPTED_OUT' }]; mk += ',asset_automation_settings'; }
+      r = AdsApp.mutate({ campaignOperation: { update: up, updateMask: mk } });
       if (!r.isSuccessful()) return { ok: false, msg: 'O Google recusou: ' + String(r.getErrorMessages().join('; ')).slice(0, 200) };
       feito++;
     }
@@ -637,6 +654,8 @@ function rastreio() {
   try {
     it = AdsApp.search('SELECT customer.auto_tagging_enabled FROM customer');
     if (it.hasNext()) out.push(['__auto', (it.next().customer || {}).autoTaggingEnabled ? 1 : 0]);
+    var EV = envioVendas();
+    if (EV) out.push(EV);
     it = AdsApp.search('SELECT segments.conversion_action_name, metrics.conversions FROM campaign WHERE segments.date DURING LAST_30_DAYS AND metrics.conversions > 0');
     while (it.hasNext()) { r = it.next(); var nm = String((r.segments || {}).conversionActionName || ''); if (nm) conv[nm] = (conv[nm] || 0) + Number((r.metrics || {}).conversions || 0); }
     it = AdsApp.search("SELECT conversion_action.name, conversion_action.category, conversion_action.primary_for_goal, conversion_action.type FROM conversion_action WHERE conversion_action.status = 'ENABLED' LIMIT 25");
@@ -647,6 +666,31 @@ function rastreio() {
     }
   } catch (x) { Logger.log('Não consegui ler o rastreio das vendas: ' + (x && x.message || x)); return null; }
   return out;
+}
+
+// venda devolvida que o Google não contou: resumo de envio da ação ZenSpy - Compra nos últimos 7 dias
+// ['__envio', status, contadas, recusadas, em análise, [[erro, fração], até 3]]; null sem envio ou se a conta não deixar ler
+// (developers.google.com/google-ads/api/docs/conversions/upload-summaries)
+function envioVendas() {
+  var P = 'offline_conversion_upload_conversion_action_summary', it, ok = 0, fa = 0, pe = 0, st = '', E = {}, tem = false, RUIM = { NEEDS_ATTENTION: 2, EXCELLENT: 1 };
+  try {
+    it = AdsApp.search('SELECT ' + P + '.conversion_action_name, ' + P + '.status, ' + P + '.daily_summaries, ' + P + '.alerts, ' + P + '.successful_event_count, ' + P + '.total_event_count, ' + P + '.pending_event_count FROM ' + P);
+    while (it.hasNext()) {
+      var s = it.next().offlineConversionUploadConversionActionSummary || {}, D = s.dailySummaries || [], A = s.alerts || [], i;
+      if (String(s.conversionActionName || '') !== CONV) continue;
+      tem = true;
+      if ((RUIM[s.status] || 0) >= (RUIM[st] || 0)) st = String(s.status || '');
+      if (D.length) for (i = 0; i < D.length; i++) { ok += Number(D[i].successfulCount || 0); fa += Number(D[i].failedCount || 0); pe += Number(D[i].pendingCount || 0); }
+      else { var t = Number(s.totalEventCount || 0), o = Number(s.successfulEventCount || 0), q = Number(s.pendingEventCount || 0); ok += o; pe += q; fa += Math.max(0, t - o - q); }
+      for (i = 0; i < A.length; i++) {
+        var er = A[i].error || {}, k = Object.keys(er)[0], c = k ? String(er[k] || '') : '', f = Number(A[i].errorPercentage || 0);
+        if (/^[A-Z_0-9]{1,30}$/.test(c) && f >= 0 && (!E[c] || E[c] < f)) E[c] = Math.min(1, f);
+      }
+    }
+  } catch (x) { Logger.log('Não consegui ler o resumo de envio das vendas: ' + (x && x.message || x)); return null; }
+  if (!tem) return null;
+  var L = Object.keys(E).map(function (c) { return [c, Math.round(E[c] * 1000) / 1000]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3);
+  return ['__envio', st, ok, fa, pe, L];
 }
 
 // custo, cliques e vendas dos últimos 30 dias por campanha ativa e faixa do dia, no fuso da conta:
@@ -819,10 +863,14 @@ function main() {
     r = it.next();
     kw.push([r.segments.date, r.campaign.name, r.adGroupCriterion.keyword.text, r.adGroupCriterion.keyword.matchType, n(r.metrics.clicks), n(r.metrics.costMicros) / 1e6, n(r.metrics.conversions), n(r.metrics.impressions)]);
   }
-  it = AdsApp.search("SELECT segments.date, campaign.name, search_term_view.search_term, segments.search_term_match_type, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions FROM search_term_view WHERE segments.date DURING LAST_14_DAYS AND metrics.cost_micros > 0");
+  // v25: o termo que veio do AI Max (ampla do AI Max ou sem palavra-chave) vem marcado; se a conta não aceitar o campo, lê como antes
+  var origem = true;
+  try { it = AdsApp.search("SELECT segments.date, campaign.name, search_term_view.search_term, segments.search_term_match_type, segments.search_term_match_source, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions FROM search_term_view WHERE segments.date DURING LAST_14_DAYS AND metrics.cost_micros > 0"); }
+  catch (e) { origem = false; it = AdsApp.search("SELECT segments.date, campaign.name, search_term_view.search_term, segments.search_term_match_type, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions FROM search_term_view WHERE segments.date DURING LAST_14_DAYS AND metrics.cost_micros > 0"); }
   while (it.hasNext() && termo.length < 5000) {
     r = it.next();
-    termo.push([r.segments.date, r.campaign.name, r.searchTermView.searchTerm, r.segments.searchTermMatchType, n(r.metrics.clicks), n(r.metrics.costMicros) / 1e6, n(r.metrics.conversions), n(r.metrics.impressions)]);
+    var fonte = origem ? String(r.segments.searchTermMatchSource || '') : '';
+    termo.push([r.segments.date, r.campaign.name, r.searchTermView.searchTerm, /^AI_MAX_(BROAD_MATCH|KEYWORDLESS)$/.test(fonte) ? fonte : r.segments.searchTermMatchType, n(r.metrics.clicks), n(r.metrics.costMicros) / 1e6, n(r.metrics.conversions), n(r.metrics.impressions)]);
   }
   var conv = aplica ? convStatus() : 'nao';
   var R = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), aplica: aplica, conv: conv, moeda: moeda, camp: camp, kw: kw, termo: termo });
@@ -881,7 +929,7 @@ function main() {
 }
 
 // linhas gravadas -> o mesmo formato que o Piloto tira do .csv ({tipo, linhas, moeda, temDia, temConv})
-const MATCH={EXACT:'Exact',PHRASE:'Phrase',BROAD:'Broad',NEAR_EXACT:'Exact (close variant)',NEAR_PHRASE:'Phrase (close variant)'};
+const MATCH={EXACT:'Exact',PHRASE:'Phrase',BROAD:'Broad',NEAR_EXACT:'Exact (close variant)',NEAR_PHRASE:'Phrase (close variant)',AI_MAX_BROAD_MATCH:'AI Max (broad)',AI_MAX_KEYWORDLESS:'AI Max (keywordless)'};
 export function paraRelatorio(rows,rel,campanhas){
   const L=(rows||[]).filter(r=>r.rel===rel&&(!campanhas||campanhas.includes(r.campanha)));
   if(!L.length)return null;
