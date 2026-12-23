@@ -6,6 +6,7 @@ import {esc} from './util.js';
 
 // tópico da política do Google (ex.: DESTINATION_NOT_WORKING) -> motivo do Socorro (js/socorro.js)
 const MAPA=[
+  [/COMPROMIS|MALWARE|MALICIOUS|UNWANTED_SOFTWARE|HACKED/,'infectado','Site infectado ou invadido (tem código de outra pessoa na página)','Compromised sites'],
   [/DESTINATION/,'destino','Destino (página não funciona, não abre no celular ou não bate com o anúncio)','Destination requirements'],
   [/CIRCUMVENT|CLOAK/,'evasao','Evasão de sistemas','Circumventing systems'],
   [/UNACCEPTABLE_BUSINESS/,'praticas','Práticas comerciais inaceitáveis','Unacceptable business practices'],

@@ -31,7 +31,7 @@
 // ajusta a meta de CPA da campanha (1x a cada 7 dias, entre a meta final e a comissão) e devolve {resultados_metas}.
 // "Verify JWT" DESLIGADO (o Script do Google Ads não tem JWT do Supabase; a chave no endereço é a senha).
 // Sem segredo novo e sem custo (plano grátis: 500 mil chamadas por mês; 1 chamada por assinante por dia).
-import { linhas, campanhas, envio, moedaOk, paraScript, tiposFora, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS, paraFreio, resultadosFreio, MAX_FREIOS, precisaCompleto, politicas, assinaturaPol, mudancas, assinaturaMud, foraPais, aparelhos, horarios, rastreio, redes, qualidadeKw, recursos, paradas, funil, refazLink, pararFunil, paraAcel, resultadosAcel, MAX_ACEL, paraRetirada, MAX_RETIRAR, paraMeta, resultadosMeta, MAX_METAS } from "./logica.ts";
+import { linhas, campanhas, envio, moedaOk, paraScript, tiposFora, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS, paraFreio, resultadosFreio, MAX_FREIOS, precisaCompleto, politicas, assinaturaPol, mudancas, assinaturaMud, foraPais, aparelhos, horarios, rastreio, redes, qualidadeKw, recursos, paradas, funil, refazLink, pararFunil, invNovos, paginas, urlsPag, MAX_PAG, paraAcel, resultadosAcel, MAX_ACEL, paraRetirada, MAX_RETIRAR, paraMeta, resultadosMeta, MAX_METAS } from "./logica.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -170,7 +170,7 @@ async function gravarPoliticas(email: string, P: any[]) {
   await rest(`gestor_dias?email=eq.${e}&rel=eq.pol`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   if (P.length) await rest("gestor_dias?on_conflict=email,rel,dia,campanha,txt,corresp", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(P) });
 }
-const V17 = /^v(1[7-9]|[2-9]\d|\d{3,})(\D|$)/; const V18 = /^v(1[8-9]|[2-9]\d|\d{3,})(\D|$)/; const V19 = /^v(19|[2-9]\d|\d{3,})(\D|$)/; const V20 = /^v([2-9]\d|\d{3,})(\D|$)/; const V21 = /^v(2[1-9]|[3-9]\d|\d{3,})(\D|$)/; const V22 = /^v(2[2-9]|[3-9]\d|\d{3,})(\D|$)/; const V23 = /^v(2[3-9]|[3-9]\d|\d{3,})(\D|$)/; const V24 = /^v(2[4-9]|[3-9]\d|\d{3,})(\D|$)/; const V25 = /^v(2[5-9]|[3-9]\d|\d{3,})(\D|$)/;
+const V17 = /^v(1[7-9]|[2-9]\d|\d{3,})(\D|$)/; const V18 = /^v(1[8-9]|[2-9]\d|\d{3,})(\D|$)/; const V19 = /^v(19|[2-9]\d|\d{3,})(\D|$)/; const V20 = /^v([2-9]\d|\d{3,})(\D|$)/; const V21 = /^v(2[1-9]|[3-9]\d|\d{3,})(\D|$)/; const V22 = /^v(2[2-9]|[3-9]\d|\d{3,})(\D|$)/; const V23 = /^v(2[3-9]|[3-9]\d|\d{3,})(\D|$)/; const V24 = /^v(2[4-9]|[3-9]\d|\d{3,})(\D|$)/; const V25 = /^v(2[5-9]|[3-9]\d|\d{3,})(\D|$)/; const V26 = /^v(2[6-9]|[3-9]\d|\d{3,})(\D|$)/;
 // gasto com gente fora do local escolhido (Script v17): troca as linhas 'geo' do assinante a cada chamada leve
 async function gravarForaPais(email: string, P: any[], rel = "geo") {
   const e = enc(email);
@@ -187,7 +187,20 @@ async function gravarMudancas(email: string, P: any[]) {
   if (P.length) await rest("gestor_dias?on_conflict=email,rel,dia,campanha,txt,corresp", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(P) });
 }
 async function linhasFunil(email: string) {
-  return (await rest(`gestor_dias?email=eq.${enc(email)}&rel=eq.lnk&select=campanha,txt,corresp,cliques,conv,imp`)) || [];
+  return (await rest(`gestor_dias?email=eq.${enc(email)}&rel=eq.lnk&select=campanha,txt,corresp,cliques,conv,imp,estado`)) || [];
+}
+// radar das páginas no ar (ideia 112): md5 de cada página guardada, pro Script só mandar a que mudou
+async function hashesPag(email: string) {
+  const A = (await rest(`gestor_paginas?email=eq.${enc(email)}&select=url,hash&limit=${MAX_PAG * 3}`)) || [];
+  return Object.fromEntries(A.map((r: any) => [String(r.url), String(r.hash)]));
+}
+async function gravarPaginas(email: string, pag: unknown, urls: unknown, funilL: unknown) {
+  const U = urlsPag(urls);
+  if (!U) return;
+  const P = paginas(pag, email, funilL);
+  if (P.length) await rest("gestor_paginas?on_conflict=email,url", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(P) });
+  const fora = U.length ? `&url=not.in.(${U.map((u) => '"' + u.replace(/["\\]/g, "") + '"').map(enc).join(",")})` : "";
+  await rest(`gestor_paginas?email=eq.${enc(email)}${fora}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
 }
 async function freiosDe(email: string, moeda: string) {
   const A = (await rest(`gestor_freios?email=eq.${enc(email)}&estado=eq.armado&select=id,campanhas,limite,comissao,moeda,desde,estado&order=id.asc&limit=${MAX_FREIOS}`)) || [];
@@ -321,17 +334,21 @@ Deno.serve(async (req) => {
     }
     let VL: any[] = [];
     if (V11.test(String(b.versao || ""))) VL = await linhasFunil(email).catch(() => []);
-    return json({ ok: true, leve: true, completo, freios, refaz_link: refazLink(VL), tem_funil: VL.length > 0 });
+    let pagHash: Record<string, string> | undefined;
+    if (V26.test(String(b.versao || ""))) pagHash = await hashesPag(email).catch(() => undefined);   // sem a tabela: o Script não manda página
+    return json({ ok: true, leve: true, completo, freios, refaz_link: refazLink(VL), tem_funil: VL.length > 0, ...(pagHash ? { pag_hash: pagHash } : {}) });
   }
   if (b && Array.isArray(b.funil) && V11.test(String(b.versao || ""))) {   // Script v11: página e link de cada campanha ativa
-    let parar: any[] = [];
+    let parar: any[] = [], inv: any[] = [];
     try {
       const velhas = await linhasFunil(email), P = funil(b.funil, email, moedaOk(b.moeda), velhas) || [];
       await rest(`gestor_dias?email=eq.${enc(email)}&rel=eq.lnk`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
       if (P.length) await rest("gestor_dias?on_conflict=email,rel,dia,campanha,txt,corresp", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(P) });
       if (b.aplica === true) parar = pararFunil(await freiosDe(email, moedaOk(b.moeda)), P);
+      inv = invNovos(P, velhas);
     } catch { return json({ ok: false, erro: "Não consegui gravar a conferência da página agora." }, 503); }
-    return json({ ok: true, funil: true, parar });
+    if (Array.isArray(b.pag_urls) && V26.test(String(b.versao || ""))) await gravarPaginas(email, b.pag, b.pag_urls, b.funil).catch(() => {});   // radar das páginas: falha não derruba o funil
+    return json({ ok: true, funil: true, parar, inv });
   }
   if (b && (Array.isArray(b.resultados) || Array.isArray(b.resultados_camp) || Array.isArray(b.resultados_freios) || Array.isArray(b.resultados_acel) || Array.isArray(b.resultados_metas) || (b.resultados_retiradas && typeof b.resultados_retiradas === "object") || (b.resultados_vendas && typeof b.resultados_vendas === "object")) && !b.kw && !b.termo && !b.camp) {   // segunda chamada: o que o Script conseguiu aplicar
     const R = resultados(b.resultados), RC = resultados(b.resultados_camp).map((r) => ({ ...r, estado: r.estado === "aplicada" ? "criada" : r.estado }));

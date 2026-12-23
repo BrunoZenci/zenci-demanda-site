@@ -458,6 +458,11 @@ const barrou = (c: number) => c === 401 || c === 403 || c === 429 || c === 503;
 const urlOk = (u: unknown) => { const s = String(u || "").trim(); return /^https?:\/\/[^\s<>"']{3,}$/i.test(s) ? s.replace(/[?#].*$/, "").slice(0, 160) : ""; };
 const hostOk = (h: unknown) => { const s = String(h || "").toLowerCase().trim(); return /^[a-z0-9.-]{3,80}$/.test(s) ? s : ""; };
 const cod = (x: unknown) => { const v = Number(x); return Number.isInteger(v) && v >= 0 && v < 1000 ? v : null; };
+// Script v26: 7º item = sinais de site invadido no código da página (m d c e i s h, ver js/gestorauto.js invasao);
+// vira estado = "inf:" + letras na linha 'lnk' (coluna que o funil não usava; sem SQL novo)
+const SINAIS = "mdceish";
+export const sinaisInv = (x: unknown) => Array.isArray(x) ? [...new Set(x.map((c) => String(c)).filter((c) => c.length === 1 && SINAIS.includes(c)))].sort((a, b) => SINAIS.indexOf(a) - SINAIS.indexOf(b)) : [];
+export const invDe = (estado: unknown) => /^inf:[a-z]+$/.test(String(estado || "")) ? String(estado).slice(4).split("") : [];
 export function funil(L: unknown, email: string, moeda: string, velhas: any[] = [], hoje = new Date(), em = hoje.toISOString()) {
   if (!Array.isArray(L)) return null;
   const dia = hoje.toISOString().slice(0, 10), V = new Map<string, any>(), M = new Map<string, any>();
@@ -479,10 +484,41 @@ export function funil(L: unknown, email: string, moeda: string, velhas: any[] = 
     const antes = v && FORA.has(v.corresp) && v.corresp === estado ? (+v.cliques || 0) : 0;
     const seguidas = FORA.has(estado) ? (conferiu ? antes + 1 : Math.max(antes, 1)) : 0;
     const conv = ca !== null ? ca : (conferiu || !v ? 0 : +v.conv || 0);
-    M.set(k, { email, rel: "lnk", dia, campanha, txt: (url + (host ? " -> " + host : "")).slice(0, 200), corresp: estado, cliques: seguidas, custo: 0, conv, imp: cp, moeda, em });
+    const si = cp >= 200 && cp < 300 ? sinaisInv(r[6]) : [];
+    M.set(k, { email, rel: "lnk", dia, campanha, txt: (url + (host ? " -> " + host : "")).slice(0, 200), corresp: estado, cliques: seguidas, custo: 0, conv, imp: cp, moeda, em, estado: si.length ? "inf:" + si.join("") : "" });
   }
   return [...M.values()];
 }
+// sinal de invasão que não estava na leitura anterior da mesma página -> o Script põe no e-mail (1x, não toda hora)
+export function invNovos(P: any[], velhas: any[] = []) {
+  const V = new Map<string, string[]>();
+  for (const r of velhas || []) V.set(String(r.campanha) + "|" + String(r.txt || "").split(" -> ")[0], invDe(r.estado));
+  const out: { campanha: string; pagina: string; sinais: string[] }[] = [];
+  for (const r of P || []) {
+    const s = invDe(r.estado), pagina = String(r.txt || "").split(" -> ")[0], antes = V.get(String(r.campanha) + "|" + pagina) || [];
+    const novos = s.filter((c) => !antes.includes(c));
+    if (novos.length) out.push({ campanha: r.campanha, pagina, sinais: s });
+  }
+  return out.slice(0, 10);
+}
+// Radar das páginas no ar (supabase/gestor_paginas.sql, ideia 112): o Script v26 manda {pag:[[url, md5, html enxuto]]}
+// só da página cujo código mudou (compara com pag_hash da chamada leve) e {pag_urls:[...]} com todas as páginas
+// conferidas agora; a função troca a cópia e apaga a de página que saiu do ar nas campanhas.
+export const MAX_PAG = 10, MAX_HTML = 150000;
+export function paginas(L: unknown, email: string, funilL: unknown = [], em = new Date().toISOString()) {
+  if (!Array.isArray(L)) return [];
+  const C = new Map<string, Set<string>>();
+  if (Array.isArray(funilL)) for (const r of funilL.slice(0, MAX_FUN)) if (Array.isArray(r)) { const u = urlOk(r[1]), c = limpa(r[0], 255); if (u && c) (C.get(u) || C.set(u, new Set()).get(u)!).add(c); }
+  const M = new Map<string, any>();
+  for (const r of L.slice(0, MAX_PAG)) {
+    if (!Array.isArray(r)) continue;
+    const url = urlOk(r[0]), hash = String(r[1] || "").toLowerCase(), html = typeof r[2] === "string" ? r[2] : "";
+    if (!url || !/^[0-9a-f]{32}$/.test(hash) || !html.trim() || html.length > MAX_HTML || M.has(url)) continue;
+    M.set(url, { email, url, hash, html, campanhas: [...(C.get(url) || [])].join(", ").slice(0, 500), mudou_em: em, em });
+  }
+  return [...M.values()];
+}
+export const urlsPag = (L: unknown) => Array.isArray(L) ? [...new Set(L.slice(0, MAX_FUN).map(urlOk).filter(Boolean))] : null;
 // link ruim na última leitura: o Script confere o link de novo na próxima hora (não espera o dia seguinte)
 export const refazLink = (velhas: any[]) => (velhas || []).some((r) => r && (r.corresp === "link" || r.corresp === "oferta"));
 // campanhas de freio armado com a página ou o link fora do ar em 2+ conferências seguidas -> o Script pausa só essas

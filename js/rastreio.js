@@ -19,7 +19,7 @@
 // e secundárias).
 // Ligado com config rasAuto.
 import {esc} from './util.js';
-import {NOME_CONV} from './gestorauto.js?v=28';
+import {NOME_CONV} from './gestorauto.js?v=30';
 
 const COMPRA=new Set(['PURCHASE','STORE_SALE']);
 const NOME_CAT={PAGE_VIEW:'visita à página',OUTBOUND_CLICK:'clique pra fora',ENGAGEMENT:'engajamento',ADD_TO_CART:'adição ao carrinho',BEGIN_CHECKOUT:'início do checkout',DEFAULT:'outra',SIGNUP:'cadastro',LEAD:'lead',SUBMIT_LEAD_FORM:'formulário',CONTACT:'contato',PHONE_CALL_LEAD:'ligação',DOWNLOAD:'download',BOOK_APPOINTMENT:'agendamento',REQUEST_QUOTE:'pedido de orçamento',GET_DIRECTIONS:'rota',SUBSCRIBE_PAID:'assinatura',IMPORTED_LEAD:'lead importado',QUALIFIED_LEAD:'lead qualificado',CONVERTED_LEAD:'lead convertido',STORE_VISIT:'visita à loja'};

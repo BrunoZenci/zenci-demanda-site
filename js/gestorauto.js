@@ -75,7 +75,7 @@ const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zen
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v25';
+export const VERSAO='v26';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -142,6 +142,8 @@ function avisosDe(o) {   // o que vale um e-mail, só do que o script fez agora
     return '';
   }
   for (i = 0; i < o.rf.length; i++) if (o.rf[i].disparou) L.push('⛔ Pausei' + em(o.F, o.rf[i].id) + ': ' + String(o.rf[i].msg).replace(/^funil:[a-z]+: /, ''));
+  var IN = { m: 'minerador de moeda', d: 'desvio de quem vem do Google', c: 'código que copia cartão', e: 'script embaralhado', i: 'quadro escondido de outro site', s: 'link de cassino ou remédio', h: '"hacked by" na página' };
+  for (i = 0; i < (o.inv || []).length && i < 5; i++) if (o.inv[i] && o.inv[i].pagina) L.push('🧹 Sinal de site invadido na página ' + limpa(o.inv[i].pagina) + (o.inv[i].campanha ? ' (' + limpa(o.inv[i].campanha) + ')' : '') + ': ' + [].concat(o.inv[i].sinais || []).map(function (x) { return IN[x] || ''; }).filter(function (x) { return x; }).join(', ') + '. Se não foi você que pôs, abre o Socorro do ZenSpy > Site infectado e cola o código da página: ele aponta o trecho e devolve limpa, antes que o Google reprove o anúncio.');
   for (i = 0; i < o.res.length; i++) L.push((o.res[i].ok ? '✅ Ordem aplicada: ' : '⚠ Não consegui aplicar a ordem: ') + o.res[i].msg);
   for (i = 0; i < o.rc.length; i++) L.push((o.rc[i].ok ? '🚀 ' : '⚠ Campanha não criada: ') + o.rc[i].msg);
   if (o.rv) L.push((o.rv.ok ? '💵 ' : '⚠ Vendas não subiram: ') + o.rv.msg);
@@ -798,22 +800,53 @@ function linkAfiliado(html, pagina) {
   }
   return rede;
 }
-function funil(comLink) {
-  var out = [], vistas = {}, it, r, P, L, u, p, al;
+// sinais de site invadido no código da página que o funil já abriu (mesma régua do Socorro, js/infeccao.js, só os fortes):
+// m minerador, d desvio de quem vem do buscador, c código que copia cartão, e script embaralhado, i quadro escondido de
+// outro site, s link de cassino ou remédio pra outro site, h "hacked by". Só olha o HTML: não muda o pedido nem o robô.
+var INV_MIN = /coinhive|cryptonight|coinimp|webminer|crypto-?loot|minero\\.cc|coin-?hive|monerominer|jsecoin/i;
+var INV_SPAM = /\\b(casino|cassino|slot ?gacor|judi|togel|poker online|bet365|viagra|cialis|levitra|kamagra|porn|escort|payday loan|replica watches)\\b/i;
+var INV_OK = /(^|\\.)(google|googletagmanager|doubleclick|googlesyndication|gstatic|youtube|youtube-nocookie|vimeo|wistia|facebook|tiktok|bing|clarity|hotjar|cloudflare|clickbank|maxweb|buygoods|digistore24)\\.[a-z.]+$/;
+function invasao(html, pagina) {
+  var t = String(html || ''), c = [], casa = hostDe(pagina).replace(/^www\\./, ''), js = (t.match(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi) || []).join('\\n').slice(0, 400000), i, h, m;
+  function fora(u) { var x = hostDe(u).replace(/^www\\./, ''); return !!x && x !== casa && x.slice(-casa.length - 1) !== '.' + casa && !INV_OK.test(x); }
+  if (INV_MIN.test(js)) c.push('m');
+  if (/document\\.referrer[\\s\\S]{0,400}(google|bing|yahoo|duckduckgo|yandex)[\\s\\S]{0,400}(location(\\.href)?\\s*=[^=]|location\\.(replace|assign)\\s*\\(|window\\.open\\s*\\()/i.test(js)) c.push('d');
+  if (/(cc_?num|card_?number|cardnumber|cc-number|\\bcvv\\b|\\bcvc\\b|cc_?exp)[\\s\\S]{0,600}(XMLHttpRequest|fetch\\s*\\(|sendBeacon|new\\s+Image\\s*\\()/i.test(js)) c.push('c');
+  if (/\\beval\\s*\\(\\s*(atob|unescape|String\\.fromCharCode|function\\s*\\(\\s*p\\s*,\\s*a\\s*,\\s*c\\s*,\\s*k\\s*,\\s*e)|document\\.write\\s*\\(\\s*(unescape|atob|String\\.fromCharCode)/i.test(js)) c.push('e');
+  var F = t.match(/<iframe\\b[^>]*>/gi) || [];
+  for (i = 0; i < F.length && i < 50; i++) {
+    h = /src\\s*=\\s*["']?([^"'\\s>]+)/i.exec(F[i]);
+    if (h && /^https?:/i.test(h[1]) && fora(h[1]) && /(width|height)\\s*=\\s*["']?[01]["'\\s>\\/]|display\\s*:\\s*none|visibility\\s*:\\s*hidden/i.test(F[i])) { c.push('i'); break; }
+  }
+  var A = /<a\\b[^>]*href\\s*=\\s*["'](https?:[^"']+)["'][^>]*>([\\s\\S]{0,200}?)<\\/a>/gi, k = 0;
+  while ((m = A.exec(t)) && k++ < 600) if (fora(m[1]) && INV_SPAM.test(m[2].replace(/<[^>]*>/g, ' '))) { c.push('s'); break; }
+  if (/hacked\\s+by\\b/i.test(t.replace(/<script\\b[\\s\\S]*?<\\/script>/gi, ''))) c.push('h');
+  return c;
+}
+// radar das páginas no ar (ideia 112): cópia enxuta da página (sem comentário, estilo, svg e imagem embutida) e o md5
+// dela; só vai pro ZenSpy a que mudou desde a última (pag_hash da chamada leve), até 10 por execução
+var PAGS = [], PAGU = [];
+function enxugar(t) { return String(t || '').replace(/<!--[\\s\\S]*?-->/g, '').replace(/<style\\b[\\s\\S]*?<\\/style>/gi, '').replace(/<svg\\b[\\s\\S]*?<\\/svg>/gi, '<svg></svg>').replace(/(src|href|srcset)\\s*=\\s*(["'])data:[^"']*\\2/gi, '$1=$2data:$2').replace(/[ \\t\\r]+/g, ' ').replace(/\\n\\s*\\n+/g, '\\n').slice(0, 150000); }
+function md5(t) { var b = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, t, Utilities.Charset.UTF_8), h = ''; for (var i = 0; i < b.length; i++) h += (((b[i] + 256) % 256) + 256).toString(16).slice(1); return h; }
+function funil(comLink, H) {
+  var out = [], vistas = {}, it, r, P, L, u, p, al, iv;
   try {
     it = AdsApp.search("SELECT campaign.name, ad_group_ad.ad.final_urls FROM ad_group_ad WHERE ad_group_ad.status = 'ENABLED' AND ad_group.status = 'ENABLED' AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
     while (it.hasNext() && out.length < 30) {
       r = it.next(); u = String(((r.adGroupAd && r.adGroupAd.ad && r.adGroupAd.ad.finalUrls) || [])[0] || '').replace(/[?#].*$/, '');
       if (!/^https?:\\/\\//i.test(u) || vistas[r.campaign.name + '|' + u]) continue;
       vistas[r.campaign.name + '|' + u] = 1;
+      if (H && PAGU.indexOf(u.slice(0, 160)) < 0) PAGU.push(u.slice(0, 160));
       P = seguir(u, 5);
       if (P.c < 200 || P.c >= 300) { out.push([r.campaign.name, u, P.c, null, null, false]); continue; }
+      iv = invasao(P.t, P.u);
+      if (H && PAGS.length < 10) { var ex = enxugar(P.t), hh = ex.replace(/\\s/g, '') ? md5(ex) : ''; if (hh && H[u.slice(0, 160)] !== hh && !PAGS.some(function (x) { return x[0] === u.slice(0, 160); })) PAGS.push([u.slice(0, 160), hh, ex]); }
       al = linkAfiliado(P.t, P.u);
-      if (!al) { out.push([r.campaign.name, u, P.c, '', null, false]); continue; }
-      if (!comLink) { out.push([r.campaign.name, u, P.c, hostDe(al), null, false]); continue; }
+      if (!al) { out.push([r.campaign.name, u, P.c, '', null, false, iv]); continue; }
+      if (!comLink) { out.push([r.campaign.name, u, P.c, hostDe(al), null, false, iv]); continue; }
       if (/hop\\.clickbank\\.net/i.test(hostDe(al))) al = /[?&]tid=/i.test(al) ? al.replace(/([?&]tid=)[^&#]*/i, '$1zscheck') : al + (al.indexOf('?') >= 0 ? '&' : '?') + 'tid=zscheck';
       L = seguir(al, 8);
-      out.push([r.campaign.name, u, P.c, hostDe(al), L.c, ENCERRADA.test(L.t)]);
+      out.push([r.campaign.name, u, P.c, hostDe(al), L.c, ENCERRADA.test(L.t), iv]);
     }
   } catch (e) { Logger.log('Não consegui conferir as páginas: ' + (e && e.message || e)); return null; }
   for (var i = 0; i < out.length; i++) if (out[i][2] < 200 || out[i][2] >= 400 || (out[i][4] !== null && (out[i][4] < 200 || out[i][4] >= 400))) Logger.log('Funil: ' + out[i][0] + ' (' + out[i][1] + ') respondeu ' + out[i][2] + (out[i][4] !== null ? ', link ' + out[i][4] : '') + '.');
@@ -824,17 +857,18 @@ function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
   var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios(), ras: rastreio(), net: redes(), qs: qualidadeKw(), tit: recursosAnuncio(), apa: paradas() });
-  var F = (aplica && R0 && R0.freios) || [], rf = [], PA0 = [];
+  var F = (aplica && R0 && R0.freios) || [], rf = [], PA0 = [], IV0 = [];
   for (var f = 0; f < F.length && f < 20; f++) {
     var z;
     try { z = frear(F[f]); } catch (e) { z = { id: F[f].id, perda: null, disparou: false, msg: String(e && e.message || e).slice(0, 200) }; }
     Logger.log('Freio ' + F[f].id + ': ' + z.msg);
     rf.push(z);
   }
-  var FU = R0 ? funil(R0.completo !== false || R0.refaz_link === true) : null;
-  if (FU && (FU.length || R0.tem_funil === true)) {   // sem campanha ativa e sem aviso velho: nem chama
-    var RF = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), aplica: aplica, moeda: moeda, funil: FU }), PA = (aplica && RF && RF.parar) || [];
-    PA0 = PA;
+  var HP = R0 && R0.pag_hash && typeof R0.pag_hash === 'object' ? R0.pag_hash : null;
+  var FU = R0 ? funil(R0.completo !== false || R0.refaz_link === true, HP) : null;
+  if (FU && (FU.length || R0.tem_funil === true || (HP && Object.keys(HP).length))) {   // sem campanha ativa e sem aviso velho: nem chama
+    var RF = enviar(HP ? { versao: '${VERSAO}' + (aplica ? '-aplica' : ''), aplica: aplica, moeda: moeda, funil: FU, pag: PAGS, pag_urls: PAGU } : { versao: '${VERSAO}' + (aplica ? '-aplica' : ''), aplica: aplica, moeda: moeda, funil: FU }), PA = (aplica && RF && RF.parar) || [];
+    PA0 = PA; IV0 = (RF && RF.inv) || [];
     for (var pa = 0; pa < PA.length && pa < 20; pa++) {
       var CP = campanhasPorNome(PA[pa].campanhas || []), np = 0;
       for (var q = 0; q < CP.length; q++) if (CP[q].isEnabled()) { CP[q].pause(); np++; }
@@ -848,7 +882,7 @@ function main() {
   }
   if (R0 && R0.completo === false) {   // o resumo do dia já foi: nesta hora, só o freio
     if (rf.length) enviar({ resultados_freios: rf });
-    avisar(avisosDe({ rf: rf, F: F.concat(PA0), res: [], rc: [], rv: null, rr: null, ra: [], rm: [], pol: null }));
+    avisar(avisosDe({ rf: rf, F: F.concat(PA0), res: [], rc: [], rv: null, rr: null, ra: [], rm: [], pol: null, inv: IV0 }));
     Logger.log('O resumo de hoje já foi. Nesta execução só conferi o freio.');
     return;
   }
@@ -923,7 +957,7 @@ function main() {
     rm.push(zm);
   }
   if (res.length || rc.length || rv || rr || rf.length || ra.length || rm.length) enviar({ resultados: res, resultados_camp: rc, resultados_vendas: rv, resultados_retiradas: rr, resultados_freios: rf, resultados_acel: ra, resultados_metas: rm });
-  avisar(avisosDe({ rf: rf, F: F.concat(PA0), res: res, rc: rc, rv: rv, rr: rr, ra: ra, rm: rm, AC: AC, MT: MT, pol: POL }));
+  avisar(avisosDe({ rf: rf, F: F.concat(PA0), res: res, rc: rc, rv: rv, rr: rr, ra: ra, rm: rm, AC: AC, MT: MT, pol: POL, inv: IV0 }));
 }
 `;
 }

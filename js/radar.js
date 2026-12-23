@@ -6,6 +6,7 @@
 // privacidade e de contato).
 // Tudo roda no navegador: o código é lido com DOMParser, que não executa script nem carrega imagem,
 // e nada sai daqui. É uma régua de cautela, não a palavra do Google.
+import {acharInfeccao} from './infeccao.js?v=1';
 import {$,esc,fmt} from './util.js';
 import {R} from './checador.js?v=4';
 
@@ -82,6 +83,10 @@ export function radar(entrada,nome=''){
     if(/eval\s*\(\s*(?:atob|unescape|decodeURIComponent|function\s*\(p,a,c,k,e)|document\.write\s*\(\s*(?:unescape|atob)/i.test(js))
       A.push(p('r','Código embaralhado','Script escondido com eval/atob ou document.write(unescape). O revisor do Google vê como tentativa de esconder o que a página faz.','Tira o script ou usa a versão legível dele.'));
 
+    // sinais de site invadido (js/infeccao.js): o que não é embaralhado, que já tem linha própria acima
+    const inv=acharInfeccao(src);
+    if(inv&&!inv.erro)for(const x of inv.achados.filter(x=>x.nivel==='r'&&!/embaralhado/i.test(x.titulo)).slice(0,4))
+      A.push(p('r','Sinal de site invadido: '+x.titulo,x.motivo,'Abre o Socorro em "Site infectado ou invadido": ele aponta a linha e devolve a página sem o trecho.'));
     if(/\bbeforeunload\b|onbeforeunload/i.test(js))
       A.push(p('r','Trava pra sair da página','A página pede confirmação quando a pessoa tenta fechar ou voltar. O Google não aceita destino que atrapalha a saída.','Tira o evento beforeunload.'));
     else if(/mouse(?:leave|out)[\s\S]{0,300}clientY|exit[-_ ]?intent|history\.pushState[\s\S]{0,200}popstate|popstate[\s\S]{0,200}history\.pushState/i.test(js+' '+srcs))
