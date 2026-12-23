@@ -56,10 +56,10 @@ export const moedaOk = (m: unknown) => (/^[A-Z]{3}$/.test(String(m || "")) ? Str
 // Piloto automático (modo aprovação, supabase/gestor_acoes.sql). O Script só recebe ação quando diz que pode
 // aplicar (aplica: true, Script v3 com SO_LER = false); o Script antigo e o de só leitura nunca recebem nada.
 export const MAX_ACOES = 20;
-const TIPOS = new Set(["pausar_camp", "pausar_kw", "negativa", "lance", "orcamento", "negativa_frase", "desfazer", "palavra", "titulo"]);
+const TIPOS = new Set(["pausar_camp", "pausar_kw", "negativa", "lance", "orcamento", "negativa_frase", "desfazer", "palavra", "titulo", "recurso"]);
 // que tipo cada versão do Script sabe aplicar: negativa de frase no v9, desfazer no v10, palavra nova no v12, troca de título no v23
-export function tiposFora(frase: boolean, desf: boolean, pal: boolean, tit = false) {
-  const fora = [...(frase ? [] : ["negativa_frase"]), ...(desf ? [] : ["desfazer"]), ...(pal ? [] : ["palavra"]), ...(tit ? [] : ["titulo"])];
+export function tiposFora(frase: boolean, desf: boolean, pal: boolean, tit = false, rec = false) {   // rec: frases de destaque, Script v28
+  const fora = [...(frase ? [] : ["negativa_frase"]), ...(desf ? [] : ["desfazer"]), ...(pal ? [] : ["palavra"]), ...(tit ? [] : ["titulo"]), ...(rec ? [] : ["recurso"])];
   return fora.length ? `&tipo=not.in.(${fora.join(",")})` : "";
 }
 // termo que vendeu e vira palavra [exata]: texto que o Google aceita (até 80 letras e 10 palavras, sem aspas nem colchete)
@@ -73,14 +73,18 @@ export function trocaOk(s: string) {
   const max = m[2] === "H" ? 30 : 90, de = m[3].trim(), para = m[4].trim();
   return de.length > 0 && para.length > 0 && de.length <= max && para.length <= max && de.toLowerCase() !== para.toLowerCase() && !/[!]{2,}|[<>{}]/.test(para);
 }
+// frase de destaque que falta na campanha (Script v28, ideia 120): "CO|texto", até 25 letras, até 6 por vez
+export const MAX_FRASES_REC = 6;
+export const fraseRecOk = (s: string) => /^CO\|[^|<>{}]{1,25}$/.test(s) && s.slice(3).trim().length > 0 && !/[!]{2,}/.test(s);
 const lista = (v: unknown, max: number) => (Array.isArray(v) ? v : []).map((x) => limpa(x, 200)).filter(Boolean).slice(0, max);
 // linha do banco -> o que o Script recebe (só o necessário, já limpo de novo)
 export function paraScript(r: any, geo = false, hor = false, aim = false) {   // geo: Script v17 (local pra Presença, aparelho); hor: v18 (programação sem a faixa); aim: v25 (desliga o AI Max)
   if (!r || !TIPOS.has(r.tipo) || !Number.isInteger(Number(r.id))) return null;
   const campanhas = lista(r.campanhas, 20);
   if (!campanhas.length) return null;
-  const itens = r.tipo === "titulo" ? lista(r.itens, 20) : lista(r.itens, 20).map((s) => s.toLowerCase());   // título troca com as letras como o assinante viu
-  if (["pausar_kw", "negativa", "lance", "negativa_frase", "desfazer", "palavra", "titulo"].includes(r.tipo) && !itens.length) return null;
+  const itens = r.tipo === "titulo" || r.tipo === "recurso" ? lista(r.itens, 20) : lista(r.itens, 20).map((s) => s.toLowerCase());   // título troca com as letras como o assinante viu
+  if (["pausar_kw", "negativa", "lance", "negativa_frase", "desfazer", "palavra", "titulo", "recurso"].includes(r.tipo) && !itens.length) return null;
+  if (r.tipo === "recurso" && (campanhas.length !== 1 || itens.length > MAX_FRASES_REC || !itens.every(fraseRecOk))) return null;
   if (r.tipo === "titulo" && (campanhas.length !== 1 || itens.length > MAX_TROCA_TIT || !itens.every(trocaOk))) return null;
   if (r.tipo === "palavra" && (itens.length > 10 || !itens.every(palavraOk))) return null;
   if (r.tipo === "desfazer" && (campanhas.length !== 1 || !itens.every((s) => ["parceiros", "display", "palavras", "presenca", "sem_celular", "sem_pc", "sem_tablet", "sem_aimax", ...ITENS_HOR].includes(s)))) return null;
@@ -343,6 +347,24 @@ export function negativasDe(L: unknown, email: string, moeda: string, hoje = new
     M.set(k, { email, rel: "neg", dia, campanha, txt, corresp, cliques: 0, custo: 0, conv: 0, imp: 0, moeda, em });
   }
   return [...M.values()];
+}
+
+// Sitelinks, frases de destaque e snippets por campanha (Script v28, ideia 120): [['__conta', sl, co, sn], [campanha, sl, co, sn]]
+// -> linhas rel 'rec' (txt = 'sl', 'co' ou 'sn', imp = quantos; corresp 'A' pra conta toda, campanha '__conta')
+export const MAX_REC = 201;
+export function extensoesDe(L: unknown, email: string, moeda: string, hoje = new Date(), em = hoje.toISOString()) {
+  if (!Array.isArray(L)) return null;
+  const dia = hoje.toISOString().slice(0, 10), out: any[] = [], vis = new Set<string>();
+  const n = (x: unknown) => Math.max(0, Math.min(999, Math.floor(Number(x) || 0)));
+  for (const r of L.slice(0, MAX_REC)) {
+    if (!Array.isArray(r)) continue;
+    const campanha = limpa(r[0], 255);
+    if (!campanha || vis.has(campanha)) continue;
+    vis.add(campanha);
+    const corresp = campanha === "__conta" ? "A" : "C";
+    ["sl", "co", "sn"].forEach((txt, i) => out.push({ email, rel: "rec", dia, campanha, txt, corresp, cliques: 0, custo: 0, conv: 0, imp: n(r[i + 1]), moeda, em }));
+  }
+  return out;
 }
 
 // Horário que só gasta: o Script v18 manda [campanha, faixa, custo, cliques, conv, 1 se já tem programação] dos últimos
