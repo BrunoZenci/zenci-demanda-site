@@ -134,7 +134,7 @@ export function paginaProdutorH(L,{ex=false}={}){
 export function demoDefasada(P,nome){
   return(P||[]).map(p=>{
     if(!nome||!String(p.campanhas||'').includes(nome))return p;
-    const extra=`<h2>Where to buy ${nome}</h2><p>${nome} costs only $69 per bottle today on the official website, with free shipping on 3 or 6 bottles.</p><p>Every order is backed by a 90-day money back guarantee.</p><p><a class="btn" href="https://pay.clickbank.net/?cbitems=1&amp;vtid=zs">Order ${nome} now</a></p>`;
+    const extra=`<h2>Where to buy ${nome}</h2><p>${nome} costs only $69 per bottle today, with free shipping on 3 or 6 bottles.</p><p>Every order is backed by a 90-day money back guarantee.</p><p><a class="btn" href="https://pay.clickbank.net/?cbitems=1&amp;vtid=zs">Order ${nome} now</a></p>`;
     return{...p,html:String(p.html).replace('</h1>',`</h1>${extra}`)};
   });
 }
