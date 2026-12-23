@@ -9,17 +9,18 @@ import {checarLink,linkH,erroLink} from './link.js?v=1';
 import {$,esc,fmt,usd,cname,emPais,fmtData,selo,toast,save} from './util.js';
 import {stats,sinalPais,perTxt,restricaoBruta,proibeGoogle,quedaDe,tend3m,pctTxt} from './stats.js?v=14';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
-import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js?v=46';
+import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js?v=47';
 import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio,campoVideo,lerVideo,previaVideo,avisoVideoRuim,guiaNoAr,baixarZip,campoOrdem,lerOrdem,campoVersao,campoRede} from './pagina.js?v=41';
 import {htmlPrevia} from './previa.js?v=3';
 import {campoConsent,lerConsent,ehEuropa} from './consent.js?v=2';
 import {IDIOMA_ADS} from './idioma/anuncio.js?v=1';
 import {recursos} from './recursos.js?v=3';
 import {linhaForca} from './forca.js?v=3';
-import {aprendeuDe,levarPara,levarTxt} from './levar.js?v=28';
+import {aprendeuDe,levarPara,levarTxt} from './levar.js?v=29';
 import {palavrasLocais,negativasLocais,NOME_LINGUA} from './idioma/palavras.js?v=2';
 import {bloqueadaPor} from './negativas.js?v=2';
 import {essencial} from './modo.js?v=1';
+import {cpcInicial,lanceCurto} from './lancereal.js?v=1';
 
 /* ---------- leitura da frase (sem IA) ---------- */
 export const normaliza=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
@@ -154,7 +155,7 @@ export function montar(c,{pal=[],orc,ano,idioma}={}){
   const R=recursos(ano,idioma);
   const m=S.meta[c.n]||{};
   const pagina=htmlPagina({nome:c.n,link:'',site:'',tipo:m.tipo,ano,dados:(S.ficha||{})[c.n]||{},idioma});
-  const csv=url=>planilhaEditor({nome:c.n,pais:c.cc,kws:L,negs:NGT,titulos:T,descricoes:D,url,orc:orc||S.orc||10,cpc:c.cpc,sitelinks:R.sl,frases:R.co});
+  const csv=url=>planilhaEditor({nome:c.n,pais:c.cc,kws:L,negs:NGT,titulos:T,descricoes:D,url,orc:orc||S.orc||10,cpc:cpcInicial(c.n,c.cc,c.cpc),sitelinks:R.sl,frases:R.co});
   return{kws:L,medidas,locais,negsLoc,idioma,negs:NGT,lev,T,D,R,pagina,csv};
 }
 
@@ -241,7 +242,7 @@ function barrasH(top,total,medidos,ped,trocou){
   return`<p>Comparei ${ped.produto?'':`${fmt(medidos)} `}${quem}${onde}${S.ultima?`, com os dados da coleta de ${esc(fmtData(S.ultima))}`:''}. ${total>1?`${fmt(total)} têm espaço pra anunciar; esses são os 3 melhores:`:'Esse é o que tem espaço pra anunciar:'}</p>
     <ul class="frbars">${top.map((x,i)=>`<li class="${i?'':'win'}"><div class="frbn">${i?'':'🏆 '}<b>${esc(x.n)}</b> ${selo(x.v)} <small>${esc(cname(x.cc))}</small></div>
       <div class="frbt"><i style="--w:${Math.round(x.sc/max*100)}%"></i></div>
-      <small>${esc(perTxt(x))}${x.cpc?` · CPC ~US$ ${esc(usd(x.cpc))}`:''}${x.pay?` · comissão US$ ${esc(fmt(x.pay))}`:''}${x.tend&&x.tend.k==='up'&&x.tend.pct!=null?` · procura ${esc(pctTxt(x.tend.pct))} em 3 meses`:''}</small></li>`).join('')}</ul>`;
+      <small>${esc(perTxt(x))}${x.cpc?` · CPC ~US$ ${esc(usd(x.cpc))}`:''}${esc(lanceCurto(x.n,x.cc,x.cpc))}${x.pay?` · comissão US$ ${esc(fmt(x.pay))}`:''}${x.tend&&x.tend.k==='up'&&x.tend.pct!=null?` · procura ${esc(pctTxt(x.tend.pct))} em 3 meses`:''}</small></li>`).join('')}</ul>`;
 }
 
 async function rodar(txt){
