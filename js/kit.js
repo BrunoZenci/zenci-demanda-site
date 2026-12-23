@@ -22,6 +22,8 @@ import {brutasDe,filtrarComunidade,blocoNegComu,ligarNegComu,carregarNegComu,pal
 import {ONDE_DESLIGA} from './autoaplic.js?v=1';
 import {PAIS_EN} from './prevoo.js?v=28';
 import {caixaSubir,ligarSubir,subirLigado} from './subirconta.js?v=25';
+import {cpcInicial,lanceTxt} from './lancereal.js?v=1';
+import {carregarComunidade} from './comunidade.js?v=1';
 
 // Nome como o robo grava a palavra-chave (so letras, numeros, espaco, ' & -): "Mino+" vira "mino".
 // Sem isto o risco do nome e as sugestoes saiam com "+" e nao batiam com as palavras medidas.
@@ -206,7 +208,7 @@ export function renderKit(n,s,X){
   const cfgDe=()=>[['Tipo','Pesquisa. Desmarca Parceiros de pesquisa e Rede de Display.'],
     ['Local',`${p1?cname(p1.cc):'um país Tier 1 por campanha'}, com a opção de local "Presença" (só quem está no país).`],
     ['Idioma',`${IDIOMA_ADS[idi]||'inglês'}, o mesmo do anúncio e da página.`],
-    ['Lance',`CPA desejado com a meta em ${metaCpa?`US$ ${metaCpa} (60% da comissão de US$ ${pay%1?usd(pay):fmt(pay)})`:'60% da comissão'}, nunca acima do empate. Se a venda ainda não chega no Google, ou o orçamento do dia é bem menor que a meta, começa com Maximizar cliques e limite de CPC${p1&&p1.cpc?` perto de US$ ${usd(p1.cpc)} (o CPC medido)`:''} e troca pro CPA desejado quando a venda chegar.`],
+    ['Lance',`CPA desejado com a meta em ${metaCpa?`US$ ${metaCpa} (60% da comissão de US$ ${pay%1?usd(pay):fmt(pay)})`:'60% da comissão'}, nunca acima do empate. Se a venda ainda não chega no Google, ou o orçamento do dia é bem menor que a meta, começa com Maximizar cliques e limite de CPC${p1&&p1.cpc?` perto de US$ ${usd(p1.cpc)} (o CPC medido)`:''} e troca pro CPA desejado quando a venda chegar.${(t=>t?' '+t:'')(lanceTxt(n,p1&&p1.cc,p1&&p1.cpc))}`],
     ['Orçamento',`o da Conta do teste, ali em cima. No CPA desejado, de preferência uns ${metaCpa?`US$ ${metaCpa}`:'1 meta'} por dia ou mais.`],
     ['Palavras','as da lista, em [exata] e "frase", mais as negativas.'],
     ['AI Max para Pesquisa','desligado. É opcional, mas o Google costuma sugerir ligar: ele abre a campanha pra buscas largas, fora de quem procura o produto pelo nome.'],
@@ -248,7 +250,7 @@ export function renderKit(n,s,X){
    +`<div id="kPreco">${htmlPreco()}</div>`
    +caixaNome(nomeEmpresa(S.kitUrl&&S.kitUrl[n]||'',n,S.nomeVer))
    +(semBrand?'':caixaPrevia(T,D,S.kitUrl&&S.kitUrl[n]||'',R))
-   +caixa('Configuração sugerida pra começar',`<ul class="cfg">${cfg.map(([k,v])=>`<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>`);};
+   +caixa('Configuração sugerida pra começar',`<ul class="cfg">${cfg.map(([k,v])=>`<li><b>${esc(k)}:</b> <span${k==='Lance'?' id="kLance"':''}>${esc(v)}</span></li>`).join('')}</ul>`);};
   $('dKit').innerHTML=avisoBrand+caixaMarca(n,m,esc)+(X.pal.length||s.tot?'':`<div class="kbox"><p>As palavras e o CPC aparecem depois que o robô medir esse produto.</p></div>`)
    +(risco?caixa('Risco do nome confundir',`<p><span class="risk ${risco[0]}">${risco[1]}</span>${esc(risco[2])}</p>`):'')
    +(paises.length?caixa('Países pra começar',`<p>${esc(listPt(paises))}.</p>`):'')
@@ -301,13 +303,15 @@ export function renderKit(n,s,X){
     pintarNeg();
     ligarPrevia(T,D,R);
   });
+  // lance pela conversão real (js/lancereal.js): a soma da comunidade pode chegar depois do kit na tela
+  if(p1&&!S.demo)Promise.resolve(carregarComunidade()).then(()=>{const el=$('kLance'),c=cfgDe().find(x=>x[0]==='Lance');if(el&&c)el.textContent=c[1]}).catch(()=>{});
   const bt=$('kCsv');
   if(bt)bt.onclick=()=>{
     const url=($('kUrl')||{}).value||'';
     if(url&&!/^https:\/\/[^\s/]+\.[^\s]+$/i.test(url.trim())){toast('A URL precisa começar com https://. Sem URL, a campanha sai sem o anúncio.');return}
     S.kitUrl=S.kitUrl||{};if(url.trim())S.kitUrl[n]=url.trim();else delete S.kitUrl[n];save('zs_kiturl',S.kitUrl);
     const fx=$('kFix');if(fx){S.fixaDom=fx.checked;save('zs_fixadom',S.fixaDom)}
-    const txt=planilhaEditor({nome:n,pais:p1?p1.cc:'',kws:[...lista.map(([k])=>k),...locaisDe(),...palsComuDe()],negs:negsDe(),titulos:T,descricoes:D,url,orc:S.orc,cpc:p1&&p1.cpc,sitelinks:R.sl,frases:R.co,fixaDom:S.fixaDom});
+    const txt=planilhaEditor({nome:n,pais:p1?p1.cc:'',kws:[...lista.map(([k])=>k),...locaisDe(),...palsComuDe()],negs:negsDe(),titulos:T,descricoes:D,url,orc:S.orc,cpc:p1?cpcInicial(n,p1.cc,p1.cpc):'',sitelinks:R.sl,frases:R.co,fixaDom:S.fixaDom});
     pintarPreco();
     baixarUtf16(txt,`zenspy-${puro.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'campanha'}-editor.csv`);
     toast(url.trim()?'Campanha baixada. No Google Ads Editor: Conta → Importar → Do arquivo…':'Campanha baixada sem o anúncio (faltou a URL). No Google Ads Editor: Conta → Importar → Do arquivo…');
@@ -317,6 +321,6 @@ export function renderKit(n,s,X){
     const url=(($('kUrl')||{}).value||'').trim(),fx=$('kFix');
     if(url&&/^https:\/\/[^\s/]+\.[^\s]+$/i.test(url)){S.kitUrl=S.kitUrl||{};S.kitUrl[n]=url;save('zs_kiturl',S.kitUrl)}
     if(fx){S.fixaDom=fx.checked;save('zs_fixadom',S.fixaDom)}
-    return{nome:n,pais:p1?p1.cc:'',idioma:idi,kws:[...lista.map(([k])=>k),...locaisDe(),...palsComuDe()],negs:negsDe(),titulos:T,descricoes:D,url,cpc:p1&&p1.cpc,sitelinks:R.sl,frases:R.co,fixaDom:fx?fx.checked:S.fixaDom};
+    return{nome:n,pais:p1?p1.cc:'',idioma:idi,kws:[...lista.map(([k])=>k),...locaisDe(),...palsComuDe()],negs:negsDe(),titulos:T,descricoes:D,url,cpc:p1?cpcInicial(n,p1.cc,p1.cpc):'',sitelinks:R.sl,frases:R.co,fixaDom:fx?fx.checked:S.fixaDom};
   },planoCampanha);
 }
