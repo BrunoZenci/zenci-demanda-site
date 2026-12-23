@@ -75,6 +75,7 @@ window.ZENCI_CONFIG = {
   apaAuto: true,
   funAuto: true,
   pagAuto: true,     // radar das páginas no ar (ideia 112): supabase/gestor_paginas.sql + função zenspy-gestor nova
+  comAuto: true,     // comissão de verdade de cada produto (ideia 115): Script v27 (rel 'val') ou postback; supabase/gestor_comissao.sql
   // Radio ZenSpy (synthwave gerada no navegador). false = some com o botao.
   radio: true,
   // true = toca sozinho no primeiro toque na pagina, ate pra quem nunca ligou. false = so quando a pessoa liga.

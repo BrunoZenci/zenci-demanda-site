@@ -9,11 +9,11 @@
 // Um toque aprova tudo; o script aplica na próxima execução (exata em qualquer script que aplica, frase só no v9).
 // Negativa já aprovada, enviada ou aplicada sai da lista (o relatório ainda mostra o termo por até 14 dias).
 // Fontes: ajuda do Google Ads answer/2453972 (regras de negativa) e answer/7102466 (negativas pelos termos).
-import {negativasDe} from './piloto.js?v=135';
+import {negativasDe} from './piloto.js?v=136';
 import {pedacos} from './ngramas.js?v=1';
 import {bloqueia} from './negativas.js?v=2';
-import {nomeKw} from './kit.js?v=56';
-import {CPA_PCT} from './plano.js?v=33';
+import {nomeKw} from './kit.js?v=57';
+import {CPA_PCT} from './plano.js?v=34';
 
 export const MARCA='Limpeza de termos';
 export const ehLimpeza=a=>String(a&&a.texto||'').startsWith(MARCA);

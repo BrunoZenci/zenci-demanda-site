@@ -75,7 +75,7 @@ const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zen
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v26';
+export const VERSAO='v27';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -715,6 +715,20 @@ function horarios() {
   return out;
 }
 
+// vendas e valor da ação do ZenSpy nos últimos 30 dias, por campanha (comissão de verdade, ideia 115): [campanha, vendas, valor]
+function valorVendas() {
+  var out = [], it;
+  try {
+    it = AdsApp.search("SELECT campaign.name, metrics.all_conversions, metrics.all_conversions_value FROM campaign WHERE segments.date DURING LAST_30_DAYS AND segments.conversion_action_name = '" + aspas(CONV) + "' AND metrics.all_conversions > 0");
+    while (it.hasNext() && out.length < 60) {
+      var r = it.next(), c = r.campaign || {}, m = r.metrics || {};
+      if (!c.name) continue;
+      out.push([String(c.name), Math.round(Number(m.allConversions || 0) * 100) / 100, Math.round(Number(m.allConversionsValue || 0) * 100) / 100]);
+    }
+  } catch (x) { Logger.log('Não consegui ler o valor das vendas: ' + (x && x.message || x)); return null; }
+  return out;
+}
+
 // custo, cliques e vendas dos últimos 30 dias por campanha ativa e aparelho: [campanha, aparelho, custo, cliques, conv]
 function aparelhos() {
   var out = [], it;
@@ -856,7 +870,7 @@ function funil(comLink, H) {
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
-  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios(), ras: rastreio(), net: redes(), qs: qualidadeKw(), tit: recursosAnuncio(), apa: paradas() });
+  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios(), ras: rastreio(), net: redes(), qs: qualidadeKw(), tit: recursosAnuncio(), apa: paradas(), val: valorVendas() });
   var F = (aplica && R0 && R0.freios) || [], rf = [], PA0 = [], IV0 = [];
   for (var f = 0; f < F.length && f < 20; f++) {
     var z;
