@@ -7,7 +7,7 @@
 // "mais chance", com os motivos, a data da coleta e o aviso quando o dado é fino.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,cname,emPais,fmtData,load,save} from './util.js';
-import {candidatos,palavras} from './frase.js?v=84';
+import {candidatos,palavras} from './frase.js?v=85';
 import {pctTxt} from './stats.js?v=14';
 import {satDe} from './saturacao.js?v=11';
 import {prodDe,fraseMud} from './produtor.js?v=3';
@@ -26,7 +26,8 @@ import {carregarVeteranos,veteranos,veteranosH,veteranosVelhos} from './veterano
 import {brigaMarca,lerMarcas,pesoMarca,motivoMarca} from './produtormarca.js?v=1';
 import {dadosExtra} from './api.js?v=18';
 import {saltoProxMes,pesoSazon,motivoSazon,sazonDe,lerSazon} from './proxmes.js?v=1';
-import {bolso,cabe,pesoBolso,filtrarBolso,motivoBolso,verbaBolso,bolsoH,guardarBolso} from './bolso.js?v=1';
+import {bolso,cabe,pesoBolso,filtrarBolso,motivoBolso,verbaBolso,bolsoH,guardarBolso,poucaVerba,soComprador,SO_EXATA_TXT} from './bolso.js?v=2';
+import {nomeKw} from './kit.js?v=58';
 
 export const CPA_PCT=.6;          // meta do CPA desejado: 60% da comissão (o mesmo do kit, do planejador e do Piloto)
 export const PAUSA=3,REVISA=2;    // régua do Piloto do teste: múltiplos da meta gastos sem venda
@@ -131,12 +132,14 @@ export function fino(c){
 /* ---------- o plano pronto ---------- */
 export function plano(c,orc=S.orc||20,vb=null){
   if(vb)orc=vb.dia;   // ideia 147: o dinheiro do primeiro teste, em 7 dias
-  const{L}=palavras(c.n,[],c.cc);
+  const{L:L0}=palavras(c.n,[],c.cc);
+  const so=!!vb&&poucaVerba();   // ideia 148: pouca verba vai toda nas palavras do comprador, em [exata]
+  const L=so?soComprador(L0,nomeKw(c.n)):L0;
   const meta=c.pay>0?Math.round(c.pay*CPA_PCT):null;
   const teto=c.cpc>0?Math.round(c.cpc*1.2*100)/100:null;
   const semana=Math.round(orc*DIAS_TESTE*100)/100;
   const pausa=meta?PAUSA*meta:null,revisa=meta?REVISA*meta:null;
-  return{pais:c.cc,kws:L.slice(0,5),nKws:L.length,meta,teto,orc,semana,pausa,revisa,semanaCurta:!!pausa&&semana<pausa,vb};
+  return{pais:c.cc,kws:L.slice(0,5),nKws:L.length,meta,teto,orc,semana,pausa,revisa,semanaCurta:!!pausa&&semana<pausa,vb,so};
 }
 
 /* ---------- tela ---------- */
@@ -148,7 +151,7 @@ if(!PAISES.includes(paisSel))paisSel='';
 function cardH(c,i,orc,vb){
   const P=plano(c,orc,vb),F=fino(c),M=porque(c);
   const motivo=([k,t])=>`<li class="ag${k}">${k==='b'?'✓':k==='a'?'!':'·'} ${esc(t)}</li>`;
-  const kws=P.kws.map(k=>`<code>${esc(k)}</code>`).join(' ');
+  const kws=P.kws.map(k=>`<code>${esc(P.so?`[${k}]`:k)}</code>`).join(' ');
   const lance=P.teto
     ?`Maximizar cliques com limite de CPC de ${us(P.teto)} até a primeira venda chegar no Google; depois, CPA desejado${P.meta?` de ${us(P.meta)} (60% da comissão)`:''}.`
     :`Maximizar cliques com limite de CPC baixo até medir o clique; depois, CPA desejado${P.meta?` de ${us(P.meta)} (60% da comissão)`:''}.`;
@@ -160,7 +163,7 @@ function cardH(c,i,orc,vb){
     ${F.length?`<p class="agfino" title="Quando o dado é fino, a escolha pode mudar mais de uma coleta pra outra.">⚠ Dado fino: ${esc(F.join('; '))}.</p>`:''}
     <details class="agplano"${i===0?' open':''}><summary>O plano pronto</summary><dl>
       <dt>País</dt><dd>${esc(cname(c.cc))}, só ele na campanha.</dd>
-      <dt>Palavras</dt><dd>${kws}${P.nKws>5?` <small>+${P.nKws-5} na campanha</small>`:''}</dd>
+      <dt>Palavras</dt><dd>${kws}${P.so?` <small>Só essas ${P.kws.length}, em [exata]. ${esc(SO_EXATA_TXT)}</small>`:P.nKws>5?` <small>+${P.nKws-5} na campanha</small>`:''}</dd>
       <dt>Lance</dt><dd>${esc(lance)}</dd>
       <dt>Verba do teste</dt><dd>${vb?`Orçamento diário de R$ ${fmt(vb.diaR)} (~${us(vb.dia)}) por ${DIAS_TESTE} dias: os teus R$ ${fmt(vb.reais)} inteiros, sem passar. Se a conta do Google Ads for em dólar, põe ${us(vb.dia)} por dia.`:`${us(P.orc)} por dia por ${DIAS_TESTE} dias (${us(P.semana)}). Dá pra mudar o valor na Conta do teste, dentro do produto.`}</dd>
       <dt>Régua de pausa</dt><dd>${esc(regua)}</dd>
