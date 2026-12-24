@@ -1024,6 +1024,58 @@ export function linkPaginaConta(pags: any[], produtos: any[], nick = "") {
       avisos: o.A.filter((x: any) => x.nivel === "a").map((x: any) => x.k === "produtor" ? `um botão vai direto pra página do produtor (${x.link}) sem o teu ID; os outros botões estão certos.` : FRASE_L[x.k](x)) }));
 }
 
+// ideia 145: o rastreio da venda conferido pela IA. A mesma conferência do painel (js/rastreio.js, ideias 85 e 99), com
+// as linhas 'ras' que o Script manda (campanha '__conta'): marcação automática desligada (nenhuma venda volta pro
+// Google), ação principal que não é compra somando na coluna Conversões (o lance e os vereditos desta resposta contam
+// isso como venda), a ZenSpy - Compra como secundária, compra contando duas vezes e venda que o ZenSpy devolveu e o
+// Google recusou nos últimos 7 dias, com o motivo e o que fazer. Só lê.
+const NOME_CONV_IA = "ZenSpy - Compra";
+const COMPRA_IA = new Set(["PURCHASE", "STORE_SALE"]);
+const CAT_IA: Record<string, string> = { PAGE_VIEW: "visita à página", OUTBOUND_CLICK: "clique pra fora", ENGAGEMENT: "engajamento", ADD_TO_CART: "adição ao carrinho", BEGIN_CHECKOUT: "início do checkout", DEFAULT: "outra", SIGNUP: "cadastro", LEAD: "lead", SUBMIT_LEAD_FORM: "formulário", CONTACT: "contato", PHONE_CALL_LEAD: "ligação", DOWNLOAD: "download", SUBSCRIBE_PAID: "assinatura" };
+const SEM_PERDA_IA = new Set(["CLICK_CONVERSION_ALREADY_EXISTS", "DUPLICATE_CLICK_CONVERSION_IN_REQUEST", "ORDER_ID_ALREADY_IN_USE"]);
+const CLIQUE_IA = ["o código do clique (gclid) que voltou com a venda não é de um clique desta conta, ou chegou cortado", "Conferir no link de afiliado se o {gclid} vai inteiro no campo de rastreio da rede (subid ou tid) e se o postback devolve esse mesmo valor. Mesmo link em mais de uma conta: cada conta precisa do script do ZenSpy."];
+const ERRO_IA: Record<string, string[]> = {
+  CLICK_NOT_FOUND: CLIQUE_IA, UNPARSEABLE_GCLID: CLIQUE_IA, INVALID_CUSTOMER_FOR_CLICK: CLIQUE_IA, UNAUTHORIZED_CUSTOMER: CLIQUE_IA,
+  EXPIRED_EVENT: ["a venda veio mais de 90 dias depois do clique", "Não tem o que fazer: o Google só aceita venda até 90 dias depois do clique."],
+  CONVERSION_PRECEDES_EVENT: ["a hora da venda ficou antes da hora do clique", "Quase sempre é fuso: conferir o fuso da hora no relatório da rede antes de mandar pela Ponte de conversões."],
+  TOO_RECENT_EVENT: ["a venda chegou poucas horas depois do clique e o Google ainda não tinha o clique", "Costuma passar sozinho."],
+  TOO_RECENT_CONVERSION_ACTION: ["a ação ZenSpy - Compra tinha acabado de ser criada", "Passa sozinho em algumas horas."],
+  NO_CONVERSION_ACTION_FOUND: ["a ação ZenSpy - Compra não existe ou está desativada", "Em Metas > Conversões > Resumo, reativar a ZenSpy - Compra (ou apagar e deixar o script criar de novo)."],
+  INVALID_CONVERSION_ACTION_TYPE: ["a ação ZenSpy - Compra não é do tipo que recebe venda por envio", "Apagar a ZenSpy - Compra errada e rodar o script de novo pra ele criar a certa."],
+};
+const CAMINHO_IA = "No Google Ads: Metas > Conversões > Resumo, toca na ação, Editar configurações, e em Otimização da meta de ação escolhe";
+const r1 = (x: number) => Math.round(x * 10) / 10;
+export function rastreioConta(rows: any[]) {
+  let auto: boolean | null = null, envio: any = null; const A: any[] = [], E: any[] = [];
+  for (const r of rows || []) {
+    if (!r || r.rel !== "ras") continue;
+    const t = String(r.txt || "");
+    if (t === "__auto") { auto = r.corresp === "1"; continue; }
+    if (t === "__envio") { envio = { ok: +r.cliques || 0, falhou: +r.custo || 0, pend: +r.imp || 0 }; continue; }
+    if (t === "__erro") { E.push({ c: String(r.corresp || ""), pct: +r.conv || 0 }); continue; }
+    if (t.startsWith("__")) continue;
+    const [cat = "", p = "0"] = String(r.corresp || "").split("|");
+    A.push({ nome: t, cat, principal: p === "1", conv: +r.conv || 0 });
+  }
+  const V: any[] = [];
+  if (auto === false) V.push({ gravidade: "grave", problema: "A marcação automática está desligada: o clique não leva o gclid e nenhuma venda volta pro Google, então o lance não aprende.", o_que_fazer: "No Google Ads: Administrador > Configurações da conta > Marcação automática, marcar \"Marcar o URL em que as pessoas clicam\" e salvar." });
+  if (envio && envio.falhou > 0 && !(E.length && E.every((x) => SEM_PERDA_IA.has(x.c))) && envio.falhou >= Math.max(1, (envio.ok + envio.falhou) * 0.2)) {
+    const tot = envio.ok + envio.falhou + envio.pend;
+    V.push({ gravidade: envio.ok > 0 ? "atenção" : "grave",
+      problema: `Das ${Math.round(tot)} vendas que o ZenSpy devolveu pro Google nos últimos 7 dias, ${Math.round(envio.falhou)} foram recusadas (${Math.round(envio.ok)} contadas${envio.pend ? `, ${Math.round(envio.pend)} em análise` : ""}). Venda recusada não entra no lance nem na coluna Conversões: o lance aprende menos e o custo por venda parece maior do que é.`,
+      motivos: E.filter((x) => !SEM_PERDA_IA.has(x.c)).sort((a, b) => b.pct - a.pct).slice(0, 3).map((x) => { const m = ERRO_IA[x.c]; return m ? `Em ${Math.round(x.pct)}% das recusadas, ${m[0]}. ${m[1]}` : `Em ${Math.round(x.pct)}% das recusadas, o Google respondeu ${x.c}; abrir o envio no Google Ads pra ver o detalhe.`; }),
+      o_que_fazer: "Pra ver cada envio: Metas > Conversões > Uploads." });
+  }
+  const zs = A.find((a) => a.nome === NOME_CONV_IA);
+  for (const a of A) if (a.principal && a.conv > 0 && !COMPRA_IA.has(a.cat) && a.nome !== NOME_CONV_IA)
+    V.push({ gravidade: "atenção", conta_como_venda_sem_ser: true, problema: `A ação "${a.nome}" (${CAT_IA[a.cat] || "outra"}) conta como conversão principal e somou ${r1(a.conv)} nos últimos 30 dias. O lance inteligente e os vereditos desta resposta contam isso como venda, então o custo por venda parece menor do que é.`, o_que_fazer: `${CAMINHO_IA} Ação secundária.` });
+  if (zs && !zs.principal) V.push({ gravidade: "atenção", problema: `A ação ${NOME_CONV_IA} está como secundária: as vendas sobem pro Google, mas o lance não aprende com elas.`, o_que_fazer: `${CAMINHO_IA} Ação principal.` });
+  if (zs && zs.principal && zs.conv > 0) for (const a of A) if (a !== zs && a.principal && a.conv > 0 && COMPRA_IA.has(a.cat))
+    V.push({ gravidade: "atenção", conta_como_venda_sem_ser: true, problema: `Além da ${NOME_CONV_IA}, a ação "${a.nome}" também conta compra como principal e somou ${r1(a.conv)} em 30 dias: a mesma venda pode contar duas vezes.`, o_que_fazer: `${CAMINHO_IA} Ação secundária numa delas, a que não vem da rede.` });
+  const ord = (v: any) => (v.gravidade === "grave" ? 2 : 0) + (/marcação/.test(v.problema) ? 4 : 0);
+  return V.sort((a, b) => ord(b) - ord(a)).slice(0, 5);
+}
+
 // ideia 140: o que só gasta, pela IA. As mesmas réguas do painel (js/forapais.js, aparelho.js, horario.js, redes.js),
 // lidas das linhas que o Script já manda (rel geo, dev, hor, net; a linha mais nova de cada campanha vale): gente fora do
 // país (5%+ do gasto e 3+ cliques), aparelho sem venda (30+ cliques ou 1/4 do gasto) com os outros vendendo 3+, faixa do
@@ -1144,7 +1196,7 @@ export const FERRAMENTAS = [
   {
     name: "minha_conta",
     title: "Minha conta do Google Ads",
-    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas, o que só gasta (gente fora do país, aparelho, horário, parceiros ou Display) a negativa que bloqueia uma palavra ou uma busca que vendeu a campanha que vendia e caiu, com onde olhar, o anúncio que diz um preço ou uma garantia que a página do produtor não mostra, e o botão da página no ar que manda a venda pra outra pessoa. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
+    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas, o que só gasta (gente fora do país, aparelho, horário, parceiros ou Display) a negativa que bloqueia uma palavra ou uma busca que vendeu a campanha que vendia e caiu, com onde olhar, o anúncio que diz um preço ou uma garantia que a página do produtor não mostra, o botão da página no ar que manda a venda pra outra pessoa, e se o rastreio da venda está certo (venda recusada pelo Google, ação que conta como venda sem ser). Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
     inputSchema: { type: "object", properties: { apelido_clickbank: { type: "string", description: "Opcional: o apelido (nickname) do assinante na ClickBank, pra conferir se os hoplinks das páginas no ar são dele." } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },

@@ -14,7 +14,7 @@
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
 // o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
 import {
-  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, escondidoConta, duplicadasConta, cortesConta, bloqueiosConta, quedasConta, precoErradoConta, linkPaginaConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
+  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, escondidoConta, duplicadasConta, cortesConta, bloqueiosConta, quedasConta, precoErradoConta, linkPaginaConta, rastreioConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
 import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
@@ -207,6 +207,14 @@ async function chamar(nome: string, args: any, email: string) {
         const LP = linkPaginaConta(pg || [], P, nick);
         if (LP.length) res.link_da_pagina_que_paga_outra_pessoa = { o_que_e: `Os links de compra das tuas páginas no ar (o Script manda uma cópia da página que cada campanha abre), conferidos pra ver se a venda cai na tua conta${nick ? ` e se o hoplink usa o apelido ${nick}` : ". Diga o teu apelido da ClickBank pra conferir também os hoplinks"}. Página copiada de outro afiliado, modelo comprado ou site invadido costumam trocar o ID sem você ver: o Google cobra o clique e a comissão vai pra outra conta. Confere com uma compra de teste depois de corrigir.`, paginas: LP };
       } catch (_) { /* sem páginas: segue sem */ }
+    }
+    // ideia 145: o rastreio da venda (configuração das ações de conversão e envios recusados que o Script lê)
+    if (res.ligada) {
+      try {
+        const ras = await rest(`gestor_dias?email=eq.${em}&rel=eq.ras&select=rel,txt,corresp,cliques,custo,imp,conv&limit=200`);
+        const RV = rastreioConta(ras || []);
+        if (RV.length) res.rastreio_da_venda = { o_que_e: "Configurações de conversão e envios de venda da tua conta (o Script lê a cada execução). Sem rastreio certo o lance aprende errado e os números de venda desta resposta podem estar acima ou abaixo do real.", avisos: RV, ...(RV.some((v: any) => v.conta_como_venda_sem_ser) ? { atencao_aos_vereditos: "Há conversão principal que não é venda somando: os vereditos e o custo por venda acima podem estar otimistas." } : {}) };
+      } catch (_) { /* sem rastreio: segue sem */ }
     }
     // ideia 140: o que só gasta (país de fora, aparelho, horário, rede), das linhas que o Script já manda (a função troca
     // essas linhas inteiras a cada envio, então são sempre o retrato mais novo)
