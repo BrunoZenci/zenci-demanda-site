@@ -26,6 +26,7 @@ import {carregarVeteranos,veteranos,veteranosH,veteranosVelhos} from './veterano
 import {brigaMarca,lerMarcas,pesoMarca,motivoMarca} from './produtormarca.js?v=1';
 import {dadosExtra} from './api.js?v=18';
 import {saltoProxMes,pesoSazon,motivoSazon,sazonDe,lerSazon} from './proxmes.js?v=1';
+import {bolso,cabe,pesoBolso,filtrarBolso,motivoBolso,verbaBolso,bolsoH,guardarBolso} from './bolso.js?v=1';
 
 export const CPA_PCT=.6;          // meta do CPA desejado: 60% da comissão (o mesmo do kit, do planejador e do Piloto)
 export const PAUSA=3,REVISA=2;    // régua do Piloto do teste: múltiplos da meta gastos sem venda
@@ -45,7 +46,7 @@ export function contaClique(cpc,pay){
 /* ---------- escolha ---------- */
 // Ordem interna ("mais chance"): a nota da escolha da frase (espaço, procura, comissão, tendência) ajustada
 // pelo que pesa a favor ou contra. O número não aparece pro assinante: ele vê a ordem e os motivos.
-export function chance(c,{sat,prod,conv,prova,com,pm,sz}={}){
+export function chance(c,{sat,prod,conv,prova,com,pm,sz,bo}={}){
   let sc=c.sc;
   const cc=contaClique(c.cpc,c.pay);
   if(cc){if(cc.empate>5)return-1;if(conv&&conv.pct>=cc.empate*2)sc*=1.12;else if(conv&&conv.pct<cc.empate)sc*=.85}
@@ -58,24 +59,27 @@ export function chance(c,{sat,prod,conv,prova,com,pm,sz}={}){
   if(prod)sc*=.97;   // a página mudou: ainda vale, mas confere antes
   if(pm)sc*=pesoMarca(pm,c.cc);   // ideia 123: o produtor disputa a marca nesse país (clique mais caro, regra dele)
   if(sz)sc*=pesoSazon(saltoProxMes(sz,c.cc));   // ideia 126: a procura do mês que vem, pelo mesmo mês do ano passado
+  if(bo)sc*=pesoBolso(bo);   // ideia 147: a 1ª venda cabe no dinheiro que o assinante tem
   return sc;
 }
 
 // {top, total, medidos, pais}: até 3 escolhas no país pedido (ou cada produto no seu melhor país)
-export function recomendar(pais=null,max=3){
+export function recomendar(pais=null,max=3,b=bolso()){
   const{lista,medidos}=candidatos({pais});
-  const L=lista.map(c=>{
+  const L0=lista.map(c=>{
     const m=S.meta[c.n]||{};
-    const x={sat:satDe(c.n,c.v),prod:prodDe(c.n),conv:convRede(m),prova:provaDe(c.n),com:resultadosDe(c.n).filter(r=>!r.pais||r.pais===c.cc),pm:brigaMarca(c.n),sz:sazonDe(c.n)};
-    return{...c,...x,aprov:temAprov(m)?aprovEm(m):null,chance:chance(c,x)};
-  }).filter(c=>c.chance>0).sort((a,b)=>b.chance-a.chance);
-  return{top:L.slice(0,max),total:L.length,medidos,pais,cands:L.slice(0,max*3).map(c=>c.n)};
+    const x={sat:satDe(c.n,c.v),prod:prodDe(c.n),conv:convRede(m),prova:provaDe(c.n),com:resultadosDe(c.n).filter(r=>!r.pais||r.pais===c.cc),pm:brigaMarca(c.n),sz:sazonDe(c.n),bo:cabe(c,b)};
+    return{...c,...x,bolso:x.bo,aprov:temAprov(m)?aprovEm(m):null,chance:chance(c,x)};
+  }).filter(c=>c.chance>0).sort((a,c)=>c.chance-a.chance);
+  const{L,nada,fora}=filtrarBolso(L0,b);   // ideia 147: primeiro o que cabe no bolso
+  return{top:L.slice(0,max),total:L.length,medidos,pais,cands:L0.slice(0,max*3).map(c=>c.n),bolso:b,nada,fora:fora||0};
 }
 
 /* ---------- o porquê, em português simples ---------- */
 // cada motivo: [tipo, texto]; tipo b = a favor, a = atenção, i = informação
 export function porque(c){
   const m=S.meta[c.n]||{},out=[],pais=emPais(c.cc);
+  {const mb=c.bolso&&motivoBolso(c);if(mb)out.push(mb)}   // ideia 147: primeiro, se a 1ª venda cabe no dinheiro dele
   // procura e tendência
   const t=c.tend;
   out.push(['b',`Procura: ${fmt(c.vol)} buscas por mês ${pais}${t&&t.k==='up'&&t.pct!=null?`, subindo ${t.pct>=300?pctTxt(t.pct):fmt(t.pct)+'%'} em 3 meses`:t&&t.k==='down'&&t.pct!=null?`, mas caindo ${fmt(Math.abs(t.pct))}% em 3 meses`:''}.`]);
@@ -125,13 +129,14 @@ export function fino(c){
 }
 
 /* ---------- o plano pronto ---------- */
-export function plano(c,orc=S.orc||20){
+export function plano(c,orc=S.orc||20,vb=null){
+  if(vb)orc=vb.dia;   // ideia 147: o dinheiro do primeiro teste, em 7 dias
   const{L}=palavras(c.n,[],c.cc);
   const meta=c.pay>0?Math.round(c.pay*CPA_PCT):null;
   const teto=c.cpc>0?Math.round(c.cpc*1.2*100)/100:null;
   const semana=Math.round(orc*DIAS_TESTE*100)/100;
   const pausa=meta?PAUSA*meta:null,revisa=meta?REVISA*meta:null;
-  return{pais:c.cc,kws:L.slice(0,5),nKws:L.length,meta,teto,orc,semana,pausa,revisa,semanaCurta:!!pausa&&semana<pausa};
+  return{pais:c.cc,kws:L.slice(0,5),nKws:L.length,meta,teto,orc,semana,pausa,revisa,semanaCurta:!!pausa&&semana<pausa,vb};
 }
 
 /* ---------- tela ---------- */
@@ -140,14 +145,14 @@ let ctx=null;   // {abrir, frase}
 let paisSel=load('zs_agora_pais','');
 if(!PAISES.includes(paisSel))paisSel='';
 
-function cardH(c,i,orc){
-  const P=plano(c,orc),F=fino(c),M=porque(c);
+function cardH(c,i,orc,vb){
+  const P=plano(c,orc,vb),F=fino(c),M=porque(c);
   const motivo=([k,t])=>`<li class="ag${k}">${k==='b'?'✓':k==='a'?'!':'·'} ${esc(t)}</li>`;
   const kws=P.kws.map(k=>`<code>${esc(k)}</code>`).join(' ');
   const lance=P.teto
     ?`Maximizar cliques com limite de CPC de ${us(P.teto)} até a primeira venda chegar no Google; depois, CPA desejado${P.meta?` de ${us(P.meta)} (60% da comissão)`:''}.`
     :`Maximizar cliques com limite de CPC baixo até medir o clique; depois, CPA desejado${P.meta?` de ${us(P.meta)} (60% da comissão)`:''}.`;
-  const regua=P.meta?`Revisa se gastar ${us(P.revisa)} sem venda; pausa em ${us(P.pausa)} sem venda.${P.semanaCurta?` A semana do teste (${us(P.semana)}) não chega na régua: deixa rodar mais uns dias antes de decidir.`:''}`:'Pausa quando gastar umas 3 comissões sem venda.';
+  const regua=vb?`Para quando acabar os R$ ${fmt(vb.reais)} sem venda: não estica nem põe mais dinheiro nesse produto. Na metade (R$ ${fmt(Math.round(vb.reais/2))}) sem venda, confere se a página abre, se o link de afiliado é o teu e se a conversão está marcando.`:P.meta?`Revisa se gastar ${us(P.revisa)} sem venda; pausa em ${us(P.pausa)} sem venda.${P.semanaCurta?` A semana do teste (${us(P.semana)}) não chega na régua: deixa rodar mais uns dias antes de decidir.`:''}`:'Pausa quando gastar umas 3 comissões sem venda.';
   return`<article class="agcard${i===0?' ag1':''}">
     <header><b class="agn">${i+1}</b><div><h3><button type="button" class="agnome" data-p="${esc(c.n)}">${esc(c.n)}</button></h3><small>${esc(cname(c.cc))} · ${esc(c.v[1])}${c.pay?` · ${us(c.pay)}/venda`:''}</small></div>${i===0?'<span class="agtag">mais chance agora</span>':''}</header>
     <p class="agsub">Por que este</p>
@@ -157,7 +162,7 @@ function cardH(c,i,orc){
       <dt>País</dt><dd>${esc(cname(c.cc))}, só ele na campanha.</dd>
       <dt>Palavras</dt><dd>${kws}${P.nKws>5?` <small>+${P.nKws-5} na campanha</small>`:''}</dd>
       <dt>Lance</dt><dd>${esc(lance)}</dd>
-      <dt>Verba do teste</dt><dd>${us(P.orc)} por dia por ${DIAS_TESTE} dias (${us(P.semana)}). Dá pra mudar o valor na Conta do teste, dentro do produto.</dd>
+      <dt>Verba do teste</dt><dd>${vb?`Orçamento diário de R$ ${fmt(vb.diaR)} (~${us(vb.dia)}) por ${DIAS_TESTE} dias: os teus R$ ${fmt(vb.reais)} inteiros, sem passar. Se a conta do Google Ads for em dólar, põe ${us(vb.dia)} por dia.`:`${us(P.orc)} por dia por ${DIAS_TESTE} dias (${us(P.semana)}). Dá pra mudar o valor na Conta do teste, dentro do produto.`}</dd>
       <dt>Régua de pausa</dt><dd>${esc(regua)}</dd>
       <dt>Página e campanha</dt><dd>O botão abaixo monta a página de review e a campanha pausada pro Google Ads Editor.</dd>
       <dt>Gerente</dt><dd>${caixaGerenteH(c.n,c.cc)}</dd>
@@ -183,7 +188,8 @@ function comuAutoAgora(top){
 export function renderAgora(){
   const el=$('agora');if(!el)return;
   if(!Object.keys(S.products).length){el.hidden=true;return}
-  const R=recomendar(paisSel||null);
+  const B=bolso(),vb=verbaBolso(B);
+  const R=recomendar(paisSel||null,3,B);
   const orc=+S.orc||20,dias=diasDesde(S.ultima);
   const abas=PAISES.map(cc=>`<button type="button" class="agpais${cc===paisSel?' on':''}" data-agpais="${cc}" aria-pressed="${cc===paisSel}">${cc?esc(cname(cc)):'Todos os países'}</button>`).join('');
   const quando=S.ultima?`Pelos dados da coleta de ${fmtData(S.ultima)}${dias!=null&&dias>VELHA?` (há ${fmt(dias)} dias: a próxima pode mudar a escolha)`:''}.`:'';
@@ -193,9 +199,10 @@ export function renderAgora(){
   let sem=ordensSalvas(load('zs_piloto',{}),20);
   if(!ords.length&&!CONTA&&S.demo&&R.top[0]){ords=[{n:R.top[0].n,t:'⏸ Pausa a palavra "'+R.top[0].n.toLowerCase()+'"',c:'p',em:''}];ex=true;   // demo: mostra como fica
     const tt=['🚀 Pode escalar','⏸ Esse produto não deu: pausa a campanha','⏳ Hoje não mexe em nada'];sem=R.top.slice(0,3).map((c,i)=>({n:c.n,t:tt[i],c:'epa'[i],em:''}))}
-  el.innerHTML=`${CONTA}${CA}${faixaOrdensH(ords,esc,ex,semanaDe(sem))}<div class="aghead"><div><p class="agkick">🎯 O que anunciar agora</p><h2>${R.top.length?`${R.top.length===1?'O produto':`Os ${R.top.length} produtos`} com mais chance de vender ${paisSel?esc(emPais(paisSel)):'agora'}`:'Nada com folga '+(paisSel?esc(emPais(paisSel)):'nesta coleta')}</h2><p class="agquando">${esc(quando)} Espaço pra anunciar, procura, conta do clique, tendência, concorrência entrando, página do produtor, conversão da rede e o resultado dos assinantes.</p></div>
+  el.innerHTML=`${CONTA}${CA}${faixaOrdensH(ords,esc,ex,semanaDe(sem))}<div class="aghead"><div><p class="agkick">🎯 O que anunciar agora</p><h2>${R.top.length?(R.nada?`Nada cabe inteiro em R$ ${fmt(B.reais)} ${paisSel?esc(emPais(paisSel)):'nesta coleta'}: ${R.top.length===1?'o que chega':'os que chegam'} mais perto`:`${R.top.length===1?'O produto':`Os ${R.top.length} produtos`} com mais chance de vender ${paisSel?esc(emPais(paisSel)):'agora'}${B.ativo?` com os teus R$ ${fmt(B.reais)}`:''}`):'Nada com folga '+(paisSel?esc(emPais(paisSel)):'nesta coleta')}</h2><p class="agquando">${esc(quando)} Espaço pra anunciar, procura, conta do clique, tendência, concorrência entrando, página do produtor, conversão da rede e o resultado dos assinantes.</p></div>
     <div class="agpaises" role="group" aria-label="País">${abas}</div></div>
-    ${R.top.length?`<div class="aggrid">${R.top.map((c,i)=>cardH(c,i,orc)).join('')}</div>`
+    ${bolsoH(B,esc)}
+    ${R.top.length?`<div class="aggrid">${R.top.map((c,i)=>cardH(c,i,orc,vb)).join('')}</div>`
       :`<p class="agvaz">${paisSel?`Nenhum produto com folga e procura ${esc(emPais(paisSel))} nesta coleta. Olha em “Todos os países”.`:'Aparece quando a coleta tiver procura e anunciantes medidos.'}</p>`}
     ${veteranosH(veteranos(),{paisSel})}
     <p class="agnota">“Mais chance” não é venda garantida: é a leitura dos dados de fora (busca, anúncios, rede). O que decide é o teu teste, com a régua de pausa. Anúncio sem promessa de cura ou de resultado, dentro das regras do Google.</p>`;
@@ -215,7 +222,10 @@ export function ligarAgora(opts){
   // onde quem escala acabou de entrar (ideia 104): chega depois, redesenha quando vier
   try{Promise.resolve(carregarVeteranos()).then(()=>renderAgora()).catch(()=>{})}catch(e){}
   ligarConta(el,()=>{renderAgora()},{frase:t=>ctx&&ctx.frase&&ctx.frase(t)});
-  el.addEventListener('change',e=>{if(e.target&&e.target.id==='caAceito')mudarComuAuto(e.target.checked,COMU).then(()=>renderAgora()).catch(()=>{})});
+  el.addEventListener('change',e=>{
+    if(e.target&&e.target.id==='agBolso'){guardarBolso(e.target.value===''?0:e.target.value,null);renderAgora();const i=$('agBolso');if(i)i.focus();return}
+    if(e.target&&e.target.id==='agCot'){guardarBolso(null,e.target.value);renderAgora();return}
+    if(e.target&&e.target.id==='caAceito')mudarComuAuto(e.target.checked,COMU).then(()=>renderAgora()).catch(()=>{})});
   el.addEventListener('click',e=>{
     const p=e.target.closest('[data-agpais]');
     if(p){paisSel=p.dataset.agpais;save('zs_agora_pais',paisSel);renderAgora();return}
