@@ -14,7 +14,7 @@
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
 // o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
 import {
-  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
+  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, escondidoConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
 import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
@@ -164,10 +164,13 @@ async function chamar(nome: string, args: any, email: string) {
       try {
         const [ter, kw] = await Promise.all([
           rest(`gestor_dias?email=eq.${em}&rel=eq.termo&dia=gte.${desde}&select=campanha,txt,corresp,cliques,custo,conv&limit=5000`),
-          rest(`gestor_dias?email=eq.${em}&rel=eq.kw&dia=gte.${desde}&select=txt&limit=5000`),
+          rest(`gestor_dias?email=eq.${em}&rel=eq.kw&dia=gte.${desde}&select=campanha,txt,corresp,custo,conv&limit=5000`),
         ]);
         const T = termosConta(ter || [], kw || [], P);
         if (T.length) res.termos_da_conta = { o_que_e: "Buscas reais das tuas campanhas nos últimos 15 dias. No painel do ZenSpy, a ordem do dia põe essas negativas e palavras na conta em um toque, se o Piloto estiver ligado.", produtos: T };
+        // ideia 136: o que a ampla gastou em buscas que o Google esconde do relatório de termos (só conta em dólar)
+        const E = res.moeda && res.moeda !== "USD" ? [] : escondidoConta(ter || [], kw || [], P);
+        if (E.length) res.gasto_escondido_da_ampla = { o_que_e: "O Google só mostra no relatório de termos a busca que bastante gente fez. O que a palavra ampla gastou além do que os termos dela mostram foi pra busca escondida, sem venda, que não dá pra negativar.", campanhas: E };
       } catch (_) { /* sem termos: segue sem */ }
     }
     return res;

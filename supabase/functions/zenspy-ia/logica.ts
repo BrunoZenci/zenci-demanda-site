@@ -670,6 +670,39 @@ export function termosConta(termos: any[], kws: any[], produtos: any[], max = 6)
   return out.sort((a, b) => (b.negativas_exatas?.termos.reduce((s: number, x: any) => s + x.gasto_usd, 0) || 0) - (a.negativas_exatas?.termos.reduce((s: number, x: any) => s + x.gasto_usd, 0) || 0)).slice(0, 8);
 }
 
+// ---------- Gasto da ampla que o Google esconde, pela IA (ideia 136 levada pra minha_conta) ----------
+// o relatório de termos só mostra busca com volume; o que a ampla gastou além do que os termos dela mostram foi pra
+// busca escondida, que não dá pra negativar. Mesma régua do painel (js/gastocego.js): 3+ termos na campanha, ampla
+// US$ 30+, escondido 30%+ e US$ 20+ e nenhuma venda nele. Perto das 5000 linhas de termo a soma fica curta: pula.
+const AMPLA_T = /^(BROAD|AI_MAX_BROAD_MATCH)$/;
+export function escondidoConta(termos: any[], kws: any[], produtos: any[]) {
+  if ((termos || []).length >= 4900) return [];
+  const C = new Map<string, any>();
+  const de = (c: string) => { if (!C.has(c)) C.set(c, { campanha: c, kB: 0, cB: 0, tB: 0, vB: 0, nT: 0, K: new Map<string, number>(), V: new Map<string, number>() }); return C.get(c); };
+  for (const r of kws || []) {
+    if (!r || !r.campanha || ok(r.corresp) !== "BROAD") continue;
+    const a = de(r.campanha), t = chaveT(r.txt); a.kB += +r.custo || 0; a.cB += +r.conv || 0; if (t) a.K.set(t, (a.K.get(t) || 0) + (+r.custo || 0));
+  }
+  for (const r of termos || []) {
+    if (!r || !r.campanha) continue;
+    const a = de(r.campanha); a.nT++;
+    if (AMPLA_T.test(ok(r.corresp))) { a.tB += +r.custo || 0; a.vB += +r.conv || 0; if (+r.conv > 0) { const t = chaveT(r.txt); if (t) a.V.set(t, (a.V.get(t) || 0) + (+r.conv || 0)); } }
+  }
+  const out: any[] = [];
+  for (const a of C.values()) {
+    if (a.nT < 3 || a.kB < 30) continue;
+    const cego = a.kB - a.tB, parte = cego / a.kB;
+    if (parte < 0.3 || cego < 20 || Math.max(0, a.cB - a.vB) >= 0.5) continue;
+    const p = produtoDaCampanha(a.campanha, produtos);
+    const amplas = [...a.K].filter(([, c]) => c > 0).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([palavra, c]) => ({ palavra, gasto_usd: r2(c) }));
+    const venderam = [...a.V].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([termo, v]) => ({ termo, vendas: r2(v) }));
+    out.push({ campanha: a.campanha, produto: p ? p.nome : null, gasto_da_ampla_usd: r2(a.kB), aparece_no_relatorio_usd: r2(a.tB), escondido_usd: r2(cego), parte_escondida_pct: Math.round(parte * 100), amplas,
+      venderam_na_ampla: venderam,
+      o_que_fazer: `Pôr as mesmas palavras como frase (${amplas.map((x) => `"${x.palavra}"`).join(", ")}) e pausar as amplas.${venderam.length ? ` Antes, pôr em [exata] as buscas da ampla que venderam: ${venderam.map((x) => `[${x.termo}]`).join(", ")}.` : ""} Busca escondida não dá pra negativar.` });
+  }
+  return out.sort((x, y) => y.escondido_usd - x.escondido_usd).slice(0, 3);
+}
+
 // ---------- MCP (JSON-RPC 2.0, Streamable HTTP sem stream: cada POST tem uma resposta JSON) ----------
 export const VERSOES = ["2025-06-18", "2025-03-26", "2024-11-05"];
 export const FERRAMENTAS = [
@@ -733,7 +766,7 @@ export const FERRAMENTAS = [
   {
     name: "minha_conta",
     title: "Minha conta do Google Ads",
-    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar) e a ordem do dia. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
+    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
