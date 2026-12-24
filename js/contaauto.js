@@ -11,8 +11,8 @@
 import {S} from './state.js';
 import {esc,fmt,load,save,toast,cname} from './util.js';
 import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=58';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam,guardarCom} from './piloto.js?v=141';
-import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=35';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam,guardarCom} from './piloto.js?v=142';
+import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=36';
 import {leituraParcela} from './parcela.js?v=31';
 import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,geoLigado,horLigado,rasLigado,netLigado,qsLigado,titLigado,apaLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=32';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=3';
@@ -28,16 +28,16 @@ import {lerTitulos,titulosH,demoTitulos,trocas,acaoTitulo,scriptTitulo} from './
 import {lerRastreio,rastreioH,demoRastreio} from './rastreio.js?v=13';
 import {lerParadas,paradasH,demoParadas} from './naoaparece.js?v=1';
 import {irmaosDe,irmaosH} from './irmao.js?v=1';
-import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=25';
+import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=26';
 import {lerQuedas,quedasH,demoQuedas} from './caiuconta.js?v=2';
 import {lerPrecoErrado,precoErradoH,acaoPreco,dadosProduto,demoPreco,scriptFixado} from './precoanuncio.js?v=8';
 import {carregarFicha} from './pagina.js?v=46';
 import {lerValor,valorH,demoValor} from './lancevalor.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {delta} from './stats.js?v=14';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=46';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=47';
 import {aprendizado} from './levar.js?v=40';
-import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=39';
+import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=40';
 import {comuContaDe,comuContaH,acaoComuNeg,acaoComuPal,ehComu} from './comuconta.js?v=1';
 import {lerGanchos,ganchosH,acaoGancho,paisDoNome,demoGanchosAds} from './ganchos.js?v=2';
 import {brigaMarca,marcaContaH} from './produtormarca.js?v=1';
@@ -49,8 +49,8 @@ import {brutasDe as negComuDe,palavrasBrutasDe as palComuDe,carregarNegComu} fro
 import {nomesDoRadar} from './outros.js?v=1';
 import {subirLigado,scriptCria} from './subirconta.js?v=30';
 import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=30';
-import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=27';
-import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=26';
+import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=28';
+import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=27';
 import {pagLigado,carregarPaginas,lerPaginas,radarVivoH,demoPaginas} from './radarvivo.js?v=1';
 import {lerPaginaProdutor,paginaProdutorH,demoDefasada} from './paginaprodutor.js?v=5';
 import {lerLinkPagina,linkPaginaH,demoLinkPagina,NICK_DEMO} from './linkpagina.js?v=3';
@@ -477,7 +477,7 @@ export function contaH(C,nomes,{ex=false}={}){
   const cre=comissaoRealH(CRE,{ex,freio:n=>(C.freios||freiosDe()).some(f=>f.produto===n&&f.estado==='armado'),meta:n=>(C.metas||metasDe()).some(m=>m.produto===n&&m.estado==='armado')});
   const val=valorLigado()?valorH(lerValor(C.vendas||(MEM&&MEM.vendas)||[],C.rows,{metas:C.metas||metasDe()}),{ex,din:dinheiro}):'';
   GAN=titLigado()?lerGanchos(C.rows,{produtoDe:c=>produtoDaCampanha(c,nomes),paisDe:(c,n)=>paisDoNome(c)||gd(n).cc||paisDaCampanha(n),
-    adsDe:(n,cc)=>ex?(n===nomes[0]?demoGanchosAds(n,cc):[]):(ADS[n]||null),dadosDe:c=>fichaDaCampanha(c,nomes),
+    adsDe:(n,cc)=>ex?demoGanchosAds(n,cc):(ADS[n]||null),dadosDe:c=>fichaDaCampanha(c,nomes),
     fora:(c,ad)=>PRE.filter(g=>g.campanha===c&&g.ad===ad).flatMap(g=>g.itens.map(x=>x.txt))}):[];
   let nbl='';try{nbl=bloqueiosH(lerBloqueios(C.rows),{ex})}catch(e){nbl=''}
   let ext='';try{const pgDe=c=>pagLigado()&&(C.paginas||[]).find(p=>p&&String(p.campanhas||'').split(', ').includes(c));EXT=lerExtensoes(C.rows,{produtoDe:c=>produtoDaCampanha(c,nomes),paisDe:(c,n)=>gd(n).cc||paisDaCampanha(n),precosDe:c=>{const D=fichaDaCampanha(c,nomes);if(ex)return precosDaPagina(demoPaginaPrecos(D),D);const p=pgDe(c);return p?precosDaPagina(p.html,D):null}});ext=extensoesH(EXT,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptFrases(C.rows),acoes:acoesDe(),est:estadoH})}catch(e){EXT=[];ext=''}
