@@ -2,14 +2,14 @@
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,short,usd,pl,load,save,toast,copiar} from './util.js';
 import {stats,ofertas} from './stats.js?v=14';
-import {renderAgora,ligarAgora} from './agora.js?v=122';
-import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=144';
-import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos,renderProd} from './views/dossie.js?v=191';
-import {ligarPiloto} from './piloto.js?v=142';
+import {renderAgora,ligarAgora} from './agora.js?v=124';
+import {linhas,renderPodio,renderHighs,renderLista,produtosDaBusca} from './views/lista.js?v=146';
+import {abrir,fechar,favBtn,extras,contaCalc,trocarApelido,hoplink,vizinhos,renderProd} from './views/dossie.js?v=193';
+import {ligarPiloto} from './piloto.js?v=144';
 import {registrarRadar,calcMudou,renderMudou,fecharMudou,chaveColeta} from './mudou.js?v=7';
 import {togCmp,cmpBtn,renderBarra,ligarComparar,abrirComparacao,cmpDoLink} from './comparar.js?v=7';
 import {lerFrase,temFiltro,plataformas,ehNome,partesFiltro} from './busca.js?v=10';
-import {ligarTestes,sincronizarTestes,carregarProvas} from './testes.js?v=28';
+import {ligarTestes,sincronizarTestes,carregarProvas} from './testes.js?v=30';
 import {ligarMapa} from './mapa.js';
 import {ligarVisoes,lerDoLink,renderBuscas,sincronizarBuscas} from './visoes.js?v=12';
 import {sincronizarConta,reguaMudou,ligarResumo} from './conta.js';
@@ -28,7 +28,7 @@ import {registrarApp,convidarApp} from './app.js';
 import {procuraFirme} from './firme.js';
 import {atualizarSaturacao} from './saturacao.js?v=11';
 import {atualizarProdutor} from './produtor.js?v=3';
-import {iniciarPrimeiro,passoPrimeiro,reabrirPrimeiro} from './primeiro.js?v=28';
+import {iniciarPrimeiro,passoPrimeiro,reabrirPrimeiro} from './primeiro.js?v=30';
 import {ligarTour,tourPrimeiraVez} from './tour.js?v=2';
 import {ligarModo} from './modo.js?v=1';
 import {ligarGlossario} from './glossario.js?v=2';
@@ -179,7 +179,7 @@ function entendi(){
 let paleta=null;
 async function abrePaleta(inicial){
   if(!Object.keys(S.products).length)return;
-  try{paleta=paleta||await import('./paleta.js?v=45')}catch(e){console.error(e);return}
+  try{paleta=paleta||await import('./paleta.js?v=47')}catch(e){console.error(e);return}
   paleta.abrirPaleta({abrir:abrirComFoco,aplicar:aplicarFiltros,comparar:abrirComparacao,tema:()=>$('temaBtn').click(),guia:abreGuia,primeiro:()=>{verPrimeiroMesmo();reabrirPrimeiro()},
     vista:v=>{S.vista=v;save('zs_vista',v);renderLista();irPraLista()},pedir:t=>{$('q').value=t;pedir()},dominio:verDominio},inicial);
 }
@@ -255,7 +255,7 @@ function ligarEventos(){
     const nk=e.target.closest('[data-nicho]');   // vista de nichos: abre os produtos do nicho em cards, com os mesmos filtros
     if(nk){S.nicho=nk.dataset.nicho;save('zs_nicho',S.nicho);S.vista='cards';save('zs_vista','cards');S.limite=24;renderTudo();irPraLista();toast(`${rotuloNicho(S.nicho)}: ${fmt(S.listaAtual.length)} ${pl(S.listaAtual.length,'produto')} com os filtros de agora.`);return}const c=e.target.closest('[data-cmp]');if(c){e.stopPropagation();togCmp(c.dataset.cmp);return}const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();togFav(f.dataset.fav);return}abreDe(e)});
   $('grid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card,.lrow')){e.preventDefault();abrirComFoco(e.target.dataset.p)}});
-  $('highs').addEventListener('click',abreDe);$('podio').addEventListener('click',e=>{if(e.target.closest('[data-plano]')){import('./plano.js?v=40').then(m=>m.abrirPlano({abrir:abrirComFoco,linhas})).catch(err=>{console.error(err);toast('Não deu pra abrir o planejador agora. Recarrega a página.')});return}abreDe(e)});$('dAlt').addEventListener('click',abreDe);$('dPiloto').addEventListener('click',e=>{if(e.target.closest('.pnext'))abreDe(e)});ligarPiloto({frase:t=>abreFrase(t)});$('dAds').addEventListener('click',e=>{if(e.target.closest('.tamb'))abreDe(e)});$('praVc').addEventListener('click',abreDe);
+  $('highs').addEventListener('click',abreDe);$('podio').addEventListener('click',e=>{if(e.target.closest('[data-plano]')){import('./plano.js?v=42').then(m=>m.abrirPlano({abrir:abrirComFoco,linhas})).catch(err=>{console.error(err);toast('Não deu pra abrir o planejador agora. Recarrega a página.')});return}abreDe(e)});$('dAlt').addEventListener('click',abreDe);$('dPiloto').addEventListener('click',e=>{if(e.target.closest('.pnext'))abreDe(e)});ligarPiloto({frase:t=>abreFrase(t)});$('dAds').addEventListener('click',e=>{if(e.target.closest('.tamb'))abreDe(e)});$('praVc').addEventListener('click',abreDe);
   // anterior / proximo no dossie: setas, teclado (<- ->) e deslizar o dedo no topo
   const passo=d=>{if(!S.aberto)return;const v=vizinhos(S.aberto);const n=v&&(d<0?v.ant:v.prox);if(n){abrirNav(n);$('dossie').scrollTop=0}};
   $('dToc').addEventListener('click',e=>{const a=e.target.closest('[data-toc]');if(!a)return;e.preventDefault();const el=$(a.dataset.toc);if(!el)return;

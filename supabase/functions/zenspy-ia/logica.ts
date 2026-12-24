@@ -670,6 +670,128 @@ export function termosConta(termos: any[], kws: any[], produtos: any[], max = 6)
   return out.sort((a, b) => (b.negativas_exatas?.termos.reduce((s: number, x: any) => s + x.gasto_usd, 0) || 0) - (a.negativas_exatas?.termos.reduce((s: number, x: any) => s + x.gasto_usd, 0) || 0)).slice(0, 8);
 }
 
+// ---------- Gasto da ampla que o Google esconde, pela IA (ideia 136 levada pra minha_conta) ----------
+// o relatório de termos só mostra busca com volume; o que a ampla gastou além do que os termos dela mostram foi pra
+// busca escondida, que não dá pra negativar. Mesma régua do painel (js/gastocego.js): 3+ termos na campanha, ampla
+// US$ 30+, escondido 30%+ e US$ 20+ e nenhuma venda nele. Perto das 5000 linhas de termo a soma fica curta: pula.
+const AMPLA_T = /^(BROAD|AI_MAX_BROAD_MATCH)$/;
+export function escondidoConta(termos: any[], kws: any[], produtos: any[]) {
+  if ((termos || []).length >= 4900) return [];
+  const C = new Map<string, any>();
+  const de = (c: string) => { if (!C.has(c)) C.set(c, { campanha: c, kB: 0, cB: 0, tB: 0, vB: 0, nT: 0, K: new Map<string, number>(), V: new Map<string, number>() }); return C.get(c); };
+  for (const r of kws || []) {
+    if (!r || !r.campanha || ok(r.corresp) !== "BROAD") continue;
+    const a = de(r.campanha), t = chaveT(r.txt); a.kB += +r.custo || 0; a.cB += +r.conv || 0; if (t) a.K.set(t, (a.K.get(t) || 0) + (+r.custo || 0));
+  }
+  for (const r of termos || []) {
+    if (!r || !r.campanha) continue;
+    const a = de(r.campanha); a.nT++;
+    if (AMPLA_T.test(ok(r.corresp))) { a.tB += +r.custo || 0; a.vB += +r.conv || 0; if (+r.conv > 0) { const t = chaveT(r.txt); if (t) a.V.set(t, (a.V.get(t) || 0) + (+r.conv || 0)); } }
+  }
+  const out: any[] = [];
+  for (const a of C.values()) {
+    if (a.nT < 3 || a.kB < 30) continue;
+    const cego = a.kB - a.tB, parte = cego / a.kB;
+    if (parte < 0.3 || cego < 20 || Math.max(0, a.cB - a.vB) >= 0.5) continue;
+    const p = produtoDaCampanha(a.campanha, produtos);
+    const amplas = [...a.K].filter(([, c]) => c > 0).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([palavra, c]) => ({ palavra, gasto_usd: r2(c) }));
+    const venderam = [...a.V].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([termo, v]) => ({ termo, vendas: r2(v) }));
+    out.push({ campanha: a.campanha, produto: p ? p.nome : null, gasto_da_ampla_usd: r2(a.kB), aparece_no_relatorio_usd: r2(a.tB), escondido_usd: r2(cego), parte_escondida_pct: Math.round(parte * 100), amplas,
+      venderam_na_ampla: venderam,
+      o_que_fazer: `Pôr as mesmas palavras como frase (${amplas.map((x) => `"${x.palavra}"`).join(", ")}) e pausar as amplas.${venderam.length ? ` Antes, pôr em [exata] as buscas da ampla que venderam: ${venderam.map((x) => `[${x.termo}]`).join(", ")}.` : ""} Busca escondida não dá pra negativar.` });
+  }
+  return out.sort((x, y) => y.escondido_usd - x.escondido_usd).slice(0, 3);
+}
+
+// ideia 139 (a 138 pela IA): a mesma palavra, no mesmo tipo de correspondência, com gasto em 2+ campanhas. Fica a que
+// mais vendeu (sem venda, a do clique mais barato); a pausa por um toque é no painel (o Script pausa pelo texto, então
+// só quando a campanha que sai tem essa palavra num tipo só). Régua em dólar: chamar só com a conta em USD.
+export function duplicadasConta(kws: any[], produtos: any[]) {
+  const TIPOS: Record<string, string> = { EXACT: "exata", PHRASE: "frase", BROAD: "ampla" };
+  const K = new Map<string, any>(), T = new Map<string, Map<string, Set<string>>>();
+  for (const r of kws || []) {
+    if (!r || !r.campanha) continue;
+    const t = chaveT(r.txt), tp = ok(r.corresp); if (!t || !TIPOS[tp]) continue;
+    const c = String(r.campanha);
+    if (!T.has(c)) T.set(c, new Map()); const tc = T.get(c)!; if (!tc.has(t)) tc.set(t, new Set()); tc.get(t)!.add(tp);
+    const k = t + "|" + tp; if (!K.has(k)) K.set(k, { txt: t, tipo: tp, C: new Map<string, any>() });
+    const g = K.get(k), a = g.C.get(c) || { campanha: c, custo: 0, conv: 0, cliques: 0 };
+    a.custo += +r.custo || 0; a.conv += +r.conv || 0; a.cliques += +r.cliques || 0; g.C.set(c, a);
+  }
+  const mostra = (t: string, tp: string) => tp === "EXACT" ? `[${t}]` : tp === "PHRASE" ? `"${t}"` : t;
+  const lado = (a: any) => ({ campanha: a.campanha, gasto_usd: r2(a.custo), cliques: a.cliques, cpc_usd: r2(a.custo / a.cliques), vendas: r2(a.conv) });
+  const out: any[] = [];
+  for (const g of K.values()) {
+    const L = [...g.C.values()].filter((a: any) => a.custo > 0 && a.cliques > 0);
+    if (L.length < 2) continue;
+    L.sort((x: any, y: any) => (y.conv - x.conv) || (x.custo / x.cliques - y.custo / y.cliques) || (y.custo - x.custo));
+    const fica = L[0], sai = L.slice(1), custoSai = sai.reduce((s: number, a: any) => s + a.custo, 0);
+    if (custoSai < 10 || fica.custo + custoSai < 20) continue;
+    const p = produtoDaCampanha(fica.campanha, produtos) || sai.map((a: any) => produtoDaCampanha(a.campanha, produtos)).find((x: any) => x);
+    const kw = mostra(g.txt, g.tipo);
+    out.push({ palavra: kw, tipo: TIPOS[g.tipo], produto: p ? p.nome : null, fica: lado(fica), sai: sai.map(lado), gasto_na_que_sai_usd: r2(custoSai),
+      o_que_fazer: `Deixar ${kw} só em "${fica.campanha}" e pausar nas outras (${sai.map((a: any) => `"${a.campanha}"`).join(", ")}). A cada busca o Google escolhe uma delas: as vendas e o que o lance aprende ficam divididos. No painel do ZenSpy, com o Piloto ligado, dá pra pausar em um toque.` });
+  }
+  return out.sort((x, y) => y.gasto_na_que_sai_usd - x.gasto_na_que_sai_usd).slice(0, 4);
+}
+
+// ideia 140: o que só gasta, pela IA. As mesmas réguas do painel (js/forapais.js, aparelho.js, horario.js, redes.js),
+// lidas das linhas que o Script já manda (rel geo, dev, hor, net; a linha mais nova de cada campanha vale): gente fora do
+// país (5%+ do gasto e 3+ cliques), aparelho sem venda (30+ cliques ou 1/4 do gasto) com os outros vendendo 3+, faixa do
+// dia e rede de parceiros/Display sem venda quando, no ritmo do resto, já deviam ter saído 2,3 vendas (azar de 10%).
+// O corte em um toque fica no painel (Piloto). Valores na moeda da conta.
+export function cortesConta(rows: any[], produtos: any[]) {
+  const ult = new Map<string, any>();
+  for (const r of rows || []) {
+    if (!r || !r.campanha || !["geo", "dev", "hor", "net"].includes(r.rel)) continue;
+    const k = `${r.rel}|${r.campanha}|${r.txt}`, a = ult.get(k);
+    if (!a || String(r.dia || "") >= String(a.dia || "")) ult.set(k, r);
+  }
+  const C = new Map<string, any>();
+  for (const r of ult.values()) {
+    const c = String(r.campanha); if (!C.has(c)) C.set(c, { geo: {}, dev: {}, hor: {}, net: {}, tipoLocal: "", liga: "" });
+    const a = C.get(c), v = { custo: +r.custo || 0, cliques: +r.cliques || 0, conv: +r.conv || 0 };
+    a[r.rel][r.txt] = v;
+    if (r.rel === "geo") a.tipoLocal = String(r.corresp || a.tipoLocal);
+    if (r.rel === "net") a.liga = String(r.corresp || "");
+  }
+  const AP: Record<string, string> = { MOBILE: "celular", DESKTOP: "computador", TABLET: "tablet" };
+  const FX: Record<string, string> = { MAD: "madrugada (0h às 6h)", MAN: "manhã (6h às 12h)", TAR: "tarde (12h às 18h)", NOI: "noite (18h às 24h)" };
+  const RD: Record<string, [string, string]> = { PARC: ["parceiros de pesquisa", "P"], DISP: ["Rede de Display", "D"] };
+  const out: any[] = [];
+  for (const [c, a] of C) {
+    const p = produtoDaCampanha(c, produtos), base = { campanha: c, produto: p ? p.nome : null };
+    const f = a.geo.fora, t = a.geo.tudo;
+    if (f && t && t.custo > 0 && f.custo > 0 && f.cliques >= 3 && f.custo / t.custo >= 0.05 && a.tipoLocal !== "PRESENCE")
+      out.push({ ...base, onde: "gente fora do país", gasto: r2(f.custo), cliques: f.cliques, vendas: r2(f.conv), parte_do_gasto_pct: Math.round(f.custo / t.custo * 100),
+        o_que_fazer: "Trocar a opção de local da campanha pra Presença (Configurações › Locais › Opções de local), pra o anúncio aparecer só pra quem está no país." });
+    const D = Object.entries(a.dev).filter(([k]) => AP[k]) as [string, any][], totD = D.reduce((s, [, v]) => s + v.custo, 0);
+    const rD = D.filter(([, v]) => v.conv === 0 && v.custo > 0 && (v.cliques >= 30 || v.custo >= totD * 0.25)).sort((x, y) => y[1].custo - x[1].custo)[0];
+    if (rD) { const vend = D.filter(([k]) => k !== rD[0]).reduce((s, [, v]) => s + v.conv, 0);
+      if (vend >= 3) out.push({ ...base, onde: `aparelho: ${AP[rD[0]]}`, gasto: r2(rD[1].custo), cliques: rD[1].cliques, vendas: 0, vendas_no_resto: r2(vend),
+        o_que_fazer: `Pôr ajuste de lance -100% no ${AP[rD[0]]} nessa campanha (Público-alvo › Dispositivos). Os outros aparelhos venderam ${r2(vend)} em 30 dias.` }); }
+    const H = Object.entries(a.hor).filter(([k]) => FX[k]) as [string, any][], totH = H.reduce((s, [, v]) => s + v.custo, 0);
+    const cH = H.filter(([, v]) => v.conv === 0 && v.cliques >= 20 && v.custo >= totH * 0.1).map(([k, v]) => {
+      const o = H.filter(([j]) => j !== k), vend = o.reduce((s, [, x]) => s + x.conv, 0), cli = o.reduce((s, [, x]) => s + x.cliques, 0);
+      return { k, v, vend, esp: cli > 0 ? v.cliques * vend / cli : 0 };
+    }).filter((x) => x.vend >= 3 && x.esp >= 2.3).sort((x, y) => y.v.custo - x.v.custo)[0];
+    if (cH) out.push({ ...base, onde: `horário: ${FX[cH.k]}`, gasto: r2(cH.v.custo), cliques: cH.v.cliques, vendas: 0, vendas_esperadas: r2(cH.esp), chance_de_ser_azar_pct: Math.round(Math.exp(-cH.esp) * 100),
+      o_que_fazer: `Tirar essa faixa na programação de anúncios da campanha (no fuso da conta). No ritmo do resto do dia, ela já devia ter dado umas ${r2(cH.esp)} vendas.` });
+    const b = a.net.BUSCA;
+    if (b && b.conv >= 3 && b.cliques > 0) {
+      const totN = Object.values(a.net).reduce((s: number, v: any) => s + v.custo, 0);
+      for (const k of ["PARC", "DISP"]) {
+        const v = a.net[k]; if (!v || !a.liga.includes(RD[k][1]) || v.conv > 0 || v.custo <= 0) continue;
+        if (v.cliques < 20 && v.custo < totN * 0.1) continue;
+        const esp = v.cliques * b.conv / b.cliques; if (esp < 2.3) continue;
+        out.push({ ...base, onde: `rede: ${RD[k][0]}`, gasto: r2(v.custo), cliques: v.cliques, vendas: 0, vendas_esperadas: r2(esp),
+          o_que_fazer: `Desligar ${RD[k][0]} nas configurações da campanha (Redes). A busca do Google vendeu ${r2(b.conv)} em 30 dias.` });
+      }
+    }
+  }
+  return out.sort((x, y) => y.gasto - x.gasto).slice(0, 6);
+}
+
 // ---------- MCP (JSON-RPC 2.0, Streamable HTTP sem stream: cada POST tem uma resposta JSON) ----------
 export const VERSOES = ["2025-06-18", "2025-03-26", "2024-11-05"];
 export const FERRAMENTAS = [
@@ -733,7 +855,7 @@ export const FERRAMENTAS = [
   {
     name: "minha_conta",
     title: "Minha conta do Google Ads",
-    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar) e a ordem do dia. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
+    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas, e o que só gasta (gente fora do país, aparelho, horário, parceiros ou Display). Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
