@@ -269,6 +269,31 @@ export function aplicarMarca(r: any, adsDe: Record<string, any[]>) {
   return r;
 }
 
+// ---------- A procura do mês que vem (ideia 126, a mesma leitura de js/proxmes.js) ----------
+// mensal_paises guarda 12 meses por país: o mesmo mês do ano passado diz se a procura sobe ou cai no próximo.
+const MES_LONGO = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const idxMes = (a: any) => { const m = /^([0-9]{4})-([0-9]{2})$/.exec(ok(a)); return m ? (+m[1]) * 12 + (+m[2]) - 1 : null; };
+export function saltoProxMes(mp: any, cc: string, hoje = new Date()) {
+  const s = mp && mp[cc]; if (!s || !Array.isArray(s.v) || !s.v.length) return null;
+  const fim = idxMes(s.ate); if (fim == null) return null;
+  const a = hoje.getUTCFullYear() * 12 + hoje.getUTCMonth() - 12, b = a + 1, ini = fim - s.v.length + 1;
+  if (a < ini || b > fim) return null;
+  const va = Math.max(0, +s.v[a - ini] || 0), vb = Math.max(0, +s.v[b - ini] || 0);
+  if (Math.max(va, vb) < 500 || !va) return null;
+  return { pct: Math.round((vb - va) / va * 100), de: MES_LONGO[a % 12], para: MES_LONGO[b % 12] };
+}
+export const pesoSazon = (z: any) => !z ? 1 : z.pct >= 25 ? 1.12 : z.pct <= -25 ? 0.88 : 1;
+export function aplicarSazon(r: any, mpDe: Record<string, any>, hoje = new Date()) {
+  const L = (r && r.cands) || [];
+  for (const x of L) {
+    const z = saltoProxMes(mpDe[x.p.id], x.cc, hoje);
+    if (z && Math.abs(z.pct) >= 25) { x.sazon = z; x.sc *= pesoSazon(z); }
+  }
+  L.sort((a: any, b: any) => b.sc - a.sc);
+  r.top = L.slice(0, r.max || 3);
+  return r;
+}
+
 export function escolherAnunciar(produtos: any[], comunidade: any[], args: any, rg: Regua) {
   const cc = args && args.pais ? paisDe(args.pais) : null;
   if (args && args.pais && (!cc || !TIER1.includes(cc))) throw new Error(`País fora do radar: use um destes: ${TIER1.map((c) => NOME_PAIS[c]).join(", ")}.`);
@@ -321,6 +346,9 @@ export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any
     porque.push(x.ads === 0
       ? `Espaço: nenhum anúncio encontrado na coleta ${em}. Pode ser espaço livre ou procura que ainda não vende: começa pequeno.`
       : `Espaço: ${fmtN(x.per)} buscas pra cada anunciante (${x.ads} ${x.ads === 1 ? "anunciante" : "anunciantes"}).`);
+    if (x.sazon) (x.sazon.pct > 0 ? porque : atencao).push(x.sazon.pct > 0
+      ? `Mês que vem: no ano passado a procura ${em} subiu ${fmtN(x.sazon.pct)}% de ${x.sazon.de} pra ${x.sazon.para}. Montando agora, o teste aprende antes da alta e dos outros afiliados chegarem.`
+      : `Mês que vem: no ano passado a procura ${em} caiu ${fmtN(Math.abs(x.sazon.pct))}% de ${x.sazon.de} pra ${x.sazon.para}. Se for testar agora, vai com verba curta ou espera o mês seguinte.`);
     if (x.conta) {
       let s = `Conta do clique: com o clique a ~US$ ${usdN(x.cpc)} e a comissão de US$ ${usdN(x.pay)}, uma venda a cada ${fmtN(x.conta.cliques)} cliques já empata (conversão de ${pctN(x.conta.empate)}%).`;
       if (x.conv) s += ` A ${x.conv.plataforma || "rede"} publica conversão de ${pctN(x.conv.pct)}%${x.conv.pct >= x.conta.empate ? ", acima do empate" : ", abaixo do empate"}.`;

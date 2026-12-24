@@ -14,7 +14,7 @@
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
 // o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
 import {
-  detalhe, erroRpc, escolherAnunciar, aplicarMarca, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
+  detalhe, erroRpc, escolherAnunciar, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
 import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
@@ -125,6 +125,16 @@ async function chamar(nome: string, args: any, email: string) {
   }
   if (nome === "o_que_anunciar") {
     const r = escolherAnunciar(await produtos(), await comunidade(), args || {}, rg);
+    // ideia 126: 12 meses de procura por país dos candidatos (o mesmo mês do ano passado diz o que vem)
+    const ic = r.cands.map((x: any) => +x.p.id).filter((n: number) => Number.isFinite(n));
+    if (ic.length) {
+      try {
+        const mps = await rest(`produtos?id=in.(${ic.join(",")})&select=id,mensal_paises`);
+        const mpDe: Record<string, any> = {};
+        for (const x of mps || []) mpDe[x.id] = x.mensal_paises;
+        aplicarSazon(r, mpDe);
+      } catch (_) { /* sem a coluna: segue sem */ }
+    }
     // ideia 125: o produtor anunciando a própria marca no país pesa a escolha (só candidatos com site do produtor)
     const cm = r.cands.filter((x: any) => sitesProdutor(x.p).length).map((x: any) => +x.p.id).filter((n: number) => Number.isFinite(n));
     if (cm.length) {
