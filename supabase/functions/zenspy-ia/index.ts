@@ -152,7 +152,7 @@ async function chamar(nome: string, args: any, email: string) {
       rest(`gestor_acoes?email=eq.${em}&criado_em=gte.${desde14}&select=estado&limit=500`).catch(() => []),
       rest(`gestor_vendas?email=eq.${em}&criado_em=gte.${desde14}&select=estado&limit=1000`).catch(() => []),
     ]);
-    return minhaConta(rows || [], await produtos(), { acoes: acoes || [], vendas: vendas || [] });
+    return minhaConta(rows || [], await produtos(), { acoes: acoes || [], vendas: vendas || [], comu: await comunidade() });   // 133: régua pela conversão real
   }
   if (nome === "o_que_anunciar") {
     const r = escolherAnunciar(await produtos(), await comunidade(), args || {}, rg);
