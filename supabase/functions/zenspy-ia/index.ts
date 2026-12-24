@@ -14,7 +14,7 @@
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
 // o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
 import {
-  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, escondidoConta, duplicadasConta, cortesConta, bloqueiosConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
+  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, escondidoConta, duplicadasConta, cortesConta, bloqueiosConta, quedasConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
 import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
@@ -159,6 +159,8 @@ async function chamar(nome: string, args: any, email: string) {
     let mpDe: Record<string, any> = {};
     if (ids.length) { try { for (const x of (await rest(`produtos?id=in.(${ids.join(",")})&select=id,mensal_paises`)) || []) mpDe[x.id] = x.mensal_paises; } catch (_) { mpDe = {}; } }
     escalarConta(res, P, CM, mpDe);
+    // ideia 142: campanha de produto que vendia e caiu nos 3 últimos dias, com onde olhar (régua do painel, ideia 93)
+    if (res.ligada) { try { const Q = quedasConta(rows || [], P, res.moeda || "USD"); if (Q.length) res.vendia_e_caiu = { o_que_e: "Campanhas de produto que vendiam e cujas vendas por dia caíram pela metade ou mais nos 3 últimos dias que o Script mandou, contra os dias antes. No painel do ZenSpy o mesmo aviso cruza com troca de checkout, preço e anunciante novo no produto.", campanhas: Q }; } catch (_) { /* segue sem */ } }
     // ideia 135: termos que só gastam viram negativa e termos que venderam viram palavra (relatório de termos do Script)
     if (res.ligada) {
       try {

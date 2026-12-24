@@ -735,6 +735,56 @@ export function duplicadasConta(kws: any[], produtos: any[]) {
   return out.sort((x, y) => y.gasto_na_que_sai_usd - x.gasto_na_que_sai_usd).slice(0, 4);
 }
 
+// ideia 142: vendia e caiu, pela IA. A mesma régua do painel (js/caiu.js porQueCaiu, ideia 93): por campanha de produto
+// ativa, os 3 últimos dias que o Script mandou contra até 7 dias antes; vendia (3+ vendas na base, 0,3+ por dia) e as
+// vendas por dia caíram pela metade ou mais. Diz onde mais mudou (aparece, clique mais caro, menos gente clica, depois do
+// clique) e se pode ser só atraso da venda. Valores na moeda da conta. O cruzamento com checkout, preço e anunciante novo
+// fica no painel (precisa da coleta do produto).
+export function quedasConta(rows: any[], produtos: any[], moeda = "USD") {
+  const DIA = 864e5, base = (rows || []).some((r) => r && r.rel === "camp") ? "camp" : "kw";
+  const by = new Map<string, Map<string, any>>(), est = new Map<string, any>();
+  for (const r of rows || []) {
+    if (!r || r.rel !== base || !r.campanha || !r.dia) continue;
+    const c = String(r.campanha), d = ok(r.dia).slice(0, 10);
+    if (!by.has(c)) by.set(c, new Map()); const M = by.get(c)!;
+    const a = M.get(d) || { dia: d, custo: 0, cliques: 0, impr: 0, vendas: 0 };
+    a.custo += +r.custo || 0; a.cliques += +r.cliques || 0; a.impr += +r.imp || 0; a.vendas += +r.conv || 0; M.set(d, a);
+    const e = est.get(c); if (r.estado && (!e || d >= e.d)) est.set(c, { d, v: ok(r.estado) });
+  }
+  const media = (L: any[]) => {
+    const s = L.reduce((a, d) => ({ custo: a.custo + d.custo, cliques: a.cliques + d.cliques, impr: a.impr + d.impr, vendas: a.vendas + d.vendas }), { custo: 0, cliques: 0, impr: 0, vendas: 0 }), n = L.length || 1;
+    return { dias: L.length, de: L[0]?.dia, ate: L.length ? L[L.length - 1].dia : "", impr: s.impr / n, cliques: s.cliques / n, vendas: s.vendas / n,
+      ctr: s.impr ? s.cliques / s.impr : null, cpc: s.cliques ? s.custo / s.cliques : null, conv: s.cliques ? s.vendas / s.cliques : null };
+  };
+  const varia = (a: any, b: any) => a != null && b != null && b > 0 ? a / b - 1 : null;
+  const pc = (x: number) => Math.round(Math.abs(x) * 100) + "%", r1 = (v: number) => Math.round(v * 10) / 10;
+  const out: any[] = [];
+  for (const [c, M] of by) {
+    const e = est.get(c); if (e && e.v && e.v !== "ENABLED") continue;
+    const p = produtoDaCampanha(c, produtos); if (!p) continue;
+    const D = [...M.values()].sort((a, b) => a.dia < b.dia ? -1 : 1);
+    if (D.length < 6) continue;
+    const rec = D.slice(-3), bs = D.slice(-10, -3);
+    if (!rec.every((d, i) => !i || Date.parse(d.dia) - Date.parse(rec[i - 1].dia) === DIA)) continue;
+    const B = media(bs), R = media(rec);
+    if (B.vendas * bs.length < 3 || B.vendas < .3 || R.vendas > B.vendas * .5) continue;
+    const vI = varia(R.impr, B.impr), vC = varia(R.cliques, B.cliques), vCtr = varia(R.ctr, B.ctr), vCpc = varia(R.cpc, B.cpc), vConv = varia(R.conv, B.conv);
+    const I: string[] = []; let onde = "";
+    if (vI != null && vI <= -.4) { onde = onde || "o anúncio parou de aparecer"; I.push(`O anúncio aparece ${pc(vI)} menos (${r1(R.impr)} impressões por dia contra ${r1(B.impr)}): conferir anúncio ou palavra reprovada ou limitada, orçamento ou pagamento travado e a parcela de impressões perdida por classificação.`); }
+    if (vCpc != null && vCpc >= .3) { onde = onde || "o clique ficou mais caro"; I.push(`O clique ficou ${pc(vCpc)} mais caro (${r2(R.cpc!)} contra ${r2(B.cpc!)} ${moeda}): alguém disputa o leilão; olhar Insights do leilão e se o lance ou a estratégia mudou nesses dias.`); }
+    if (vCtr != null && vCtr <= -.3 && (vI == null || vI > -.4)) { onde = onde || "menos gente clica"; I.push(`Menos gente clica no anúncio (${(R.ctr! * 100).toFixed(1)}% contra ${(B.ctr! * 100).toFixed(1)}%): costuma ser anúncio novo de concorrente acima; procurar o produto no Google e comparar os títulos.`); }
+    if (vConv != null && vConv <= -.5 && (vC == null || vC > -.4)) { onde = onde || "a venda some depois do clique"; I.push(`Os cliques continuam, mas a venda por clique caiu ${pc(vConv)}: o problema está depois do clique; abrir o link de afiliado no celular até o checkout e conferir se o produtor trocou checkout ou preço (ferramenta produto).`); }
+    const ult = rec[rec.length - 1];
+    const soOntem = rec.slice(0, -1).reduce((a, d) => a + d.vendas, 0) >= B.vendas * (rec.length - 1) * .5 && ult.vendas === 0;
+    I.push(soOntem ? "A queda é só no último dia: a venda pode demorar pra chegar no Google (a rede manda depois). Esperar mais um dia antes de mexer."
+      : "A venda dos últimos 1 ou 2 dias ainda pode chegar no Google. Conferir na rede se as vendas caíram lá: se lá venderam e no Google não, é o retorno da venda.");
+    out.push({ campanha: c, produto: p.nome, vendas_por_dia_antes: r1(B.vendas), vendas_por_dia_agora: r1(R.vendas), dias_antes: `${B.de} a ${B.ate}`, dias_agora: `${R.de} a ${R.ate}`,
+      onde_mais_mudou: soOntem ? "pode ser só atraso da venda" : (onde || "os números do Google mudaram pouco"), o_que_olhar: I,
+      lembrete: "Mexer numa coisa por vez e esperar uns 3 dias pra ver o efeito." });
+  }
+  return out.sort((a, b) => b.vendas_por_dia_antes - a.vendas_por_dia_antes).slice(0, 3);
+}
+
 // ideia 141: negativa que bloqueia o que vende, pela IA. A mesma conferência do painel (js/negbloqueia.js, ideia 119):
 // o Script v28 manda as negativas da campanha e das listas compartilhadas (rel 'neg', corresp "E|C", "P|L"...); cada uma
 // é comparada, do jeito que o Google compara negativa (sem plural nem variação: exata igual, frase na ordem, ampla com
@@ -899,7 +949,7 @@ export const FERRAMENTAS = [
   {
     name: "minha_conta",
     title: "Minha conta do Google Ads",
-    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas, o que só gasta (gente fora do país, aparelho, horário, parceiros ou Display) e a negativa que bloqueia uma palavra ou uma busca que vendeu. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
+    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas, o que só gasta (gente fora do país, aparelho, horário, parceiros ou Display) a negativa que bloqueia uma palavra ou uma busca que vendeu e a campanha que vendia e caiu, com onde olhar. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
