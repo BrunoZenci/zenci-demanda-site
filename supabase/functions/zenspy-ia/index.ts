@@ -14,7 +14,7 @@
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
 // o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
 import {
-  detalhe, erroRpc, escolherAnunciar, minhaConta, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
+  detalhe, erroRpc, escolherAnunciar, minhaConta, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
 import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
@@ -122,6 +122,24 @@ async function chamar(nome: string, args: any, email: string) {
       comunidade(),
     ]);
     return detalhe(p, pal || [], ads || [], rg, (cm || []).filter((r: any) => +r.produto_id === +p.id));
+  }
+  if (nome === "montar_campanha") {
+    // ideia 130: o kit da campanha pela IA (o mesmo do painel), só leitura
+    const alvo = String((args && args.nome) || "").trim().toLowerCase();
+    if (!alvo) throw new Error("Diga o nome do produto.");
+    const lista = await produtos();
+    const p = lista.find((x) => String(x.nome).toLowerCase() === alvo) || lista.find((x) => String(x.nome).toLowerCase().includes(alvo));
+    if (!p) return `Não achei "${args.nome}" no radar. Use a ferramenta radar com busca pra ver os nomes parecidos.`;
+    const cc = args.pais ? paisDe(args.pais) : melhorTier1(p);
+    if (!cc || !["US", "GB", "CA", "AU", "NZ", "IE"].includes(cc)) return "Diga um país Tier 1 (Estados Unidos, Reino Unido, Canadá, Austrália, Nova Zelândia ou Irlanda): esse produto ainda não tem dado em nenhum deles.";
+    const pid = +p.id, rpcPid = JSON.stringify({ p_produto: pid });
+    const [pal, neg, pc, cm] = await Promise.all([
+      rest(`palavras?produto_id=eq.${pid}&pais=eq.${cc}&select=palavra,pais,volume&order=volume.desc.nullslast&limit=200`).catch(() => []),
+      rest("rpc/negativas_comunidade", { method: "POST", body: rpcPid }).catch(() => []),
+      rest("rpc/palavras_comunidade", { method: "POST", body: rpcPid }).catch(() => []),
+      comunidade(),
+    ]);
+    return montarCampanha(p, cc, pal || [], neg || [], pc || [], cm || [], args || {});
   }
   if (nome === "minha_conta") {
     // ideia 129: só as linhas da conta do próprio assinante (o e-mail vem da chave ou do login, nunca do pedido)

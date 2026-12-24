@@ -391,6 +391,85 @@ export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any
   };
 }
 
+// ---------- Montar a campanha pela IA (ideia 130): o kit pronto pra colar, sem abrir o painel ----------
+// Mesmas peças do kit do site (js/kit.js): palavras com o nome (sempre com review), negativas base + as da comunidade
+// (101) que não bloqueiam palavra do kit, buscas que venderam pra outros assinantes (102), títulos e descrições em
+// inglês do anúncio responsivo (sem promessa, sem "official"), lance inicial pela conversão real (105) e a régua.
+export const NEG_BASE = ["amazon", "walmart", "ebay", "costco", "target", "cvs", "walgreens", "gnc", "aliexpress", "free sample", "pdf", "reddit", "youtube", "tiktok", "lawsuit", "cancel", "customer service", "phone number", "login", "track order", "affiliate", "clickbank", "jobs", "recipe", "homemade"];
+const ING = ["US", "GB", "CA", "AU", "NZ", "IE"];
+export function textosAnuncio(nome: string, ano = new Date().getFullYear()) {
+  const n = ok(nome).trim();
+  const T = [`${n} Review`, `${n} Review ${ano}`, `${n} Honest Review`, `Is ${n} Worth It?`, `Is ${n} Legit?`, `${n}: Pros and Cons`, `${n} Customer Reviews`, `Before You Buy ${n}`, `${n} Ingredients & Price`, `Where to Buy ${n}`, `Compare ${n} Prices`, `${n} Reviews: Read First`, n];
+  const G = ["Independent Review", "Pros and Cons", "Read Before You Buy", "Prices and Refund Policy", "Ingredients Explained", "Where to Buy"];
+  const D = [`Independent ${n} review: ingredients, price, refund policy and what customers report.`, `Read this before you buy ${n}. Pros, cons, pricing and where to find the real product.`,
+    `We looked at ${n}'s ingredients, price and refund policy. See the full breakdown here.`, `Thinking about ${n}? Compare prices, bundles and the refund policy in one place.`,
+    `Independent ${n} review: ingredients, price and refund policy.`, `Read this before you buy ${n}: pros, cons and prices.`,
+    "Independent review: ingredients, price, refund policy and what customers report.", "Read this before you buy. Pros, cons, pricing and where to find the real product.",
+    "We looked at the ingredients, price and refund policy. See the full breakdown here.", "Compare prices, bundles and the refund policy in one place before you decide."];
+  const uni = (L: string[]) => { const v = new Set<string>(); return L.filter((x) => { const k = x.toLowerCase().replace(/\s+/g, " ").trim(); if (v.has(k)) return false; v.add(k); return true; }); };
+  const C = uni(T.filter((x) => x.length <= 30)), g = uni(G).slice(0, 6);
+  return { titulos: uni([...C.slice(0, 15 - g.length), ...g, ...C.slice(15 - g.length)]).slice(0, 15), descricoes: D.filter((x) => x.length <= 90).slice(0, 4) };
+}
+const bloqueia = (neg: string, kw: string) => (" " + kw + " ").includes(" " + neg + " ");
+export function lanceInicial(cpc: number, pay: number, comu: any) {
+  const ok5 = comu && (comu.assinantes | 0) >= 5 && +comu.cliques >= 300 && +comu.vendas >= 3;
+  if (ok5 && pay > 0) {
+    const conv = +comu.vendas / +comu.cliques, empate = pay * conv, lim = r2(empate * CPA_PCT);
+    const limite = cpc > 0 ? Math.min(lim, r2(cpc * 1.2)) : lim;
+    return { limite, texto: `Limite de CPC de US$ ${usdN(limite)}: quem testou ${EM_PAIS[ok(comu.pais).trim()] || "no país"} vendeu 1 a cada ${fmtN(1 / conv)} cliques, então o clique empata em US$ ${usdN(empate)} e o limite fica em 60% disso${cpc > 0 && lim > cpc * 1.2 ? ", sem passar do CPC medido" : ""}.`, real: true };
+  }
+  if (cpc > 0) return { limite: r2(cpc * 1.2), texto: `Limite de CPC de US$ ${usdN(r2(cpc * 1.2))} (o CPC medido com 20% de folga) até a primeira venda.`, real: false };
+  return { limite: null, texto: "CPC ainda não medido no país: começa com limite baixo e sobe aos poucos até aparecer.", real: false };
+}
+export function melhorTier1(p: any) {
+  let m: string | null = null, best = -1;
+  for (const cc of TIER1) {
+    const v = p && p.paises && p.paises[cc]; if (!Array.isArray(v) || v[1] == null) continue;
+    const por = (+v[0] || 0) / ((+v[1] || 0) + 1); if (por > best) { best = por; m = cc; }
+  }
+  return m;
+}
+export function montarCampanha(p: any, cc: string, pal: any[], negComu: any[], palComu: any[], comu: any[], args: any = {}) {
+  const pais = NOME_PAIS[cc] || cc, of = Array.isArray(p.ofertas) ? p.ofertas[0] || {} : {}, restr = ok(of.restricoes);
+  if (/google/i.test(restr)) return { pode: false, motivo: `A rede proíbe Google Ads pra ${p.nome}. Não monta campanha: escolha outro produto.` };
+  const v = p.paises && p.paises[cc];
+  const cpc = Array.isArray(v) && +v[2] > 0 ? +v[2] : 0, pay = +p.payout || 0;
+  const orc = Math.max(1, Math.min(10000, +(args && args.verba_dia_usd) || 20));
+  const kws = palavrasPlano(p.nome, pal, cc, p.tipo);
+  const nomeLow = nomeKw(p.nome);
+  const pc = (palComu || []).map((x: any) => ok(x.termo).toLowerCase().trim()).filter((t: string) => t && t.includes(nomeLow) && !kws.includes(t));
+  // quem busca loja, atendimento ou grátis não compra pelo afiliado: a negativa base tira a palavra medida, não o contrário
+  const todas = [...kws, ...pc].filter((k) => !NEG_BASE.some((n) => bloqueia(n, k)));
+  const negs = [...new Set([...NEG_BASE, ...(negComu || []).map((x: any) => ok(x.palavra).toLowerCase().trim()).filter(Boolean)])]
+    .filter((n) => !todas.some((k) => bloqueia(n, k)));
+  const daComu = negs.filter((n) => !NEG_BASE.includes(n));
+  const meuComu = (comu || []).find((r: any) => ok(r.pais).trim() === cc && +r.produto_id === +p.id);
+  const lance = lanceInicial(cpc, pay, meuComu);
+  const meta = pay > 0 ? Math.round(pay * CPA_PCT) : null;
+  const ing = ING.includes(cc), tx = ing ? textosAnuncio(p.nome) : null;
+  const atencao: string[] = [];
+  if (p.nome_confuso || riscoNome(p.nome)) atencao.push("O nome se confunde com outra busca: deixa só as palavras com review, buy e price e olha os termos de pesquisa nos primeiros dias.");
+  if (restr) atencao.push(`A rede tem regras pra anunciar essa oferta${restr ? ` ("${restr.slice(0, 120)}")` : ""}: ler antes de subir.`);
+  if (!pay) atencao.push("Comissão não informada pela rede: sem a régua de pausa em dólar.");
+  return {
+    pode: true, produto: p.nome, pais, comissao_usd: pay || null, coleta: p.coleta || null,
+    campanha: {
+      nome: `${p.nome} · ${cc}`, tipo: "Pesquisa, só Rede de Pesquisa do Google (sem parceiros e sem Display), criada PAUSADA",
+      local: `${pais}, só pessoas que estão no país`, idioma: ing ? "inglês" : "a língua do país",
+      orcamento_dia_usd: orc, lance: lance.texto, depois_da_venda: meta ? `Com 15+ vendas, CPA desejado de US$ ${meta} (60% da comissão).` : "Com 15+ vendas, CPA desejado de 60% da comissão.",
+    },
+    palavras_exata: todas.map((k) => `[${k}]`), palavras_frase: todas.map((k) => `"${k}"`),
+    palavras_que_venderam_pra_outros: pc,
+    negativas_frase: negs.map((n) => `"${n}"`), negativas_da_comunidade: daComu,
+    anuncio: tx ? { titulos: tx.titulos, descricoes: tx.descricoes, fixar: "Fixe na posição 1 um título com o endereço do teu site, pra deixar claro quem anuncia." } : null,
+    anuncio_outro_idioma: tx ? null : "Títulos e descrições na língua do país saem prontos no painel do ZenSpy (Da frase à campanha). Se for escrever aqui, seguir as mesmas regras abaixo.",
+    regua_de_pausa: meta ? `Revisar se gastar US$ ${2 * meta} sem venda; pausar em US$ ${3 * meta} sem venda.` : "Pausar quando gastar umas 3 comissões sem venda.",
+    atencao,
+    regras_do_texto: "Sem promessa de cura ou resultado, sem urgência falsa, sem estrelas ou depoimento inventado e nunca dizer que é o site oficial: afiliado não é o oficial.",
+    proximo_passo: "Cria a campanha pausada, confere a página de review e o link de afiliado e só então liga. No painel, o botão Montar página e campanha gera o arquivo do Google Ads Editor e, com a conta ligada, sobe direto na conta.",
+  };
+}
+
 // ---------- Minha conta (ideia 129): o assinante pergunta pela IA como estão as campanhas dele ----------
 // Lê só o que o Script do próprio assinante já mandou (gestor_dias, 14 dias) e dá o veredito por campanha com a
 // mesma régua do painel: meta = 60% da comissão, pausa com 3 metas gastas sem venda, revisa com 2, sobe orçamento
@@ -501,6 +580,22 @@ export const FERRAMENTAS = [
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
+    name: "montar_campanha",
+    title: "Montar a campanha",
+    description: "Monta a campanha de pesquisa pronta pra colar no Google Ads pra um produto num país: palavras [exata] e \"frase\" com o nome (sempre com review), negativas (base + as que outros assinantes puseram), buscas que venderam pra outros assinantes, títulos e descrições em inglês, orçamento, lance inicial (pela conversão real de quem testou, quando tem), CPA depois da venda e régua de pausa. Use quando pedirem pra montar, criar ou subir a campanha de um produto.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        nome: { type: "string", description: "Nome do produto (como no radar)." },
+        pais: { type: "string", description: "País Tier 1 (ex.: US, Reino Unido). Sem país: o melhor país do produto." },
+        verba_dia_usd: { type: "number", minimum: 1, description: "Orçamento por dia em dólares (padrão 20)." },
+      },
+      required: ["nome"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
     name: "minha_conta",
     title: "Minha conta do Google Ads",
     description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar) e a ordem do dia. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
@@ -509,7 +604,7 @@ export const FERRAMENTAS = [
   },
 ];
 
-export const INSTRUCOES = "ZenSpy é o radar de produtos de afiliado pra Google Ads (fundo de funil, palavras com o nome do produto + review). Use 'o_que_anunciar' quando pedirem o que anunciar ou testar agora, 'radar' pra achar produtos e 'produto' pro dossiê completo e 'minha_conta' quando perguntarem das campanhas dele no Google Ads. Os dados são da última coleta do robô; diga a data da coleta quando citar números. Não prometa resultado nem cura; o selo e a escolha são sinal de mais chance, não garantia de venda.";
+export const INSTRUCOES = "ZenSpy é o radar de produtos de afiliado pra Google Ads (fundo de funil, palavras com o nome do produto + review). Use 'o_que_anunciar' quando pedirem o que anunciar ou testar agora, 'radar' pra achar produtos e 'produto' pro dossiê completo 'montar_campanha' pra montar a campanha de um produto e 'minha_conta' quando perguntarem das campanhas dele no Google Ads. Os dados são da última coleta do robô; diga a data da coleta quando citar números. Não prometa resultado nem cura; o selo e a escolha são sinal de mais chance, não garantia de venda.";
 
 export function erroRpc(id: any, code: number, message: string) {
   return { jsonrpc: "2.0", id: id ?? null, error: { code, message } };
