@@ -1613,6 +1613,13 @@ html[data-tema=claro] .frads li{color:#1a0dab}
 .agpaises{display:flex;flex-wrap:wrap;gap:6px}
 .agpais{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
 .agpais.on{background:var(--teal);color:#0b1a1f;border-color:var(--teal);font-weight:700}
+.agbolso{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px;padding:10px 12px;border-radius:12px;background:rgba(25,227,207,.08);border:1px solid rgba(25,227,207,.35)}
+.agbolso label{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.agbolso .agcot{font-weight:400;font-size:13px;color:var(--mute)}
+.agbolso input{width:96px;font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink)}
+.agbolso .agcot input{width:70px}
+.agbolso small{flex-basis:100%;color:var(--mute);font-size:12px}
+html[data-tema=claro] .agbolso{background:rgba(11,125,114,.07);border-color:rgba(11,125,114,.35)}
 .aggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
 .agcard{position:relative;display:flex;flex-direction:column;gap:8px;border-radius:14px;padding:14px 14px 12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
 .agcard.ag1{margin-top:4px;border-color:rgba(25,227,207,.7);box-shadow:0 0 22px rgba(25,227,207,.18)}
