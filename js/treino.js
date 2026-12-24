@@ -3,8 +3,8 @@
 // Produtos e números são inventados, em dólar, com comissão de US$ 100 (meta de CPA US$ 60).
 // Ninguém gasta nada: serve pra aprender a ler o relatório antes do primeiro teste.
 // cenarios, categoria e resposta não mexem na tela: dá pra testar fora do navegador.
-import {ordemDoDia} from './gestor.js?v=37';
-import {CPA_PCT} from './plano.js?v=41';
+import {ordemDoDia} from './gestor.js?v=38';
+import {CPA_PCT} from './plano.js?v=42';
 
 const COM=100;
 const kw=(txt,cliques,custo,vendas=0)=>({txt,cliques,custo,vendas,impr:cliques*12});

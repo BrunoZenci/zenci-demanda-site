@@ -15,7 +15,7 @@
 // sem eles, da conversão do carrinho que a rede publica.
 import {S,ALVOS} from './state.js';
 import {fmt,usd,cname,emPais} from './util.js';
-import {CPA_PCT} from './plano.js?v=41';
+import {CPA_PCT} from './plano.js?v=42';
 import {stats} from './stats.js?v=14';
 import {lucroReal,ordemLucro,lucroPaisTxt} from './lancereal.js?v=5';
 import {sazonPais,sazonPaisTxt,pesoSazon} from './proxmes.js?v=1';
