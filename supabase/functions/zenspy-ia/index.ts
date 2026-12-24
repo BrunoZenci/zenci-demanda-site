@@ -14,7 +14,7 @@
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
 // o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
 import {
-  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, escondidoConta, duplicadasConta, cortesConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
+  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, escondidoConta, duplicadasConta, cortesConta, bloqueiosConta, quedasConta, precoErradoConta, linkPaginaConta, rastreioConta, naoApareceConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
 import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
@@ -159,6 +159,8 @@ async function chamar(nome: string, args: any, email: string) {
     let mpDe: Record<string, any> = {};
     if (ids.length) { try { for (const x of (await rest(`produtos?id=in.(${ids.join(",")})&select=id,mensal_paises`)) || []) mpDe[x.id] = x.mensal_paises; } catch (_) { mpDe = {}; } }
     escalarConta(res, P, CM, mpDe);
+    // ideia 142: campanha de produto que vendia e caiu nos 3 últimos dias, com onde olhar (régua do painel, ideia 93)
+    if (res.ligada) { try { const Q = quedasConta(rows || [], P, res.moeda || "USD"); if (Q.length) res.vendia_e_caiu = { o_que_e: "Campanhas de produto que vendiam e cujas vendas por dia caíram pela metade ou mais nos 3 últimos dias que o Script mandou, contra os dias antes. No painel do ZenSpy o mesmo aviso cruza com troca de checkout, preço e anunciante novo no produto.", campanhas: Q }; } catch (_) { /* segue sem */ } }
     // ideia 135: termos que só gastam viram negativa e termos que venderam viram palavra (relatório de termos do Script)
     if (res.ligada) {
       try {
@@ -174,7 +176,53 @@ async function chamar(nome: string, args: any, email: string) {
         // ideia 139: a mesma palavra ligada em 2+ campanhas (só conta em dólar)
         const D = res.moeda && res.moeda !== "USD" ? [] : duplicadasConta(kw || [], P);
         if (D.length) res.palavra_em_duas_campanhas = { o_que_e: "Palavras iguais, no mesmo tipo de correspondência, ligadas em mais de uma campanha nos últimos 15 dias. Fica a que mais vendeu; sem venda, a do clique mais barato.", palavras: D };
+        // ideia 141: negativa (da campanha ou de lista compartilhada) que bloqueia palavra da campanha ou busca que vendeu
+        try {
+          const ng = await rest(`gestor_dias?email=eq.${em}&rel=eq.neg&select=campanha,txt,corresp&limit=3000`);
+          const B = bloqueiosConta(ng || [], kw || [], ter || [], P);
+          if (B.length) res.negativa_que_bloqueia_o_que_vende = { o_que_e: "Negativas da campanha e das listas compartilhadas (o Script manda) que bloqueiam uma palavra da própria campanha ou uma busca que vendeu nos últimos 15 dias. Negativa de grupo de anúncios fica de fora, porque costuma ser de propósito.", negativas: B };
+        } catch (_) { /* sem negativas: segue sem */ }
       } catch (_) { /* sem termos: segue sem */ }
+    }
+    // ideia 143: preço ou garantia do anúncio que não bate com a página do produtor (títulos que o Script manda x ficha)
+    if (res.ligada) {
+      try {
+        const tit = await rest(`gestor_dias?email=eq.${em}&rel=eq.tit&select=campanha,txt,corresp,imp&limit=3000`);
+        const ids2 = [...new Set((tit || []).map((r: any) => +(produtoDaCampanha(r.campanha, P) || {}).id).filter((n: number) => Number.isFinite(n)))].slice(0, 40);
+        if (ids2.length) {
+          const fs = await rest(`paginas_produtor?produto_id=in.(${ids2.join(",")})&select=produto_id,ficha:sinais->ficha`);
+          const pts = (f: any) => f && typeof f === "object" ? Object.keys(f).filter((k) => Array.isArray(f[k]) ? f[k].length : f[k]).length : -1;
+          const fichaDe: Record<string, any> = {};
+          for (const r of fs || []) if (pts(r.ficha) > pts(fichaDe[r.produto_id])) fichaDe[r.produto_id] = r.ficha;
+          const PE = precoErradoConta(tit || [], P, fichaDe);
+          if (PE.length) res.anuncio_que_nao_bate_com_a_pagina = { o_que_e: "Títulos e descrições dos teus anúncios (o Script manda) que dizem um preço, uma garantia ou um desconto que a página do produtor não mostra. O Google reprova oferta que a página não confirma, e quem clica esperando um preço e vê outro não compra. Conferido com a página do produtor que o robô leu; se você ajustou o preço à mão no ZenSpy ou o produtor mudou depois, confere na página antes. No painel, com o Piloto ligado, a correção vai pra conta em um toque.", anuncios: PE };
+        }
+      } catch (_) { /* sem textos ou fichas: segue sem */ }
+    }
+    // ideia 144: o botão da página no ar paga outra pessoa (página que o Script v26 manda, gestor_paginas)
+    if (res.ligada) {
+      try {
+        const pg = await rest(`gestor_paginas?email=eq.${em}&select=url,html,campanhas&limit=20`);
+        const nick = typeof (args || {}).apelido_clickbank === "string" ? String(args.apelido_clickbank).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40) : "";
+        const LP = linkPaginaConta(pg || [], P, nick);
+        if (LP.length) res.link_da_pagina_que_paga_outra_pessoa = { o_que_e: `Os links de compra das tuas páginas no ar (o Script manda uma cópia da página que cada campanha abre), conferidos pra ver se a venda cai na tua conta${nick ? ` e se o hoplink usa o apelido ${nick}` : ". Diga o teu apelido da ClickBank pra conferir também os hoplinks"}. Página copiada de outro afiliado, modelo comprado ou site invadido costumam trocar o ID sem você ver: o Google cobra o clique e a comissão vai pra outra conta. Confere com uma compra de teste depois de corrigir.`, paginas: LP };
+      } catch (_) { /* sem páginas: segue sem */ }
+    }
+    // ideia 145: o rastreio da venda (configuração das ações de conversão e envios recusados que o Script lê)
+    if (res.ligada) {
+      try {
+        const ras = await rest(`gestor_dias?email=eq.${em}&rel=eq.ras&select=rel,txt,corresp,cliques,custo,imp,conv&limit=200`);
+        const RV = rastreioConta(ras || []);
+        if (RV.length) res.rastreio_da_venda = { o_que_e: "Configurações de conversão e envios de venda da tua conta (o Script lê a cada execução). Sem rastreio certo o lance aprende errado e os números de venda desta resposta podem estar acima ou abaixo do real.", avisos: RV, ...(RV.some((v: any) => v.conta_como_venda_sem_ser) ? { atencao_aos_vereditos: "Há conversão principal que não é venda somando: os vereditos e o custo por venda acima podem estar otimistas." } : {}) };
+      } catch (_) { /* sem rastreio: segue sem */ }
+    }
+    // ideia 146: campanha que quase não aparece ou que o Google segura (status que o Script v24 lê)
+    if (res.ligada) {
+      try {
+        const apa = await rest(`gestor_dias?email=eq.${em}&rel=eq.apa&select=rel,campanha,txt,corresp,cliques,conv,imp,custo&limit=300`);
+        const NA = naoApareceConta(apa || [], P);
+        if (NA.length) res.campanha_que_nao_aparece = { o_que_e: `Campanhas de pesquisa ativas que tiveram menos de 100 impressões em 7 dias ou que o Google está segurando, pelo status e os motivos que o Google dá (o Script lê a cada execução; gasto em ${res.moeda || "USD"}).`, campanhas: NA };
+      } catch (_) { /* sem status: segue sem */ }
     }
     // ideia 140: o que só gasta (país de fora, aparelho, horário, rede), das linhas que o Script já manda (a função troca
     // essas linhas inteiras a cada envio, então são sempre o retrato mais novo)

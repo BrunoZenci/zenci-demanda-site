@@ -735,6 +735,400 @@ export function duplicadasConta(kws: any[], produtos: any[]) {
   return out.sort((x, y) => y.gasto_na_que_sai_usd - x.gasto_na_que_sai_usd).slice(0, 4);
 }
 
+// ideia 142: vendia e caiu, pela IA. A mesma régua do painel (js/caiu.js porQueCaiu, ideia 93): por campanha de produto
+// ativa, os 3 últimos dias que o Script mandou contra até 7 dias antes; vendia (3+ vendas na base, 0,3+ por dia) e as
+// vendas por dia caíram pela metade ou mais. Diz onde mais mudou (aparece, clique mais caro, menos gente clica, depois do
+// clique) e se pode ser só atraso da venda. Valores na moeda da conta. O cruzamento com checkout, preço e anunciante novo
+// fica no painel (precisa da coleta do produto).
+export function quedasConta(rows: any[], produtos: any[], moeda = "USD") {
+  const DIA = 864e5, base = (rows || []).some((r) => r && r.rel === "camp") ? "camp" : "kw";
+  const by = new Map<string, Map<string, any>>(), est = new Map<string, any>();
+  for (const r of rows || []) {
+    if (!r || r.rel !== base || !r.campanha || !r.dia) continue;
+    const c = String(r.campanha), d = ok(r.dia).slice(0, 10);
+    if (!by.has(c)) by.set(c, new Map()); const M = by.get(c)!;
+    const a = M.get(d) || { dia: d, custo: 0, cliques: 0, impr: 0, vendas: 0 };
+    a.custo += +r.custo || 0; a.cliques += +r.cliques || 0; a.impr += +r.imp || 0; a.vendas += +r.conv || 0; M.set(d, a);
+    const e = est.get(c); if (r.estado && (!e || d >= e.d)) est.set(c, { d, v: ok(r.estado) });
+  }
+  const media = (L: any[]) => {
+    const s = L.reduce((a, d) => ({ custo: a.custo + d.custo, cliques: a.cliques + d.cliques, impr: a.impr + d.impr, vendas: a.vendas + d.vendas }), { custo: 0, cliques: 0, impr: 0, vendas: 0 }), n = L.length || 1;
+    return { dias: L.length, de: L[0]?.dia, ate: L.length ? L[L.length - 1].dia : "", impr: s.impr / n, cliques: s.cliques / n, vendas: s.vendas / n,
+      ctr: s.impr ? s.cliques / s.impr : null, cpc: s.cliques ? s.custo / s.cliques : null, conv: s.cliques ? s.vendas / s.cliques : null };
+  };
+  const varia = (a: any, b: any) => a != null && b != null && b > 0 ? a / b - 1 : null;
+  const pc = (x: number) => Math.round(Math.abs(x) * 100) + "%", r1 = (v: number) => Math.round(v * 10) / 10;
+  const out: any[] = [];
+  for (const [c, M] of by) {
+    const e = est.get(c); if (e && e.v && e.v !== "ENABLED") continue;
+    const p = produtoDaCampanha(c, produtos); if (!p) continue;
+    const D = [...M.values()].sort((a, b) => a.dia < b.dia ? -1 : 1);
+    if (D.length < 6) continue;
+    const rec = D.slice(-3), bs = D.slice(-10, -3);
+    if (!rec.every((d, i) => !i || Date.parse(d.dia) - Date.parse(rec[i - 1].dia) === DIA)) continue;
+    const B = media(bs), R = media(rec);
+    if (B.vendas * bs.length < 3 || B.vendas < .3 || R.vendas > B.vendas * .5) continue;
+    const vI = varia(R.impr, B.impr), vC = varia(R.cliques, B.cliques), vCtr = varia(R.ctr, B.ctr), vCpc = varia(R.cpc, B.cpc), vConv = varia(R.conv, B.conv);
+    const I: string[] = []; let onde = "";
+    if (vI != null && vI <= -.4) { onde = onde || "o anúncio parou de aparecer"; I.push(`O anúncio aparece ${pc(vI)} menos (${r1(R.impr)} impressões por dia contra ${r1(B.impr)}): conferir anúncio ou palavra reprovada ou limitada, orçamento ou pagamento travado e a parcela de impressões perdida por classificação.`); }
+    if (vCpc != null && vCpc >= .3) { onde = onde || "o clique ficou mais caro"; I.push(`O clique ficou ${pc(vCpc)} mais caro (${r2(R.cpc!)} contra ${r2(B.cpc!)} ${moeda}): alguém disputa o leilão; olhar Insights do leilão e se o lance ou a estratégia mudou nesses dias.`); }
+    if (vCtr != null && vCtr <= -.3 && (vI == null || vI > -.4)) { onde = onde || "menos gente clica"; I.push(`Menos gente clica no anúncio (${(R.ctr! * 100).toFixed(1)}% contra ${(B.ctr! * 100).toFixed(1)}%): costuma ser anúncio novo de concorrente acima; procurar o produto no Google e comparar os títulos.`); }
+    if (vConv != null && vConv <= -.5 && (vC == null || vC > -.4)) { onde = onde || "a venda some depois do clique"; I.push(`Os cliques continuam, mas a venda por clique caiu ${pc(vConv)}: o problema está depois do clique; abrir o link de afiliado no celular até o checkout e conferir se o produtor trocou checkout ou preço (ferramenta produto).`); }
+    const ult = rec[rec.length - 1];
+    const soOntem = rec.slice(0, -1).reduce((a, d) => a + d.vendas, 0) >= B.vendas * (rec.length - 1) * .5 && ult.vendas === 0;
+    I.push(soOntem ? "A queda é só no último dia: a venda pode demorar pra chegar no Google (a rede manda depois). Esperar mais um dia antes de mexer."
+      : "A venda dos últimos 1 ou 2 dias ainda pode chegar no Google. Conferir na rede se as vendas caíram lá: se lá venderam e no Google não, é o retorno da venda.");
+    out.push({ campanha: c, produto: p.nome, vendas_por_dia_antes: r1(B.vendas), vendas_por_dia_agora: r1(R.vendas), dias_antes: `${B.de} a ${B.ate}`, dias_agora: `${R.de} a ${R.ate}`,
+      onde_mais_mudou: soOntem ? "pode ser só atraso da venda" : (onde || "os números do Google mudaram pouco"), o_que_olhar: I,
+      lembrete: "Mexer numa coisa por vez e esperar uns 3 dias pra ver o efeito." });
+  }
+  return out.sort((a, b) => b.vendas_por_dia_antes - a.vendas_por_dia_antes).slice(0, 3);
+}
+
+// ideia 141: negativa que bloqueia o que vende, pela IA. A mesma conferência do painel (js/negbloqueia.js, ideia 119):
+// o Script v28 manda as negativas da campanha e das listas compartilhadas (rel 'neg', corresp "E|C", "P|L"...); cada uma
+// é comparada, do jeito que o Google compara negativa (sem plural nem variação: exata igual, frase na ordem, ampla com
+// todas as palavras), com as palavras da campanha (rel kw) e as buscas que venderam (rel termo com venda). Só lê.
+export function bloqueiosConta(negs: any[], kws: any[], termos: any[], produtos: any[]) {
+  const TIPO: Record<string, string> = { E: "exata", P: "frase", B: "ampla" };
+  const pal = (s: any) => chaveT(s).split(" ").filter(Boolean);
+  const bloq = (n: any, b: string) => {
+    const N = pal(n.txt), B = pal(b); if (!N.length || !B.length) return false;
+    if (n.tipo === "exata") return N.length === B.length && N.every((w, i) => w === B[i]);
+    if (n.tipo === "frase") { for (let i = 0; i + N.length <= B.length; i++) if (N.every((w, j) => w === B[i + j])) return true; return false; }
+    const S = new Set(B); return N.every((w) => S.has(w));
+  };
+  const N = new Map<string, Map<string, any>>(), K = new Map<string, Set<string>>(), V = new Map<string, Map<string, number>>();
+  for (const r of negs || []) {
+    if (!r || !r.campanha) continue;
+    const m = /^([EPB])\|([CL])$/.exec(ok(r.corresp)), t = chaveT(r.txt); if (!m || !t) continue;
+    const c = String(r.campanha); if (!N.has(c)) N.set(c, new Map());
+    N.get(c)!.set(t + "|" + m[1], { txt: t, tipo: TIPO[m[1]], nivel: m[2] });
+  }
+  for (const r of kws || []) { if (!r || !r.campanha) continue; const t = chaveT(r.txt); if (!t) continue; const c = String(r.campanha); if (!K.has(c)) K.set(c, new Set()); K.get(c)!.add(t); }
+  for (const r of termos || []) {
+    if (!r || !r.campanha || !(+r.conv > 0)) continue; const t = chaveT(r.txt); if (!t) continue;
+    const c = String(r.campanha); if (!V.has(c)) V.set(c, new Map()); const M = V.get(c)!; M.set(t, (M.get(t) || 0) + (+r.conv || 0));
+  }
+  const mostra = (t: string, tp: string) => tp === "exata" ? `[${t}]` : tp === "frase" ? `"${t}"` : t;
+  const out: any[] = [];
+  for (const [c, ns] of N) {
+    const kw = [...(K.get(c) || [])], vd = [...(V.get(c) || new Map()).entries()];
+    for (const n of ns.values()) {
+      const bk = kw.filter((k) => bloq(n, k)), bv = vd.filter(([t]) => bloq(n, t) && !bk.includes(t)).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      if (!bk.length && !bv.length) continue;
+      const p = produtoDaCampanha(c, produtos), neg = mostra(n.txt, n.tipo);
+      const onde = n.nivel === "L" ? "numa lista compartilhada de negativas ligada a essa campanha (Ferramentas > Biblioteca compartilhada > Lista de palavras-chave negativas): tirar da lista, que vale pras outras campanhas ligadas também, ou tirar a lista dessa campanha"
+        : `na própria campanha (Campanhas > ${c} > Palavras-chave > Palavras-chave negativas): tirar`;
+      out.push({ campanha: c, produto: p ? p.nome : null, negativa: neg, tipo: n.tipo, onde_esta: n.nivel === "L" ? "lista compartilhada" : "campanha",
+        palavras_bloqueadas: bk.slice(0, 4), buscas_que_venderam_bloqueadas: bv.map(([t, v]) => ({ busca: t, vendas: r2(v) })),
+        o_que_fazer: `A negativa ${neg} está ${onde}. ${bk.length ? "Palavra bloqueada por negativa não aparece em nenhuma busca." : "A busca que vendeu deixou de aparecer."} Negativa não pega plural nem variação, só a palavra igual.` });
+    }
+  }
+  const vs = (b: any) => b.buscas_que_venderam_bloqueadas.reduce((s: number, x: any) => s + x.vendas, 0);
+  return out.sort((a, b) => b.palavras_bloqueadas.length - a.palavras_bloqueadas.length || vs(b) - vs(a)).slice(0, 6);
+}
+
+// ideia 143: preço ou garantia do anúncio que não bate com a página, pela IA. A mesma conferência do painel
+// (js/precoanuncio.js, ideia 98): os títulos e descrições que o Script manda (rel 'tit', corresp "id|H|0") contra a
+// ficha que o robô leu na página do produtor (paginas_produtor.sinais.ficha): preço em dólar (ignora economia, frete e
+// pedido mínimo), dias de garantia e % de desconto (só com preço cheio na ficha). Mostra o texto corrigido (só o número
+// muda). Sem o ajuste que o assinante fez à mão na página que vende (esse fica no navegador dele). Só lê.
+const numP = (v: any) => { const n = +String(v ?? "").replace(",", "."); return Number.isFinite(n) ? n : 0; };
+export function reguaFicha(f: any) {
+  if (!f || typeof f !== "object") return null;
+  const pac: any[] = [];
+  for (const p of Array.isArray(f.pacotes) ? f.pacotes : []) {
+    const q = Math.round(numP(p && p.q)), pg = numP(p && p.pg); if (!q || q > 12 || !pg || pac.some((x) => x.q === q)) continue;
+    const tot = numP(p.total); pac.push({ q, pg, total: tot && tot >= pg ? tot : Math.round(pg * q * 100) / 100 });
+  }
+  const dias0 = Math.round(numP(f.dias ?? f.garantia_dias)), dias = dias0 > 0 && dias0 <= 365 ? dias0 : null;
+  const pg = pac.map((p) => p.pg), tot = pac.map((p) => p.total);
+  if (!pg.length && !dias) return null;
+  const min = pg.length ? Math.min(...pg) : null, max = pg.length ? Math.max(...pg) : null;
+  const c0 = numP(f.preco_cheio), cheio = c0 && max && c0 > max ? c0 : null;
+  const pct = cheio && min ? Math.round((1 - min / cheio) * 100) : null;
+  return { pg, tot, min, max, cheio, dias, pct, em: /^\d{4}-\d{2}-\d{2}/.test(f.em || "") ? String(f.em).slice(0, 10) : "" };
+}
+const RE_PRECO_A = /(?:US\$|USD\s?|\$)\s?(\d{1,4}(?:[.,]\d{1,2})?)(?!\d)|(?<![\d.,])(\d{1,4}(?:[.,]\d{1,2})?)\s?(?:USD|US\$|\$)/gi;
+const ECON_A = /\b(save|saving|savings|economize|economia|ahorr\w*|spar\w*|économis\w*|risparmi\w*)\s*(up\s+to\s+|até\s+|hasta\s+|bis\s+zu\s+)?$/i;
+const DEPOIS_A = /^\s*(off\b|de desconto|de descuento|rabatt|de réduction|di sconto|shipping|s&h|frete|envío|versand|livraison|spedizione)/i;
+const ACIMA_A = /\b(over|above|orders? of|more than|acima de|mais de|más de|ab|über|plus de|oltre)\s*$/i;
+const ABAIXO_A = /\b(under|below|less than|menos de|abaixo de|unter|moins de|meno di|por menos de)\s*$/i;
+const GAR_A = /guarantee|money.?back|refund|garantia|reembolso|garantía|devoluci|garantie|rückerstattung|remboursement|rimborso/i;
+const DIAS_A = /(?<!\d)(\d{2,3})[\s-]*(?:day|days|dias|días|tage|tagen|jours|giorni)\b/gi;
+const PCT_A = /(?<!\d)(\d{1,2})\s?%/g;
+const OFF_A = /\boff\b|discount|desconto|descuento|rabatt|réduction|remise|sconto/i;
+const usP = (v: number) => `US$ ${v % 1 ? v.toFixed(2) : String(v)}`;
+const pertoP = (x: number, v: number) => Math.abs(x - v) <= Math.max(1, v * .02);
+function igualP(orig: string, v: number) {
+  const dec = /[.,]\d/.test(orig), vir = /,/.test(orig), s = dec || v % 1 ? v.toFixed(2) : String(Math.round(v));
+  return vir ? s.replace(".", ",") : s;
+}
+export function conferirAnuncio(txt: any, R: any, tipo = "H") {
+  const s = String(txt || ""), erros: string[] = [], troca: any[] = [];
+  if (!R || !s) return { erros, novo: null as string | null };
+  if (R.pg.length) {
+    const validos = [...R.pg, ...R.tot, ...(R.cheio ? [R.cheio] : [])];
+    for (const m of s.matchAll(RE_PRECO_A)) {
+      const bruto = m[1] || m[2], x = numP(bruto), i = m.index || 0, antes = s.slice(Math.max(0, i - 24), i), depois = s.slice(i + m[0].length, i + m[0].length + 14);
+      if (!(x > 0) || ECON_A.test(antes) || ACIMA_A.test(antes) || DEPOIS_A.test(depois)) continue;
+      if (ABAIXO_A.test(antes)) {
+        if (R.min <= x) continue;
+        erros.push(`diz abaixo de ${usP(x)}; o frasco mais barato na página sai por ${usP(R.min)}`);
+        const novo = Math.ceil(R.min / 10) * 10 + (Math.ceil(R.min / 10) * 10 === R.min ? 10 : 0);
+        troca.push({ i: i + m[0].indexOf(bruto), n: bruto.length, por: igualP(bruto, novo) }); continue;
+      }
+      if (validos.some((v: number) => pertoP(x, v))) continue;
+      const alvo = [...R.pg, ...R.tot].reduce((a: number, v: number) => Math.abs(v - x) < Math.abs(a - x) ? v : a);
+      erros.push(`diz ${usP(x)}; na página o frasco sai por ${R.min === R.max ? usP(R.min) : `${usP(R.min)} a ${usP(R.max)}`}`);
+      troca.push({ i: i + m[0].indexOf(bruto), n: bruto.length, por: igualP(bruto, alvo) });
+    }
+  }
+  if (R.dias && GAR_A.test(s)) for (const m of s.matchAll(DIAS_A)) {
+    const x = +m[1]; if (x === R.dias || x < 14) continue;
+    erros.push(`diz garantia de ${x} dias; o produtor dá ${R.dias}`);
+    troca.push({ i: m.index || 0, n: m[1].length, por: String(R.dias) });
+  }
+  if (R.pct != null && OFF_A.test(s)) for (const m of s.matchAll(PCT_A)) {
+    const x = +m[1]; if (x <= R.pct + 2) continue;
+    erros.push(`diz ${x}% de desconto; o maior desconto na página é ${R.pct}%`);
+    troca.push(R.pct >= 5 ? { i: m.index || 0, n: m[1].length, por: String(R.pct) } : null);
+  }
+  if (!erros.length || troca.some((x) => !x)) return { erros, novo: null };
+  let novo = s;
+  for (const x of [...troca].sort((a, b) => b.i - a.i)) novo = novo.slice(0, x.i) + x.por + novo.slice(x.i + x.n);
+  return { erros, novo: novo !== s && novo.length <= (tipo === "D" ? 90 : 30) && !/\|/.test(s + novo) ? novo : null };
+}
+// tit: linhas rel 'tit'; fichaDe: id do produto -> ficha (ou null)
+export function precoErradoConta(tit: any[], produtos: any[], fichaDe: Record<string, any>) {
+  const G = new Map<string, any>(), vist = new Set<string>();
+  for (const r of tit || []) {
+    if (!r || !r.txt) continue;
+    const m = /^(\d{1,20})\|([HD])\|([01])$/.exec(String(r.corresp || "")); if (!m) continue;
+    const camp = ok(r.campanha), k = `${camp}|${m[1]}|${m[2]}|${String(r.txt).toLowerCase()}`;
+    if (vist.has(k)) continue; vist.add(k);
+    const p = produtoDaCampanha(camp, produtos); if (!p) continue;
+    const R = reguaFicha(fichaDe[p.id]); if (!R) continue;
+    const c = conferirAnuncio(r.txt, R, m[2]); if (!c.erros.length) continue;
+    const g = `${camp}|${m[1]}`;
+    if (!G.has(g)) G.set(g, { campanha: camp, produto: p.nome, ficha_lida_em: R.em || null, imp: 0, textos: [] });
+    const x = G.get(g); x.imp += Math.max(0, +r.imp || 0);
+    x.textos.push({ tipo: m[2] === "H" ? "título" : "descrição", texto: String(r.txt), fixado: m[3] === "1", o_que_nao_bate: c.erros, texto_corrigido: c.novo });
+  }
+  return [...G.values()].sort((a, b) => b.imp - a.imp).slice(0, 4).map(({ imp, ...g }) => ({ ...g, impressoes_30_dias: imp }));
+}
+
+// ideia 144: o botão da página no ar paga outra pessoa, pela IA. A mesma conferência do painel (js/linkpagina.js,
+// ideia 116), com a página que o Script v26 manda (gestor_paginas, ideia 112): link de compra encurtado (perde o código
+// do clique), texto de exemplo esquecido (TEUAPELIDO), hoplink da ClickBank sem apelido ou com apelido diferente do que
+// o assinante disse, formulário de pedido sem afiliado, botão pra página do produtor sem ID, apelidos diferentes entre
+// as páginas e página sem nada que leve o gclid. O link salvo no ZenSpy fica no navegador do assinante, então aqui o
+// apelido só confere quando ele diz qual é (argumento apelido_clickbank). Só lê.
+const ENCURTA_L = /^(bit\.ly|tinyurl\.com|cutt\.ly|t\.co|ow\.ly|is\.gd|rebrand\.ly|shorturl\.at|rb\.gy|tiny\.cc|buff\.ly|s\.id|v\.gd)$/i;
+const MARCA_L = /^(teu_?apelido|seu_?apelido|apelido|your_?(nick|nickname|id|affiliate|aff|name)|affiliate_?id|aff_?id|nick|nickname|x{3,})$/i;
+const REDE_L: [RegExp, string][] = [[/(^|\.)clickbank\.net$|(^|\.)clkbank\.com$/, "ClickBank"], [/(^|\.)buygoods\.com$/, "BuyGoods"], [/(^|\.)maxweb\.com$|(^|\.)mxweb\.com$/, "MaxWeb"],
+  [/(^|\.)digistore24\.com$/, "Digistore24"], [/(^|\.)smartadv\.com$|(^|\.)smartadvertising\.com$/, "SmartAdv"], [/(^|\.)mediascalers\.com$/, "MediaScalers"]];
+const redeL = (h: string) => { for (const [re, r] of REDE_L) if (re.test(h)) return r; return ""; };
+const hostL = (u: string) => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ""); } catch (_) { return ""; } };
+const domL = (h: string) => String(h || "").split(".").slice(-2).join(".");
+const curtoL = (u: string) => { try { const x = new URL(u); return (x.hostname.replace(/^www\./, "") + x.pathname).replace(/\/$/, "").slice(0, 60); } catch (_) { return String(u).slice(0, 60); } };
+const entL = (s: string) => String(s).replace(/&amp;/gi, "&").replace(/&#0*38;/g, "&").replace(/&#x0*26;/gi, "&");
+const ALVO_L = [/\b(?:href|action|data-(?:href|url|link))\s*=\s*["']\s*(https?:\/\/[^"'\s<>]+)/gi, /(?:location(?:\.href)?\s*=|location\.(?:assign|replace)\(|window\.open\()\s*["'](https?:\/\/[^"'\s<>]+)/gi];
+export function linksDaPaginaL(html: any) {
+  const L = new Set<string>(), t = String(html || "").slice(0, 200000);
+  for (const re of ALVO_L) for (const m of t.matchAll(re)) {
+    let u = entL(m[1]).replace(/[.,;]+$/, "");
+    try { u = new URL(u).href; } catch (_) { continue; }
+    L.add(u);
+  }
+  return [...L];
+}
+function apelidoHopL(u: string) {
+  let x: URL; try { x = new URL(u); } catch (_) { return ""; }
+  const a = x.searchParams.get("affiliate"); if (a) return a.toLowerCase();
+  const p = x.hostname.toLowerCase().split("."); return p.length >= 5 ? p[p.length - 5] : "";
+}
+function exemploL(u: string) {
+  let t = u; try { t = decodeURIComponent(u); } catch (_) { /* fica */ }
+  if (/[{}\[\]]/.test(t) && !/\{(gclid|gbraid|wbraid|lpurl)\}/i.test(t)) return true;
+  let x: URL; try { x = new URL(u); } catch (_) { return false; }
+  return [...x.hostname.split("."), ...x.pathname.split("/"), ...x.searchParams.values()].some((s) => { try { s = decodeURIComponent(s); } catch (_) { /* fica */ } return MARCA_L.test(String(s).trim()); });
+}
+function semGclidL(html: string, url: string) {
+  const t = String(html || ""); if (/gclid|gbraid|wbraid|_gcl_|gclsrc/i.test(t)) return false;
+  const h = hostL(url);
+  for (const m of t.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)) { const s = entL(m[1]); if (!/^https?:|^\/\//i.test(s) || domL(hostL(s.replace(/^\/\//, "https://"))) === domL(h)) return false; }
+  return true;
+}
+// um link de compra -> problemas [{k, nivel: r (perde a venda) | a (aviso), ...}]
+export function conferirLinkL(u: string, nick: string, prod: string[]) {
+  const h = hostL(u), A: any[] = []; if (!h) return A;
+  const r = redeL(h), P = new Set(prod.map(domL));
+  if (ENCURTA_L.test(h)) return [{ k: "encurta", nivel: "r", link: curtoL(u) }];
+  if (!r && !P.has(domL(h))) return A;
+  if (exemploL(u)) return [{ k: "exemplo", nivel: "r", link: curtoL(u) }];
+  if (r === "ClickBank") {
+    if (/(^|\.)hop\.clickbank\.net$/.test(h)) {
+      const a = apelidoHopL(u);
+      if (!a) A.push({ k: "semid", nivel: "r", link: curtoL(u) });
+      else if (nick && a !== nick) A.push({ k: "outroid", nivel: "r", apelido: a, link: curtoL(u) });
+      return A;
+    }
+    if (/(^|\.)pay\.clickbank\.net$/.test(h)) { let x: URL | null = null; try { x = new URL(u); } catch (_) { /* fica */ }
+      if (x && !x.searchParams.get("affiliate")) A.push({ k: "semid", nivel: "r", link: curtoL(u) }); return A; }
+  }
+  if (!r && P.has(domL(h))) { let x: URL | null = null; try { x = new URL(u); } catch (_) { /* fica */ }
+    if (x && !x.search && !/\/(aff|ref|go|redir|track|r|order|checkout|buy)\b/i.test(x.pathname) && !/\.(css|js|png|jpe?g|gif|webp|svg|ico|woff2?|pdf)$/i.test(x.pathname)) A.push({ k: "produtor", nivel: "r", link: curtoL(u) }); }
+  return A;
+}
+const FRASE_L: Record<string, (x: any) => string> = {
+  encurta: (x) => `o link de compra ${x.link} é encurtado: o código do clique (gclid) e às vezes o teu ID se perdem no caminho. Troca pelo link de afiliado completo.`,
+  exemplo: (x) => `o link ${x.link} ainda tem o texto de exemplo do modelo no lugar do teu ID: a venda não é tua.`,
+  semid: (x) => `o botão vai pra ${x.link} sem ID de afiliado: a venda não cai na tua conta.`,
+  outroid: (x) => `o hoplink usa o apelido "${x.apelido}", que não é o teu: a comissão vai pra outra pessoa.`,
+  produtor: (x) => `um botão vai direto pra página do produtor (${x.link}) sem o teu ID.`,
+  gclid: () => "nada no código leva o gclid pro link de afiliado: a venda não volta pro Google pelo postback.",
+  varios: (x) => `as tuas páginas usam apelidos diferentes da ClickBank (${x.apelidos.join(", ")}): confere qual é o teu.`,
+};
+// pags: linhas de gestor_paginas (url, html, campanhas); nick: apelido da ClickBank que o assinante disse
+export function linkPaginaConta(pags: any[], produtos: any[], nick = "") {
+  nick = String(nick || "").trim().toLowerCase();
+  const out: any[] = [], hops = new Map<string, string[]>();
+  for (const p of pags || []) {
+    if (!p || !p.url || !p.html) continue;
+    const camp = String(p.campanhas || "").split(", ").filter(Boolean);
+    const prodObj = camp.map((c) => produtoDaCampanha(c, produtos)).find((x) => x) || null;
+    const prod = prodObj ? sitesProdutor(prodObj) : [];
+    const self = domL(hostL(p.url)), L = linksDaPaginaL(p.html).filter((u) => domL(hostL(u)) !== self);
+    const A: any[] = [], vist = new Set<string>(); let rede = 0, bom = 0;
+    for (const u of L) {
+      const h = hostL(u); if (redeL(h)) rede++;
+      if (/(^|\.)hop\.clickbank\.net$/.test(h)) { const a = apelidoHopL(u); if (a && !MARCA_L.test(a)) { if (!hops.has(a)) hops.set(a, []); hops.get(a)!.push(p.url); } }
+      const X = conferirLinkL(u, nick, prod);
+      if (!X.length && (redeL(h) || new Set(prod.map(domL)).has(domL(h)))) bom++;
+      for (const x of X) { const c = x.k + "|" + (x.link || "") + "|" + (x.apelido || ""); if (!vist.has(c)) { vist.add(c); A.push(x); } }
+    }
+    for (const x of A) if (x.k === "produtor" && bom) x.nivel = "a";
+    if (rede && semGclidL(p.html, p.url)) A.push({ k: "gclid", nivel: "a" });
+    out.push({ pagina: curtoL(String(p.url)), campanhas: camp.slice(0, 3), produto: prodObj ? prodObj.nome : null, A });
+  }
+  if (!nick && hops.size > 1) {
+    const ns = [...hops.keys()];
+    for (const o of out) if (ns.some((a) => hops.get(a)!.some((u) => curtoL(u) === o.pagina))) o.A.push({ k: "varios", nivel: "a", apelidos: ns.slice(0, 4) });
+  }
+  return out.filter((o) => o.A.length)
+    .sort((a, b) => b.A.filter((x: any) => x.nivel === "r").length - a.A.filter((x: any) => x.nivel === "r").length).slice(0, 4)
+    .map((o) => ({ pagina: o.pagina, campanhas: o.campanhas, produto: o.produto,
+      perde_a_venda: o.A.filter((x: any) => x.nivel === "r").map((x: any) => FRASE_L[x.k](x)),
+      avisos: o.A.filter((x: any) => x.nivel === "a").map((x: any) => x.k === "produtor" ? `um botão vai direto pra página do produtor (${x.link}) sem o teu ID; os outros botões estão certos.` : FRASE_L[x.k](x)) }));
+}
+
+// ideia 145: o rastreio da venda conferido pela IA. A mesma conferência do painel (js/rastreio.js, ideias 85 e 99), com
+// as linhas 'ras' que o Script manda (campanha '__conta'): marcação automática desligada (nenhuma venda volta pro
+// Google), ação principal que não é compra somando na coluna Conversões (o lance e os vereditos desta resposta contam
+// isso como venda), a ZenSpy - Compra como secundária, compra contando duas vezes e venda que o ZenSpy devolveu e o
+// Google recusou nos últimos 7 dias, com o motivo e o que fazer. Só lê.
+const NOME_CONV_IA = "ZenSpy - Compra";
+const COMPRA_IA = new Set(["PURCHASE", "STORE_SALE"]);
+const CAT_IA: Record<string, string> = { PAGE_VIEW: "visita à página", OUTBOUND_CLICK: "clique pra fora", ENGAGEMENT: "engajamento", ADD_TO_CART: "adição ao carrinho", BEGIN_CHECKOUT: "início do checkout", DEFAULT: "outra", SIGNUP: "cadastro", LEAD: "lead", SUBMIT_LEAD_FORM: "formulário", CONTACT: "contato", PHONE_CALL_LEAD: "ligação", DOWNLOAD: "download", SUBSCRIBE_PAID: "assinatura" };
+const SEM_PERDA_IA = new Set(["CLICK_CONVERSION_ALREADY_EXISTS", "DUPLICATE_CLICK_CONVERSION_IN_REQUEST", "ORDER_ID_ALREADY_IN_USE"]);
+const CLIQUE_IA = ["o código do clique (gclid) que voltou com a venda não é de um clique desta conta, ou chegou cortado", "Conferir no link de afiliado se o {gclid} vai inteiro no campo de rastreio da rede (subid ou tid) e se o postback devolve esse mesmo valor. Mesmo link em mais de uma conta: cada conta precisa do script do ZenSpy."];
+const ERRO_IA: Record<string, string[]> = {
+  CLICK_NOT_FOUND: CLIQUE_IA, UNPARSEABLE_GCLID: CLIQUE_IA, INVALID_CUSTOMER_FOR_CLICK: CLIQUE_IA, UNAUTHORIZED_CUSTOMER: CLIQUE_IA,
+  EXPIRED_EVENT: ["a venda veio mais de 90 dias depois do clique", "Não tem o que fazer: o Google só aceita venda até 90 dias depois do clique."],
+  CONVERSION_PRECEDES_EVENT: ["a hora da venda ficou antes da hora do clique", "Quase sempre é fuso: conferir o fuso da hora no relatório da rede antes de mandar pela Ponte de conversões."],
+  TOO_RECENT_EVENT: ["a venda chegou poucas horas depois do clique e o Google ainda não tinha o clique", "Costuma passar sozinho."],
+  TOO_RECENT_CONVERSION_ACTION: ["a ação ZenSpy - Compra tinha acabado de ser criada", "Passa sozinho em algumas horas."],
+  NO_CONVERSION_ACTION_FOUND: ["a ação ZenSpy - Compra não existe ou está desativada", "Em Metas > Conversões > Resumo, reativar a ZenSpy - Compra (ou apagar e deixar o script criar de novo)."],
+  INVALID_CONVERSION_ACTION_TYPE: ["a ação ZenSpy - Compra não é do tipo que recebe venda por envio", "Apagar a ZenSpy - Compra errada e rodar o script de novo pra ele criar a certa."],
+};
+const CAMINHO_IA = "No Google Ads: Metas > Conversões > Resumo, toca na ação, Editar configurações, e em Otimização da meta de ação escolhe";
+const r1 = (x: number) => Math.round(x * 10) / 10;
+export function rastreioConta(rows: any[]) {
+  let auto: boolean | null = null, envio: any = null; const A: any[] = [], E: any[] = [];
+  for (const r of rows || []) {
+    if (!r || r.rel !== "ras") continue;
+    const t = String(r.txt || "");
+    if (t === "__auto") { auto = r.corresp === "1"; continue; }
+    if (t === "__envio") { envio = { ok: +r.cliques || 0, falhou: +r.custo || 0, pend: +r.imp || 0 }; continue; }
+    if (t === "__erro") { E.push({ c: String(r.corresp || ""), pct: +r.conv || 0 }); continue; }
+    if (t.startsWith("__")) continue;
+    const [cat = "", p = "0"] = String(r.corresp || "").split("|");
+    A.push({ nome: t, cat, principal: p === "1", conv: +r.conv || 0 });
+  }
+  const V: any[] = [];
+  if (auto === false) V.push({ gravidade: "grave", problema: "A marcação automática está desligada: o clique não leva o gclid e nenhuma venda volta pro Google, então o lance não aprende.", o_que_fazer: "No Google Ads: Administrador > Configurações da conta > Marcação automática, marcar \"Marcar o URL em que as pessoas clicam\" e salvar." });
+  if (envio && envio.falhou > 0 && !(E.length && E.every((x) => SEM_PERDA_IA.has(x.c))) && envio.falhou >= Math.max(1, (envio.ok + envio.falhou) * 0.2)) {
+    const tot = envio.ok + envio.falhou + envio.pend;
+    V.push({ gravidade: envio.ok > 0 ? "atenção" : "grave",
+      problema: `Das ${Math.round(tot)} vendas que o ZenSpy devolveu pro Google nos últimos 7 dias, ${Math.round(envio.falhou)} foram recusadas (${Math.round(envio.ok)} contadas${envio.pend ? `, ${Math.round(envio.pend)} em análise` : ""}). Venda recusada não entra no lance nem na coluna Conversões: o lance aprende menos e o custo por venda parece maior do que é.`,
+      motivos: E.filter((x) => !SEM_PERDA_IA.has(x.c)).sort((a, b) => b.pct - a.pct).slice(0, 3).map((x) => { const m = ERRO_IA[x.c]; return m ? `Em ${Math.round(x.pct)}% das recusadas, ${m[0]}. ${m[1]}` : `Em ${Math.round(x.pct)}% das recusadas, o Google respondeu ${x.c}; abrir o envio no Google Ads pra ver o detalhe.`; }),
+      o_que_fazer: "Pra ver cada envio: Metas > Conversões > Uploads." });
+  }
+  const zs = A.find((a) => a.nome === NOME_CONV_IA);
+  for (const a of A) if (a.principal && a.conv > 0 && !COMPRA_IA.has(a.cat) && a.nome !== NOME_CONV_IA)
+    V.push({ gravidade: "atenção", conta_como_venda_sem_ser: true, problema: `A ação "${a.nome}" (${CAT_IA[a.cat] || "outra"}) conta como conversão principal e somou ${r1(a.conv)} nos últimos 30 dias. O lance inteligente e os vereditos desta resposta contam isso como venda, então o custo por venda parece menor do que é.`, o_que_fazer: `${CAMINHO_IA} Ação secundária.` });
+  if (zs && !zs.principal) V.push({ gravidade: "atenção", problema: `A ação ${NOME_CONV_IA} está como secundária: as vendas sobem pro Google, mas o lance não aprende com elas.`, o_que_fazer: `${CAMINHO_IA} Ação principal.` });
+  if (zs && zs.principal && zs.conv > 0) for (const a of A) if (a !== zs && a.principal && a.conv > 0 && COMPRA_IA.has(a.cat))
+    V.push({ gravidade: "atenção", conta_como_venda_sem_ser: true, problema: `Além da ${NOME_CONV_IA}, a ação "${a.nome}" também conta compra como principal e somou ${r1(a.conv)} em 30 dias: a mesma venda pode contar duas vezes.`, o_que_fazer: `${CAMINHO_IA} Ação secundária numa delas, a que não vem da rede.` });
+  const ord = (v: any) => (v.gravidade === "grave" ? 2 : 0) + (/marcação/.test(v.problema) ? 4 : 0);
+  return V.sort((a, b) => ord(b) - ord(a)).slice(0, 5);
+}
+
+// ideia 146: campanha que não aparece, pela IA. A mesma leitura do painel (js/naoaparece.js, ideia 91): o Script v24
+// manda por campanha de pesquisa ativa o status principal que o Google dá e os motivos, impressões e custo de 7 dias e
+// quantas palavras estão com volume baixo, abaixo da primeira página ou reprovadas (rel 'apa', corresp
+// "status|palavras|reprovadas"). Avisa a campanha que quase não aparece (menos de 100 impressões em 7 dias) ou que o
+// Google segura, com o motivo em português e o que fazer. Só lê.
+const ST_APA: Record<string, string> = { NOT_ELIGIBLE: "não pode rodar", MISCONFIGURED: "está com configuração errada", LIMITED: "está limitada", PENDING: "ainda não começou", ENDED: "já terminou", LEARNING: "está com o lance aprendendo", ELIGIBLE: "pode rodar", PAUSED: "está pausada" };
+const ANALISE_APA = "O Google costuma analisar em 24 a 48 horas, e em conta nova até 5 dias úteis. Esperar a análise antes de mexer.";
+const SOC_APA = "O Socorro do ZenSpy (no painel) mostra a política e monta o anúncio corrigido.";
+const MOT_APA: Record<string, [string, string, boolean]> = {
+  CAMPAIGN_PENDING: ["a data de início ainda não chegou", "Conferir a data de início nas configurações da campanha.", true],
+  CAMPAIGN_ENDED: ["a data de fim já passou", "Tirar a data de fim ou pôr uma nova nas configurações da campanha.", true],
+  NO_AD_GROUPS: ["não tem grupo de anúncios", "Criar o grupo (montar_campanha devolve tudo pronto).", true],
+  AD_GROUPS_PAUSED: ["os grupos de anúncios estão pausados", "Ativar o grupo de anúncios do teste.", true],
+  NO_KEYWORDS: ["não tem palavra-chave ativa", "Pôr as palavras no grupo de anúncios (montar_campanha devolve a lista).", true],
+  KEYWORDS_PAUSED: ["as palavras-chave estão pausadas", "Ativar as palavras do teste.", true],
+  NO_AD_GROUP_ADS: ["não tem anúncio", "Criar o anúncio (montar_campanha devolve os textos).", true],
+  AD_GROUP_ADS_PAUSED: ["os anúncios estão pausados", "Ativar o anúncio do teste.", true],
+  HAS_ADS_DISAPPROVED: ["tem anúncio reprovado", SOC_APA, true],
+  HAS_ADS_LIMITED_BY_POLICY: ["tem anúncio limitado por política", SOC_APA, false],
+  MOST_ADS_UNDER_REVIEW: ["os anúncios ainda estão em análise", ANALISE_APA, true],
+  BUDGET_MISCONFIGURED: ["o orçamento está com problema", "Abrir o orçamento da campanha e conferir o valor por dia.", true],
+  BIDDING_STRATEGY_MISCONFIGURED: ["a estratégia de lance está com problema", "Abrir Lances na campanha. Meta de CPA sem nenhuma venda ainda costuma travar: voltar pra Maximizar cliques até ter vendas.", true],
+  BIDDING_STRATEGY_LIMITED: ["a meta do lance está apertada", "A meta de CPA (ou ROAS) está apertada demais e o Google entra em poucos leilões. Afrouxar a meta uns 10% a 20%, só até onde cabe na comissão.", false],
+  BIDDING_STRATEGY_CONSTRAINED: ["o lance está travado por um limite", "Um limite de lance máximo ou de orçamento está segurando a estratégia. Conferir o limite em Lances.", false],
+  BIDDING_STRATEGY_LEARNING: ["o lance está aprendendo", "Depois de trocar lance ou meta, o Google leva uns dias aprendendo. Esperar antes de mexer de novo.", false],
+  SEARCH_VOLUME_LIMITED: ["pouca gente busca essas palavras", "Conferir no dossiê (ferramenta produto) se o produto tem busca no país e deixar as palavras com review e price em frase.", false],
+  BUDGET_CONSTRAINED: ["o orçamento acaba antes do fim do dia", "Só subir o orçamento quando a campanha vende dentro da meta.", false],
+};
+const plA = (n: number, um: string, v: string) => `${n} ${n === 1 ? um : v}`;
+export function naoApareceConta(rows: any[], produtos: any[] = []) {
+  const out: any[] = [];
+  for (const r of rows || []) {
+    if (!r || r.rel !== "apa") continue;
+    const [st = "", kws0 = "0", rep0 = "0"] = String(r.corresp || "").split("|");
+    const t = String(r.txt || ""), mot = t && t !== "-" ? t.split(",").filter(Boolean) : [];
+    const imp = +r.imp || 0, kws = +kws0 || 0, rep = +rep0 || 0, raras = +r.cliques || 0, abaixo = +r.conv || 0;
+    const pouca = imp < 100;
+    const M = mot.filter((m) => m !== "BUDGET_CONSTRAINED" || pouca).filter((m) => m !== "BIDDING_STRATEGY_LEARNING" || pouca);
+    const trava = M.some((m) => (MOT_APA[m] || [])[2]);
+    const kwRuim = kws >= 2 && (raras + abaixo + rep) * 2 >= kws;
+    const segura = ["NOT_ELIGIBLE", "MISCONFIGURED"].includes(st) || trava || M.includes("BIDDING_STRATEGY_LIMITED") || M.includes("BIDDING_STRATEGY_CONSTRAINED");
+    if (!pouca && !segura && !kwRuim) continue;
+    const it: any[] = M.map((m) => MOT_APA[m] ? { motivo: MOT_APA[m][0], o_que_fazer: MOT_APA[m][1] } : { motivo: `outro motivo do Google (${m.toLowerCase().replace(/_/g, " ")})`, o_que_fazer: "Passar o mouse no status da campanha no Google Ads pra ver o detalhe." });
+    if (raras) it.push({ motivo: `${raras} de ${plA(kws, "palavra", "palavras")} com volume de pesquisa baixo`, o_que_fazer: "O Google quase não mostra palavra com pouca busca. Deixar as palavras com review e price em frase e conferir no dossiê se o produto tem busca no país." });
+    if (abaixo) it.push({ motivo: `${plA(abaixo, "palavra", "palavras")} com lance abaixo do da primeira página`, o_que_fazer: "Subir o lance máximo aos poucos, só até onde cabe na meta, ou melhorar o Índice de qualidade delas." });
+    if (rep) it.push({ motivo: `${plA(rep, "palavra reprovada", "palavras reprovadas")} por política`, o_que_fazer: "Passar o mouse no status da palavra no Google Ads pra ver a política." });
+    if (pouca && !trava && !rep) it.push({ motivo: st === "NOT_ELIGIBLE" && !M.length ? "o Google não diz o motivo" : "se nada acima explica", o_que_fazer: "Conferir nesta ordem: faturamento em dia e conta sem aviso no topo, verificação do anunciante concluída, local do país com \"Presença\" e a Visualização e diagnóstico de anúncios (em Ferramentas) com uma busca do produto." });
+    const p = produtoDaCampanha(ok(r.campanha), produtos);
+    out.push({ campanha: ok(r.campanha), produto: p ? p.nome : null, status_do_google: ST_APA[st] || st.toLowerCase() || null, impressoes_7_dias: imp, gasto_7_dias: Math.round((+r.custo || 0) * 100) / 100, quase_nao_aparece: pouca, o_google_segura: trava, motivos: it.slice(0, 5) });
+  }
+  return out.sort((a, b) => (b.o_google_segura ? 1 : 0) - (a.o_google_segura ? 1 : 0) || a.impressoes_7_dias - b.impressoes_7_dias).slice(0, 4);
+}
+
 // ideia 140: o que só gasta, pela IA. As mesmas réguas do painel (js/forapais.js, aparelho.js, horario.js, redes.js),
 // lidas das linhas que o Script já manda (rel geo, dev, hor, net; a linha mais nova de cada campanha vale): gente fora do
 // país (5%+ do gasto e 3+ cliques), aparelho sem venda (30+ cliques ou 1/4 do gasto) com os outros vendendo 3+, faixa do
@@ -855,8 +1249,8 @@ export const FERRAMENTAS = [
   {
     name: "minha_conta",
     title: "Minha conta do Google Ads",
-    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas, e o que só gasta (gente fora do país, aparelho, horário, parceiros ou Display). Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas, o que só gasta (gente fora do país, aparelho, horário, parceiros ou Display) a negativa que bloqueia uma palavra ou uma busca que vendeu a campanha que vendia e caiu, com onde olhar, o anúncio que diz um preço ou uma garantia que a página do produtor não mostra, o botão da página no ar que manda a venda pra outra pessoa, se o rastreio da venda está certo (venda recusada pelo Google, ação que conta como venda sem ser) e a campanha que quase não aparece ou que o Google segura, com o motivo. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
+    inputSchema: { type: "object", properties: { apelido_clickbank: { type: "string", description: "Opcional: o apelido (nickname) do assinante na ClickBank, pra conferir se os hoplinks das páginas no ar são dele." } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
 ];
