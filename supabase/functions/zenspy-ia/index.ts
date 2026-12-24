@@ -14,7 +14,7 @@
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
 // o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
 import {
-  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, escondidoConta, duplicadasConta, cortesConta, bloqueiosConta, quedasConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
+  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, escondidoConta, duplicadasConta, cortesConta, bloqueiosConta, quedasConta, precoErradoConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
 import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
@@ -183,6 +183,21 @@ async function chamar(nome: string, args: any, email: string) {
           if (B.length) res.negativa_que_bloqueia_o_que_vende = { o_que_e: "Negativas da campanha e das listas compartilhadas (o Script manda) que bloqueiam uma palavra da própria campanha ou uma busca que vendeu nos últimos 15 dias. Negativa de grupo de anúncios fica de fora, porque costuma ser de propósito.", negativas: B };
         } catch (_) { /* sem negativas: segue sem */ }
       } catch (_) { /* sem termos: segue sem */ }
+    }
+    // ideia 143: preço ou garantia do anúncio que não bate com a página do produtor (títulos que o Script manda x ficha)
+    if (res.ligada) {
+      try {
+        const tit = await rest(`gestor_dias?email=eq.${em}&rel=eq.tit&select=campanha,txt,corresp,imp&limit=3000`);
+        const ids2 = [...new Set((tit || []).map((r: any) => +(produtoDaCampanha(r.campanha, P) || {}).id).filter((n: number) => Number.isFinite(n)))].slice(0, 40);
+        if (ids2.length) {
+          const fs = await rest(`paginas_produtor?produto_id=in.(${ids2.join(",")})&select=produto_id,ficha:sinais->ficha`);
+          const pts = (f: any) => f && typeof f === "object" ? Object.keys(f).filter((k) => Array.isArray(f[k]) ? f[k].length : f[k]).length : -1;
+          const fichaDe: Record<string, any> = {};
+          for (const r of fs || []) if (pts(r.ficha) > pts(fichaDe[r.produto_id])) fichaDe[r.produto_id] = r.ficha;
+          const PE = precoErradoConta(tit || [], P, fichaDe);
+          if (PE.length) res.anuncio_que_nao_bate_com_a_pagina = { o_que_e: "Títulos e descrições dos teus anúncios (o Script manda) que dizem um preço, uma garantia ou um desconto que a página do produtor não mostra. O Google reprova oferta que a página não confirma, e quem clica esperando um preço e vê outro não compra. Conferido com a página do produtor que o robô leu; se você ajustou o preço à mão no ZenSpy ou o produtor mudou depois, confere na página antes. No painel, com o Piloto ligado, a correção vai pra conta em um toque.", anuncios: PE };
+        }
+      } catch (_) { /* sem textos ou fichas: segue sem */ }
     }
     // ideia 140: o que só gasta (país de fora, aparelho, horário, rede), das linhas que o Script já manda (a função troca
     // essas linhas inteiras a cada envio, então são sempre o retrato mais novo)

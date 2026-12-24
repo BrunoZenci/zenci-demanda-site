@@ -829,6 +829,96 @@ export function bloqueiosConta(negs: any[], kws: any[], termos: any[], produtos:
   return out.sort((a, b) => b.palavras_bloqueadas.length - a.palavras_bloqueadas.length || vs(b) - vs(a)).slice(0, 6);
 }
 
+// ideia 143: preço ou garantia do anúncio que não bate com a página, pela IA. A mesma conferência do painel
+// (js/precoanuncio.js, ideia 98): os títulos e descrições que o Script manda (rel 'tit', corresp "id|H|0") contra a
+// ficha que o robô leu na página do produtor (paginas_produtor.sinais.ficha): preço em dólar (ignora economia, frete e
+// pedido mínimo), dias de garantia e % de desconto (só com preço cheio na ficha). Mostra o texto corrigido (só o número
+// muda). Sem o ajuste que o assinante fez à mão na página que vende (esse fica no navegador dele). Só lê.
+const numP = (v: any) => { const n = +String(v ?? "").replace(",", "."); return Number.isFinite(n) ? n : 0; };
+export function reguaFicha(f: any) {
+  if (!f || typeof f !== "object") return null;
+  const pac: any[] = [];
+  for (const p of Array.isArray(f.pacotes) ? f.pacotes : []) {
+    const q = Math.round(numP(p && p.q)), pg = numP(p && p.pg); if (!q || q > 12 || !pg || pac.some((x) => x.q === q)) continue;
+    const tot = numP(p.total); pac.push({ q, pg, total: tot && tot >= pg ? tot : Math.round(pg * q * 100) / 100 });
+  }
+  const dias0 = Math.round(numP(f.dias ?? f.garantia_dias)), dias = dias0 > 0 && dias0 <= 365 ? dias0 : null;
+  const pg = pac.map((p) => p.pg), tot = pac.map((p) => p.total);
+  if (!pg.length && !dias) return null;
+  const min = pg.length ? Math.min(...pg) : null, max = pg.length ? Math.max(...pg) : null;
+  const c0 = numP(f.preco_cheio), cheio = c0 && max && c0 > max ? c0 : null;
+  const pct = cheio && min ? Math.round((1 - min / cheio) * 100) : null;
+  return { pg, tot, min, max, cheio, dias, pct, em: /^\d{4}-\d{2}-\d{2}/.test(f.em || "") ? String(f.em).slice(0, 10) : "" };
+}
+const RE_PRECO_A = /(?:US\$|USD\s?|\$)\s?(\d{1,4}(?:[.,]\d{1,2})?)(?!\d)|(?<![\d.,])(\d{1,4}(?:[.,]\d{1,2})?)\s?(?:USD|US\$|\$)/gi;
+const ECON_A = /\b(save|saving|savings|economize|economia|ahorr\w*|spar\w*|économis\w*|risparmi\w*)\s*(up\s+to\s+|até\s+|hasta\s+|bis\s+zu\s+)?$/i;
+const DEPOIS_A = /^\s*(off\b|de desconto|de descuento|rabatt|de réduction|di sconto|shipping|s&h|frete|envío|versand|livraison|spedizione)/i;
+const ACIMA_A = /\b(over|above|orders? of|more than|acima de|mais de|más de|ab|über|plus de|oltre)\s*$/i;
+const ABAIXO_A = /\b(under|below|less than|menos de|abaixo de|unter|moins de|meno di|por menos de)\s*$/i;
+const GAR_A = /guarantee|money.?back|refund|garantia|reembolso|garantía|devoluci|garantie|rückerstattung|remboursement|rimborso/i;
+const DIAS_A = /(?<!\d)(\d{2,3})[\s-]*(?:day|days|dias|días|tage|tagen|jours|giorni)\b/gi;
+const PCT_A = /(?<!\d)(\d{1,2})\s?%/g;
+const OFF_A = /\boff\b|discount|desconto|descuento|rabatt|réduction|remise|sconto/i;
+const usP = (v: number) => `US$ ${v % 1 ? v.toFixed(2) : String(v)}`;
+const pertoP = (x: number, v: number) => Math.abs(x - v) <= Math.max(1, v * .02);
+function igualP(orig: string, v: number) {
+  const dec = /[.,]\d/.test(orig), vir = /,/.test(orig), s = dec || v % 1 ? v.toFixed(2) : String(Math.round(v));
+  return vir ? s.replace(".", ",") : s;
+}
+export function conferirAnuncio(txt: any, R: any, tipo = "H") {
+  const s = String(txt || ""), erros: string[] = [], troca: any[] = [];
+  if (!R || !s) return { erros, novo: null as string | null };
+  if (R.pg.length) {
+    const validos = [...R.pg, ...R.tot, ...(R.cheio ? [R.cheio] : [])];
+    for (const m of s.matchAll(RE_PRECO_A)) {
+      const bruto = m[1] || m[2], x = numP(bruto), i = m.index || 0, antes = s.slice(Math.max(0, i - 24), i), depois = s.slice(i + m[0].length, i + m[0].length + 14);
+      if (!(x > 0) || ECON_A.test(antes) || ACIMA_A.test(antes) || DEPOIS_A.test(depois)) continue;
+      if (ABAIXO_A.test(antes)) {
+        if (R.min <= x) continue;
+        erros.push(`diz abaixo de ${usP(x)}; o frasco mais barato na página sai por ${usP(R.min)}`);
+        const novo = Math.ceil(R.min / 10) * 10 + (Math.ceil(R.min / 10) * 10 === R.min ? 10 : 0);
+        troca.push({ i: i + m[0].indexOf(bruto), n: bruto.length, por: igualP(bruto, novo) }); continue;
+      }
+      if (validos.some((v: number) => pertoP(x, v))) continue;
+      const alvo = [...R.pg, ...R.tot].reduce((a: number, v: number) => Math.abs(v - x) < Math.abs(a - x) ? v : a);
+      erros.push(`diz ${usP(x)}; na página o frasco sai por ${R.min === R.max ? usP(R.min) : `${usP(R.min)} a ${usP(R.max)}`}`);
+      troca.push({ i: i + m[0].indexOf(bruto), n: bruto.length, por: igualP(bruto, alvo) });
+    }
+  }
+  if (R.dias && GAR_A.test(s)) for (const m of s.matchAll(DIAS_A)) {
+    const x = +m[1]; if (x === R.dias || x < 14) continue;
+    erros.push(`diz garantia de ${x} dias; o produtor dá ${R.dias}`);
+    troca.push({ i: m.index || 0, n: m[1].length, por: String(R.dias) });
+  }
+  if (R.pct != null && OFF_A.test(s)) for (const m of s.matchAll(PCT_A)) {
+    const x = +m[1]; if (x <= R.pct + 2) continue;
+    erros.push(`diz ${x}% de desconto; o maior desconto na página é ${R.pct}%`);
+    troca.push(R.pct >= 5 ? { i: m.index || 0, n: m[1].length, por: String(R.pct) } : null);
+  }
+  if (!erros.length || troca.some((x) => !x)) return { erros, novo: null };
+  let novo = s;
+  for (const x of [...troca].sort((a, b) => b.i - a.i)) novo = novo.slice(0, x.i) + x.por + novo.slice(x.i + x.n);
+  return { erros, novo: novo !== s && novo.length <= (tipo === "D" ? 90 : 30) && !/\|/.test(s + novo) ? novo : null };
+}
+// tit: linhas rel 'tit'; fichaDe: id do produto -> ficha (ou null)
+export function precoErradoConta(tit: any[], produtos: any[], fichaDe: Record<string, any>) {
+  const G = new Map<string, any>(), vist = new Set<string>();
+  for (const r of tit || []) {
+    if (!r || !r.txt) continue;
+    const m = /^(\d{1,20})\|([HD])\|([01])$/.exec(String(r.corresp || "")); if (!m) continue;
+    const camp = ok(r.campanha), k = `${camp}|${m[1]}|${m[2]}|${String(r.txt).toLowerCase()}`;
+    if (vist.has(k)) continue; vist.add(k);
+    const p = produtoDaCampanha(camp, produtos); if (!p) continue;
+    const R = reguaFicha(fichaDe[p.id]); if (!R) continue;
+    const c = conferirAnuncio(r.txt, R, m[2]); if (!c.erros.length) continue;
+    const g = `${camp}|${m[1]}`;
+    if (!G.has(g)) G.set(g, { campanha: camp, produto: p.nome, ficha_lida_em: R.em || null, imp: 0, textos: [] });
+    const x = G.get(g); x.imp += Math.max(0, +r.imp || 0);
+    x.textos.push({ tipo: m[2] === "H" ? "título" : "descrição", texto: String(r.txt), fixado: m[3] === "1", o_que_nao_bate: c.erros, texto_corrigido: c.novo });
+  }
+  return [...G.values()].sort((a, b) => b.imp - a.imp).slice(0, 4).map(({ imp, ...g }) => ({ ...g, impressoes_30_dias: imp }));
+}
+
 // ideia 140: o que só gasta, pela IA. As mesmas réguas do painel (js/forapais.js, aparelho.js, horario.js, redes.js),
 // lidas das linhas que o Script já manda (rel geo, dev, hor, net; a linha mais nova de cada campanha vale): gente fora do
 // país (5%+ do gasto e 3+ cliques), aparelho sem venda (30+ cliques ou 1/4 do gasto) com os outros vendendo 3+, faixa do
@@ -949,7 +1039,7 @@ export const FERRAMENTAS = [
   {
     name: "minha_conta",
     title: "Minha conta do Google Ads",
-    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas, o que só gasta (gente fora do país, aparelho, horário, parceiros ou Display) a negativa que bloqueia uma palavra ou uma busca que vendeu e a campanha que vendia e caiu, com onde olhar. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
+    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas, o que só gasta (gente fora do país, aparelho, horário, parceiros ou Display) a negativa que bloqueia uma palavra ou uma busca que vendeu a campanha que vendia e caiu, com onde olhar, e o anúncio que diz um preço ou uma garantia que a página do produtor não mostra. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
