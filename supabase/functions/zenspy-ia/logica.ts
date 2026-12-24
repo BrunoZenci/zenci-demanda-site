@@ -735,6 +735,50 @@ export function duplicadasConta(kws: any[], produtos: any[]) {
   return out.sort((x, y) => y.gasto_na_que_sai_usd - x.gasto_na_que_sai_usd).slice(0, 4);
 }
 
+// ideia 141: negativa que bloqueia o que vende, pela IA. A mesma conferência do painel (js/negbloqueia.js, ideia 119):
+// o Script v28 manda as negativas da campanha e das listas compartilhadas (rel 'neg', corresp "E|C", "P|L"...); cada uma
+// é comparada, do jeito que o Google compara negativa (sem plural nem variação: exata igual, frase na ordem, ampla com
+// todas as palavras), com as palavras da campanha (rel kw) e as buscas que venderam (rel termo com venda). Só lê.
+export function bloqueiosConta(negs: any[], kws: any[], termos: any[], produtos: any[]) {
+  const TIPO: Record<string, string> = { E: "exata", P: "frase", B: "ampla" };
+  const pal = (s: any) => chaveT(s).split(" ").filter(Boolean);
+  const bloq = (n: any, b: string) => {
+    const N = pal(n.txt), B = pal(b); if (!N.length || !B.length) return false;
+    if (n.tipo === "exata") return N.length === B.length && N.every((w, i) => w === B[i]);
+    if (n.tipo === "frase") { for (let i = 0; i + N.length <= B.length; i++) if (N.every((w, j) => w === B[i + j])) return true; return false; }
+    const S = new Set(B); return N.every((w) => S.has(w));
+  };
+  const N = new Map<string, Map<string, any>>(), K = new Map<string, Set<string>>(), V = new Map<string, Map<string, number>>();
+  for (const r of negs || []) {
+    if (!r || !r.campanha) continue;
+    const m = /^([EPB])\|([CL])$/.exec(ok(r.corresp)), t = chaveT(r.txt); if (!m || !t) continue;
+    const c = String(r.campanha); if (!N.has(c)) N.set(c, new Map());
+    N.get(c)!.set(t + "|" + m[1], { txt: t, tipo: TIPO[m[1]], nivel: m[2] });
+  }
+  for (const r of kws || []) { if (!r || !r.campanha) continue; const t = chaveT(r.txt); if (!t) continue; const c = String(r.campanha); if (!K.has(c)) K.set(c, new Set()); K.get(c)!.add(t); }
+  for (const r of termos || []) {
+    if (!r || !r.campanha || !(+r.conv > 0)) continue; const t = chaveT(r.txt); if (!t) continue;
+    const c = String(r.campanha); if (!V.has(c)) V.set(c, new Map()); const M = V.get(c)!; M.set(t, (M.get(t) || 0) + (+r.conv || 0));
+  }
+  const mostra = (t: string, tp: string) => tp === "exata" ? `[${t}]` : tp === "frase" ? `"${t}"` : t;
+  const out: any[] = [];
+  for (const [c, ns] of N) {
+    const kw = [...(K.get(c) || [])], vd = [...(V.get(c) || new Map()).entries()];
+    for (const n of ns.values()) {
+      const bk = kw.filter((k) => bloq(n, k)), bv = vd.filter(([t]) => bloq(n, t) && !bk.includes(t)).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      if (!bk.length && !bv.length) continue;
+      const p = produtoDaCampanha(c, produtos), neg = mostra(n.txt, n.tipo);
+      const onde = n.nivel === "L" ? "numa lista compartilhada de negativas ligada a essa campanha (Ferramentas > Biblioteca compartilhada > Lista de palavras-chave negativas): tirar da lista, que vale pras outras campanhas ligadas também, ou tirar a lista dessa campanha"
+        : `na própria campanha (Campanhas > ${c} > Palavras-chave > Palavras-chave negativas): tirar`;
+      out.push({ campanha: c, produto: p ? p.nome : null, negativa: neg, tipo: n.tipo, onde_esta: n.nivel === "L" ? "lista compartilhada" : "campanha",
+        palavras_bloqueadas: bk.slice(0, 4), buscas_que_venderam_bloqueadas: bv.map(([t, v]) => ({ busca: t, vendas: r2(v) })),
+        o_que_fazer: `A negativa ${neg} está ${onde}. ${bk.length ? "Palavra bloqueada por negativa não aparece em nenhuma busca." : "A busca que vendeu deixou de aparecer."} Negativa não pega plural nem variação, só a palavra igual.` });
+    }
+  }
+  const vs = (b: any) => b.buscas_que_venderam_bloqueadas.reduce((s: number, x: any) => s + x.vendas, 0);
+  return out.sort((a, b) => b.palavras_bloqueadas.length - a.palavras_bloqueadas.length || vs(b) - vs(a)).slice(0, 6);
+}
+
 // ideia 140: o que só gasta, pela IA. As mesmas réguas do painel (js/forapais.js, aparelho.js, horario.js, redes.js),
 // lidas das linhas que o Script já manda (rel geo, dev, hor, net; a linha mais nova de cada campanha vale): gente fora do
 // país (5%+ do gasto e 3+ cliques), aparelho sem venda (30+ cliques ou 1/4 do gasto) com os outros vendendo 3+, faixa do
@@ -855,7 +899,7 @@ export const FERRAMENTAS = [
   {
     name: "minha_conta",
     title: "Minha conta do Google Ads",
-    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas, e o que só gasta (gente fora do país, aparelho, horário, parceiros ou Display). Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
+    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas, o que só gasta (gente fora do país, aparelho, horário, parceiros ou Display) e a negativa que bloqueia uma palavra ou uma busca que vendeu. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },

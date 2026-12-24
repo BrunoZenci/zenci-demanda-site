@@ -14,7 +14,7 @@
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
 // o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
 import {
-  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, escondidoConta, duplicadasConta, cortesConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
+  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, escondidoConta, duplicadasConta, cortesConta, bloqueiosConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
 import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
@@ -174,6 +174,12 @@ async function chamar(nome: string, args: any, email: string) {
         // ideia 139: a mesma palavra ligada em 2+ campanhas (só conta em dólar)
         const D = res.moeda && res.moeda !== "USD" ? [] : duplicadasConta(kw || [], P);
         if (D.length) res.palavra_em_duas_campanhas = { o_que_e: "Palavras iguais, no mesmo tipo de correspondência, ligadas em mais de uma campanha nos últimos 15 dias. Fica a que mais vendeu; sem venda, a do clique mais barato.", palavras: D };
+        // ideia 141: negativa (da campanha ou de lista compartilhada) que bloqueia palavra da campanha ou busca que vendeu
+        try {
+          const ng = await rest(`gestor_dias?email=eq.${em}&rel=eq.neg&select=campanha,txt,corresp&limit=3000`);
+          const B = bloqueiosConta(ng || [], kw || [], ter || [], P);
+          if (B.length) res.negativa_que_bloqueia_o_que_vende = { o_que_e: "Negativas da campanha e das listas compartilhadas (o Script manda) que bloqueiam uma palavra da própria campanha ou uma busca que vendeu nos últimos 15 dias. Negativa de grupo de anúncios fica de fora, porque costuma ser de propósito.", negativas: B };
+        } catch (_) { /* sem negativas: segue sem */ }
       } catch (_) { /* sem termos: segue sem */ }
     }
     // ideia 140: o que só gasta (país de fora, aparelho, horário, rede), das linhas que o Script já manda (a função troca
