@@ -119,6 +119,11 @@ export function resultadoAssinantes(rs: any[]) {
   })).sort((a, b) => b.conversao_pct - a.conversao_pct);
 }
 
+function marcaNoDossie(p: any, anuncios: any[]) {
+  const n = produtorNaBusca(anuncios || [], sitesProdutor(p));
+  if (!n) return null;
+  return Object.entries(n.paises).filter(([, m]: any) => m.agora).map(([cc, m]: any) => frasesMarca(m, cc, n.livres)).join(" ") || null;
+}
 export function detalhe(p: any, palavras: any[], anuncios: any[], rg: Regua, comunidade: any[] = []) {
   const a = analisar(p, rg);
   const mensal = p.mensal && typeof p.mensal === "object" ? p.mensal : null;
@@ -134,6 +139,7 @@ export function detalhe(p: any, palavras: any[], anuncios: any[], rg: Regua, com
     procura_mes_a_mes: mensal, regua_de_pausa: reguaPausa(p.payout == null ? null : +p.payout),
     palavras: kws, anuncios_ultima_coleta: ult ? { data: ult, anuncios: ads } : null,
     resultado_real_dos_assinantes: resultadoAssinantes(comunidade),
+    produtor_anuncia_a_marca: marcaNoDossie(p, anuncios),
     aviso: "Números do radar do ZenSpy (Google Ads Keyword Planner e buscas do robô). Anúncio de concorrente é referência: não copia texto, nem promete cura ou resultado. O resultado real dos assinantes é a soma do que eles compartilharam: mostra o que aconteceu, não garante venda.",
   };
 }
@@ -194,6 +200,75 @@ const pctN = (v: number) => (Math.round(v * 100) / 100).toLocaleString("pt-BR");
 const usdN = (v: number) => v >= 100 || Math.abs(v - Math.round(v)) < 0.005 ? fmtN(v) : v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const EM_PAIS: Record<string, string> = { US: "nos Estados Unidos", GB: "no Reino Unido", CA: "no Canadá", AU: "na Austrália", NZ: "na Nova Zelândia", IE: "na Irlanda" };
 
+// ---------- O produtor anuncia a própria marca (ideia 125, a mesma leitura de js/produtormarca.js) ----------
+// Os sites do produtor vêm das ofertas (menos rede de afiliado e hospedagem genérica). Se o domínio dele aparece
+// nos anúncios da busca do produto no país, o clique na marca sai mais caro e muito produtor proíbe afiliado nela.
+const HOSPEDA = /(^|\.)(example\.com|clickfunnels\.com|myshopify\.com|wixsite\.com|wordpress\.com|blogspot\.com|amazon\.[a-z.]+|walmart\.com|ebay\.[a-z.]+|google\.com|youtube\.com|facebook\.com)$/i;
+const REDES = /(^|\.)(clickbank\.net|clkbank\.com|buygoods\.com|maxweb\.com|mxweb\.com|digistore24\.com|smartadv\.com|smartadvertising\.com|mediascalers\.com)$/i;
+const hostDe = (u: any) => { try { const s = ok(u).trim(); return s ? new URL(/^https?:/i.test(s) ? s : "https://" + s).hostname.toLowerCase().replace(/^www\./, "") : ""; } catch (_) { return ""; } };
+export function domReg(h: any) {
+  const p = ok(h).toLowerCase().replace(/^www\./, "").split(".").filter(Boolean);
+  if (p.length < 2) return "";
+  const dois = p.length >= 3 && /^(co|com|org|net|gov|ac)$/.test(p[p.length - 2]) && p[p.length - 1].length === 2;
+  return p.slice(dois ? -3 : -2).join(".");
+}
+export function sitesProdutor(p: any): string[] {
+  const S = new Set<string>();
+  for (const u of [p && p.url, ...((Array.isArray(p && p.ofertas) ? p.ofertas : []).map((o: any) => o && o.url))]) {
+    const h = hostDe(u);
+    if (!h || REDES.test(h) || HOSPEDA.test(h)) continue;
+    const d = domReg(h); if (d) S.add(d);
+  }
+  return [...S];
+}
+// a coleta roda 2x por semana: segunda a quarta conta como a de segunda, quinta a domingo como a de quinta
+function chaveColeta(d: string) {
+  const t = Date.parse(d + "T12:00:00Z"); if (!Number.isFinite(t)) return d;
+  const dt = new Date(t), w = (dt.getUTCDay() + 6) % 7;
+  dt.setUTCDate(dt.getUTCDate() - (w < 3 ? w : w - 3));
+  return dt.toISOString().slice(0, 10);
+}
+// anúncios do produto [{pais,dominio,data,posicao}] -> por país {ap, tot, topo, agora}; null quando ele não aparece
+export function produtorNaBusca(ads: any[], sites: string[]) {
+  const D = new Set((sites || []).map(domReg).filter(Boolean));
+  if (!D.size || !Array.isArray(ads) || !ads.length) return null;
+  const por = new Map<string, Map<string, { tem: boolean; topo: boolean }>>();
+  for (const r of ads) {
+    const cc = ok(r && r.pais).trim(), dt = ok(r && r.data).slice(0, 10);
+    if (!cc || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(dt)) continue;
+    const k = chaveColeta(dt);
+    if (!por.has(cc)) por.set(cc, new Map());
+    const M = por.get(cc)!; if (!M.has(k)) M.set(k, { tem: false, topo: false });
+    if (D.has(domReg(r.dominio))) { const x = M.get(k)!; x.tem = true; if (+r.posicao === 1) x.topo = true; }
+  }
+  const paises: Record<string, any> = {}, livres: string[] = [];
+  for (const [cc, M] of por) {
+    const ks = [...M.keys()].sort(), ap = ks.filter((k) => M.get(k)!.tem).length;
+    if (!ap) { livres.push(cc); continue; }
+    paises[cc] = { ap, tot: ks.length, topo: ks.filter((k) => M.get(k)!.topo).length, agora: M.get(ks[ks.length - 1])!.tem };
+  }
+  return Object.keys(paises).length ? { paises, livres } : null;
+}
+// peso na escolha (igual ao painel): disputa forte (2+ coletas, 1º em metade delas) 0,8; disputa 0,9
+export const pesoMarca = (m: any) => !m || !m.agora ? 1 : m.ap >= 2 && m.topo * 2 >= m.ap ? 0.8 : 0.9;
+export function frasesMarca(m: any, cc: string, livres: string[] = []) {
+  const em = EM_PAIS[cc] || `em ${NOME_PAIS[cc] || cc}`;
+  const fora = livres.filter((c) => c !== cc && TIER1.includes(c)).map((c) => NOME_PAIS[c] || c);
+  return `O produtor anuncia a própria marca ${em}: apareceu em ${m.ap} de ${m.tot} ${m.tot === 1 ? "coleta" : "coletas"}${m.topo ? `, em 1º em ${m.topo}` : ""}. O clique na marca sai mais caro e muito produtor que anuncia proíbe afiliado nela: confere a regra dele antes de montar.${fora.length ? ` Onde ele não apareceu: ${fora.join(", ")}.` : ""}`;
+}
+// pesa os candidatos de escolherAnunciar com os anúncios de cada um (adsDe[produto_id]) e refaz o top
+export function aplicarMarca(r: any, adsDe: Record<string, any[]>) {
+  const L = (r && r.cands) || [];
+  for (const x of L) {
+    const n = produtorNaBusca(adsDe[x.p.id] || [], sitesProdutor(x.p));
+    const m = n && n.paises[x.cc];
+    if (m && m.agora) { x.marca = m; x.marcaLivres = n!.livres; x.sc *= pesoMarca(m); }
+  }
+  L.sort((a: any, b: any) => b.sc - a.sc);
+  r.top = L.slice(0, r.max || 3);
+  return r;
+}
+
 export function escolherAnunciar(produtos: any[], comunidade: any[], args: any, rg: Regua) {
   const cc = args && args.pais ? paisDe(args.pais) : null;
   if (args && args.pais && (!cc || !TIER1.includes(cc))) throw new Error(`País fora do radar: use um destes: ${TIER1.map((c) => NOME_PAIS[c]).join(", ")}.`);
@@ -233,7 +308,7 @@ export function escolherAnunciar(produtos: any[], comunidade: any[], args: any, 
     out.push({ p, ...l, selo, tend, queda, pay, conta, conv, com, restr, sc });
   }
   out.sort((a, b) => b.sc - a.sc);
-  return { pais: cc, top: out.slice(0, max), total: out.length, medidos, coleta };
+  return { pais: cc, top: out.slice(0, max), cands: out.slice(0, max * 3), max, total: out.length, medidos, coleta };
 }
 
 export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any) {
@@ -255,6 +330,7 @@ export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any
       const cl = x.com.reduce((a: number, c: any) => a + c.cliques, 0), v = x.com.reduce((a: number, c: any) => a + c.vendas, 0);
       (v ? porque : atencao).push(`Resultado dos assinantes: ${x.com[0].assinantes}+ assinantes somaram ${fmtN(cl)} cliques e ${fmtN(v)} ${v === 1 ? "venda" : "vendas"} (soma anônima).`);
     }
+    if (x.marca) atencao.push(frasesMarca(x.marca, x.cc, x.marcaLivres || []));
     if (x.queda) atencao.push("A procura vem caindo: teste curto, sem esticar a verba.");
     if (x.restr) atencao.push("A rede tem regras de anúncio pra essa oferta: ler antes de subir.");
     if (x.vol < 1000) fino.push("procura pequena (menos de mil buscas por mês)");

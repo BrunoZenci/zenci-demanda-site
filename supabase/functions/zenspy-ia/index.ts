@@ -14,7 +14,7 @@
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
 // o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
 import {
-  detalhe, erroRpc, escolherAnunciar, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
+  detalhe, erroRpc, escolherAnunciar, aplicarMarca, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
 import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
@@ -118,13 +118,23 @@ async function chamar(nome: string, args: any, email: string) {
     if (!p) return `Não achei "${args.nome}" no radar. Use a ferramenta radar com busca pra ver os nomes parecidos.`;
     const [pal, ads, cm] = await Promise.all([
       rest(`palavras?produto_id=eq.${p.id}&select=palavra,pais,volume,cpc_baixo,cpc_alto&order=volume.desc.nullslast&limit=200`),
-      rest(`anuncios?produto_id=eq.${p.id}&select=dominio,pais,data,titulo,descricao,posicao&order=data.desc&limit=60`),
+      rest(`anuncios?produto_id=eq.${p.id}&select=dominio,pais,data,titulo,descricao,posicao&order=data.desc&limit=200`),
       comunidade(),
     ]);
     return detalhe(p, pal || [], ads || [], rg, (cm || []).filter((r: any) => +r.produto_id === +p.id));
   }
   if (nome === "o_que_anunciar") {
     const r = escolherAnunciar(await produtos(), await comunidade(), args || {}, rg);
+    // ideia 125: o produtor anunciando a própria marca no país pesa a escolha (só candidatos com site do produtor)
+    const cm = r.cands.filter((x: any) => sitesProdutor(x.p).length).map((x: any) => +x.p.id).filter((n: number) => Number.isFinite(n));
+    if (cm.length) {
+      try {
+        const ads = await rest(`anuncios?produto_id=in.(${cm.join(",")})&select=produto_id,dominio,pais,data,posicao&order=data.desc&limit=4000`);
+        const adsDe: Record<string, any[]> = {};
+        for (const x of ads || []) (adsDe[x.produto_id] ||= []).push(x);
+        aplicarMarca(r, adsDe);
+      } catch (_) { /* sem anúncios: segue a escolha sem o peso */ }
+    }
     const ids = r.top.map((x: any) => +x.p.id).filter((n: number) => Number.isFinite(n));
     const pal = ids.length ? await rest(`palavras?produto_id=in.(${ids.join(",")})&select=produto_id,palavra,pais,volume&order=volume.desc.nullslast&limit=600`) : [];
     const palDe: Record<string, any[]> = {};
