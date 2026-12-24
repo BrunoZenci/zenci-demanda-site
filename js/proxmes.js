@@ -58,3 +58,28 @@ function demoAjuste(n,mp,hoje=new Date()){
   const v=s.v.slice();v[b-ini]=Math.round(v[b-ini]*1.45/10)*10;
   return{...mp,US:{...s,v}};
 }
+
+// ideia 127: o mês que vem nas campanhas da conta ligada. itens [{n,cc,custo,conv}] (14 dias do Script);
+// só fala onde a procura do mesmo mês do ano passado mudou 25%+ e a campanha gasta.
+export function mesQueVemConta(itens,hoje=new Date()){
+  const out=[],vistos=new Set();
+  for(const x of itens||[]){
+    const k=x.n+'|'+x.cc;if(vistos.has(k)||!(x.custo>0))continue;vistos.add(k);
+    const z=saltoProxMes(sazonDe(x.n),x.cc,hoje);
+    if(z&&Math.abs(z.pct)>=25)out.push({...x,z});
+  }
+  return out.sort((a,b)=>Math.abs(b.z.pct)-Math.abs(a.z.pct)).slice(0,4);
+}
+export function mesQueVemH(L,{ex=false,esc=s=>s}={}){
+  if(!L||!L.length)return'';
+  const li=L.map(x=>{
+    const sobe=x.z.pct>0,em=emPais(x.cc),p=fmt(Math.abs(x.z.pct));
+    const o=sobe
+      ?(x.conv>0?`Já vende: deixa o orçamento pronto pra subir junto. Se a campanha ficar limitada pelo orçamento, a busca a mais vai pros outros anunciantes.`
+                :`Ainda sem venda: o teste ganha mais busca no mês que vem, então não corta a verba agora só pela pressa.`)
+      :(x.conv>0?`Vende, mas com menos busca o mesmo orçamento compra clique mais caro: não escala nesse mês e julga pelo custo por venda, não pelo volume.`
+                :`Sem venda e com menos busca vindo: o teste fica mais lento e mais caro. Baixa a verba ou pausa e volta quando a procura voltar.`);
+    return`<li><b>${esc(x.n)}</b> ${esc(em)}: no ano passado a procura ${sobe?'subiu':'caiu'} ${p}% de ${x.z.de} pra ${x.z.para}. ${o}</li>`;
+  }).join('');
+  return`<div class="ggeob mesqv"><p class="gctit"><b>🗓️ O mês que vem nas tuas campanhas</b></p><ul>${li}</ul><p class="cnote">Pelo mesmo mês do ano passado, nos 12 meses de procura que o ZenSpy já mede por país${ex?' (aqui é um exemplo)':''}. É sinal, não certeza: um ano só pode ter sido fora do normal.</p></div>`;
+}

@@ -41,6 +41,7 @@ import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=39';
 import {comuContaDe,comuContaH,acaoComuNeg,acaoComuPal,ehComu} from './comuconta.js?v=1';
 import {lerGanchos,ganchosH,acaoGancho,paisDoNome,demoGanchosAds} from './ganchos.js?v=2';
 import {brigaMarca,marcaContaH} from './produtormarca.js?v=1';
+import {mesQueVemConta,mesQueVemH} from './proxmes.js?v=1';
 import {dadosExtra} from './api.js?v=18';
 import {lerBloqueios,bloqueiosH,demoBloqueios} from './negbloqueia.js?v=1';
 import {lerExtensoes,extensoesH,acaoFrases,acaoPrecos,scriptFrases,demoExtensoes,precosDaPagina,demoPaginaPrecos} from './extconta.js?v=1';
@@ -461,6 +462,9 @@ export function contaH(C,nomes,{ex=false}={}){
   const qs=qsLigado()?qualidadeH(lerQualidade(C.rows),{ex}):'';
   // o dono do produto disputa a busca da marca no país da campanha (ideia 124); o histórico é lido pelo O que anunciar agora
   let pmc='';try{pmc=marcaContaH(L.prods.flatMap(P=>{const R=brigaMarca(P.n);if(!R)return[];const c0=gd(P.n).cc||paisDaCampanha(P.n),ccs=[...new Set(P.camps.map(c=>paisDoNome(c)||c0).filter(Boolean))];return ccs.map(cc=>({n:P.n,cc,R,ja:ccs}))}),{ex})}catch(e){pmc=''}
+  // o mês que vem nas campanhas (ideia 127): mesmo mês do ano passado, por produto e país; os 12 meses são lidos pelo O que anunciar agora
+  let mqv='';try{const bs=C.rows.some(r=>r.rel==='camp')?'camp':'kw',gc=new Map();for(const r of C.rows){if(r.rel!==bs||!r.campanha)continue;const a=gc.get(r.campanha)||{custo:0,conv:0};a.custo+=+r.custo||0;a.conv+=+r.conv||0;gc.set(r.campanha,a)}
+    mqv=mesQueVemH(mesQueVemConta(L.prods.flatMap(P=>{const c0=gd(P.n).cc||paisDaCampanha(P.n);return P.camps.map(c=>({n:P.n,cc:paisDoNome(c)||c0,...(gc.get(c)||{custo:0,conv:0})})).filter(x=>x.cc)})),{ex,esc})}catch(e){mqv=''}
   TIT=titLigado()?lerTitulos(C.rows).slice(0,4).map(g=>{const n=produtoDaCampanha(g.campanha,nomes);return{...g,sug:trocas(g,n&&n!=='-'?titulos(n):null)}}):[];
   const tf=titLigado()?titulosH(TIT,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptTitulo(C.rows),acoes:acoesDe(),est:estadoH}):'';
   // preço ou garantia do anúncio que não bate com a página (ideia 98): textos do Script contra a ficha do produtor
@@ -480,7 +484,7 @@ export function contaH(C,nomes,{ex=false}={}){
   const gan=titLigado()?ganchosH(GAN,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptTitulo(C.rows),acoes:acoesDe(),est:estadoH}):'';
   const pre=titLigado()?precoErradoH(PRE,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptTitulo(C.rows),fixado:ex||scriptFixado(C.rows),acoes:acoesDe(),est:estadoH}):'';
   return`<div class="gfaixa gconta"><p class="agkick">📡 Tua conta do Google Ads${ex?' (exemplo)':''} <small>${L.em?`lida ${esc(hora(L.em))}`:''}</small></p>
-  ${apa}${ras}${pol}${fun}${rpv}${lpg}${ppr}${cai}${pmc}${geo}${dev}${hor}${net}${qs}${cre}${val}${ore}${pre}${gan}${tf}${mud}${nbl}${ext}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
+  ${apa}${ras}${pol}${fun}${rpv}${lpg}${ppr}${cai}${pmc}${mqv}${geo}${dev}${hor}${net}${qs}${cre}${val}${ore}${pre}${gan}${tf}${mud}${nbl}${ext}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
   ${itens.length?`<ul>${itens.map(x=>linhaProduto(x,ex)).join('')}</ul>`:''}
   ${irm}
   ${L.soltas.length?`<ul class="gsoltas">${L.soltas.slice(0,3).map(c=>soltaH(c,nomes,L.moeda)).join('')}</ul>`:''}

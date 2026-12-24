@@ -203,7 +203,7 @@ export function renderAgora(){
   // ideia 123: lê onde o produtor anuncia a marca nos candidatos do topo; redesenha se mudar a escolha
   if(R.cands&&R.cands.length)lerMarcas([...R.cands,...cob],dadosExtra,{demo:S.demo,meta:S.meta,alvos:ALVOS}).then(m=>{if(m)renderAgora()}).catch(()=>{});
   // ideia 126: 12 meses de procura dos candidatos (o mesmo mês do ano passado diz o que vem)
-  if(R.cands&&R.cands.length)lerSazon(R.cands).then(m=>{if(m)renderAgora()}).catch(()=>{});
+  if((R.cands&&R.cands.length)||cob.length)lerSazon([...(R.cands||[]),...cob]).then(m=>{if(m)renderAgora()}).catch(()=>{});
   if(veteranosVelhos())Promise.resolve(carregarVeteranos()).then(()=>renderAgora()).catch(()=>{});   // produtos chegaram depois: lê de novo
   if(!contaCache())carregarConta().then(C=>{if(C&&!C.off){guardarOrdens();renderAgora()}}).catch(()=>{});   // depois do login ou da demo
 }
