@@ -633,6 +633,43 @@ export function escalarConta(res: any, produtos: any[], comu: any[], mpDe: Recor
   return res;
 }
 
+// ---------- Termos da conta pela IA (ideias 74 e 78 levadas pra minha_conta) ----------
+// O relatório de termos que o Script manda (rel 'termo'): busca de quem já comprou ou que não cita o produto e só
+// gastou vira negativa exata; busca que vendeu dentro da meta, não veio de [exata] e ainda não é palavra vira palavra exata.
+const EXATA = /\b(exact|exata|exacta|exakt|exacte|esatta)\b/i, PERTO = /close|variant|pr[oó]xim|cercan|nah|proche|simil/i;
+const chaveT = (t: any) => semAcento(ok(t)).replace(/[\[\]"+]/g, " ").replace(/\s+/g, " ").trim();
+export function termosConta(termos: any[], kws: any[], produtos: any[], max = 6) {
+  const ja = new Set((kws || []).map((k: any) => chaveT(k.txt)));
+  const P = new Map<string, any>();
+  for (const r of termos || []) {
+    const p = produtoDaCampanha(r.campanha, produtos), t = chaveT(r.txt); if (!p || !t) continue;
+    const g = P.get(p.id) || { p, M: new Map<string, any>() };
+    const a = g.M.get(t) || { txt: t, cliques: 0, custo: 0, conv: 0, exata: false, tipos: new Set<string>() };
+    a.cliques += +r.cliques || 0; a.custo += +r.custo || 0; a.conv += +r.conv || 0;
+    if (r.corresp) { a.tipos.add(ok(r.corresp)); if (EXATA.test(ok(r.corresp)) && !PERTO.test(ok(r.corresp))) a.exata = true; }
+    g.M.set(t, a); P.set(p.id, g);
+  }
+  const out: any[] = [];
+  for (const { p, M } of P.values()) {
+    const nome = chaveT(p.nome).toLowerCase(), ped = nome.split(" ").filter((x: string) => x.length >= 3);
+    const pay = +p.payout || 0, meta = pay > 0 ? pay * CPA_PCT : 0;
+    const L = [...M.values()];
+    const neg = L.filter((a) => !(a.conv > 0) && a.custo > 0).map((a) => {
+      const t = a.txt.toLowerCase();
+      const por = JA_COMPROU.test(t) ? "busca de quem já comprou" : ped.length && !ped.some((x: string) => t.includes(x)) ? "não cita o produto" : "";
+      return por ? { termo: a.txt, gasto_usd: r2(a.custo), cliques: a.cliques, por } : null;
+    }).filter(Boolean).sort((x: any, y: any) => y.gasto_usd - x.gasto_usd).slice(0, max);
+    const pal = L.filter((a) => a.conv > 0 && !a.exata && !ja.has(a.txt) && !JA_COMPROU.test(a.txt.toLowerCase()) && a.txt.split(" ").length <= 10 && a.txt.length <= 80)
+      .map((a) => ({ termo: a.txt, vendas: r2(a.conv), custo_por_venda_usd: r2(a.custo / a.conv), dentro_da_meta: meta > 0 ? a.custo / a.conv <= meta : null, cita_o_produto: !ped.length || ped.some((x: string) => a.txt.toLowerCase().includes(x)) }))
+      .sort((x: any, y: any) => (+!!y.dentro_da_meta - +!!x.dentro_da_meta) || y.vendas - x.vendas).slice(0, max);
+    if (!neg.length && !pal.length) continue;
+    out.push({ produto: p.nome,
+      negativas_exatas: neg.length ? { o_que_fazer: `Pôr em [exata] como negativa: ${neg.map((x: any) => `[${x.termo}]`).join(", ")}. Só gastaram, sem venda.`, termos: neg } : null,
+      viram_palavra_exata: pal.length ? { o_que_fazer: `Pôr como palavra em [exata] no grupo onde vendeu, com o lance do grupo: ${pal.map((x: any) => `[${x.termo}]`).join(", ")}.${pal.some((x: any) => !x.cita_o_produto) ? " A que não cita o produto começa com lance mais baixo." : ""}`, termos: pal } : null });
+  }
+  return out.sort((a, b) => (b.negativas_exatas?.termos.reduce((s: number, x: any) => s + x.gasto_usd, 0) || 0) - (a.negativas_exatas?.termos.reduce((s: number, x: any) => s + x.gasto_usd, 0) || 0)).slice(0, 8);
+}
+
 // ---------- MCP (JSON-RPC 2.0, Streamable HTTP sem stream: cada POST tem uma resposta JSON) ----------
 export const VERSOES = ["2025-06-18", "2025-03-26", "2024-11-05"];
 export const FERRAMENTAS = [
