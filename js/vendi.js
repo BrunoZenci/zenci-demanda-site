@@ -7,9 +7,10 @@
 // script, dos 14 dias que o script mandou. Fica salvo neste navegador (zs_vendi).
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,load,save,emPais} from './util.js';
-import {CPA_PCT} from './plano.js?v=36';
-import {horaLance,proximoPais,paisDaCampanha,LANCES,CONTA_NOVA} from './gestor.js?v=32';
+import {CPA_PCT} from './plano.js?v=39';
+import {horaLance,proximoPais,paisDaCampanha,LANCES,CONTA_NOVA} from './gestor.js?v=35';
 import {lucroPaisTxt} from './lancereal.js?v=5';
+import {sazonPaisTxt} from './proxmes.js?v=1';
 
 const K='zs_vendi';
 const us=v=>'US$ '+(v>=100||Math.abs(v-Math.round(v))<.005?fmt(v):usd(v));
@@ -56,7 +57,7 @@ export function vendiAgora({n='',com=0,custo=0,vendas=0,go='',lance='',alvo=0,cc
   let pais=null;
   if(c==='e'){
     pais=proximoPais(n,cc);
-    if(pais)passos.push({t:`Depois, leva ${emPais(pais.cc)}`,p:`${emPais(pais.cc).replace(/^./,x=>x.toUpperCase())} tem ${fmt(pais.vol)} buscas por mês e ${fmt(pais.ads)} ${pais.ads===1?'anunciante':'anunciantes'} na última coleta. Leva quando os aumentos daqui pararem de trazer venda dentro da meta: a campanha sai pronta, traduzida, com o que vendeu aqui.${lucroPaisTxt(pais.lr)}`,pais:pais.cc});
+    if(pais)passos.push({t:`Depois, leva ${emPais(pais.cc)}`,p:`${emPais(pais.cc).replace(/^./,x=>x.toUpperCase())} tem ${fmt(pais.vol)} buscas por mês e ${fmt(pais.ads)} ${pais.ads===1?'anunciante':'anunciantes'} na última coleta. Leva quando os aumentos daqui pararem de trazer venda dentro da meta: a campanha sai pronta, traduzida, com o que vendeu aqui.${lucroPaisTxt(pais.lr)}${sazonPaisTxt(pais.z)}`,pais:pais.cc});
   }
   const pc=S.products[n]&&S.products[n].c&&S.products[n].c[cc];
   const vigiar=[
@@ -123,7 +124,7 @@ export function atualizarVendi(n,campo,valor){
 export async function contaParaVendi(n,redesenha){
   if(S.demo||daContaN[n])return;
   try{
-    const A=await import('./contaauto.js?v=53');
+    const A=await import('./contaauto.js?v=56');
     const M=await A.carregarConta();if(!M||!M.rows)return;
     const C=A.lerConta(M.rows,Object.keys(S.products||{}));
     const P=C.prods.find(p=>p.n===n);if(!P)return;

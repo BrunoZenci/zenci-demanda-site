@@ -7,22 +7,25 @@
 // "mais chance", com os motivos, a data da coleta e o aviso quando o dado é fino.
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,nf,usd,cname,emPais,fmtData,load,save} from './util.js';
-import {candidatos,palavras} from './frase.js?v=82';
+import {candidatos,palavras} from './frase.js?v=84';
 import {pctTxt} from './stats.js?v=14';
 import {satDe} from './saturacao.js?v=11';
 import {prodDe,fraseMud} from './produtor.js?v=3';
-import {provaDe} from './testes.js?v=24';
+import {provaDe} from './testes.js?v=27';
 import {resultadosDe,carregarComunidade} from './comunidade.js?v=1';
 import {convRede} from './carrinho.js?v=1';
 import {temAprov,aprovEm} from './oculto.js?v=2';
 import {marcaDe} from './marca.js?v=3';
 import {caixaGerenteH} from './gerente.js?v=1';
-import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=32';
-import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache,lerConta,produtoDaCampanha} from './contaauto.js?v=53';
+import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=35';
+import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache,lerConta,produtoDaCampanha} from './contaauto.js?v=56';
 import {lucroReal,pesoLucro} from './lancereal.js?v=5';
 import {comparar,versusContaH,DEMO_CONTA} from './versusconta.js?v=3';
 import {resultadosDaConta,enviarComuAuto,comuAutoH,comuAutoLigada,mudarComuAuto,demoComuAuto} from './comuauto.js?v=2';
 import {carregarVeteranos,veteranos,veteranosH,veteranosVelhos} from './veteranos.js?v=4';
+import {brigaMarca,lerMarcas,pesoMarca,motivoMarca} from './produtormarca.js?v=1';
+import {dadosExtra} from './api.js?v=18';
+import {saltoProxMes,pesoSazon,motivoSazon,sazonDe,lerSazon} from './proxmes.js?v=1';
 
 export const CPA_PCT=.6;          // meta do CPA desejado: 60% da comissão (o mesmo do kit, do planejador e do Piloto)
 export const PAUSA=3,REVISA=2;    // régua do Piloto do teste: múltiplos da meta gastos sem venda
@@ -42,7 +45,7 @@ export function contaClique(cpc,pay){
 /* ---------- escolha ---------- */
 // Ordem interna ("mais chance"): a nota da escolha da frase (espaço, procura, comissão, tendência) ajustada
 // pelo que pesa a favor ou contra. O número não aparece pro assinante: ele vê a ordem e os motivos.
-export function chance(c,{sat,prod,conv,prova,com}={}){
+export function chance(c,{sat,prod,conv,prova,com,pm,sz}={}){
   let sc=c.sc;
   const cc=contaClique(c.cpc,c.pay);
   if(cc){if(cc.empate>5)return-1;if(conv&&conv.pct>=cc.empate*2)sc*=1.12;else if(conv&&conv.pct<cc.empate)sc*=.85}
@@ -53,6 +56,8 @@ export function chance(c,{sat,prod,conv,prova,com}={}){
   else if(com&&com.length){const v=com.reduce((a,r)=>a+(r.vendas||0),0);sc*=v>0?1.15:.9}
   else if(prova&&prova.testaram){sc*=prova.venderam?1.08:1}
   if(prod)sc*=.97;   // a página mudou: ainda vale, mas confere antes
+  if(pm)sc*=pesoMarca(pm,c.cc);   // ideia 123: o produtor disputa a marca nesse país (clique mais caro, regra dele)
+  if(sz)sc*=pesoSazon(saltoProxMes(sz,c.cc));   // ideia 126: a procura do mês que vem, pelo mesmo mês do ano passado
   return sc;
 }
 
@@ -61,10 +66,10 @@ export function recomendar(pais=null,max=3){
   const{lista,medidos}=candidatos({pais});
   const L=lista.map(c=>{
     const m=S.meta[c.n]||{};
-    const x={sat:satDe(c.n,c.v),prod:prodDe(c.n),conv:convRede(m),prova:provaDe(c.n),com:resultadosDe(c.n).filter(r=>!r.pais||r.pais===c.cc)};
+    const x={sat:satDe(c.n,c.v),prod:prodDe(c.n),conv:convRede(m),prova:provaDe(c.n),com:resultadosDe(c.n).filter(r=>!r.pais||r.pais===c.cc),pm:brigaMarca(c.n),sz:sazonDe(c.n)};
     return{...c,...x,aprov:temAprov(m)?aprovEm(m):null,chance:chance(c,x)};
   }).filter(c=>c.chance>0).sort((a,b)=>b.chance-a.chance);
-  return{top:L.slice(0,max),total:L.length,medidos,pais};
+  return{top:L.slice(0,max),total:L.length,medidos,pais,cands:L.slice(0,max*3).map(c=>c.n)};
 }
 
 /* ---------- o porquê, em português simples ---------- */
@@ -74,6 +79,7 @@ export function porque(c){
   // procura e tendência
   const t=c.tend;
   out.push(['b',`Procura: ${fmt(c.vol)} buscas por mês ${pais}${t&&t.k==='up'&&t.pct!=null?`, subindo ${t.pct>=300?pctTxt(t.pct):fmt(t.pct)+'%'} em 3 meses`:t&&t.k==='down'&&t.pct!=null?`, mas caindo ${fmt(Math.abs(t.pct))}% em 3 meses`:''}.`]);
+  {const z=c.sz&&motivoSazon(saltoProxMes(c.sz,c.cc),c.cc);if(z)out.push(z)}
   // espaço por anunciante
   out.push(c.ads===0
     ?['b',`Espaço: nenhum anúncio encontrado na coleta ${pais}. Pode ser espaço livre, mas também pode ser procura que ainda não vende: começa pequeno.`]
@@ -96,6 +102,7 @@ export function porque(c){
   // saturação, produtor, aprovação, queda
   if(c.sat)out.push(['a',`Concorrência entrando: no ritmo das últimas coletas, a folga deve acabar ${c.sat.dias!=null?`em ~${fmt(c.sat.dias)} dias`:'logo'}. Se for testar, começa nesta semana.`]);
   if(c.prod)out.push(['a',`O produtor mexeu na página ${c.prod.dias===0?'hoje':c.prod.dias===1?'ontem':`há ${c.prod.dias} dias`} (${c.prod.o.map(fraseMud).join('; ')}). Confere a página antes de montar.`]);
+  {const mm=c.pm&&motivoMarca(c.pm,c.cc);if(mm)out.push(['a',mm])}
   if(c.aprov)out.push(['a',`Pede aprovação do gerente na ${c.aprov.join(', ')}: pede o acesso antes de montar a campanha.`]);
   if(c.queda)out.push(['a','A procura vem caindo: vale um teste curto e sem esticar a verba.']);
   if(m.restricoes||(m.ofertas||[]).some(o=>o.restricoes))out.push(['i','A rede tem regras de anúncio pra essa oferta: lê antes de subir.']);
@@ -193,6 +200,10 @@ export function renderAgora(){
     ${veteranosH(veteranos(),{paisSel})}
     <p class="agnota">“Mais chance” não é venda garantida: é a leitura dos dados de fora (busca, anúncios, rede). O que decide é o teu teste, com a régua de pausa. Anúncio sem promessa de cura ou de resultado, dentro das regras do Google.</p>`;
   el.hidden=false;
+  // ideia 123: lê onde o produtor anuncia a marca nos candidatos do topo; redesenha se mudar a escolha
+  if(R.cands&&R.cands.length)lerMarcas([...R.cands,...cob],dadosExtra,{demo:S.demo,meta:S.meta,alvos:ALVOS}).then(m=>{if(m)renderAgora()}).catch(()=>{});
+  // ideia 126: 12 meses de procura dos candidatos (o mesmo mês do ano passado diz o que vem)
+  if((R.cands&&R.cands.length)||cob.length)lerSazon([...(R.cands||[]),...cob]).then(m=>{if(m)renderAgora()}).catch(()=>{});
   if(veteranosVelhos())Promise.resolve(carregarVeteranos()).then(()=>renderAgora()).catch(()=>{});   // produtos chegaram depois: lê de novo
   if(!contaCache())carregarConta().then(C=>{if(C&&!C.off){guardarOrdens();renderAgora()}}).catch(()=>{});   // depois do login ou da demo
 }

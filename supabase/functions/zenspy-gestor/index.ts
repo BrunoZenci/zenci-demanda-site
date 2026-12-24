@@ -31,7 +31,7 @@
 // ajusta a meta de CPA da campanha (1x a cada 7 dias, entre a meta final e a comissão) e devolve {resultados_metas}.
 // "Verify JWT" DESLIGADO (o Script do Google Ads não tem JWT do Supabase; a chave no endereço é a senha).
 // Sem segredo novo e sem custo (plano grátis: 500 mil chamadas por mês; 1 chamada por assinante por dia).
-import { linhas, campanhas, envio, moedaOk, paraScript, tiposFora, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS, paraFreio, resultadosFreio, MAX_FREIOS, precisaCompleto, politicas, assinaturaPol, mudancas, assinaturaMud, foraPais, aparelhos, valores, horarios, rastreio, redes, qualidadeKw, recursos, paradas, funil, refazLink, pararFunil, invNovos, paginas, urlsPag, MAX_PAG, paraAcel, resultadosAcel, MAX_ACEL, paraRetirada, MAX_RETIRAR, paraMeta, resultadosMeta, MAX_METAS } from "./logica.ts";
+import { linhas, campanhas, envio, moedaOk, paraScript, tiposFora, resultados, MAX_ACOES, paraCampanha, MAX_NOVAS, daPostback, paraVenda, MAX_VENDAS, paraFreio, resultadosFreio, MAX_FREIOS, precisaCompleto, politicas, assinaturaPol, mudancas, assinaturaMud, foraPais, aparelhos, valores, horarios, rastreio, redes, qualidadeKw, recursos, paradas, negativasDe, extensoesDe, funil, refazLink, pararFunil, invNovos, paginas, urlsPag, MAX_PAG, paraAcel, resultadosAcel, MAX_ACEL, paraRetirada, MAX_RETIRAR, paraMeta, resultadosMeta, MAX_METAS } from "./logica.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -103,12 +103,12 @@ const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo
 
 // aprovadas com mais de 3 dias vencem (os números mudaram); enviada sem resposta em 2 dias vira falhou; o resto
 // vai pro Script e passa a "enviada" (só quem ainda está "aprovada": um cancelamento no meio do caminho vence)
-async function entregar(email: string, frase = false, desf = false, pal = false, geo = false, hor = false, tit = false, aim = false) {   // frase só pro Script v9, desfazer só pro v10, palavra só pro v12, título só pro v23
+async function entregar(email: string, frase = false, desf = false, pal = false, geo = false, hor = false, tit = false, aim = false, rec = false) {   // frase só pro Script v9, desfazer só pro v10, palavra só pro v12, título só pro v23
   const e = enc(email), agora = Date.now();
   const d3 = new Date(agora - 3 * 864e5).toISOString(), d2 = new Date(agora - 2 * 864e5).toISOString();
   await rest(`gestor_acoes?email=eq.${e}&estado=eq.aprovada&criado_em=lt.${d3}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: "vencida" }) });
   await rest(`gestor_acoes?email=eq.${e}&estado=eq.enviada&enviado_em=lt.${d2}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ estado: "falhou", resposta: "O Script não confirmou se aplicou." }) });
-  const A = (await rest(`gestor_acoes?email=eq.${e}&estado=eq.aprovada${tiposFora(frase, desf, pal, tit)}&select=id,tipo,campanhas,itens,pct,de&order=id.asc&limit=${MAX_ACOES}`)) || [];
+  const A = (await rest(`gestor_acoes?email=eq.${e}&estado=eq.aprovada${tiposFora(frase, desf, pal, tit, rec)}&select=id,tipo,campanhas,itens,pct,de&order=id.asc&limit=${MAX_ACOES}`)) || [];
   const ok = A.map((a: any) => paraScript(a, geo, hor, aim)).filter(Boolean) as any[];
   if (!ok.length) return [];
   const marcadas = (await rest(`gestor_acoes?email=eq.${e}&estado=eq.aprovada&id=in.(${ok.map((a) => a.id).join(",")})&select=id`, {
@@ -170,7 +170,7 @@ async function gravarPoliticas(email: string, P: any[]) {
   await rest(`gestor_dias?email=eq.${e}&rel=eq.pol`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   if (P.length) await rest("gestor_dias?on_conflict=email,rel,dia,campanha,txt,corresp", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(P) });
 }
-const V17 = /^v(1[7-9]|[2-9]\d|\d{3,})(\D|$)/; const V18 = /^v(1[8-9]|[2-9]\d|\d{3,})(\D|$)/; const V19 = /^v(19|[2-9]\d|\d{3,})(\D|$)/; const V20 = /^v([2-9]\d|\d{3,})(\D|$)/; const V21 = /^v(2[1-9]|[3-9]\d|\d{3,})(\D|$)/; const V22 = /^v(2[2-9]|[3-9]\d|\d{3,})(\D|$)/; const V23 = /^v(2[3-9]|[3-9]\d|\d{3,})(\D|$)/; const V24 = /^v(2[4-9]|[3-9]\d|\d{3,})(\D|$)/; const V25 = /^v(2[5-9]|[3-9]\d|\d{3,})(\D|$)/; const V26 = /^v(2[6-9]|[3-9]\d|\d{3,})(\D|$)/; const V27 = /^v(2[7-9]|[3-9]\d|\d{3,})(\D|$)/;
+const V17 = /^v(1[7-9]|[2-9]\d|\d{3,})(\D|$)/; const V18 = /^v(1[8-9]|[2-9]\d|\d{3,})(\D|$)/; const V19 = /^v(19|[2-9]\d|\d{3,})(\D|$)/; const V20 = /^v([2-9]\d|\d{3,})(\D|$)/; const V21 = /^v(2[1-9]|[3-9]\d|\d{3,})(\D|$)/; const V22 = /^v(2[2-9]|[3-9]\d|\d{3,})(\D|$)/; const V23 = /^v(2[3-9]|[3-9]\d|\d{3,})(\D|$)/; const V24 = /^v(2[4-9]|[3-9]\d|\d{3,})(\D|$)/; const V25 = /^v(2[5-9]|[3-9]\d|\d{3,})(\D|$)/; const V26 = /^v(2[6-9]|[3-9]\d|\d{3,})(\D|$)/; const V27 = /^v(2[7-9]|[3-9]\d|\d{3,})(\D|$)/; const V28 = /^v(2[8-9]|[3-9]\d|\d{3,})(\D|$)/;
 // gasto com gente fora do local escolhido (Script v17): troca as linhas 'geo' do assinante a cada chamada leve
 async function gravarForaPais(email: string, P: any[], rel = "geo") {
   const e = enc(email);
@@ -336,6 +336,12 @@ Deno.serve(async (req) => {
       const W = valores(b.val, email, moedaOk(b.moeda));
       if (W) await gravarForaPais(email, W, "val").catch(() => {});
     }
+    if (V28.test(String(b.versao || ""))) {   // falhar aqui (tabela sem 'neg' ainda) não atrapalha o resto
+      const N = negativasDe(b.neg, email, moedaOk(b.moeda));
+      if (N) await gravarForaPais(email, N, "neg").catch(() => {});
+      const X = extensoesDe(b.rec, email, moedaOk(b.moeda));
+      if (X) await gravarForaPais(email, X, "rec").catch(() => {});
+    }
     let VL: any[] = [];
     if (V11.test(String(b.versao || ""))) VL = await linhasFunil(email).catch(() => []);
     let pagHash: Record<string, string> | undefined;
@@ -398,7 +404,7 @@ Deno.serve(async (req) => {
     await rest(`gestor_dias?email=eq.${enc(email)}&dia=lt.${corte}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   } catch { return json({ ok: false, erro: "Não consegui gravar agora, o Script tenta de novo amanhã." }, 503); }
   let acoes: any[] = [], novas: any[] = [];
-  if (b && b.aplica === true) acoes = await entregar(email, V9.test(String(b.versao || "")), V10.test(String(b.versao || "")), V12.test(String(b.versao || "")), V17.test(String(b.versao || "")), V18.test(String(b.versao || "")), V23.test(String(b.versao || "")), V25.test(String(b.versao || ""))).catch(() => []);   // falhar aqui não perde o resumo do dia
+  if (b && b.aplica === true) acoes = await entregar(email, V9.test(String(b.versao || "")), V10.test(String(b.versao || "")), V12.test(String(b.versao || "")), V17.test(String(b.versao || "")), V18.test(String(b.versao || "")), V23.test(String(b.versao || "")), V25.test(String(b.versao || "")), V28.test(String(b.versao || ""))).catch(() => []);   // falhar aqui não perde o resumo do dia
   if (b && b.aplica === true && V4.test(String(b.versao || ""))) novas = await entregarCampanhas(email).catch(() => []);
   let vendas: any[] = [], ligadas = false, retiradas: any[] = [];
   if (b && b.aplica === true && V5.test(String(b.versao || ""))) {

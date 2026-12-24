@@ -75,7 +75,7 @@ const endereco=()=>`${String(cfg().url||'').replace(/\/+$/,'')}/functions/v1/zen
 
 // texto do Script do Google Ads (Ferramentas → Ações em massa → Scripts → +). Com a chave (gerada no ZenSpy na
 // hora de copiar) o assinante só cola, autoriza e põe pra rodar todo dia.
-export const VERSAO='v27';
+export const VERSAO='v28';
 export const NOME_CONV='ZenSpy - Compra';
 export function scriptAds(chave='',aplica=false){
   const k=/^zs_[0-9a-f]{48}$/.test(String(chave))?String(chave):'COLE_AQUI_A_TUA_CHAVE_DO_ZENSPY';
@@ -192,6 +192,7 @@ function aplicar(a) {
     else if (a.tipo === 'desfazer') { var rd = desfazer(c, a.itens || []); if (!rd.ok) return rd; feito += rd.n; }
     else if (a.tipo === 'palavra') { feito += palavra(c, a.itens || []); }
     else if (a.tipo === 'titulo') { var rt = trocarTextos(c, a.itens || []); if (!rt.ok) return rt; feito += rt.n; }
+    else if (a.tipo === 'recurso') { var rr = String((a.itens || [])[0] || '').indexOf('PR|') === 0 ? porPreco(c, a.itens) : porFrases(c, a.itens || []); if (!rr.ok) return rr; feito += rr.n; }
     else if (a.tipo === 'pausar_kw') { K = palavrasDe(c, a.itens); for (j = 0; j < K.length; j++) { K[j].pause(); feito++; } }
     else if (a.tipo === 'lance') {
       if (c.bidding().getStrategyType() !== 'MANUAL_CPC') return { ok: false, msg: 'A campanha não usa CPC manual: lance não muda por palavra.' };
@@ -261,6 +262,56 @@ function trocarTextos(c, itens) {
   }
   if (!n) return { ok: false, msg: 'Nada pra trocar: o texto já tinha saído ou o novo já está no anúncio.' };
   return { ok: true, n: n };
+}
+// v28: frases de destaque que faltam na campanha (ideia 120); cada item é "CO|texto", até 6; não repete a que já está
+function porFrases(c, itens) {
+  var cid = AdsApp.currentAccount().getCustomerId().replace(/-/g, ''), tem = {}, novas = [], i, m, t, it, ops = [], r;
+  it = AdsApp.search("SELECT asset.callout_asset.callout_text FROM campaign_asset WHERE campaign.id = " + c.getId() + " AND campaign_asset.field_type = 'CALLOUT' AND campaign_asset.status = 'ENABLED'");
+  while (it.hasNext()) { r = it.next(); tem[String((((r.asset || {}).calloutAsset) || {}).calloutText || '').toLowerCase()] = 1; }
+  for (i = 0; i < itens.length && i < 6; i++) {
+    m = String(itens[i]).split('|');
+    t = m.length === 2 && m[0] === 'CO' ? limpa(m[1]) : '';
+    if (!t || t.length > 25 || tem[t.toLowerCase()]) continue;
+    tem[t.toLowerCase()] = 1; novas.push(t);
+  }
+  if (!novas.length) return { ok: false, msg: 'Nada pra pôr: essas frases de destaque já estão na campanha.' };
+  for (i = 0; i < novas.length; i++) {
+    var tmp = 'customers/' + cid + '/assets/-' + (i + 1);
+    ops.push({ assetOperation: { create: { resourceName: tmp, calloutAsset: { calloutText: novas[i] } } } });
+    ops.push({ campaignAssetOperation: { create: { campaign: 'customers/' + cid + '/campaigns/' + c.getId(), asset: tmp, fieldType: 'CALLOUT' } } });
+  }
+  var R = AdsApp.mutateAll(ops), n = 0, err = [];
+  for (i = 0; i < R.length; i++) { if (R[i].isSuccessful()) n++; else err = err.concat(R[i].getErrorMessages()); }
+  if (err.length && !n) return { ok: false, msg: 'O Google recusou as frases: ' + String(err.join('; ')).slice(0, 200) };
+  return { ok: true, n: Math.floor(n / 2) || 1 };
+}
+function urlDaCampanha(c) {
+  var it = AdsApp.search("SELECT ad_group_ad.ad.final_urls FROM ad_group_ad WHERE campaign.id = " + c.getId() + " AND ad_group_ad.status = 'ENABLED' AND ad_group.status = 'ENABLED'"), u;
+  while (it.hasNext()) { u = String(((((it.next().adGroupAd || {}).ad) || {}).finalUrls || [])[0] || ''); if (/^https?:/i.test(u)) return u; }
+  return '';
+}
+// recurso de preço com os pacotes do produtor (ideia 121): itens "PR|título|descrição|preço", de 3 a 6, um recurso só
+function porPreco(c, itens) {
+  var cid = AdsApp.currentAccount().getCustomerId().replace(/-/g, ''), P = [], i, m, v, it;
+  if (AdsApp.currentAccount().getCurrencyCode() !== 'USD') return { ok: false, msg: 'A conta não é em dólar: o preço dos pacotes fica pra pôr à mão.' };
+  it = AdsApp.search("SELECT campaign_asset.field_type FROM campaign_asset WHERE campaign.id = " + c.getId() + " AND campaign_asset.field_type = 'PRICE' AND campaign_asset.status = 'ENABLED'");
+  if (it.hasNext()) return { ok: false, msg: 'A campanha já tem recurso de preço.' };
+  var url = urlDaCampanha(c);
+  if (!url) return { ok: false, msg: 'Não achei o endereço da página no anúncio da campanha.' };
+  for (i = 0; i < itens.length && P.length < 6; i++) {
+    m = String(itens[i]).split('|'); v = m.length === 4 && m[0] === 'PR' ? Number(m[3]) : 0;
+    if (!(v >= 1 && v <= 9999) || !limpa(m[1]) || !limpa(m[2]) || limpa(m[1]).length > 25 || limpa(m[2]).length > 25) continue;
+    P.push({ header: limpa(m[1]), description: limpa(m[2]), price: { currencyCode: 'USD', amountMicros: micros(v) }, finalUrl: url });
+  }
+  if (P.length < 3) return { ok: false, msg: 'O recurso de preço precisa de 3 pacotes ou mais.' };
+  var tmp = 'customers/' + cid + '/assets/-1';
+  var R = AdsApp.mutateAll([
+    { assetOperation: { create: { resourceName: tmp, priceAsset: { type: 'PRODUCT_TIERS', languageCode: 'en', priceOfferings: P } } } },
+    { campaignAssetOperation: { create: { campaign: 'customers/' + cid + '/campaigns/' + c.getId(), asset: tmp, fieldType: 'PRICE' } } }
+  ]), err = [];
+  for (i = 0; i < R.length; i++) if (!R[i].isSuccessful()) err = err.concat(R[i].getErrorMessages());
+  if (err.length) return { ok: false, msg: 'O Google recusou o preço dos pacotes: ' + String(err.join('; ')).slice(0, 200) };
+  return { ok: true, n: P.length };
 }
 // desfaz só o que recomendação aplicada sozinha pelo Google fez nesta campanha nos últimos 14 dias
 function desfazer(c, itens) {
@@ -648,6 +699,46 @@ function paradas() {
   return out.sort(function (a, b) { return a[3] - b[3]; }).slice(0, 20);
 }
 
+// negativas que valem pra campanha inteira, de cada campanha de pesquisa ativa: as da própria campanha e as das
+// listas compartilhadas ligadas a ela (a de grupo fica de fora: costuma ser de propósito, pra separar um grupo do
+// outro): [campanha, texto, tipo (EXACT, PHRASE, BROAD), 'C' ou 'L'], até 1200
+function negativasConta() {
+  var out = [], vis = {}, it, r, L = {}, ids;
+  function add(c, t, mt, nv) { var k = c + '|' + t + '|' + mt; if (!c || !t || vis[k] || out.length >= 1200) return; vis[k] = 1; out.push([c, t, mt, nv]); }
+  try {
+    it = AdsApp.search("SELECT campaign.name, campaign_criterion.keyword.text, campaign_criterion.keyword.match_type FROM campaign_criterion WHERE campaign_criterion.negative = TRUE AND campaign_criterion.type = 'KEYWORD' AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
+    while (it.hasNext()) { r = it.next(); var kc = (r.campaignCriterion || {}).keyword || {}; add(String((r.campaign || {}).name || ''), String(kc.text || ''), String(kc.matchType || ''), 'C'); }
+    it = AdsApp.search("SELECT campaign.name, shared_set.id FROM campaign_shared_set WHERE campaign_shared_set.status = 'ENABLED' AND shared_set.type = 'NEGATIVE_KEYWORDS' AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
+    while (it.hasNext()) { r = it.next(); var sid = String((r.sharedSet || {}).id || ''); if (sid) (L[sid] = L[sid] || []).push(String((r.campaign || {}).name || '')); }
+    ids = Object.keys(L).slice(0, 30);
+    if (ids.length) {
+      it = AdsApp.search("SELECT shared_set.id, shared_criterion.keyword.text, shared_criterion.keyword.match_type FROM shared_criterion WHERE shared_criterion.type = 'KEYWORD' AND shared_set.id IN (" + ids.join(',') + ")");
+      while (it.hasNext()) { r = it.next(); var ks = (r.sharedCriterion || {}).keyword || {}, cs = L[String((r.sharedSet || {}).id || '')] || []; for (var i = 0; i < cs.length; i++) add(cs[i], String(ks.text || ''), String(ks.matchType || ''), 'L'); }
+    }
+  } catch (x) { Logger.log('Não consegui ler as negativas: ' + (x && x.message || x)); return out.length ? out : null; }
+  return out;
+}
+
+// v28: quantos sitelinks, frases de destaque e snippets cada campanha de pesquisa ativa usa (ideia 120)
+// [['__conta', sl, co, sn], [campanha, sl, co, sn], ...]: conta a campanha e os grupos de anúncios dela; a conta vem à parte
+function recursosConta() {
+  var out = [], C = {}, it, r, A = { sl: 0, co: 0, sn: 0, pr: 0 }, F = { SITELINK: 'sl', CALLOUT: 'co', STRUCTURED_SNIPPET: 'sn', PRICE: 'pr' }, n;
+  var W = "IN ('SITELINK', 'CALLOUT', 'STRUCTURED_SNIPPET', 'PRICE')";
+  try {
+    it = AdsApp.search("SELECT campaign.name FROM campaign WHERE campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
+    while (it.hasNext()) { n = String((it.next().campaign || {}).name || ''); if (n) C[n] = C[n] || { sl: 0, co: 0, sn: 0, pr: 0 }; }
+    it = AdsApp.search("SELECT campaign.name, campaign_asset.field_type FROM campaign_asset WHERE campaign_asset.status = 'ENABLED' AND campaign_asset.field_type " + W + " AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'");
+    while (it.hasNext()) { r = it.next(); n = String((r.campaign || {}).name || ''); var f = F[String((r.campaignAsset || {}).fieldType || '')]; if (C[n] && f) C[n][f]++; }
+    it = AdsApp.search("SELECT campaign.name, ad_group_asset.field_type FROM ad_group_asset WHERE ad_group_asset.status = 'ENABLED' AND ad_group_asset.field_type " + W + " AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH' AND ad_group.status = 'ENABLED'");
+    while (it.hasNext()) { r = it.next(); n = String((r.campaign || {}).name || ''); var g = F[String((r.adGroupAsset || {}).fieldType || '')]; if (C[n] && g) C[n][g]++; }
+    it = AdsApp.search("SELECT customer_asset.field_type FROM customer_asset WHERE customer_asset.status = 'ENABLED' AND customer_asset.field_type " + W);
+    while (it.hasNext()) { var h = F[String((it.next().customerAsset || {}).fieldType || '')]; if (h) A[h]++; }
+  } catch (x) { Logger.log('Não consegui ler os sitelinks e frases de destaque: ' + (x && x.message || x)); return null; }
+  out.push(['__conta', A.sl, A.co, A.sn, A.pr]);
+  for (n in C) { if (out.length > 200) break; out.push([n, C[n].sl, C[n].co, C[n].sn, C[n].pr]); }
+  return out;
+}
+
 // rastreio da venda: marcação automática e ações de conversão ativas, com quanto cada uma somou na coluna
 // Conversões nos últimos 30 dias (é o que o lance e a ordem do dia contam como venda):
 // [['__auto', 1|0], [nome, categoria, 1 se principal, tipo, conversões 30 dias], ...] até 25 ações
@@ -870,7 +961,7 @@ function funil(comLink, H) {
 function main() {
   if (!/^zs_[0-9a-f]{48}$/.test(CHAVE)) throw new Error('Gera o script no ZenSpy (botão Ligar a conta) ou cola a tua chave na linha CHAVE.');
   var aplica = !SO_LER && !AdsApp.getExecutionInfo().isPreview(), moeda = AdsApp.currentAccount().getCurrencyCode();
-  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios(), ras: rastreio(), net: redes(), qs: qualidadeKw(), tit: recursosAnuncio(), apa: paradas(), val: valorVendas() });
+  var POL = politica(), R0 = enviar({ versao: '${VERSAO}' + (aplica ? '-aplica' : ''), leve: true, aplica: aplica, moeda: moeda, pol: POL, mud: mudancas(), geo: foraDoPais(), dev: aparelhos(), hor: horarios(), ras: rastreio(), net: redes(), qs: qualidadeKw(), tit: recursosAnuncio(), apa: paradas(), val: valorVendas(), neg: negativasConta(), rec: recursosConta() });
   var F = (aplica && R0 && R0.freios) || [], rf = [], PA0 = [], IV0 = [];
   for (var f = 0; f < F.length && f < 20; f++) {
     var z;

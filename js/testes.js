@@ -4,7 +4,7 @@
 // Prova de venda: quantos clientes testaram e venderam cada produto, sem dizer quem (só com 2+ testando).
 import {S} from './state.js';
 import {$,esc,fmt,fmtData,load,save,cname} from './util.js';
-import {vendiBox,atualizarVendi,contaParaVendi} from './vendi.js?v=23';
+import {vendiBox,atualizarVendi,contaParaVendi} from './vendi.js?v=26';
 
 export const ST=[['quero','🎯','Quero testar'],['testando','🧪','Testando'],['escalando','🚀','Escalando'],['pausado','⏸','Pausei'],['descartado','✖','Descartei']];
 const K='zs_testes';

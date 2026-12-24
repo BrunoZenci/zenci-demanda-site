@@ -14,7 +14,7 @@
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
 // o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
 import {
-  detalhe, erroRpc, escolherAnunciar, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
+  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
 import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
@@ -118,18 +118,90 @@ async function chamar(nome: string, args: any, email: string) {
     if (!p) return `Não achei "${args.nome}" no radar. Use a ferramenta radar com busca pra ver os nomes parecidos.`;
     const [pal, ads, cm] = await Promise.all([
       rest(`palavras?produto_id=eq.${p.id}&select=palavra,pais,volume,cpc_baixo,cpc_alto&order=volume.desc.nullslast&limit=200`),
-      rest(`anuncios?produto_id=eq.${p.id}&select=dominio,pais,data,titulo,descricao,posicao&order=data.desc&limit=60`),
+      rest(`anuncios?produto_id=eq.${p.id}&select=dominio,pais,data,titulo,descricao,posicao&order=data.desc&limit=200`),
       comunidade(),
     ]);
     return detalhe(p, pal || [], ads || [], rg, (cm || []).filter((r: any) => +r.produto_id === +p.id));
   }
+  if (nome === "montar_campanha") {
+    // ideia 130: o kit da campanha pela IA (o mesmo do painel), só leitura
+    const alvo = String((args && args.nome) || "").trim().toLowerCase();
+    if (!alvo) throw new Error("Diga o nome do produto.");
+    const lista = await produtos();
+    const p = lista.find((x) => String(x.nome).toLowerCase() === alvo) || lista.find((x) => String(x.nome).toLowerCase().includes(alvo));
+    if (!p) return `Não achei "${args.nome}" no radar. Use a ferramenta radar com busca pra ver os nomes parecidos.`;
+    const cc = args.pais ? paisDe(args.pais) : melhorTier1(p);
+    if (!cc || !["US", "GB", "CA", "AU", "NZ", "IE"].includes(cc)) return "Diga um país Tier 1 (Estados Unidos, Reino Unido, Canadá, Austrália, Nova Zelândia ou Irlanda): esse produto ainda não tem dado em nenhum deles.";
+    const pid = +p.id, rpcPid = JSON.stringify({ p_produto: pid });
+    const [pal, neg, pc, cm] = await Promise.all([
+      rest(`palavras?produto_id=eq.${pid}&pais=eq.${cc}&select=palavra,pais,volume&order=volume.desc.nullslast&limit=200`).catch(() => []),
+      rest("rpc/negativas_comunidade", { method: "POST", body: rpcPid }).catch(() => []),
+      rest("rpc/palavras_comunidade", { method: "POST", body: rpcPid }).catch(() => []),
+      comunidade(),
+    ]);
+    return montarCampanha(p, cc, pal || [], neg || [], pc || [], cm || [], args || {});
+  }
+  if (nome === "minha_conta") {
+    // ideia 129: só as linhas da conta do próprio assinante (o e-mail vem da chave ou do login, nunca do pedido)
+    const em = enc(email.toLowerCase()), desde = new Date(Date.now() - 15 * 864e5).toISOString().slice(0, 10);
+    const cols = "rel,dia,campanha,cliques,custo,conv,imp,orc,perd_orc,estado,moeda";
+    let rows = await rest(`gestor_dias?email=eq.${em}&rel=eq.camp&dia=gte.${desde}&select=${cols}&limit=3000`);
+    if (!rows || !rows.length) rows = await rest(`gestor_dias?email=eq.${em}&rel=eq.kw&dia=gte.${desde}&select=${cols}&limit=5000`);
+    const desde14 = new Date(Date.now() - 14 * 864e5).toISOString();
+    const [acoes, vendas] = await Promise.all([
+      rest(`gestor_acoes?email=eq.${em}&criado_em=gte.${desde14}&select=estado&limit=500`).catch(() => []),
+      rest(`gestor_vendas?email=eq.${em}&criado_em=gte.${desde14}&select=estado&limit=1000`).catch(() => []),
+    ]);
+    const P = await produtos(), CM = await comunidade();
+    const res: any = minhaConta(rows || [], P, { acoes: acoes || [], vendas: vendas || [], comu: CM });   // 133: régua pela conversão real
+    // ideia 134: campanha que vende dentro da meta ganha o próximo país (lucro real de quem testou + mês que vem)
+    const ids = [...new Set((res.campanhas || []).filter((c: any) => ["segurar", "subir_orcamento"].includes(c.veredito)).map((c: any) => +(produtoDaCampanha(c.campanha, P) || {}).id).filter((n: number) => Number.isFinite(n)))];
+    let mpDe: Record<string, any> = {};
+    if (ids.length) { try { for (const x of (await rest(`produtos?id=in.(${ids.join(",")})&select=id,mensal_paises`)) || []) mpDe[x.id] = x.mensal_paises; } catch (_) { mpDe = {}; } }
+    escalarConta(res, P, CM, mpDe);
+    // ideia 135: termos que só gastam viram negativa e termos que venderam viram palavra (relatório de termos do Script)
+    if (res.ligada) {
+      try {
+        const [ter, kw] = await Promise.all([
+          rest(`gestor_dias?email=eq.${em}&rel=eq.termo&dia=gte.${desde}&select=campanha,txt,corresp,cliques,custo,conv&limit=5000`),
+          rest(`gestor_dias?email=eq.${em}&rel=eq.kw&dia=gte.${desde}&select=txt&limit=5000`),
+        ]);
+        const T = termosConta(ter || [], kw || [], P);
+        if (T.length) res.termos_da_conta = { o_que_e: "Buscas reais das tuas campanhas nos últimos 15 dias. No painel do ZenSpy, a ordem do dia põe essas negativas e palavras na conta em um toque, se o Piloto estiver ligado.", produtos: T };
+      } catch (_) { /* sem termos: segue sem */ }
+    }
+    return res;
+  }
   if (nome === "o_que_anunciar") {
     const r = escolherAnunciar(await produtos(), await comunidade(), args || {}, rg);
+    // ideia 126: 12 meses de procura por país dos candidatos (o mesmo mês do ano passado diz o que vem)
+    const ic = r.cands.map((x: any) => +x.p.id).filter((n: number) => Number.isFinite(n));
+    if (ic.length) {
+      try {
+        const mps = await rest(`produtos?id=in.(${ic.join(",")})&select=id,mensal_paises`);
+        const mpDe: Record<string, any> = {};
+        for (const x of mps || []) mpDe[x.id] = x.mensal_paises;
+        aplicarSazon(r, mpDe);
+      } catch (_) { /* sem a coluna: segue sem */ }
+    }
+    // ideia 125: o produtor anunciando a própria marca no país pesa a escolha (só candidatos com site do produtor)
+    const cm = r.cands.filter((x: any) => sitesProdutor(x.p).length).map((x: any) => +x.p.id).filter((n: number) => Number.isFinite(n));
+    if (cm.length) {
+      try {
+        const ads = await rest(`anuncios?produto_id=in.(${cm.join(",")})&select=produto_id,dominio,pais,data,posicao&order=data.desc&limit=4000`);
+        const adsDe: Record<string, any[]> = {};
+        for (const x of ads || []) (adsDe[x.produto_id] ||= []).push(x);
+        aplicarMarca(r, adsDe);
+      } catch (_) { /* sem anúncios: segue a escolha sem o peso */ }
+    }
     const ids = r.top.map((x: any) => +x.p.id).filter((n: number) => Number.isFinite(n));
     const pal = ids.length ? await rest(`palavras?produto_id=in.(${ids.join(",")})&select=produto_id,palavra,pais,volume&order=volume.desc.nullslast&limit=600`) : [];
     const palDe: Record<string, any[]> = {};
     for (const k of pal || []) (palDe[k.produto_id] ||= []).push(k);
-    return respostaAnunciar(r, palDe, args || {});
+    // ideia 104 na IA: onde quem escala acabou de entrar (sem a função no banco, segue sem)
+    let vets: any[] = [];
+    try { vets = veteranosIA((await rest("rpc/veteranos_entraram", { method: "POST", body: "{}" })) || [], await produtos(), r.pais); } catch (_) { vets = []; }
+    return respostaAnunciar(r, palDe, args || {}, vets);
   }
   throw new Error(`Ferramenta desconhecida: ${nome}`);
 }

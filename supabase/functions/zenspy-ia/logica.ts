@@ -119,6 +119,11 @@ export function resultadoAssinantes(rs: any[]) {
   })).sort((a, b) => b.conversao_pct - a.conversao_pct);
 }
 
+function marcaNoDossie(p: any, anuncios: any[]) {
+  const n = produtorNaBusca(anuncios || [], sitesProdutor(p));
+  if (!n) return null;
+  return Object.entries(n.paises).filter(([, m]: any) => m.agora).map(([cc, m]: any) => frasesMarca(m, cc, n.livres)).join(" ") || null;
+}
 export function detalhe(p: any, palavras: any[], anuncios: any[], rg: Regua, comunidade: any[] = []) {
   const a = analisar(p, rg);
   const mensal = p.mensal && typeof p.mensal === "object" ? p.mensal : null;
@@ -134,6 +139,7 @@ export function detalhe(p: any, palavras: any[], anuncios: any[], rg: Regua, com
     procura_mes_a_mes: mensal, regua_de_pausa: reguaPausa(p.payout == null ? null : +p.payout),
     palavras: kws, anuncios_ultima_coleta: ult ? { data: ult, anuncios: ads } : null,
     resultado_real_dos_assinantes: resultadoAssinantes(comunidade),
+    produtor_anuncia_a_marca: marcaNoDossie(p, anuncios),
     aviso: "Números do radar do ZenSpy (Google Ads Keyword Planner e buscas do robô). Anúncio de concorrente é referência: não copia texto, nem promete cura ou resultado. O resultado real dos assinantes é a soma do que eles compartilharam: mostra o que aconteceu, não garante venda.",
   };
 }
@@ -194,6 +200,112 @@ const pctN = (v: number) => (Math.round(v * 100) / 100).toLocaleString("pt-BR");
 const usdN = (v: number) => v >= 100 || Math.abs(v - Math.round(v)) < 0.005 ? fmtN(v) : v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const EM_PAIS: Record<string, string> = { US: "nos Estados Unidos", GB: "no Reino Unido", CA: "no Canadá", AU: "na Austrália", NZ: "na Nova Zelândia", IE: "na Irlanda" };
 
+// ---------- O produtor anuncia a própria marca (ideia 125, a mesma leitura de js/produtormarca.js) ----------
+// Os sites do produtor vêm das ofertas (menos rede de afiliado e hospedagem genérica). Se o domínio dele aparece
+// nos anúncios da busca do produto no país, o clique na marca sai mais caro e muito produtor proíbe afiliado nela.
+const HOSPEDA = /(^|\.)(example\.com|clickfunnels\.com|myshopify\.com|wixsite\.com|wordpress\.com|blogspot\.com|amazon\.[a-z.]+|walmart\.com|ebay\.[a-z.]+|google\.com|youtube\.com|facebook\.com)$/i;
+const REDES = /(^|\.)(clickbank\.net|clkbank\.com|buygoods\.com|maxweb\.com|mxweb\.com|digistore24\.com|smartadv\.com|smartadvertising\.com|mediascalers\.com)$/i;
+const hostDe = (u: any) => { try { const s = ok(u).trim(); return s ? new URL(/^https?:/i.test(s) ? s : "https://" + s).hostname.toLowerCase().replace(/^www\./, "") : ""; } catch (_) { return ""; } };
+export function domReg(h: any) {
+  const p = ok(h).toLowerCase().replace(/^www\./, "").split(".").filter(Boolean);
+  if (p.length < 2) return "";
+  const dois = p.length >= 3 && /^(co|com|org|net|gov|ac)$/.test(p[p.length - 2]) && p[p.length - 1].length === 2;
+  return p.slice(dois ? -3 : -2).join(".");
+}
+export function sitesProdutor(p: any): string[] {
+  const S = new Set<string>();
+  for (const u of [p && p.url, ...((Array.isArray(p && p.ofertas) ? p.ofertas : []).map((o: any) => o && o.url))]) {
+    const h = hostDe(u);
+    if (!h || REDES.test(h) || HOSPEDA.test(h)) continue;
+    const d = domReg(h); if (d) S.add(d);
+  }
+  return [...S];
+}
+// a coleta roda 2x por semana: segunda a quarta conta como a de segunda, quinta a domingo como a de quinta
+function chaveColeta(d: string) {
+  const t = Date.parse(d + "T12:00:00Z"); if (!Number.isFinite(t)) return d;
+  const dt = new Date(t), w = (dt.getUTCDay() + 6) % 7;
+  dt.setUTCDate(dt.getUTCDate() - (w < 3 ? w : w - 3));
+  return dt.toISOString().slice(0, 10);
+}
+// anúncios do produto [{pais,dominio,data,posicao}] -> por país {ap, tot, topo, agora}; null quando ele não aparece
+export function produtorNaBusca(ads: any[], sites: string[]) {
+  const D = new Set((sites || []).map(domReg).filter(Boolean));
+  if (!D.size || !Array.isArray(ads) || !ads.length) return null;
+  const por = new Map<string, Map<string, { tem: boolean; topo: boolean }>>();
+  for (const r of ads) {
+    const cc = ok(r && r.pais).trim(), dt = ok(r && r.data).slice(0, 10);
+    if (!cc || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(dt)) continue;
+    const k = chaveColeta(dt);
+    if (!por.has(cc)) por.set(cc, new Map());
+    const M = por.get(cc)!; if (!M.has(k)) M.set(k, { tem: false, topo: false });
+    if (D.has(domReg(r.dominio))) { const x = M.get(k)!; x.tem = true; if (+r.posicao === 1) x.topo = true; }
+  }
+  const paises: Record<string, any> = {}, livres: string[] = [];
+  for (const [cc, M] of por) {
+    const ks = [...M.keys()].sort(), ap = ks.filter((k) => M.get(k)!.tem).length;
+    if (!ap) { livres.push(cc); continue; }
+    paises[cc] = { ap, tot: ks.length, topo: ks.filter((k) => M.get(k)!.topo).length, agora: M.get(ks[ks.length - 1])!.tem };
+  }
+  return Object.keys(paises).length ? { paises, livres } : null;
+}
+// peso na escolha (igual ao painel): disputa forte (2+ coletas, 1º em metade delas) 0,8; disputa 0,9
+export const pesoMarca = (m: any) => !m || !m.agora ? 1 : m.ap >= 2 && m.topo * 2 >= m.ap ? 0.8 : 0.9;
+export function frasesMarca(m: any, cc: string, livres: string[] = []) {
+  const em = EM_PAIS[cc] || `em ${NOME_PAIS[cc] || cc}`;
+  const fora = livres.filter((c) => c !== cc && TIER1.includes(c)).map((c) => NOME_PAIS[c] || c);
+  return `O produtor anuncia a própria marca ${em}: apareceu em ${m.ap} de ${m.tot} ${m.tot === 1 ? "coleta" : "coletas"}${m.topo ? `, em 1º em ${m.topo}` : ""}. O clique na marca sai mais caro e muito produtor que anuncia proíbe afiliado nela: confere a regra dele antes de montar.${fora.length ? ` Onde ele não apareceu: ${fora.join(", ")}.` : ""}`;
+}
+// pesa os candidatos de escolherAnunciar com os anúncios de cada um (adsDe[produto_id]) e refaz o top
+export function aplicarMarca(r: any, adsDe: Record<string, any[]>) {
+  const L = (r && r.cands) || [];
+  for (const x of L) {
+    const n = produtorNaBusca(adsDe[x.p.id] || [], sitesProdutor(x.p));
+    const m = n && n.paises[x.cc];
+    if (m && m.agora) { x.marca = m; x.marcaLivres = n!.livres; x.sc *= pesoMarca(m); }
+  }
+  L.sort((a: any, b: any) => b.sc - a.sc);
+  r.top = L.slice(0, r.max || 3);
+  return r;
+}
+
+// ---------- A procura do mês que vem (ideia 126, a mesma leitura de js/proxmes.js) ----------
+// mensal_paises guarda 12 meses por país: o mesmo mês do ano passado diz se a procura sobe ou cai no próximo.
+const MES_LONGO = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const idxMes = (a: any) => { const m = /^([0-9]{4})-([0-9]{2})$/.exec(ok(a)); return m ? (+m[1]) * 12 + (+m[2]) - 1 : null; };
+export function saltoProxMes(mp: any, cc: string, hoje = new Date()) {
+  const s = mp && mp[cc]; if (!s || !Array.isArray(s.v) || !s.v.length) return null;
+  const fim = idxMes(s.ate); if (fim == null) return null;
+  const a = hoje.getUTCFullYear() * 12 + hoje.getUTCMonth() - 12, b = a + 1, ini = fim - s.v.length + 1;
+  if (a < ini || b > fim) return null;
+  const va = Math.max(0, +s.v[a - ini] || 0), vb = Math.max(0, +s.v[b - ini] || 0);
+  if (Math.max(va, vb) < 500 || !va) return null;
+  return { pct: Math.round((vb - va) / va * 100), de: MES_LONGO[a % 12], para: MES_LONGO[b % 12] };
+}
+export const pesoSazon = (z: any) => !z ? 1 : z.pct >= 25 ? 1.12 : z.pct <= -25 ? 0.88 : 1;
+export function aplicarSazon(r: any, mpDe: Record<string, any>, hoje = new Date()) {
+  const L = (r && r.cands) || [];
+  for (const x of L) {
+    const z = saltoProxMes(mpDe[x.p.id], x.cc, hoje);
+    if (z && Math.abs(z.pct) >= 25) { x.sazon = z; x.sc *= pesoSazon(z); }
+  }
+  L.sort((a: any, b: any) => b.sc - a.sc);
+  r.top = L.slice(0, r.max || 3);
+  return r;
+}
+
+// ---------- Lucro real de quem testou (ideias 105 e 108, as mesmas regras de js/lancereal.js) ----------
+// Com 5+ assinantes, 300+ cliques e 3+ vendas no país: custo por venda real contra a comissão.
+export function lucroRealDe(rows: any[], pay: number) {
+  const r = (rows || []).reduce((a: any, x: any) => ({ ass: Math.max(a.ass, x.assinantes | 0), cl: a.cl + (+x.cliques || 0), v: a.v + (+x.vendas || 0), c: a.c + (+x.custo || 0) }), { ass: 0, cl: 0, v: 0, c: 0 });
+  if (!(pay > 0) || r.ass < 5 || r.cl < 300 || r.v < 3 || !(r.c > 0)) return null;
+  const cpa = r2(r.c / r.v), folga = pay / cpa, conv = r.v / r.cl;
+  return { cpa, pay, folga, k: folga >= 1 / CPA_PCT ? "lucra" : folga >= 1 ? "empata" : "perde", ass: r.ass, vendas: r.v, cliques: r.cl, conv, teto: r2(pay * conv * CPA_PCT) };
+}
+export const pesoLucro = (R: any) => !R ? 1 : R.k === "lucra" ? 1.3 : R.k === "empata" ? 1.1 : 0.6;
+export function frasesLucro(R: any) {
+  return `Quem testou: ${R.ass}+ assinantes, ${fmtN(R.vendas)} vendas; cada venda saiu por US$ ${usdN(R.cpa)} pra comissão de US$ ${usdN(R.pay)}${R.k === "lucra" ? ", sobra lucro com folga" : R.k === "empata" ? ", lucra pouco" : ", deu prejuízo: só vale com página e anúncio melhores que a média"}.`;
+}
 export function escolherAnunciar(produtos: any[], comunidade: any[], args: any, rg: Regua) {
   const cc = args && args.pais ? paisDe(args.pais) : null;
   if (args && args.pais && (!cc || !TIER1.includes(cc))) throw new Error(`País fora do radar: use um destes: ${TIER1.map((c) => NOME_PAIS[c]).join(", ")}.`);
@@ -229,14 +341,36 @@ export function escolherAnunciar(produtos: any[], comunidade: any[], args: any, 
       if (conv && conv.pct >= conta.empate * 2) sc *= 1.12; else if (conv && conv.pct < conta.empate) sc *= 0.85;
     }
     const com = resultadoAssinantes((comunidade || []).filter((r: any) => +r.produto_id === +p.id && String(r.pais).trim() === l.cc));
-    if (com.length) sc *= com.reduce((a, r) => a + r.vendas, 0) > 0 ? 1.15 : 0.9;
-    out.push({ p, ...l, selo, tend, queda, pay, conta, conv, com, restr, sc });
+    const brutos = (comunidade || []).filter((r: any) => +r.produto_id === +p.id && String(r.pais).trim() === l.cc);
+    const lucro = lucroRealDe(brutos, pay);
+    if (lucro) sc *= pesoLucro(lucro);   // ideia 108: pelo custo por venda real, não só por "alguém vendeu"
+    else if (com.length) sc *= com.reduce((a, r) => a + r.vendas, 0) > 0 ? 1.15 : 0.9;
+    out.push({ p, ...l, selo, tend, queda, pay, conta, conv, com, lucro, restr, sc });
   }
   out.sort((a, b) => b.sc - a.sc);
-  return { pais: cc, top: out.slice(0, max), total: out.length, medidos, coleta };
+  return { pais: cc, top: out.slice(0, max), cands: out.slice(0, max * 3), max, total: out.length, medidos, coleta };
 }
 
-export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any) {
+// ---------- Onde quem escala acabou de entrar (ideia 104 levada pra IA) ----------
+// Vem da função veteranos_entraram (supabase/veteranos.sql): site que já paga clique há 14+ dias em outro produto
+// e entrou neste na última coleta. Só produto do radar, sem Google proibido e no país pedido.
+export function veteranosIA(vets: any[], produtos: any[], cc: string | null, max = 4) {
+  const P = new Map((produtos || []).map((p: any) => [+p.id, p]));
+  const out: any[] = [];
+  for (const v of vets || []) {
+    const p: any = P.get(+v.produto_id); if (!p) continue;
+    const of = Array.isArray(p.ofertas) ? p.ofertas[0] || {} : {};
+    if (/google/i.test(ok(of.restricoes))) continue;
+    const ps = ok(v.pais).split(",").map((x) => x.trim()).filter((x) => TIER1.includes(x));
+    if (!ps.length || (cc && !ps.includes(cc))) continue;
+    if (out.some((o) => o.produto === p.nome)) continue;
+    out.push({ produto: p.nome, paises: ps.map((x) => NOME_PAIS[x] || x), site: ok(v.dominio), entrou_em: ok(v.desde).slice(0, 10) || null,
+      ja_paga_clique_em: `${v.veterano_de | 0} ${(v.veterano_de | 0) === 1 ? "outro produto" : "outros produtos"}, há ${v.dias_veterano | 0}+ dias` });
+    if (out.length >= max) break;
+  }
+  return out;
+}
+export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any, vets: any[] = []) {
   const orc = Math.max(1, Math.min(10000, +(args && args.verba_dia_usd) || 20));
   const dias = r.coleta ? Math.max(0, Math.round((Date.now() - new Date(r.coleta + "T12:00:00Z").getTime()) / 864e5)) : null;
   const escolhas = r.top.map((x: any, i: number) => {
@@ -246,15 +380,20 @@ export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any
     porque.push(x.ads === 0
       ? `Espaço: nenhum anúncio encontrado na coleta ${em}. Pode ser espaço livre ou procura que ainda não vende: começa pequeno.`
       : `Espaço: ${fmtN(x.per)} buscas pra cada anunciante (${x.ads} ${x.ads === 1 ? "anunciante" : "anunciantes"}).`);
+    if (x.sazon) (x.sazon.pct > 0 ? porque : atencao).push(x.sazon.pct > 0
+      ? `Mês que vem: no ano passado a procura ${em} subiu ${fmtN(x.sazon.pct)}% de ${x.sazon.de} pra ${x.sazon.para}. Montando agora, o teste aprende antes da alta e dos outros afiliados chegarem.`
+      : `Mês que vem: no ano passado a procura ${em} caiu ${fmtN(Math.abs(x.sazon.pct))}% de ${x.sazon.de} pra ${x.sazon.para}. Se for testar agora, vai com verba curta ou espera o mês seguinte.`);
     if (x.conta) {
       let s = `Conta do clique: com o clique a ~US$ ${usdN(x.cpc)} e a comissão de US$ ${usdN(x.pay)}, uma venda a cada ${fmtN(x.conta.cliques)} cliques já empata (conversão de ${pctN(x.conta.empate)}%).`;
       if (x.conv) s += ` A ${x.conv.plataforma || "rede"} publica conversão de ${pctN(x.conv.pct)}%${x.conv.pct >= x.conta.empate ? ", acima do empate" : ", abaixo do empate"}.`;
       (x.conv && x.conv.pct < x.conta.empate ? atencao : porque).push(s);
     }
-    if (x.com.length) {
+    if (x.lucro) (x.lucro.k === "perde" ? atencao : porque).push(frasesLucro(x.lucro));
+    else if (x.com.length) {
       const cl = x.com.reduce((a: number, c: any) => a + c.cliques, 0), v = x.com.reduce((a: number, c: any) => a + c.vendas, 0);
       (v ? porque : atencao).push(`Resultado dos assinantes: ${x.com[0].assinantes}+ assinantes somaram ${fmtN(cl)} cliques e ${fmtN(v)} ${v === 1 ? "venda" : "vendas"} (soma anônima).`);
     }
+    if (x.marca) atencao.push(frasesMarca(x.marca, x.cc, x.marcaLivres || []));
     if (x.queda) atencao.push("A procura vem caindo: teste curto, sem esticar a verba.");
     if (x.restr) atencao.push("A rede tem regras de anúncio pra essa oferta: ler antes de subir.");
     if (x.vol < 1000) fino.push("procura pequena (menos de mil buscas por mês)");
@@ -263,7 +402,8 @@ export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any
     if (!t) fino.push("sem histórico de procura mês a mês");
     if (!x.conv && !x.com.length) fino.push("sem conversão publicada nem resultado de assinantes");
     const meta = x.pay > 0 ? Math.round(x.pay * CPA_PCT) : null;
-    const teto = x.cpc > 0 ? r2(x.cpc * 1.2) : null;
+    // ideia 105: com a conversão real de quem testou, o limite começa em 60% do clique de empate (nunca acima do medido)
+    const teto = x.lucro ? (x.cpc > 0 ? Math.min(r2(x.cpc), x.lucro.teto) : x.lucro.teto) : x.cpc > 0 ? r2(x.cpc * 1.2) : null;
     const semana = r2(orc * DIAS_TESTE);
     const kws = palavrasPlano(x.p.nome, palDe[x.p.id] || [], x.cc, x.p.tipo);
     return {
@@ -271,7 +411,7 @@ export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any
       comissao_usd: x.pay || null, por_que: porque, atencao, dado_fino: fino,
       plano: {
         pais: `${pais}, só ele na campanha`, palavras: kws,
-        lance: teto ? `Maximizar cliques com limite de CPC de US$ ${usdN(teto)} até a primeira venda; depois, CPA desejado${meta ? ` de US$ ${meta} (60% da comissão)` : ""}.`
+        lance: teto ? `Maximizar cliques com limite de CPC de US$ ${usdN(teto)}${x.lucro ? ` (quem testou vendeu 1 a cada ${fmtN(1 / x.lucro.conv)} cliques: o clique empata em US$ ${usdN(r2(x.pay * x.lucro.conv))} e o limite fica em 60% disso, sem passar do CPC medido)` : ""} até a primeira venda; depois, CPA desejado${meta ? ` de US$ ${meta} (60% da comissão)` : ""}.`
           : `Maximizar cliques com limite de CPC baixo até medir o clique; depois, CPA desejado${meta ? ` de US$ ${meta} (60% da comissão)` : ""}.`,
         verba_teste: `US$ ${usdN(orc)} por dia por ${DIAS_TESTE} dias (US$ ${usdN(semana)}).`,
         regua_de_pausa: meta ? `Revisar se gastar US$ ${2 * meta} sem venda; pausar em US$ ${3 * meta} sem venda.${semana < 3 * meta ? " A semana do teste não chega na régua: deixar rodar mais uns dias antes de decidir." : ""}` : "Pausar quando gastar umas 3 comissões sem venda.",
@@ -282,9 +422,252 @@ export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any
   return {
     coleta: r.coleta || null, dias_desde_a_coleta: dias, pais: r.pais ? NOME_PAIS[r.pais] : "todos os países Tier 1",
     escolhas, outros_com_espaco: Math.max(0, r.total - escolhas.length),
+    quem_escala_acabou_de_entrar: vets.length ? { o_que_e: "Sites que já pagam clique há 2+ semanas em outro produto (sinal de que lucram) e entraram nestes na última coleta. Vale olhar antes dos outros afiliados.", produtos: vets } : null,
     vazio: escolhas.length ? null : r.pais ? `Nenhum produto com espaço pra anunciar em ${NOME_PAIS[r.pais]} nesta coleta. Tente sem país.` : "Nenhum produto com espaço pra anunciar nesta coleta.",
     aviso: "\"Mais chance\" não é venda garantida: é a leitura dos dados de fora (busca, anúncios, rede) e do resultado anônimo dos assinantes. O que decide é o teste, com a régua de pausa. Anúncio sem promessa de cura ou de resultado, dentro das regras do Google. O painel mostra também concorrência entrando e mudança na página do produtor.",
   };
+}
+
+// ---------- Montar a campanha pela IA (ideia 130): o kit pronto pra colar, sem abrir o painel ----------
+// Mesmas peças do kit do site (js/kit.js): palavras com o nome (sempre com review), negativas base + as da comunidade
+// (101) que não bloqueiam palavra do kit, buscas que venderam pra outros assinantes (102), títulos e descrições em
+// inglês do anúncio responsivo (sem promessa, sem "official"), lance inicial pela conversão real (105) e a régua.
+export const NEG_BASE = ["amazon", "walmart", "ebay", "costco", "target", "cvs", "walgreens", "gnc", "aliexpress", "free sample", "pdf", "reddit", "youtube", "tiktok", "lawsuit", "cancel", "customer service", "phone number", "login", "track order", "affiliate", "clickbank", "jobs", "recipe", "homemade"];
+const ING = ["US", "GB", "CA", "AU", "NZ", "IE"];
+export function textosAnuncio(nome: string, ano = new Date().getFullYear()) {
+  const n = ok(nome).trim();
+  const T = [`${n} Review`, `${n} Review ${ano}`, `${n} Honest Review`, `Is ${n} Worth It?`, `Is ${n} Legit?`, `${n}: Pros and Cons`, `${n} Customer Reviews`, `Before You Buy ${n}`, `${n} Ingredients & Price`, `Where to Buy ${n}`, `Compare ${n} Prices`, `${n} Reviews: Read First`, n];
+  const G = ["Independent Review", "Pros and Cons", "Read Before You Buy", "Prices and Refund Policy", "Ingredients Explained", "Where to Buy"];
+  const D = [`Independent ${n} review: ingredients, price, refund policy and what customers report.`, `Read this before you buy ${n}. Pros, cons, pricing and where to find the real product.`,
+    `We looked at ${n}'s ingredients, price and refund policy. See the full breakdown here.`, `Thinking about ${n}? Compare prices, bundles and the refund policy in one place.`,
+    `Independent ${n} review: ingredients, price and refund policy.`, `Read this before you buy ${n}: pros, cons and prices.`,
+    "Independent review: ingredients, price, refund policy and what customers report.", "Read this before you buy. Pros, cons, pricing and where to find the real product.",
+    "We looked at the ingredients, price and refund policy. See the full breakdown here.", "Compare prices, bundles and the refund policy in one place before you decide."];
+  const uni = (L: string[]) => { const v = new Set<string>(); return L.filter((x) => { const k = x.toLowerCase().replace(/\s+/g, " ").trim(); if (v.has(k)) return false; v.add(k); return true; }); };
+  const C = uni(T.filter((x) => x.length <= 30)), g = uni(G).slice(0, 6);
+  return { titulos: uni([...C.slice(0, 15 - g.length), ...g, ...C.slice(15 - g.length)]).slice(0, 15), descricoes: D.filter((x) => x.length <= 90).slice(0, 4) };
+}
+const bloqueia = (neg: string, kw: string) => (" " + kw + " ").includes(" " + neg + " ");
+export function lanceInicial(cpc: number, pay: number, comu: any) {
+  const ok5 = comu && (comu.assinantes | 0) >= 5 && +comu.cliques >= 300 && +comu.vendas >= 3;
+  if (ok5 && pay > 0) {
+    const conv = +comu.vendas / +comu.cliques, empate = pay * conv, lim = r2(empate * CPA_PCT);
+    const limite = cpc > 0 ? Math.min(lim, r2(cpc)) : lim;
+    return { limite, texto: `Limite de CPC de US$ ${usdN(limite)}: quem testou ${EM_PAIS[ok(comu.pais).trim()] || "no país"} vendeu 1 a cada ${fmtN(1 / conv)} cliques, então o clique empata em US$ ${usdN(empate)} e o limite fica em 60% disso${cpc > 0 && lim > cpc ? ", sem passar do CPC medido" : ""}.`, real: true };
+  }
+  if (cpc > 0) return { limite: r2(cpc * 1.2), texto: `Limite de CPC de US$ ${usdN(r2(cpc * 1.2))} (o CPC medido com 20% de folga) até a primeira venda.`, real: false };
+  return { limite: null, texto: "CPC ainda não medido no país: começa com limite baixo e sobe aos poucos até aparecer.", real: false };
+}
+export function melhorTier1(p: any) {
+  let m: string | null = null, best = -1;
+  for (const cc of TIER1) {
+    const v = p && p.paises && p.paises[cc]; if (!Array.isArray(v) || v[1] == null) continue;
+    const por = (+v[0] || 0) / ((+v[1] || 0) + 1); if (por > best) { best = por; m = cc; }
+  }
+  return m;
+}
+export function montarCampanha(p: any, cc: string, pal: any[], negComu: any[], palComu: any[], comu: any[], args: any = {}) {
+  const pais = NOME_PAIS[cc] || cc, of = Array.isArray(p.ofertas) ? p.ofertas[0] || {} : {}, restr = ok(of.restricoes);
+  if (/google/i.test(restr)) return { pode: false, motivo: `A rede proíbe Google Ads pra ${p.nome}. Não monta campanha: escolha outro produto.` };
+  const v = p.paises && p.paises[cc];
+  const cpc = Array.isArray(v) && +v[2] > 0 ? +v[2] : 0, pay = +p.payout || 0;
+  const orc = Math.max(1, Math.min(10000, +(args && args.verba_dia_usd) || 20));
+  const kws = palavrasPlano(p.nome, pal, cc, p.tipo);
+  const nomeLow = nomeKw(p.nome);
+  const pc = (palComu || []).map((x: any) => ok(x.termo).toLowerCase().trim()).filter((t: string) => t && t.includes(nomeLow) && !kws.includes(t));
+  // quem busca loja, atendimento ou grátis não compra pelo afiliado: a negativa base tira a palavra medida, não o contrário
+  const todas = [...kws, ...pc].filter((k) => !NEG_BASE.some((n) => bloqueia(n, k)));
+  const negs = [...new Set([...NEG_BASE, ...(negComu || []).map((x: any) => ok(x.palavra).toLowerCase().trim()).filter(Boolean)])]
+    .filter((n) => !todas.some((k) => bloqueia(n, k)));
+  const daComu = negs.filter((n) => !NEG_BASE.includes(n));
+  const meuComu = (comu || []).find((r: any) => ok(r.pais).trim() === cc && +r.produto_id === +p.id);
+  const lance = lanceInicial(cpc, pay, meuComu);
+  const meta = pay > 0 ? Math.round(pay * CPA_PCT) : null;
+  const ing = ING.includes(cc), tx = ing ? textosAnuncio(p.nome) : null;
+  const atencao: string[] = [];
+  if (p.nome_confuso || riscoNome(p.nome)) atencao.push("O nome se confunde com outra busca: deixa só as palavras com review, buy e price e olha os termos de pesquisa nos primeiros dias.");
+  if (restr) atencao.push(`A rede tem regras pra anunciar essa oferta${restr ? ` ("${restr.slice(0, 120)}")` : ""}: ler antes de subir.`);
+  if (!pay) atencao.push("Comissão não informada pela rede: sem a régua de pausa em dólar.");
+  return {
+    pode: true, produto: p.nome, pais, comissao_usd: pay || null, coleta: p.coleta || null,
+    campanha: {
+      nome: `${p.nome} · ${cc}`, tipo: "Pesquisa, só Rede de Pesquisa do Google (sem parceiros e sem Display), criada PAUSADA",
+      local: `${pais}, só pessoas que estão no país`, idioma: ing ? "inglês" : "a língua do país",
+      orcamento_dia_usd: orc, lance: lance.texto, depois_da_venda: meta ? `Com 15+ vendas, CPA desejado de US$ ${meta} (60% da comissão).` : "Com 15+ vendas, CPA desejado de 60% da comissão.",
+    },
+    palavras_exata: todas.map((k) => `[${k}]`), palavras_frase: todas.map((k) => `"${k}"`),
+    palavras_que_venderam_pra_outros: pc,
+    negativas_frase: negs.map((n) => `"${n}"`), negativas_da_comunidade: daComu,
+    anuncio: tx ? { titulos: tx.titulos, descricoes: tx.descricoes, fixar: "Fixe na posição 1 um título com o endereço do teu site, pra deixar claro quem anuncia." } : null,
+    anuncio_outro_idioma: tx ? null : "Títulos e descrições na língua do país saem prontos no painel do ZenSpy (Da frase à campanha). Se for escrever aqui, seguir as mesmas regras abaixo.",
+    regua_de_pausa: meta ? `Revisar se gastar US$ ${2 * meta} sem venda; pausar em US$ ${3 * meta} sem venda.` : "Pausar quando gastar umas 3 comissões sem venda.",
+    atencao,
+    regras_do_texto: "Sem promessa de cura ou resultado, sem urgência falsa, sem estrelas ou depoimento inventado e nunca dizer que é o site oficial: afiliado não é o oficial.",
+    proximo_passo: "Cria a campanha pausada, confere a página de review e o link de afiliado e só então liga. No painel, o botão Montar página e campanha gera o arquivo do Google Ads Editor e, com a conta ligada, sobe direto na conta.",
+  };
+}
+
+// ---------- Minha conta (ideia 129): o assinante pergunta pela IA como estão as campanhas dele ----------
+// Lê só o que o Script do próprio assinante já mandou (gestor_dias, 14 dias) e dá o veredito por campanha com a
+// mesma régua do painel: meta = 60% da comissão, pausa com 3 metas gastas sem venda, revisa com 2, sobe orçamento
+// quando vende dentro da meta e perde busca por orçamento. Comissão = a do radar (o painel usa a do Piloto).
+const pedacosNome = (n: any) => ok(n).toLowerCase().replace(/^exemplo\s+/, "").split(/\s+/).filter((x) => x.length >= 3);
+export function produtoDaCampanha(camp: string, produtos: any[]) {
+  const c = ok(camp).toLowerCase(); let melhor: any = null, tam = 0;
+  for (const p of produtos || []) {
+    const ps = pedacosNome(p.nome); if (!ps.length || !ps.every((x) => c.includes(x))) continue;
+    const t = ps.join(" ").length; if (t > tam) { melhor = p; tam = t; }
+  }
+  return melhor;
+}
+const din = (v: number, m: string) => m && m !== "USD" ? `${m} ${usdN(v)}` : `US$ ${usdN(v)}`;
+// ideia 133: a conversão real de quem testou o mesmo produto no país da campanha (nome termina em " · US")
+// muda a régua da conta: pausa pelos cliques sem venda (107) e compara o custo por venda com o de quem testou.
+export function paisDaCampanha(nome: string) {
+  const m = ok(nome).match(/[·|\-–]\s*([A-Za-z]{2,3}|[A-Za-zÀ-ú ]{4,})\s*$/);
+  return m ? paisDe(m[1].trim()) : null;
+}
+export function convReal(rows: any[], pay: number) {
+  const r = (rows || []).reduce((a: any, x: any) => ({ ass: Math.max(a.ass, x.assinantes | 0), cl: a.cl + (+x.cliques || 0), v: a.v + (+x.vendas || 0), c: a.c + (+x.custo || 0) }), { ass: 0, cl: 0, v: 0, c: 0 });
+  if (r.ass < 5 || r.cl < 300 || r.v < 3) return null;
+  const c = r.v / r.cl; if (!(c > 0 && c < 1)) return null;
+  const k = (p: number) => Math.ceil(Math.log(p) / Math.log(1 - c));
+  return { conv: c, cada: Math.round(1 / c), rev: k(0.2), pausa: k(0.05), ass: r.ass, cpa: r.c > 0 ? r2(r.c / r.v) : null, pay };
+}
+export function minhaConta(rows: any[], produtos: any[], extra: { acoes?: any[]; vendas?: any[]; comu?: any[] } = {}) {
+  const R = (rows || []).filter((r) => r && r.campanha);
+  if (!R.length) return { ligada: false, como_ligar: "A conta do Google Ads ainda não mandou dados pro ZenSpy. No painel do ZenSpy, em Minha conta, o Script é colado uma vez no Google Ads e manda os números todo dia." };
+  const base = R.some((r) => r.rel === "camp") ? "camp" : "kw";
+  const dias = [...new Set(R.filter((r) => r.rel === base).map((r) => ok(r.dia).slice(0, 10)))].sort();
+  const corte = dias.length > 3 ? dias[dias.length - 3] : null;
+  const mo = new Map<string, number>(); for (const r of R) if (r.moeda) mo.set(r.moeda, (mo.get(r.moeda) || 0) + 1);
+  const moeda = [...mo].sort((a, b) => b[1] - a[1])[0]?.[0] || "USD";
+  const C = new Map<string, any>();
+  for (const r of R) {
+    if (r.rel !== base) continue;
+    const a = C.get(r.campanha) || { campanha: r.campanha, custo: 0, conv: 0, cliques: 0, imp: 0, c3: 0, v3: 0, ult: "", orc: null, perd: null, estado: "" };
+    const d = ok(r.dia).slice(0, 10);
+    a.custo += +r.custo || 0; a.conv += +r.conv || 0; a.cliques += +r.cliques || 0; a.imp += +r.imp || 0;
+    if (corte && d >= corte) { a.c3 += +r.custo || 0; a.v3 += +r.conv || 0; }
+    if (d >= a.ult) { a.ult = d; if (r.orc != null) a.orc = +r.orc; if (r.perd_orc != null) a.perd = +r.perd_orc; if (r.estado) a.estado = ok(r.estado); }
+    C.set(r.campanha, a);
+  }
+  const ORD: Record<string, number> = { pausar: 0, prejuizo: 1, revisar: 2, baixar_lance: 3, subir_orcamento: 4, segurar: 5, testando: 6, pausada: 7, sem_produto: 8 };
+  const camps = [...C.values()].map((a) => {
+    const p = produtoDaCampanha(a.campanha, produtos), pay = p ? +p.payout || 0 : 0, usd = moeda === "USD";
+    const meta = pay > 0 ? Math.round(pay * CPA_PCT) : 0, cpa = a.conv > 0 ? a.custo / a.conv : null;
+    const cc = paisDaCampanha(a.campanha);
+    const Q = p && cc && pay > 0 ? convReal((extra.comu || []).filter((x: any) => +x.produto_id === +p.id && ok(x.pais).trim() === cc), pay) : null;
+    const quem = Q ? ` Quem testou ${EM_PAIS[cc!] || "no país"} vendeu 1 a cada ${Q.cada} cliques` : "";
+    let k = "testando", o = "";
+    if (/PAUSED|REMOVED/i.test(a.estado)) { k = "pausada"; o = "Pausada no Google Ads."; }
+    else if (!p) { k = "sem_produto"; o = "Não achei o produto do ZenSpy pelo nome da campanha: no painel dá pra ligar a campanha ao produto."; }
+    else if (!pay || !usd) { k = "testando"; o = !usd ? `Conta em ${moeda}: a régua em dólar fica no painel, que usa a cotação que você salvou.` : "Sem comissão no radar: põe a comissão no Piloto do painel pra ter a régua."; }
+    else if (!a.conv && Q && a.cliques >= Q.pausa) { k = "pausar"; o = `${a.cliques} cliques sem venda.${quem}: com esses cliques, a chance de a campanha ainda vender sem mudar nada é de 5%. Pausa e revisa palavras e página, mesmo antes das 3 metas (US$ ${3 * meta}).`; }
+    else if (!a.conv && Q && a.cliques >= Q.rev && a.custo < 3 * meta) { k = "revisar"; o = `${a.cliques} cliques sem venda.${quem}, e a esta altura 4 em 5 já teriam vendido. Revisa termos e página; a régua pausa com ${Q.pausa} cliques sem venda.`; }
+    else if (!a.conv && a.custo >= 3 * meta) { k = "pausar"; o = `Gastou ${din(a.custo, moeda)} sem venda, passou de 3 metas (US$ ${3 * meta}). Pausa a campanha.`; }
+    else if (!a.conv && a.custo >= 2 * meta) { k = "revisar"; o = `Gastou ${din(a.custo, moeda)} sem venda, passou de 2 metas (US$ ${2 * meta}). Revisa palavras, termos e página antes de chegar em US$ ${3 * meta}.`; }
+    else if (!a.conv) { k = "testando"; o = `Gastou ${din(a.custo, moeda)} sem venda ainda; a régua pausa em US$ ${3 * meta}${Q ? ` ou com ${Q.pausa} cliques sem venda (quem testou vendeu 1 a cada ${Q.cada})` : ""}.`; }
+    else if (cpa! > pay) { k = "prejuizo"; o = `Cada venda saiu por ${din(cpa!, moeda)} pra comissão de US$ ${usdN(pay)}: dá prejuízo.${Q && Q.cpa && Q.cpa < cpa! ? `${quem}, a US$ ${usdN(Q.cpa)} por venda: dá pra vender mais barato, olha preço do clique e página.` : ""} Pausa as palavras que gastam sem vender ou baixa o lance.`; }
+    else if (cpa! > meta) { k = "baixar_lance"; o = `Cada venda saiu por ${din(cpa!, moeda)}, acima da meta de US$ ${meta} e abaixo da comissão. Baixa o lance 10 a 15% e espera uns 3 dias.`; }
+    else if (a.perd != null && a.perd >= 0.2) { k = "subir_orcamento"; o = `Cada venda saiu por ${din(cpa!, moeda)}, dentro da meta de US$ ${meta}, e a campanha perde ${Math.round(a.perd * 100)}% das buscas por orçamento. Sobe o orçamento em até 20% e espera uns 3 dias.`; }
+    else { k = "segurar"; o = `Cada venda saiu por ${din(cpa!, moeda)}, dentro da meta de US$ ${meta}. Segura uns 3 dias sem mexer e confere de novo.`; }
+    return {
+      campanha: a.campanha, produto: p ? p.nome : null, comissao_usd: pay || null, gasto_14_dias: r2(a.custo), vendas_google: r2(a.conv),
+      cliques: a.cliques, custo_por_venda: cpa == null ? null : r2(cpa), ultimos_3_dias: corte ? { gasto: r2(a.c3), vendas: r2(a.v3) } : null,
+      orcamento_dia: a.orc, perde_por_orcamento_pct: a.perd == null ? null : Math.round(a.perd * 100), veredito: k, o_que_fazer: o,
+      quem_testou_no_pais: Q ? { assinantes: Q.ass, vende_1_a_cada_cliques: Q.cada, custo_por_venda_usd: Q.cpa, pausa_com_cliques_sem_venda: Q.pausa } : null,
+    };
+  }).sort((x, y) => (ORD[x.veredito] - ORD[y.veredito]) || (y.gasto_14_dias - x.gasto_14_dias));
+  const fazer = camps.filter((c) => ["pausar", "prejuizo", "revisar", "baixar_lance", "subir_orcamento"].includes(c.veredito)).slice(0, 3).map((c) => `${c.campanha}: ${c.o_que_fazer}`);
+  const ac = extra.acoes || [], vd = extra.vendas || [];
+  return {
+    ligada: true, ultimo_dia: dias[dias.length - 1] || null, moeda,
+    ordem_do_dia: fazer.length ? fazer : ["Nada pra mexer hoje: as campanhas estão dentro da régua ou ainda juntando dado."],
+    campanhas: camps.slice(0, 15),
+    acoes_do_zenspy: ac.length ? { esperando_o_script: ac.filter((a) => a.estado === "aprovada" || a.estado === "enviada").length, falharam_14_dias: ac.filter((a) => a.estado === "falhou").length } : null,
+    vendas_que_voltaram_pro_google: vd.length ? { total_14_dias: vd.length, contadas: vd.filter((v) => v.estado === "subiu").length, falharam: vd.filter((v) => v.estado === "falhou").length } : null,
+    aviso: "Números que o Script da tua conta mandou (até ontem), com a régua do ZenSpy: meta de custo por venda = 60% da comissão. O painel tem a leitura completa (termos, horário, aparelho, página). Mexe numa coisa por vez.",
+  };
+}
+
+// ---------- Escalar pro próximo país pela IA (ideias 76, 109 e 128 levadas pra minha_conta) ----------
+// Campanha que vende dentro da meta ganha o próximo país Tier 1 onde o produto ainda não roda: quem testou e lucrou
+// vem antes, prejuízo vai pro fim, e o mês que vem (mesmo mês do ano passado) pesa a folga de busca por anunciante.
+export function proximoPaisIA(p: any, ativos: string[], comu: any[], mp: any, hoje = new Date()) {
+  const pay = +p.payout || 0, ord = (R: any) => !R ? 1 : R.k === "lucra" ? 0 : R.k === "empata" ? 1 : 2;
+  const L = TIER1.filter((cc) => !ativos.includes(cc)).map((cc) => {
+    const v = p.paises && p.paises[cc]; if (!Array.isArray(v) || v[1] == null || !(+v[0] > 0)) return null;
+    const z = saltoProxMes(mp, cc, hoje);
+    const lr = lucroRealDe((comu || []).filter((x: any) => +x.produto_id === +p.id && ok(x.pais).trim() === cc), pay);
+    return { cc, per: (+v[0] || 0) / ((+v[1] || 0) + 1) * pesoSazon(z), z, lr, busca: +v[0] || 0, anunciantes: +v[1] || 0 };
+  }).filter(Boolean) as any[];
+  L.sort((a, b) => ord(a.lr) - ord(b.lr) || b.per - a.per);
+  return L[0] || null;
+}
+export function escalarConta(res: any, produtos: any[], comu: any[], mpDe: Record<string, any>, hoje = new Date()) {
+  if (!res || !res.ligada) return res;
+  const ativos: Record<string, string[]> = {};
+  for (const c of res.campanhas || []) {
+    const p = produtoDaCampanha(c.campanha, produtos), cc = paisDaCampanha(c.campanha);
+    if (p && cc && c.veredito !== "pausada") (ativos[p.id] ||= []).push(cc);
+  }
+  const extra: string[] = [];
+  for (const c of res.campanhas || []) {
+    if (!["segurar", "subir_orcamento"].includes(c.veredito) || !(c.vendas_google >= 2)) continue;
+    const p = produtoDaCampanha(c.campanha, produtos); if (!p || /google/i.test(ok((Array.isArray(p.ofertas) ? p.ofertas[0] || {} : {}).restricoes))) continue;
+    const cc0 = paisDaCampanha(c.campanha), at = [...new Set([...(ativos[p.id] || []), ...(cc0 ? [cc0] : [])])];
+    const x = proximoPaisIA(p, at, comu, mpDe[p.id], hoje); if (!x) continue;
+    const em = EM_PAIS[x.cc] || `em ${NOME_PAIS[x.cc] || x.cc}`;
+    let t = `Dá pra levar ${p.nome} ${em}: ${fmtN(x.busca)} buscas por mês pra ${fmtN(x.anunciantes)} ${x.anunciantes === 1 ? "anunciante" : "anunciantes"}.`;
+    if (x.lr) t += ` Quem testou lá: cada venda saiu por US$ ${usdN(x.lr.cpa)} pra comissão de US$ ${usdN(x.lr.pay)}${x.lr.k === "lucra" ? ", sobra lucro com folga" : x.lr.k === "empata" ? ", lucra pouco" : ", deu prejuízo: só leva com página e anúncio melhores que a média"}.`;
+    if (x.z && Math.abs(x.z.pct) >= 25) t += x.z.pct > 0 ? ` No ano passado a procura lá subiu ${x.z.pct}% de ${x.z.de} pra ${x.z.para}: bom momento pra entrar.` : ` No ano passado a procura lá caiu ${-x.z.pct}% de ${x.z.de} pra ${x.z.para}: se der, espera o mês seguinte.`;
+    t += ` A ferramenta montar_campanha com pais ${x.cc} devolve a campanha pronta no idioma de lá.`;
+    c.escalar_para = { pais: NOME_PAIS[x.cc] || x.cc, codigo: x.cc, o_que_fazer: t };
+    if (extra.length < 2 && !extra.some((e) => e.startsWith(p.nome))) extra.push(`${p.nome}: ${t}`);
+  }
+  if (extra.length) {
+    const nada = res.ordem_do_dia.length === 1 && /^Nada pra mexer/.test(res.ordem_do_dia[0]);
+    res.ordem_do_dia = (nada ? [] : res.ordem_do_dia).concat(extra).slice(0, 4);
+  }
+  return res;
+}
+
+// ---------- Termos da conta pela IA (ideias 74 e 78 levadas pra minha_conta) ----------
+// O relatório de termos que o Script manda (rel 'termo'): busca de quem já comprou ou que não cita o produto e só
+// gastou vira negativa exata; busca que vendeu dentro da meta, não veio de [exata] e ainda não é palavra vira palavra exata.
+const EXATA = /\b(exact|exata|exacta|exakt|exacte|esatta)\b/i, PERTO = /close|variant|pr[oó]xim|cercan|nah|proche|simil/i;
+const chaveT = (t: any) => semAcento(ok(t)).replace(/[\[\]"+]/g, " ").replace(/\s+/g, " ").trim();
+export function termosConta(termos: any[], kws: any[], produtos: any[], max = 6) {
+  const ja = new Set((kws || []).map((k: any) => chaveT(k.txt)));
+  const P = new Map<string, any>();
+  for (const r of termos || []) {
+    const p = produtoDaCampanha(r.campanha, produtos), t = chaveT(r.txt); if (!p || !t) continue;
+    const g = P.get(p.id) || { p, M: new Map<string, any>() };
+    const a = g.M.get(t) || { txt: t, cliques: 0, custo: 0, conv: 0, exata: false, tipos: new Set<string>() };
+    a.cliques += +r.cliques || 0; a.custo += +r.custo || 0; a.conv += +r.conv || 0;
+    if (r.corresp) { a.tipos.add(ok(r.corresp)); if (EXATA.test(ok(r.corresp)) && !PERTO.test(ok(r.corresp))) a.exata = true; }
+    g.M.set(t, a); P.set(p.id, g);
+  }
+  const out: any[] = [];
+  for (const { p, M } of P.values()) {
+    const nome = chaveT(p.nome).toLowerCase(), ped = nome.split(" ").filter((x: string) => x.length >= 3);
+    const pay = +p.payout || 0, meta = pay > 0 ? pay * CPA_PCT : 0;
+    const L = [...M.values()];
+    const neg = L.filter((a) => !(a.conv > 0) && a.custo > 0).map((a) => {
+      const t = a.txt.toLowerCase();
+      const por = JA_COMPROU.test(t) ? "busca de quem já comprou" : ped.length && !ped.some((x: string) => t.includes(x)) ? "não cita o produto" : "";
+      return por ? { termo: a.txt, gasto_usd: r2(a.custo), cliques: a.cliques, por } : null;
+    }).filter(Boolean).sort((x: any, y: any) => y.gasto_usd - x.gasto_usd).slice(0, max);
+    const pal = L.filter((a) => a.conv > 0 && !a.exata && !ja.has(a.txt) && !JA_COMPROU.test(a.txt.toLowerCase()) && a.txt.split(" ").length <= 10 && a.txt.length <= 80)
+      .map((a) => ({ termo: a.txt, vendas: r2(a.conv), custo_por_venda_usd: r2(a.custo / a.conv), dentro_da_meta: meta > 0 ? a.custo / a.conv <= meta : null, cita_o_produto: !ped.length || ped.some((x: string) => a.txt.toLowerCase().includes(x)) }))
+      .sort((x: any, y: any) => (+!!y.dentro_da_meta - +!!x.dentro_da_meta) || y.vendas - x.vendas).slice(0, max);
+    if (!neg.length && !pal.length) continue;
+    out.push({ produto: p.nome,
+      negativas_exatas: neg.length ? { o_que_fazer: `Pôr em [exata] como negativa: ${neg.map((x: any) => `[${x.termo}]`).join(", ")}. Só gastaram, sem venda.`, termos: neg } : null,
+      viram_palavra_exata: pal.length ? { o_que_fazer: `Pôr como palavra em [exata] no grupo onde vendeu, com o lance do grupo: ${pal.map((x: any) => `[${x.termo}]`).join(", ")}.${pal.some((x: any) => !x.cita_o_produto) ? " A que não cita o produto começa com lance mais baixo." : ""}`, termos: pal } : null });
+  }
+  return out.sort((a, b) => (b.negativas_exatas?.termos.reduce((s: number, x: any) => s + x.gasto_usd, 0) || 0) - (a.negativas_exatas?.termos.reduce((s: number, x: any) => s + x.gasto_usd, 0) || 0)).slice(0, 8);
 }
 
 // ---------- MCP (JSON-RPC 2.0, Streamable HTTP sem stream: cada POST tem uma resposta JSON) ----------
@@ -331,9 +714,32 @@ export const FERRAMENTAS = [
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
+  {
+    name: "montar_campanha",
+    title: "Montar a campanha",
+    description: "Monta a campanha de pesquisa pronta pra colar no Google Ads pra um produto num país: palavras [exata] e \"frase\" com o nome (sempre com review), negativas (base + as que outros assinantes puseram), buscas que venderam pra outros assinantes, títulos e descrições em inglês, orçamento, lance inicial (pela conversão real de quem testou, quando tem), CPA depois da venda e régua de pausa. Use quando pedirem pra montar, criar ou subir a campanha de um produto.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        nome: { type: "string", description: "Nome do produto (como no radar)." },
+        pais: { type: "string", description: "País Tier 1 (ex.: US, Reino Unido). Sem país: o melhor país do produto." },
+        verba_dia_usd: { type: "number", minimum: 1, description: "Orçamento por dia em dólares (padrão 20)." },
+      },
+      required: ["nome"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "minha_conta",
+    title: "Minha conta do Google Ads",
+    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar) e a ordem do dia. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
 ];
 
-export const INSTRUCOES = "ZenSpy é o radar de produtos de afiliado pra Google Ads (fundo de funil, palavras com o nome do produto + review). Use 'o_que_anunciar' quando pedirem o que anunciar ou testar agora, 'radar' pra achar produtos e 'produto' pro dossiê completo. Os dados são da última coleta do robô; diga a data da coleta quando citar números. Não prometa resultado nem cura; o selo e a escolha são sinal de mais chance, não garantia de venda.";
+export const INSTRUCOES = "ZenSpy é o radar de produtos de afiliado pra Google Ads (fundo de funil, palavras com o nome do produto + review). Use 'o_que_anunciar' quando pedirem o que anunciar ou testar agora, 'radar' pra achar produtos e 'produto' pro dossiê completo 'montar_campanha' pra montar a campanha de um produto e 'minha_conta' quando perguntarem das campanhas dele no Google Ads. Os dados são da última coleta do robô; diga a data da coleta quando citar números. Não prometa resultado nem cura; o selo e a escolha são sinal de mais chance, não garantia de venda.";
 
 export function erroRpc(id: any, code: number, message: string) {
   return { jsonrpc: "2.0", id: id ?? null, error: { code, message } };
