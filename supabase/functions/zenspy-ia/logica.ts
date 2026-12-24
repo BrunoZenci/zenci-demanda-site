@@ -735,6 +735,63 @@ export function duplicadasConta(kws: any[], produtos: any[]) {
   return out.sort((x, y) => y.gasto_na_que_sai_usd - x.gasto_na_que_sai_usd).slice(0, 4);
 }
 
+// ideia 140: o que só gasta, pela IA. As mesmas réguas do painel (js/forapais.js, aparelho.js, horario.js, redes.js),
+// lidas das linhas que o Script já manda (rel geo, dev, hor, net; a linha mais nova de cada campanha vale): gente fora do
+// país (5%+ do gasto e 3+ cliques), aparelho sem venda (30+ cliques ou 1/4 do gasto) com os outros vendendo 3+, faixa do
+// dia e rede de parceiros/Display sem venda quando, no ritmo do resto, já deviam ter saído 2,3 vendas (azar de 10%).
+// O corte em um toque fica no painel (Piloto). Valores na moeda da conta.
+export function cortesConta(rows: any[], produtos: any[]) {
+  const ult = new Map<string, any>();
+  for (const r of rows || []) {
+    if (!r || !r.campanha || !["geo", "dev", "hor", "net"].includes(r.rel)) continue;
+    const k = `${r.rel}|${r.campanha}|${r.txt}`, a = ult.get(k);
+    if (!a || String(r.dia || "") >= String(a.dia || "")) ult.set(k, r);
+  }
+  const C = new Map<string, any>();
+  for (const r of ult.values()) {
+    const c = String(r.campanha); if (!C.has(c)) C.set(c, { geo: {}, dev: {}, hor: {}, net: {}, tipoLocal: "", liga: "" });
+    const a = C.get(c), v = { custo: +r.custo || 0, cliques: +r.cliques || 0, conv: +r.conv || 0 };
+    a[r.rel][r.txt] = v;
+    if (r.rel === "geo") a.tipoLocal = String(r.corresp || a.tipoLocal);
+    if (r.rel === "net") a.liga = String(r.corresp || "");
+  }
+  const AP: Record<string, string> = { MOBILE: "celular", DESKTOP: "computador", TABLET: "tablet" };
+  const FX: Record<string, string> = { MAD: "madrugada (0h às 6h)", MAN: "manhã (6h às 12h)", TAR: "tarde (12h às 18h)", NOI: "noite (18h às 24h)" };
+  const RD: Record<string, [string, string]> = { PARC: ["parceiros de pesquisa", "P"], DISP: ["Rede de Display", "D"] };
+  const out: any[] = [];
+  for (const [c, a] of C) {
+    const p = produtoDaCampanha(c, produtos), base = { campanha: c, produto: p ? p.nome : null };
+    const f = a.geo.fora, t = a.geo.tudo;
+    if (f && t && t.custo > 0 && f.custo > 0 && f.cliques >= 3 && f.custo / t.custo >= 0.05 && a.tipoLocal !== "PRESENCE")
+      out.push({ ...base, onde: "gente fora do país", gasto: r2(f.custo), cliques: f.cliques, vendas: r2(f.conv), parte_do_gasto_pct: Math.round(f.custo / t.custo * 100),
+        o_que_fazer: "Trocar a opção de local da campanha pra Presença (Configurações › Locais › Opções de local), pra o anúncio aparecer só pra quem está no país." });
+    const D = Object.entries(a.dev).filter(([k]) => AP[k]) as [string, any][], totD = D.reduce((s, [, v]) => s + v.custo, 0);
+    const rD = D.filter(([, v]) => v.conv === 0 && v.custo > 0 && (v.cliques >= 30 || v.custo >= totD * 0.25)).sort((x, y) => y[1].custo - x[1].custo)[0];
+    if (rD) { const vend = D.filter(([k]) => k !== rD[0]).reduce((s, [, v]) => s + v.conv, 0);
+      if (vend >= 3) out.push({ ...base, onde: `aparelho: ${AP[rD[0]]}`, gasto: r2(rD[1].custo), cliques: rD[1].cliques, vendas: 0, vendas_no_resto: r2(vend),
+        o_que_fazer: `Pôr ajuste de lance -100% no ${AP[rD[0]]} nessa campanha (Público-alvo › Dispositivos). Os outros aparelhos venderam ${r2(vend)} em 30 dias.` }); }
+    const H = Object.entries(a.hor).filter(([k]) => FX[k]) as [string, any][], totH = H.reduce((s, [, v]) => s + v.custo, 0);
+    const cH = H.filter(([, v]) => v.conv === 0 && v.cliques >= 20 && v.custo >= totH * 0.1).map(([k, v]) => {
+      const o = H.filter(([j]) => j !== k), vend = o.reduce((s, [, x]) => s + x.conv, 0), cli = o.reduce((s, [, x]) => s + x.cliques, 0);
+      return { k, v, vend, esp: cli > 0 ? v.cliques * vend / cli : 0 };
+    }).filter((x) => x.vend >= 3 && x.esp >= 2.3).sort((x, y) => y.v.custo - x.v.custo)[0];
+    if (cH) out.push({ ...base, onde: `horário: ${FX[cH.k]}`, gasto: r2(cH.v.custo), cliques: cH.v.cliques, vendas: 0, vendas_esperadas: r2(cH.esp), chance_de_ser_azar_pct: Math.round(Math.exp(-cH.esp) * 100),
+      o_que_fazer: `Tirar essa faixa na programação de anúncios da campanha (no fuso da conta). No ritmo do resto do dia, ela já devia ter dado umas ${r2(cH.esp)} vendas.` });
+    const b = a.net.BUSCA;
+    if (b && b.conv >= 3 && b.cliques > 0) {
+      const totN = Object.values(a.net).reduce((s: number, v: any) => s + v.custo, 0);
+      for (const k of ["PARC", "DISP"]) {
+        const v = a.net[k]; if (!v || !a.liga.includes(RD[k][1]) || v.conv > 0 || v.custo <= 0) continue;
+        if (v.cliques < 20 && v.custo < totN * 0.1) continue;
+        const esp = v.cliques * b.conv / b.cliques; if (esp < 2.3) continue;
+        out.push({ ...base, onde: `rede: ${RD[k][0]}`, gasto: r2(v.custo), cliques: v.cliques, vendas: 0, vendas_esperadas: r2(esp),
+          o_que_fazer: `Desligar ${RD[k][0]} nas configurações da campanha (Redes). A busca do Google vendeu ${r2(b.conv)} em 30 dias.` });
+      }
+    }
+  }
+  return out.sort((x, y) => y.gasto - x.gasto).slice(0, 6);
+}
+
 // ---------- MCP (JSON-RPC 2.0, Streamable HTTP sem stream: cada POST tem uma resposta JSON) ----------
 export const VERSOES = ["2025-06-18", "2025-03-26", "2024-11-05"];
 export const FERRAMENTAS = [
@@ -798,7 +855,7 @@ export const FERRAMENTAS = [
   {
     name: "minha_conta",
     title: "Minha conta do Google Ads",
-    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
+    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas, e o que só gasta (gente fora do país, aparelho, horário, parceiros ou Display). Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },

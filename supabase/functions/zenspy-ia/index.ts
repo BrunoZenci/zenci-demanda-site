@@ -14,7 +14,7 @@
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
 // o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
 import {
-  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, escondidoConta, duplicadasConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
+  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, escondidoConta, duplicadasConta, cortesConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
 import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
@@ -175,6 +175,15 @@ async function chamar(nome: string, args: any, email: string) {
         const D = res.moeda && res.moeda !== "USD" ? [] : duplicadasConta(kw || [], P);
         if (D.length) res.palavra_em_duas_campanhas = { o_que_e: "Palavras iguais, no mesmo tipo de correspondência, ligadas em mais de uma campanha nos últimos 15 dias. Fica a que mais vendeu; sem venda, a do clique mais barato.", palavras: D };
       } catch (_) { /* sem termos: segue sem */ }
+    }
+    // ideia 140: o que só gasta (país de fora, aparelho, horário, rede), das linhas que o Script já manda (a função troca
+    // essas linhas inteiras a cada envio, então são sempre o retrato mais novo)
+    if (res.ligada) {
+      try {
+        const cr = await rest(`gestor_dias?email=eq.${em}&rel=in.(geo,dev,hor,net)&select=rel,dia,campanha,txt,corresp,cliques,custo,conv&order=dia.asc&limit=3000`);
+        const X = cortesConta(cr || [], P);
+        if (X.length) res.o_que_so_gasta = { o_que_e: `Partes das campanhas que gastaram sem vender enquanto o resto vendia, pelos relatórios que o Script manda (valores em ${res.moeda || "USD"}). No painel do ZenSpy, com o Piloto ligado, cada corte vai pra conta em um toque.`, cortes: X };
+      } catch (_) { /* sem essas linhas: segue sem */ }
     }
     return res;
   }
