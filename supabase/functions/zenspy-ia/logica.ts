@@ -1076,6 +1076,59 @@ export function rastreioConta(rows: any[]) {
   return V.sort((a, b) => ord(b) - ord(a)).slice(0, 5);
 }
 
+// ideia 146: campanha que não aparece, pela IA. A mesma leitura do painel (js/naoaparece.js, ideia 91): o Script v24
+// manda por campanha de pesquisa ativa o status principal que o Google dá e os motivos, impressões e custo de 7 dias e
+// quantas palavras estão com volume baixo, abaixo da primeira página ou reprovadas (rel 'apa', corresp
+// "status|palavras|reprovadas"). Avisa a campanha que quase não aparece (menos de 100 impressões em 7 dias) ou que o
+// Google segura, com o motivo em português e o que fazer. Só lê.
+const ST_APA: Record<string, string> = { NOT_ELIGIBLE: "não pode rodar", MISCONFIGURED: "está com configuração errada", LIMITED: "está limitada", PENDING: "ainda não começou", ENDED: "já terminou", LEARNING: "está com o lance aprendendo", ELIGIBLE: "pode rodar", PAUSED: "está pausada" };
+const ANALISE_APA = "O Google costuma analisar em 24 a 48 horas, e em conta nova até 5 dias úteis. Esperar a análise antes de mexer.";
+const SOC_APA = "O Socorro do ZenSpy (no painel) mostra a política e monta o anúncio corrigido.";
+const MOT_APA: Record<string, [string, string, boolean]> = {
+  CAMPAIGN_PENDING: ["a data de início ainda não chegou", "Conferir a data de início nas configurações da campanha.", true],
+  CAMPAIGN_ENDED: ["a data de fim já passou", "Tirar a data de fim ou pôr uma nova nas configurações da campanha.", true],
+  NO_AD_GROUPS: ["não tem grupo de anúncios", "Criar o grupo (montar_campanha devolve tudo pronto).", true],
+  AD_GROUPS_PAUSED: ["os grupos de anúncios estão pausados", "Ativar o grupo de anúncios do teste.", true],
+  NO_KEYWORDS: ["não tem palavra-chave ativa", "Pôr as palavras no grupo de anúncios (montar_campanha devolve a lista).", true],
+  KEYWORDS_PAUSED: ["as palavras-chave estão pausadas", "Ativar as palavras do teste.", true],
+  NO_AD_GROUP_ADS: ["não tem anúncio", "Criar o anúncio (montar_campanha devolve os textos).", true],
+  AD_GROUP_ADS_PAUSED: ["os anúncios estão pausados", "Ativar o anúncio do teste.", true],
+  HAS_ADS_DISAPPROVED: ["tem anúncio reprovado", SOC_APA, true],
+  HAS_ADS_LIMITED_BY_POLICY: ["tem anúncio limitado por política", SOC_APA, false],
+  MOST_ADS_UNDER_REVIEW: ["os anúncios ainda estão em análise", ANALISE_APA, true],
+  BUDGET_MISCONFIGURED: ["o orçamento está com problema", "Abrir o orçamento da campanha e conferir o valor por dia.", true],
+  BIDDING_STRATEGY_MISCONFIGURED: ["a estratégia de lance está com problema", "Abrir Lances na campanha. Meta de CPA sem nenhuma venda ainda costuma travar: voltar pra Maximizar cliques até ter vendas.", true],
+  BIDDING_STRATEGY_LIMITED: ["a meta do lance está apertada", "A meta de CPA (ou ROAS) está apertada demais e o Google entra em poucos leilões. Afrouxar a meta uns 10% a 20%, só até onde cabe na comissão.", false],
+  BIDDING_STRATEGY_CONSTRAINED: ["o lance está travado por um limite", "Um limite de lance máximo ou de orçamento está segurando a estratégia. Conferir o limite em Lances.", false],
+  BIDDING_STRATEGY_LEARNING: ["o lance está aprendendo", "Depois de trocar lance ou meta, o Google leva uns dias aprendendo. Esperar antes de mexer de novo.", false],
+  SEARCH_VOLUME_LIMITED: ["pouca gente busca essas palavras", "Conferir no dossiê (ferramenta produto) se o produto tem busca no país e deixar as palavras com review e price em frase.", false],
+  BUDGET_CONSTRAINED: ["o orçamento acaba antes do fim do dia", "Só subir o orçamento quando a campanha vende dentro da meta.", false],
+};
+const plA = (n: number, um: string, v: string) => `${n} ${n === 1 ? um : v}`;
+export function naoApareceConta(rows: any[], produtos: any[] = []) {
+  const out: any[] = [];
+  for (const r of rows || []) {
+    if (!r || r.rel !== "apa") continue;
+    const [st = "", kws0 = "0", rep0 = "0"] = String(r.corresp || "").split("|");
+    const t = String(r.txt || ""), mot = t && t !== "-" ? t.split(",").filter(Boolean) : [];
+    const imp = +r.imp || 0, kws = +kws0 || 0, rep = +rep0 || 0, raras = +r.cliques || 0, abaixo = +r.conv || 0;
+    const pouca = imp < 100;
+    const M = mot.filter((m) => m !== "BUDGET_CONSTRAINED" || pouca).filter((m) => m !== "BIDDING_STRATEGY_LEARNING" || pouca);
+    const trava = M.some((m) => (MOT_APA[m] || [])[2]);
+    const kwRuim = kws >= 2 && (raras + abaixo + rep) * 2 >= kws;
+    const segura = ["NOT_ELIGIBLE", "MISCONFIGURED"].includes(st) || trava || M.includes("BIDDING_STRATEGY_LIMITED") || M.includes("BIDDING_STRATEGY_CONSTRAINED");
+    if (!pouca && !segura && !kwRuim) continue;
+    const it: any[] = M.map((m) => MOT_APA[m] ? { motivo: MOT_APA[m][0], o_que_fazer: MOT_APA[m][1] } : { motivo: `outro motivo do Google (${m.toLowerCase().replace(/_/g, " ")})`, o_que_fazer: "Passar o mouse no status da campanha no Google Ads pra ver o detalhe." });
+    if (raras) it.push({ motivo: `${raras} de ${plA(kws, "palavra", "palavras")} com volume de pesquisa baixo`, o_que_fazer: "O Google quase não mostra palavra com pouca busca. Deixar as palavras com review e price em frase e conferir no dossiê se o produto tem busca no país." });
+    if (abaixo) it.push({ motivo: `${plA(abaixo, "palavra", "palavras")} com lance abaixo do da primeira página`, o_que_fazer: "Subir o lance máximo aos poucos, só até onde cabe na meta, ou melhorar o Índice de qualidade delas." });
+    if (rep) it.push({ motivo: `${plA(rep, "palavra reprovada", "palavras reprovadas")} por política`, o_que_fazer: "Passar o mouse no status da palavra no Google Ads pra ver a política." });
+    if (pouca && !trava && !rep) it.push({ motivo: st === "NOT_ELIGIBLE" && !M.length ? "o Google não diz o motivo" : "se nada acima explica", o_que_fazer: "Conferir nesta ordem: faturamento em dia e conta sem aviso no topo, verificação do anunciante concluída, local do país com \"Presença\" e a Visualização e diagnóstico de anúncios (em Ferramentas) com uma busca do produto." });
+    const p = produtoDaCampanha(ok(r.campanha), produtos);
+    out.push({ campanha: ok(r.campanha), produto: p ? p.nome : null, status_do_google: ST_APA[st] || st.toLowerCase() || null, impressoes_7_dias: imp, gasto_7_dias: Math.round((+r.custo || 0) * 100) / 100, quase_nao_aparece: pouca, o_google_segura: trava, motivos: it.slice(0, 5) });
+  }
+  return out.sort((a, b) => (b.o_google_segura ? 1 : 0) - (a.o_google_segura ? 1 : 0) || a.impressoes_7_dias - b.impressoes_7_dias).slice(0, 4);
+}
+
 // ideia 140: o que só gasta, pela IA. As mesmas réguas do painel (js/forapais.js, aparelho.js, horario.js, redes.js),
 // lidas das linhas que o Script já manda (rel geo, dev, hor, net; a linha mais nova de cada campanha vale): gente fora do
 // país (5%+ do gasto e 3+ cliques), aparelho sem venda (30+ cliques ou 1/4 do gasto) com os outros vendendo 3+, faixa do
@@ -1196,7 +1249,7 @@ export const FERRAMENTAS = [
   {
     name: "minha_conta",
     title: "Minha conta do Google Ads",
-    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas, o que só gasta (gente fora do país, aparelho, horário, parceiros ou Display) a negativa que bloqueia uma palavra ou uma busca que vendeu a campanha que vendia e caiu, com onde olhar, o anúncio que diz um preço ou uma garantia que a página do produtor não mostra, o botão da página no ar que manda a venda pra outra pessoa, e se o rastreio da venda está certo (venda recusada pelo Google, ação que conta como venda sem ser). Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
+    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas, o que só gasta (gente fora do país, aparelho, horário, parceiros ou Display) a negativa que bloqueia uma palavra ou uma busca que vendeu a campanha que vendia e caiu, com onde olhar, o anúncio que diz um preço ou uma garantia que a página do produtor não mostra, o botão da página no ar que manda a venda pra outra pessoa, se o rastreio da venda está certo (venda recusada pelo Google, ação que conta como venda sem ser) e a campanha que quase não aparece ou que o Google segura, com o motivo. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
     inputSchema: { type: "object", properties: { apelido_clickbank: { type: "string", description: "Opcional: o apelido (nickname) do assinante na ClickBank, pra conferir se os hoplinks das páginas no ar são dele." } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },

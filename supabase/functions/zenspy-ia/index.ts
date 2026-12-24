@@ -14,7 +14,7 @@
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
 // o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
 import {
-  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, escondidoConta, duplicadasConta, cortesConta, bloqueiosConta, quedasConta, precoErradoConta, linkPaginaConta, rastreioConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
+  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, escondidoConta, duplicadasConta, cortesConta, bloqueiosConta, quedasConta, precoErradoConta, linkPaginaConta, rastreioConta, naoApareceConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
 import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
@@ -215,6 +215,14 @@ async function chamar(nome: string, args: any, email: string) {
         const RV = rastreioConta(ras || []);
         if (RV.length) res.rastreio_da_venda = { o_que_e: "Configurações de conversão e envios de venda da tua conta (o Script lê a cada execução). Sem rastreio certo o lance aprende errado e os números de venda desta resposta podem estar acima ou abaixo do real.", avisos: RV, ...(RV.some((v: any) => v.conta_como_venda_sem_ser) ? { atencao_aos_vereditos: "Há conversão principal que não é venda somando: os vereditos e o custo por venda acima podem estar otimistas." } : {}) };
       } catch (_) { /* sem rastreio: segue sem */ }
+    }
+    // ideia 146: campanha que quase não aparece ou que o Google segura (status que o Script v24 lê)
+    if (res.ligada) {
+      try {
+        const apa = await rest(`gestor_dias?email=eq.${em}&rel=eq.apa&select=rel,campanha,txt,corresp,cliques,conv,imp,custo&limit=300`);
+        const NA = naoApareceConta(apa || [], P);
+        if (NA.length) res.campanha_que_nao_aparece = { o_que_e: `Campanhas de pesquisa ativas que tiveram menos de 100 impressões em 7 dias ou que o Google está segurando, pelo status e os motivos que o Google dá (o Script lê a cada execução; gasto em ${res.moeda || "USD"}).`, campanhas: NA };
+      } catch (_) { /* sem status: segue sem */ }
     }
     // ideia 140: o que só gasta (país de fora, aparelho, horário, rede), das linhas que o Script já manda (a função troca
     // essas linhas inteiras a cada envio, então são sempre o retrato mais novo)
