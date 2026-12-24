@@ -391,6 +391,71 @@ export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any
   };
 }
 
+// ---------- Minha conta (ideia 129): o assinante pergunta pela IA como estão as campanhas dele ----------
+// Lê só o que o Script do próprio assinante já mandou (gestor_dias, 14 dias) e dá o veredito por campanha com a
+// mesma régua do painel: meta = 60% da comissão, pausa com 3 metas gastas sem venda, revisa com 2, sobe orçamento
+// quando vende dentro da meta e perde busca por orçamento. Comissão = a do radar (o painel usa a do Piloto).
+const pedacosNome = (n: any) => ok(n).toLowerCase().replace(/^exemplo\s+/, "").split(/\s+/).filter((x) => x.length >= 3);
+export function produtoDaCampanha(camp: string, produtos: any[]) {
+  const c = ok(camp).toLowerCase(); let melhor: any = null, tam = 0;
+  for (const p of produtos || []) {
+    const ps = pedacosNome(p.nome); if (!ps.length || !ps.every((x) => c.includes(x))) continue;
+    const t = ps.join(" ").length; if (t > tam) { melhor = p; tam = t; }
+  }
+  return melhor;
+}
+const din = (v: number, m: string) => m && m !== "USD" ? `${m} ${usdN(v)}` : `US$ ${usdN(v)}`;
+export function minhaConta(rows: any[], produtos: any[], extra: { acoes?: any[]; vendas?: any[] } = {}) {
+  const R = (rows || []).filter((r) => r && r.campanha);
+  if (!R.length) return { ligada: false, como_ligar: "A conta do Google Ads ainda não mandou dados pro ZenSpy. No painel do ZenSpy, em Minha conta, o Script é colado uma vez no Google Ads e manda os números todo dia." };
+  const base = R.some((r) => r.rel === "camp") ? "camp" : "kw";
+  const dias = [...new Set(R.filter((r) => r.rel === base).map((r) => ok(r.dia).slice(0, 10)))].sort();
+  const corte = dias.length > 3 ? dias[dias.length - 3] : null;
+  const mo = new Map<string, number>(); for (const r of R) if (r.moeda) mo.set(r.moeda, (mo.get(r.moeda) || 0) + 1);
+  const moeda = [...mo].sort((a, b) => b[1] - a[1])[0]?.[0] || "USD";
+  const C = new Map<string, any>();
+  for (const r of R) {
+    if (r.rel !== base) continue;
+    const a = C.get(r.campanha) || { campanha: r.campanha, custo: 0, conv: 0, cliques: 0, imp: 0, c3: 0, v3: 0, ult: "", orc: null, perd: null, estado: "" };
+    const d = ok(r.dia).slice(0, 10);
+    a.custo += +r.custo || 0; a.conv += +r.conv || 0; a.cliques += +r.cliques || 0; a.imp += +r.imp || 0;
+    if (corte && d >= corte) { a.c3 += +r.custo || 0; a.v3 += +r.conv || 0; }
+    if (d >= a.ult) { a.ult = d; if (r.orc != null) a.orc = +r.orc; if (r.perd_orc != null) a.perd = +r.perd_orc; if (r.estado) a.estado = ok(r.estado); }
+    C.set(r.campanha, a);
+  }
+  const ORD: Record<string, number> = { pausar: 0, prejuizo: 1, revisar: 2, baixar_lance: 3, subir_orcamento: 4, segurar: 5, testando: 6, pausada: 7, sem_produto: 8 };
+  const camps = [...C.values()].map((a) => {
+    const p = produtoDaCampanha(a.campanha, produtos), pay = p ? +p.payout || 0 : 0, usd = moeda === "USD";
+    const meta = pay > 0 ? Math.round(pay * CPA_PCT) : 0, cpa = a.conv > 0 ? a.custo / a.conv : null;
+    let k = "testando", o = "";
+    if (/PAUSED|REMOVED/i.test(a.estado)) { k = "pausada"; o = "Pausada no Google Ads."; }
+    else if (!p) { k = "sem_produto"; o = "Não achei o produto do ZenSpy pelo nome da campanha: no painel dá pra ligar a campanha ao produto."; }
+    else if (!pay || !usd) { k = "testando"; o = !usd ? `Conta em ${moeda}: a régua em dólar fica no painel, que usa a cotação que você salvou.` : "Sem comissão no radar: põe a comissão no Piloto do painel pra ter a régua."; }
+    else if (!a.conv && a.custo >= 3 * meta) { k = "pausar"; o = `Gastou ${din(a.custo, moeda)} sem venda, passou de 3 metas (US$ ${3 * meta}). Pausa a campanha.`; }
+    else if (!a.conv && a.custo >= 2 * meta) { k = "revisar"; o = `Gastou ${din(a.custo, moeda)} sem venda, passou de 2 metas (US$ ${2 * meta}). Revisa palavras, termos e página antes de chegar em US$ ${3 * meta}.`; }
+    else if (!a.conv) { k = "testando"; o = `Gastou ${din(a.custo, moeda)} sem venda ainda; a régua pausa em US$ ${3 * meta}.`; }
+    else if (cpa! > pay) { k = "prejuizo"; o = `Cada venda saiu por ${din(cpa!, moeda)} pra comissão de US$ ${usdN(pay)}: dá prejuízo. Pausa as palavras que gastam sem vender ou baixa o lance.`; }
+    else if (cpa! > meta) { k = "baixar_lance"; o = `Cada venda saiu por ${din(cpa!, moeda)}, acima da meta de US$ ${meta} e abaixo da comissão. Baixa o lance 10 a 15% e espera uns 3 dias.`; }
+    else if (a.perd != null && a.perd >= 0.2) { k = "subir_orcamento"; o = `Cada venda saiu por ${din(cpa!, moeda)}, dentro da meta de US$ ${meta}, e a campanha perde ${Math.round(a.perd * 100)}% das buscas por orçamento. Sobe o orçamento em até 20% e espera uns 3 dias.`; }
+    else { k = "segurar"; o = `Cada venda saiu por ${din(cpa!, moeda)}, dentro da meta de US$ ${meta}. Segura uns 3 dias sem mexer e confere de novo.`; }
+    return {
+      campanha: a.campanha, produto: p ? p.nome : null, comissao_usd: pay || null, gasto_14_dias: r2(a.custo), vendas_google: r2(a.conv),
+      cliques: a.cliques, custo_por_venda: cpa == null ? null : r2(cpa), ultimos_3_dias: corte ? { gasto: r2(a.c3), vendas: r2(a.v3) } : null,
+      orcamento_dia: a.orc, perde_por_orcamento_pct: a.perd == null ? null : Math.round(a.perd * 100), veredito: k, o_que_fazer: o,
+    };
+  }).sort((x, y) => (ORD[x.veredito] - ORD[y.veredito]) || (y.gasto_14_dias - x.gasto_14_dias));
+  const fazer = camps.filter((c) => ["pausar", "prejuizo", "revisar", "baixar_lance", "subir_orcamento"].includes(c.veredito)).slice(0, 3).map((c) => `${c.campanha}: ${c.o_que_fazer}`);
+  const ac = extra.acoes || [], vd = extra.vendas || [];
+  return {
+    ligada: true, ultimo_dia: dias[dias.length - 1] || null, moeda,
+    ordem_do_dia: fazer.length ? fazer : ["Nada pra mexer hoje: as campanhas estão dentro da régua ou ainda juntando dado."],
+    campanhas: camps.slice(0, 15),
+    acoes_do_zenspy: ac.length ? { esperando_o_script: ac.filter((a) => a.estado === "aprovada" || a.estado === "enviada").length, falharam_14_dias: ac.filter((a) => a.estado === "falhou").length } : null,
+    vendas_que_voltaram_pro_google: vd.length ? { total_14_dias: vd.length, contadas: vd.filter((v) => v.estado === "subiu").length, falharam: vd.filter((v) => v.estado === "falhou").length } : null,
+    aviso: "Números que o Script da tua conta mandou (até ontem), com a régua do ZenSpy: meta de custo por venda = 60% da comissão. O painel tem a leitura completa (termos, horário, aparelho, página). Mexe numa coisa por vez.",
+  };
+}
+
 // ---------- MCP (JSON-RPC 2.0, Streamable HTTP sem stream: cada POST tem uma resposta JSON) ----------
 export const VERSOES = ["2025-06-18", "2025-03-26", "2024-11-05"];
 export const FERRAMENTAS = [
@@ -435,9 +500,16 @@ export const FERRAMENTAS = [
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
+  {
+    name: "minha_conta",
+    title: "Minha conta do Google Ads",
+    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar) e a ordem do dia. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
 ];
 
-export const INSTRUCOES = "ZenSpy é o radar de produtos de afiliado pra Google Ads (fundo de funil, palavras com o nome do produto + review). Use 'o_que_anunciar' quando pedirem o que anunciar ou testar agora, 'radar' pra achar produtos e 'produto' pro dossiê completo. Os dados são da última coleta do robô; diga a data da coleta quando citar números. Não prometa resultado nem cura; o selo e a escolha são sinal de mais chance, não garantia de venda.";
+export const INSTRUCOES = "ZenSpy é o radar de produtos de afiliado pra Google Ads (fundo de funil, palavras com o nome do produto + review). Use 'o_que_anunciar' quando pedirem o que anunciar ou testar agora, 'radar' pra achar produtos e 'produto' pro dossiê completo e 'minha_conta' quando perguntarem das campanhas dele no Google Ads. Os dados são da última coleta do robô; diga a data da coleta quando citar números. Não prometa resultado nem cura; o selo e a escolha são sinal de mais chance, não garantia de venda.";
 
 export function erroRpc(id: any, code: number, message: string) {
   return { jsonrpc: "2.0", id: id ?? null, error: { code, message } };

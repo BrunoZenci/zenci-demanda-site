@@ -14,7 +14,7 @@
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
 // o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
 import {
-  detalhe, erroRpc, escolherAnunciar, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
+  detalhe, erroRpc, escolherAnunciar, minhaConta, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
 import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
@@ -122,6 +122,19 @@ async function chamar(nome: string, args: any, email: string) {
       comunidade(),
     ]);
     return detalhe(p, pal || [], ads || [], rg, (cm || []).filter((r: any) => +r.produto_id === +p.id));
+  }
+  if (nome === "minha_conta") {
+    // ideia 129: só as linhas da conta do próprio assinante (o e-mail vem da chave ou do login, nunca do pedido)
+    const em = enc(email.toLowerCase()), desde = new Date(Date.now() - 15 * 864e5).toISOString().slice(0, 10);
+    const cols = "rel,dia,campanha,cliques,custo,conv,imp,orc,perd_orc,estado,moeda";
+    let rows = await rest(`gestor_dias?email=eq.${em}&rel=eq.camp&dia=gte.${desde}&select=${cols}&limit=3000`);
+    if (!rows || !rows.length) rows = await rest(`gestor_dias?email=eq.${em}&rel=eq.kw&dia=gte.${desde}&select=${cols}&limit=5000`);
+    const desde14 = new Date(Date.now() - 14 * 864e5).toISOString();
+    const [acoes, vendas] = await Promise.all([
+      rest(`gestor_acoes?email=eq.${em}&criado_em=gte.${desde14}&select=estado&limit=500`).catch(() => []),
+      rest(`gestor_vendas?email=eq.${em}&criado_em=gte.${desde14}&select=estado&limit=1000`).catch(() => []),
+    ]);
+    return minhaConta(rows || [], await produtos(), { acoes: acoes || [], vendas: vendas || [] });
   }
   if (nome === "o_que_anunciar") {
     const r = escolherAnunciar(await produtos(), await comunidade(), args || {}, rg);
