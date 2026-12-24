@@ -591,6 +591,48 @@ export function minhaConta(rows: any[], produtos: any[], extra: { acoes?: any[];
   };
 }
 
+// ---------- Escalar pro próximo país pela IA (ideias 76, 109 e 128 levadas pra minha_conta) ----------
+// Campanha que vende dentro da meta ganha o próximo país Tier 1 onde o produto ainda não roda: quem testou e lucrou
+// vem antes, prejuízo vai pro fim, e o mês que vem (mesmo mês do ano passado) pesa a folga de busca por anunciante.
+export function proximoPaisIA(p: any, ativos: string[], comu: any[], mp: any, hoje = new Date()) {
+  const pay = +p.payout || 0, ord = (R: any) => !R ? 1 : R.k === "lucra" ? 0 : R.k === "empata" ? 1 : 2;
+  const L = TIER1.filter((cc) => !ativos.includes(cc)).map((cc) => {
+    const v = p.paises && p.paises[cc]; if (!Array.isArray(v) || v[1] == null || !(+v[0] > 0)) return null;
+    const z = saltoProxMes(mp, cc, hoje);
+    const lr = lucroRealDe((comu || []).filter((x: any) => +x.produto_id === +p.id && ok(x.pais).trim() === cc), pay);
+    return { cc, per: (+v[0] || 0) / ((+v[1] || 0) + 1) * pesoSazon(z), z, lr, busca: +v[0] || 0, anunciantes: +v[1] || 0 };
+  }).filter(Boolean) as any[];
+  L.sort((a, b) => ord(a.lr) - ord(b.lr) || b.per - a.per);
+  return L[0] || null;
+}
+export function escalarConta(res: any, produtos: any[], comu: any[], mpDe: Record<string, any>, hoje = new Date()) {
+  if (!res || !res.ligada) return res;
+  const ativos: Record<string, string[]> = {};
+  for (const c of res.campanhas || []) {
+    const p = produtoDaCampanha(c.campanha, produtos), cc = paisDaCampanha(c.campanha);
+    if (p && cc && c.veredito !== "pausada") (ativos[p.id] ||= []).push(cc);
+  }
+  const extra: string[] = [];
+  for (const c of res.campanhas || []) {
+    if (!["segurar", "subir_orcamento"].includes(c.veredito) || !(c.vendas_google >= 2)) continue;
+    const p = produtoDaCampanha(c.campanha, produtos); if (!p || /google/i.test(ok((Array.isArray(p.ofertas) ? p.ofertas[0] || {} : {}).restricoes))) continue;
+    const cc0 = paisDaCampanha(c.campanha), at = [...new Set([...(ativos[p.id] || []), ...(cc0 ? [cc0] : [])])];
+    const x = proximoPaisIA(p, at, comu, mpDe[p.id], hoje); if (!x) continue;
+    const em = EM_PAIS[x.cc] || `em ${NOME_PAIS[x.cc] || x.cc}`;
+    let t = `Dá pra levar ${p.nome} ${em}: ${fmtN(x.busca)} buscas por mês pra ${fmtN(x.anunciantes)} ${x.anunciantes === 1 ? "anunciante" : "anunciantes"}.`;
+    if (x.lr) t += ` Quem testou lá: cada venda saiu por US$ ${usdN(x.lr.cpa)} pra comissão de US$ ${usdN(x.lr.pay)}${x.lr.k === "lucra" ? ", sobra lucro com folga" : x.lr.k === "empata" ? ", lucra pouco" : ", deu prejuízo: só leva com página e anúncio melhores que a média"}.`;
+    if (x.z && Math.abs(x.z.pct) >= 25) t += x.z.pct > 0 ? ` No ano passado a procura lá subiu ${x.z.pct}% de ${x.z.de} pra ${x.z.para}: bom momento pra entrar.` : ` No ano passado a procura lá caiu ${-x.z.pct}% de ${x.z.de} pra ${x.z.para}: se der, espera o mês seguinte.`;
+    t += ` A ferramenta montar_campanha com pais ${x.cc} devolve a campanha pronta no idioma de lá.`;
+    c.escalar_para = { pais: NOME_PAIS[x.cc] || x.cc, codigo: x.cc, o_que_fazer: t };
+    if (extra.length < 2 && !extra.some((e) => e.startsWith(p.nome))) extra.push(`${p.nome}: ${t}`);
+  }
+  if (extra.length) {
+    const nada = res.ordem_do_dia.length === 1 && /^Nada pra mexer/.test(res.ordem_do_dia[0]);
+    res.ordem_do_dia = (nada ? [] : res.ordem_do_dia).concat(extra).slice(0, 4);
+  }
+  return res;
+}
+
 // ---------- MCP (JSON-RPC 2.0, Streamable HTTP sem stream: cada POST tem uma resposta JSON) ----------
 export const VERSOES = ["2025-06-18", "2025-03-26", "2024-11-05"];
 export const FERRAMENTAS = [

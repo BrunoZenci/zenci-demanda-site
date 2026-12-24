@@ -14,7 +14,7 @@
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
 // o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
 import {
-  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
+  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
 import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
@@ -152,7 +152,13 @@ async function chamar(nome: string, args: any, email: string) {
       rest(`gestor_acoes?email=eq.${em}&criado_em=gte.${desde14}&select=estado&limit=500`).catch(() => []),
       rest(`gestor_vendas?email=eq.${em}&criado_em=gte.${desde14}&select=estado&limit=1000`).catch(() => []),
     ]);
-    return minhaConta(rows || [], await produtos(), { acoes: acoes || [], vendas: vendas || [], comu: await comunidade() });   // 133: régua pela conversão real
+    const P = await produtos(), CM = await comunidade();
+    const res: any = minhaConta(rows || [], P, { acoes: acoes || [], vendas: vendas || [], comu: CM });   // 133: régua pela conversão real
+    // ideia 134: campanha que vende dentro da meta ganha o próximo país (lucro real de quem testou + mês que vem)
+    const ids = [...new Set((res.campanhas || []).filter((c: any) => ["segurar", "subir_orcamento"].includes(c.veredito)).map((c: any) => +(produtoDaCampanha(c.campanha, P) || {}).id).filter((n: number) => Number.isFinite(n)))];
+    let mpDe: Record<string, any> = {};
+    if (ids.length) { try { for (const x of (await rest(`produtos?id=in.(${ids.join(",")})&select=id,mensal_paises`)) || []) mpDe[x.id] = x.mensal_paises; } catch (_) { mpDe = {}; } }
+    return escalarConta(res, P, CM, mpDe);
   }
   if (nome === "o_que_anunciar") {
     const r = escolherAnunciar(await produtos(), await comunidade(), args || {}, rg);
