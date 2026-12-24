@@ -58,13 +58,13 @@ export function motivoBolso(c,b=bolso()){
   const f=c.bolso||cabe(c,b);if(!f)return null;
   const pct=Math.round(f.chance*100),cl=f.cliques!=null?` dá uns ${fmt(f.cliques)} cliques a ~${us(c.cpc)}`:'';
   const base=f.real
-    ?`quem testou ${f.ass?`(${fmt(f.ass)} assinantes) `:''}pagou ~${us(f.custo)} (${reais(f.custo,b)}) por venda nesse país`
-    :`quando o produto dá lucro, a venda sai por até ${us(f.custo)} (${reais(f.custo,b)}), 60% da comissão`;
+    ?`Quem testou ${f.ass?`(${fmt(f.ass)} assinantes) `:''}pagou ~${us(f.custo)} (${reais(f.custo,b)}) por venda nesse país`
+    :`Quando o produto dá lucro, a venda sai por até ${us(f.custo)} (${reais(f.custo,b)}), 60% da comissão`;
   const fim=f.k==='cabe'?`a conta dá uns ${pct}% de chance de a 1ª venda aparecer dentro desse dinheiro.`
     :f.k==='aperta'?`a chance de a 1ª venda aparecer dentro desse dinheiro fica em uns ${pct}%: dá, mas é apertado.`
     :f.cliques!=null&&f.cliques<MIN_CLIQUES?`são poucos cliques pra o teste dizer alguma coisa.`
     :`a chance de a 1ª venda aparecer dentro desse dinheiro é só de uns ${pct}%: guarda esse pra quando tiver mais.`;
-  return[f.k==='nao'?'a':f.k==='aperta'?'i':'b',`Cabe no teu bolso: com ${'R$ '+fmt(b.reais)} (~${us(b.usd)})${cl}. Como ${base}, ${fim}`];
+  return[f.k==='nao'?'a':f.k==='aperta'?'i':'b',`Cabe no teu bolso: com ${'R$ '+fmt(b.reais)} (~${us(b.usd)})${cl}. ${base}, então ${fim}`];
 }
 
 // verba do plano: o dinheiro todo em 7 dias (orçamento diário em reais pra conta em real)
@@ -79,3 +79,27 @@ export function bolsoH(b=bolso(),esc=s=>s){
     <label class="agcot">US$ 1 = R$ <input id="agCot" type="number" inputmode="decimal" min="1" step="0.01" value="${b.cot.toFixed(2)}" aria-label="Cotação do dólar em reais"></label>
     <small id="agBolsoN">${b.ativo?esc(`A escolha mostra primeiro onde a 1ª venda cabe nesse dinheiro (~US$ ${usd(b.usd)}), gasto em ${DIAS} dias. Apaga o valor pra ver sem limite.`):'Sem limite: a escolha é a de quem já tem verba. Põe o valor pra ver só o que cabe.'}</small></div>`;
 }
+
+// Só as palavras do comprador (ideia 148): com pouco dinheiro, 14 palavras em [exata] e "frase" dividem uns 40 a
+// 80 cliques entre curioso, quem pergunta se é golpe e quem quer o ingrediente. O dinheiro todo vai em 3 a 5
+// palavras de quem já está decidindo a compra (nome + review, price, buy, where to buy, discount), só em [exata].
+export const POUCA=150;   // US$ do teste inteiro: abaixo disso, só as palavras do comprador
+export const poucaVerba=(b=bolso())=>!!b.ativo&&b.usd>0&&b.usd<POUCA;
+export const poucaDia=dia=>+dia>0&&dia*DIAS<POUCA;
+// em inglês e nas 5 línguas da página (as de js/idioma/palavras.js)
+const COMPRA=/\b(buy|order|price|prices|pricing|cost|discount|coupon|promo|deals?|where to buy|bottles?|kaufen|preis|precio|comprar|prix|acheter|prezzo|preço)\b/,
+  REVIEW=/\b(reviews?|legit|worth it|does .+ work|honest|erfahrungen|test|bewertung|opiniones|funciona|avis|efficace|recensioni|opinioni|funziona|opiniões)\b/,
+  FORA=/\b(official|oficial|offiziell|officiel|ufficiale|ingredients?|ingredientes|inhaltsstoffe|composition|ingredienti|side effects?|scam|complaints?|reddit|free|gratis|grátis|kostenlos|gratuit|amazon|walmart|what is|how to|login|refund|cancel|fda|recipe|diy)\b/;
+// mantém a ordem de quem chegou (a mais buscada primeiro); "review" sempre entra e vem primeiro
+export function soComprador(L,puro,max=5){
+  const lim=k=>String(k||'').toLowerCase().trim(),vistas=new Set(),cmp=[],rev=[];
+  for(const k0 of L){const k=lim(k0);if(!k||vistas.has(k)||!k.includes(puro)||FORA.test(k))continue;vistas.add(k);
+    if(COMPRA.test(k))cmp.push(k);else if(REVIEW.test(k))rev.push(k)}
+  const r1=`${puro} review`,fora1=rev.filter(k=>k!==r1);
+  const out=[r1,...cmp.slice(0,max-2),...fora1.slice(0,1)];
+  for(const k of[...cmp,...fora1])if(out.length<max&&!out.includes(k))out.push(k);
+  return[...new Set(out)].slice(0,max);
+}
+export const SO_EXATA_TXT='Com pouco dinheiro, cada clique vai pra quem buscou exatamente isso: nada de [frase] nem ampla, que levam o anúncio pra curioso, golpe e ingrediente.';
+// tira as linhas de "frase" do arquivo do Editor (o kit monta [exata] e "frase" pra cada palavra)
+export const soExata=csv=>String(csv).split('\r\n').filter(l=>!/\tPhrase(\t|$)/.test(l)).join('\r\n');
