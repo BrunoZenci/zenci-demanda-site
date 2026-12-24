@@ -14,7 +14,7 @@
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
 // o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
 import {
-  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, escondidoConta, duplicadasConta, cortesConta, bloqueiosConta, quedasConta, precoErradoConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
+  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, escalarConta, termosConta, escondidoConta, duplicadasConta, cortesConta, bloqueiosConta, quedasConta, precoErradoConta, linkPaginaConta, produtoDaCampanha, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
 import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
@@ -198,6 +198,15 @@ async function chamar(nome: string, args: any, email: string) {
           if (PE.length) res.anuncio_que_nao_bate_com_a_pagina = { o_que_e: "Títulos e descrições dos teus anúncios (o Script manda) que dizem um preço, uma garantia ou um desconto que a página do produtor não mostra. O Google reprova oferta que a página não confirma, e quem clica esperando um preço e vê outro não compra. Conferido com a página do produtor que o robô leu; se você ajustou o preço à mão no ZenSpy ou o produtor mudou depois, confere na página antes. No painel, com o Piloto ligado, a correção vai pra conta em um toque.", anuncios: PE };
         }
       } catch (_) { /* sem textos ou fichas: segue sem */ }
+    }
+    // ideia 144: o botão da página no ar paga outra pessoa (página que o Script v26 manda, gestor_paginas)
+    if (res.ligada) {
+      try {
+        const pg = await rest(`gestor_paginas?email=eq.${em}&select=url,html,campanhas&limit=20`);
+        const nick = typeof (args || {}).apelido_clickbank === "string" ? String(args.apelido_clickbank).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40) : "";
+        const LP = linkPaginaConta(pg || [], P, nick);
+        if (LP.length) res.link_da_pagina_que_paga_outra_pessoa = { o_que_e: `Os links de compra das tuas páginas no ar (o Script manda uma cópia da página que cada campanha abre), conferidos pra ver se a venda cai na tua conta${nick ? ` e se o hoplink usa o apelido ${nick}` : ". Diga o teu apelido da ClickBank pra conferir também os hoplinks"}. Página copiada de outro afiliado, modelo comprado ou site invadido costumam trocar o ID sem você ver: o Google cobra o clique e a comissão vai pra outra conta. Confere com uma compra de teste depois de corrigir.`, paginas: LP };
+      } catch (_) { /* sem páginas: segue sem */ }
     }
     // ideia 140: o que só gasta (país de fora, aparelho, horário, rede), das linhas que o Script já manda (a função troca
     // essas linhas inteiras a cada envio, então são sempre o retrato mais novo)

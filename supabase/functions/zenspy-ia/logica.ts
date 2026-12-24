@@ -919,6 +919,111 @@ export function precoErradoConta(tit: any[], produtos: any[], fichaDe: Record<st
   return [...G.values()].sort((a, b) => b.imp - a.imp).slice(0, 4).map(({ imp, ...g }) => ({ ...g, impressoes_30_dias: imp }));
 }
 
+// ideia 144: o botão da página no ar paga outra pessoa, pela IA. A mesma conferência do painel (js/linkpagina.js,
+// ideia 116), com a página que o Script v26 manda (gestor_paginas, ideia 112): link de compra encurtado (perde o código
+// do clique), texto de exemplo esquecido (TEUAPELIDO), hoplink da ClickBank sem apelido ou com apelido diferente do que
+// o assinante disse, formulário de pedido sem afiliado, botão pra página do produtor sem ID, apelidos diferentes entre
+// as páginas e página sem nada que leve o gclid. O link salvo no ZenSpy fica no navegador do assinante, então aqui o
+// apelido só confere quando ele diz qual é (argumento apelido_clickbank). Só lê.
+const ENCURTA_L = /^(bit\.ly|tinyurl\.com|cutt\.ly|t\.co|ow\.ly|is\.gd|rebrand\.ly|shorturl\.at|rb\.gy|tiny\.cc|buff\.ly|s\.id|v\.gd)$/i;
+const MARCA_L = /^(teu_?apelido|seu_?apelido|apelido|your_?(nick|nickname|id|affiliate|aff|name)|affiliate_?id|aff_?id|nick|nickname|x{3,})$/i;
+const REDE_L: [RegExp, string][] = [[/(^|\.)clickbank\.net$|(^|\.)clkbank\.com$/, "ClickBank"], [/(^|\.)buygoods\.com$/, "BuyGoods"], [/(^|\.)maxweb\.com$|(^|\.)mxweb\.com$/, "MaxWeb"],
+  [/(^|\.)digistore24\.com$/, "Digistore24"], [/(^|\.)smartadv\.com$|(^|\.)smartadvertising\.com$/, "SmartAdv"], [/(^|\.)mediascalers\.com$/, "MediaScalers"]];
+const redeL = (h: string) => { for (const [re, r] of REDE_L) if (re.test(h)) return r; return ""; };
+const hostL = (u: string) => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ""); } catch (_) { return ""; } };
+const domL = (h: string) => String(h || "").split(".").slice(-2).join(".");
+const curtoL = (u: string) => { try { const x = new URL(u); return (x.hostname.replace(/^www\./, "") + x.pathname).replace(/\/$/, "").slice(0, 60); } catch (_) { return String(u).slice(0, 60); } };
+const entL = (s: string) => String(s).replace(/&amp;/gi, "&").replace(/&#0*38;/g, "&").replace(/&#x0*26;/gi, "&");
+const ALVO_L = [/\b(?:href|action|data-(?:href|url|link))\s*=\s*["']\s*(https?:\/\/[^"'\s<>]+)/gi, /(?:location(?:\.href)?\s*=|location\.(?:assign|replace)\(|window\.open\()\s*["'](https?:\/\/[^"'\s<>]+)/gi];
+export function linksDaPaginaL(html: any) {
+  const L = new Set<string>(), t = String(html || "").slice(0, 200000);
+  for (const re of ALVO_L) for (const m of t.matchAll(re)) {
+    let u = entL(m[1]).replace(/[.,;]+$/, "");
+    try { u = new URL(u).href; } catch (_) { continue; }
+    L.add(u);
+  }
+  return [...L];
+}
+function apelidoHopL(u: string) {
+  let x: URL; try { x = new URL(u); } catch (_) { return ""; }
+  const a = x.searchParams.get("affiliate"); if (a) return a.toLowerCase();
+  const p = x.hostname.toLowerCase().split("."); return p.length >= 5 ? p[p.length - 5] : "";
+}
+function exemploL(u: string) {
+  let t = u; try { t = decodeURIComponent(u); } catch (_) { /* fica */ }
+  if (/[{}\[\]]/.test(t) && !/\{(gclid|gbraid|wbraid|lpurl)\}/i.test(t)) return true;
+  let x: URL; try { x = new URL(u); } catch (_) { return false; }
+  return [...x.hostname.split("."), ...x.pathname.split("/"), ...x.searchParams.values()].some((s) => { try { s = decodeURIComponent(s); } catch (_) { /* fica */ } return MARCA_L.test(String(s).trim()); });
+}
+function semGclidL(html: string, url: string) {
+  const t = String(html || ""); if (/gclid|gbraid|wbraid|_gcl_|gclsrc/i.test(t)) return false;
+  const h = hostL(url);
+  for (const m of t.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)) { const s = entL(m[1]); if (!/^https?:|^\/\//i.test(s) || domL(hostL(s.replace(/^\/\//, "https://"))) === domL(h)) return false; }
+  return true;
+}
+// um link de compra -> problemas [{k, nivel: r (perde a venda) | a (aviso), ...}]
+export function conferirLinkL(u: string, nick: string, prod: string[]) {
+  const h = hostL(u), A: any[] = []; if (!h) return A;
+  const r = redeL(h), P = new Set(prod.map(domL));
+  if (ENCURTA_L.test(h)) return [{ k: "encurta", nivel: "r", link: curtoL(u) }];
+  if (!r && !P.has(domL(h))) return A;
+  if (exemploL(u)) return [{ k: "exemplo", nivel: "r", link: curtoL(u) }];
+  if (r === "ClickBank") {
+    if (/(^|\.)hop\.clickbank\.net$/.test(h)) {
+      const a = apelidoHopL(u);
+      if (!a) A.push({ k: "semid", nivel: "r", link: curtoL(u) });
+      else if (nick && a !== nick) A.push({ k: "outroid", nivel: "r", apelido: a, link: curtoL(u) });
+      return A;
+    }
+    if (/(^|\.)pay\.clickbank\.net$/.test(h)) { let x: URL | null = null; try { x = new URL(u); } catch (_) { /* fica */ }
+      if (x && !x.searchParams.get("affiliate")) A.push({ k: "semid", nivel: "r", link: curtoL(u) }); return A; }
+  }
+  if (!r && P.has(domL(h))) { let x: URL | null = null; try { x = new URL(u); } catch (_) { /* fica */ }
+    if (x && !x.search && !/\/(aff|ref|go|redir|track|r|order|checkout|buy)\b/i.test(x.pathname) && !/\.(css|js|png|jpe?g|gif|webp|svg|ico|woff2?|pdf)$/i.test(x.pathname)) A.push({ k: "produtor", nivel: "r", link: curtoL(u) }); }
+  return A;
+}
+const FRASE_L: Record<string, (x: any) => string> = {
+  encurta: (x) => `o link de compra ${x.link} é encurtado: o código do clique (gclid) e às vezes o teu ID se perdem no caminho. Troca pelo link de afiliado completo.`,
+  exemplo: (x) => `o link ${x.link} ainda tem o texto de exemplo do modelo no lugar do teu ID: a venda não é tua.`,
+  semid: (x) => `o botão vai pra ${x.link} sem ID de afiliado: a venda não cai na tua conta.`,
+  outroid: (x) => `o hoplink usa o apelido "${x.apelido}", que não é o teu: a comissão vai pra outra pessoa.`,
+  produtor: (x) => `um botão vai direto pra página do produtor (${x.link}) sem o teu ID.`,
+  gclid: () => "nada no código leva o gclid pro link de afiliado: a venda não volta pro Google pelo postback.",
+  varios: (x) => `as tuas páginas usam apelidos diferentes da ClickBank (${x.apelidos.join(", ")}): confere qual é o teu.`,
+};
+// pags: linhas de gestor_paginas (url, html, campanhas); nick: apelido da ClickBank que o assinante disse
+export function linkPaginaConta(pags: any[], produtos: any[], nick = "") {
+  nick = String(nick || "").trim().toLowerCase();
+  const out: any[] = [], hops = new Map<string, string[]>();
+  for (const p of pags || []) {
+    if (!p || !p.url || !p.html) continue;
+    const camp = String(p.campanhas || "").split(", ").filter(Boolean);
+    const prodObj = camp.map((c) => produtoDaCampanha(c, produtos)).find((x) => x) || null;
+    const prod = prodObj ? sitesProdutor(prodObj) : [];
+    const self = domL(hostL(p.url)), L = linksDaPaginaL(p.html).filter((u) => domL(hostL(u)) !== self);
+    const A: any[] = [], vist = new Set<string>(); let rede = 0, bom = 0;
+    for (const u of L) {
+      const h = hostL(u); if (redeL(h)) rede++;
+      if (/(^|\.)hop\.clickbank\.net$/.test(h)) { const a = apelidoHopL(u); if (a && !MARCA_L.test(a)) { if (!hops.has(a)) hops.set(a, []); hops.get(a)!.push(p.url); } }
+      const X = conferirLinkL(u, nick, prod);
+      if (!X.length && (redeL(h) || new Set(prod.map(domL)).has(domL(h)))) bom++;
+      for (const x of X) { const c = x.k + "|" + (x.link || "") + "|" + (x.apelido || ""); if (!vist.has(c)) { vist.add(c); A.push(x); } }
+    }
+    for (const x of A) if (x.k === "produtor" && bom) x.nivel = "a";
+    if (rede && semGclidL(p.html, p.url)) A.push({ k: "gclid", nivel: "a" });
+    out.push({ pagina: curtoL(String(p.url)), campanhas: camp.slice(0, 3), produto: prodObj ? prodObj.nome : null, A });
+  }
+  if (!nick && hops.size > 1) {
+    const ns = [...hops.keys()];
+    for (const o of out) if (ns.some((a) => hops.get(a)!.some((u) => curtoL(u) === o.pagina))) o.A.push({ k: "varios", nivel: "a", apelidos: ns.slice(0, 4) });
+  }
+  return out.filter((o) => o.A.length)
+    .sort((a, b) => b.A.filter((x: any) => x.nivel === "r").length - a.A.filter((x: any) => x.nivel === "r").length).slice(0, 4)
+    .map((o) => ({ pagina: o.pagina, campanhas: o.campanhas, produto: o.produto,
+      perde_a_venda: o.A.filter((x: any) => x.nivel === "r").map((x: any) => FRASE_L[x.k](x)),
+      avisos: o.A.filter((x: any) => x.nivel === "a").map((x: any) => x.k === "produtor" ? `um botão vai direto pra página do produtor (${x.link}) sem o teu ID; os outros botões estão certos.` : FRASE_L[x.k](x)) }));
+}
+
 // ideia 140: o que só gasta, pela IA. As mesmas réguas do painel (js/forapais.js, aparelho.js, horario.js, redes.js),
 // lidas das linhas que o Script já manda (rel geo, dev, hor, net; a linha mais nova de cada campanha vale): gente fora do
 // país (5%+ do gasto e 3+ cliques), aparelho sem venda (30+ cliques ou 1/4 do gasto) com os outros vendendo 3+, faixa do
@@ -1039,8 +1144,8 @@ export const FERRAMENTAS = [
   {
     name: "minha_conta",
     title: "Minha conta do Google Ads",
-    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas, o que só gasta (gente fora do país, aparelho, horário, parceiros ou Display) a negativa que bloqueia uma palavra ou uma busca que vendeu a campanha que vendia e caiu, com onde olhar, e o anúncio que diz um preço ou uma garantia que a página do produtor não mostra. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas, o que só gasta (gente fora do país, aparelho, horário, parceiros ou Display) a negativa que bloqueia uma palavra ou uma busca que vendeu a campanha que vendia e caiu, com onde olhar, o anúncio que diz um preço ou uma garantia que a página do produtor não mostra, e o botão da página no ar que manda a venda pra outra pessoa. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
+    inputSchema: { type: "object", properties: { apelido_clickbank: { type: "string", description: "Opcional: o apelido (nickname) do assinante na ClickBank, pra conferir se os hoplinks das páginas no ar são dele." } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
 ];
