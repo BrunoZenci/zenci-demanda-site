@@ -106,3 +106,14 @@ export function motivoMarca(R,cc){
   const lv=R.livres.filter(x=>x!==p.cc).slice(0,3);
   return `O produtor anuncia a própria marca ${emPais(p.cc)}${p.novo?' (começou na última coleta)':`: apareceu em ${p.ap} de ${p.tot} ${pl(p.tot,'olhada')}${p.topo?`, em 1º em ${p.topo}`:''}`}. O clique na marca sai mais caro e muito produtor que anuncia proíbe afiliado nela: confere a regra dele antes de montar${lv.length?`. Onde ele não apareceu: ${lv.map(cname).join(', ')}`:''}.`;
 }
+
+// ideia 124: na faixa da conta, o produto que roda num país onde o dono do produto disputa a busca da marca.
+// itens: [{n, cc, R, ja}] (R = brigaMarca(n); ja = países onde o produto já tem campanha). Até 3 linhas; diz onde ele não apareceu (pra onde levar o teste).
+export function marcaContaH(itens,{ex=false}={}){
+  const vistos=new Set();
+  const L=(itens||[]).map(x=>({...x,p:disputaNoPais(x.R,x.cc)})).filter(x=>{const k=x.n+'|'+(x.p&&x.p.cc);if(!x.p||vistos.has(k))return false;vistos.add(k);return true}).slice(0,3);
+  if(!L.length)return'';
+  const li=({n,R,p,ja=[]})=>{const lv=R.livres.filter(c=>c!==p.cc&&!ja.includes(c)).slice(0,3);
+    return`<li><b>${esc(n)} ${esc(emPais(p.cc))}</b>: ${p.novo?'o produtor <b>começou a anunciar a marca</b> na última coleta':`o produtor anuncia a marca (apareceu em ${p.ap} de ${p.tot} ${pl(p.tot,'olhada')}${p.topo?`, em 1º em ${p.topo}`:''})`}.${lv.length?` Onde ele não apareceu: ${lv.map(c=>esc(cname(c))).join(', ')}.`:''}</li>`};
+  return`<div class="ggeob pmarca"><p><b>🏷️ O dono do produto disputa a tua busca</b></p><ul>${L.map(li).join('')}</ul><p class="cnote">Com ele no leilão, o clique na marca tende a subir. Confere na página de afiliados dele se ele deixa afiliado anunciar no nome do produto: se proíbe, a comissão pode ser cortada, e o mais seguro é pausar ali e levar o teste pro país onde ele não aparece. Visto pelo site do produtor nos anúncios que o robô coletou${ex?' (exemplo)':''}; o robô olha poucas vezes por semana.</p></div>`;
+}

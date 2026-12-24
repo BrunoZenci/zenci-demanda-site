@@ -11,8 +11,8 @@
 import {S} from './state.js';
 import {esc,fmt,load,save,toast,cname} from './util.js';
 import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=58';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam,guardarCom} from './piloto.js?v=140';
-import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=34';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam,guardarCom} from './piloto.js?v=141';
+import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=35';
 import {leituraParcela} from './parcela.js?v=31';
 import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,geoLigado,horLigado,rasLigado,netLigado,qsLigado,titLigado,apaLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=32';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=3';
@@ -28,18 +28,19 @@ import {lerTitulos,titulosH,demoTitulos,trocas,acaoTitulo,scriptTitulo} from './
 import {lerRastreio,rastreioH,demoRastreio} from './rastreio.js?v=13';
 import {lerParadas,paradasH,demoParadas} from './naoaparece.js?v=1';
 import {irmaosDe,irmaosH} from './irmao.js?v=1';
-import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=24';
+import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=25';
 import {lerQuedas,quedasH,demoQuedas} from './caiuconta.js?v=2';
 import {lerPrecoErrado,precoErradoH,acaoPreco,dadosProduto,demoPreco,scriptFixado} from './precoanuncio.js?v=8';
 import {carregarFicha} from './pagina.js?v=46';
 import {lerValor,valorH,demoValor} from './lancevalor.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {delta} from './stats.js?v=14';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=45';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=46';
 import {aprendizado} from './levar.js?v=40';
-import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=38';
+import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=39';
 import {comuContaDe,comuContaH,acaoComuNeg,acaoComuPal,ehComu} from './comuconta.js?v=1';
 import {lerGanchos,ganchosH,acaoGancho,paisDoNome,demoGanchosAds} from './ganchos.js?v=2';
+import {brigaMarca,marcaContaH} from './produtormarca.js?v=1';
 import {dadosExtra} from './api.js?v=18';
 import {lerBloqueios,bloqueiosH,demoBloqueios} from './negbloqueia.js?v=1';
 import {lerExtensoes,extensoesH,acaoFrases,acaoPrecos,scriptFrases,demoExtensoes,precosDaPagina,demoPaginaPrecos} from './extconta.js?v=1';
@@ -47,8 +48,8 @@ import {brutasDe as negComuDe,palavrasBrutasDe as palComuDe,carregarNegComu} fro
 import {nomesDoRadar} from './outros.js?v=1';
 import {subirLigado,scriptCria} from './subirconta.js?v=30';
 import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=30';
-import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=26';
-import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=25';
+import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=27';
+import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=26';
 import {pagLigado,carregarPaginas,lerPaginas,radarVivoH,demoPaginas} from './radarvivo.js?v=1';
 import {lerPaginaProdutor,paginaProdutorH,demoDefasada} from './paginaprodutor.js?v=5';
 import {lerLinkPagina,linkPaginaH,demoLinkPagina,NICK_DEMO} from './linkpagina.js?v=3';
@@ -458,6 +459,8 @@ export function contaH(C,nomes,{ex=false}={}){
   // vendia e caiu, avisado sozinho (ideia 93): campanha de produto que vendia e caiu nos 3 últimos dias
   const cai=quedasH(lerQuedas(C.rows,c=>produtoDaCampanha(c,nomes),n=>({ck:checkoutTroca(n),prc:precoTroca(n),ads:delta(n)})),{ex});
   const qs=qsLigado()?qualidadeH(lerQualidade(C.rows),{ex}):'';
+  // o dono do produto disputa a busca da marca no país da campanha (ideia 124); o histórico é lido pelo O que anunciar agora
+  let pmc='';try{pmc=marcaContaH(L.prods.flatMap(P=>{const R=brigaMarca(P.n);if(!R)return[];const c0=gd(P.n).cc||paisDaCampanha(P.n),ccs=[...new Set(P.camps.map(c=>paisDoNome(c)||c0).filter(Boolean))];return ccs.map(cc=>({n:P.n,cc,R,ja:ccs}))}),{ex})}catch(e){pmc=''}
   TIT=titLigado()?lerTitulos(C.rows).slice(0,4).map(g=>{const n=produtoDaCampanha(g.campanha,nomes);return{...g,sug:trocas(g,n&&n!=='-'?titulos(n):null)}}):[];
   const tf=titLigado()?titulosH(TIT,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptTitulo(C.rows),acoes:acoesDe(),est:estadoH}):'';
   // preço ou garantia do anúncio que não bate com a página (ideia 98): textos do Script contra a ficha do produtor
@@ -477,7 +480,7 @@ export function contaH(C,nomes,{ex=false}={}){
   const gan=titLigado()?ganchosH(GAN,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptTitulo(C.rows),acoes:acoesDe(),est:estadoH}):'';
   const pre=titLigado()?precoErradoH(PRE,{ex,aplica:pilotoLigado(),podeAplicar:ex||scriptTitulo(C.rows),fixado:ex||scriptFixado(C.rows),acoes:acoesDe(),est:estadoH}):'';
   return`<div class="gfaixa gconta"><p class="agkick">📡 Tua conta do Google Ads${ex?' (exemplo)':''} <small>${L.em?`lida ${esc(hora(L.em))}`:''}</small></p>
-  ${apa}${ras}${pol}${fun}${rpv}${lpg}${ppr}${cai}${geo}${dev}${hor}${net}${qs}${cre}${val}${ore}${pre}${gan}${tf}${mud}${nbl}${ext}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
+  ${apa}${ras}${pol}${fun}${rpv}${lpg}${ppr}${cai}${pmc}${geo}${dev}${hor}${net}${qs}${cre}${val}${ore}${pre}${gan}${tf}${mud}${nbl}${ext}<p class="gctit"><b>${esc(tit)}</b></p>${ont}${aviso}
   ${itens.length?`<ul>${itens.map(x=>linhaProduto(x,ex)).join('')}</ul>`:''}
   ${irm}
   ${L.soltas.length?`<ul class="gsoltas">${L.soltas.slice(0,3).map(c=>soltaH(c,nomes,L.moeda)).join('')}</ul>`:''}

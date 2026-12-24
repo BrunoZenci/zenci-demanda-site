@@ -4,7 +4,7 @@
 // no grupo de anúncios onde ele mais vendeu. Assim o termo ganha lance e relatório próprios e não depende mais da
 // correspondência ampla ou do AI Max achar ele de novo. Termo que cita outro produto do radar fica de fora.
 // Fonte: searchengineland.com/auditing-optimizing-google-ads-limited-data-461528 e ajuda do Google Ads answer/2453972.
-import {termosQueVenderam} from './piloto.js?v=140';
+import {termosQueVenderam} from './piloto.js?v=141';
 
 export const MARCA='Termos que venderam';
 export const ehBons=a=>String(a&&a.texto||'').startsWith(MARCA);

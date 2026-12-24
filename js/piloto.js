@@ -16,19 +16,19 @@ import {lerCsv,numero} from './conversoes.js?v=31';
 import {linkOk,campoRede,idiomaInicial,duvidasOk,duvRotulo,duvLinha} from './pagina.js?v=46';
 import {checarLink,linkH,erroLink} from './link.js?v=1';
 import {nomeKw,intencao,titulos} from './kit.js?v=58';
-import {CPA_PCT} from './plano.js?v=38';
+import {CPA_PCT} from './plano.js?v=39';
 import {stats,veredito,proibeGoogle,delta} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
-import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance,proximoPais} from './gestor.js?v=34';
+import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance,proximoPais} from './gestor.js?v=35';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
 import {contaDoProduto} from './contas.js?v=60';
 import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
-import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=28';
+import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=29';
 import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=34';
 import {lerLog,leituraLog,ipsH} from './ipruim.js?v=1';
-import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=89';
+import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=91';
 import {naoAparece,apareceH} from './aparece.js?v=1';
 import {porQueCaiu,caiuH} from './caiu.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
@@ -716,7 +716,7 @@ export function ligarPiloto(opts={}){
   box.addEventListener('click',e=>{
     const n=S.aberto;if(!n)return;
     if(e.target.closest('#pPack')){pacote(n);return}
-    if(e.target.closest('#pGera')){import('./contaauto.js?v=55').then(m=>m.gerarECopiar()).catch(()=>toast('Não consegui gerar agora. Tenta de novo.'));return}
+    if(e.target.closest('#pGera')){import('./contaauto.js?v=56').then(m=>m.gerarECopiar()).catch(()=>toast('Não consegui gerar agora. Tenta de novo.'));return}
     const pp=e.target.closest('[data-proxpais]');if(pp&&opts.frase){if(ALVOS.includes(pp.dataset.proxpais))opts.frase(`${n} ${cname(pp.dataset.proxpais)}`);return}
     const trb=e.target.closest('[data-tr]');if(trb){const a=trb.dataset.tr;
       if(a==='start')tr=treinoNovo();else if(a==='next')tr=tr&&seguir(tr);else if(tr&&a.startsWith('op:'))tr=responder(tr,a.slice(3),decidir);

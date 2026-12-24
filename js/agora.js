@@ -11,14 +11,14 @@ import {candidatos,palavras} from './frase.js?v=84';
 import {pctTxt} from './stats.js?v=14';
 import {satDe} from './saturacao.js?v=11';
 import {prodDe,fraseMud} from './produtor.js?v=3';
-import {provaDe} from './testes.js?v=26';
+import {provaDe} from './testes.js?v=27';
 import {resultadosDe,carregarComunidade} from './comunidade.js?v=1';
 import {convRede} from './carrinho.js?v=1';
 import {temAprov,aprovEm} from './oculto.js?v=2';
 import {marcaDe} from './marca.js?v=3';
 import {caixaGerenteH} from './gerente.js?v=1';
-import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=34';
-import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache,lerConta,produtoDaCampanha} from './contaauto.js?v=55';
+import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=35';
+import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache,lerConta,produtoDaCampanha} from './contaauto.js?v=56';
 import {lucroReal,pesoLucro} from './lancereal.js?v=5';
 import {comparar,versusContaH,DEMO_CONTA} from './versusconta.js?v=3';
 import {resultadosDaConta,enviarComuAuto,comuAutoH,comuAutoLigada,mudarComuAuto,demoComuAuto} from './comuauto.js?v=2';
@@ -198,7 +198,7 @@ export function renderAgora(){
     <p class="agnota">“Mais chance” não é venda garantida: é a leitura dos dados de fora (busca, anúncios, rede). O que decide é o teu teste, com a régua de pausa. Anúncio sem promessa de cura ou de resultado, dentro das regras do Google.</p>`;
   el.hidden=false;
   // ideia 123: lê onde o produtor anuncia a marca nos candidatos do topo; redesenha se mudar a escolha
-  if(R.cands&&R.cands.length)lerMarcas(R.cands,dadosExtra,{demo:S.demo,meta:S.meta,alvos:ALVOS}).then(m=>{if(m)renderAgora()}).catch(()=>{});
+  if(R.cands&&R.cands.length)lerMarcas([...R.cands,...cob],dadosExtra,{demo:S.demo,meta:S.meta,alvos:ALVOS}).then(m=>{if(m)renderAgora()}).catch(()=>{});
   if(veteranosVelhos())Promise.resolve(carregarVeteranos()).then(()=>renderAgora()).catch(()=>{});   // produtos chegaram depois: lê de novo
   if(!contaCache())carregarConta().then(C=>{if(C&&!C.off){guardarOrdens();renderAgora()}}).catch(()=>{});   // depois do login ou da demo
 }
