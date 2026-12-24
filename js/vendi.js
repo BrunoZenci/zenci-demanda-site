@@ -10,6 +10,7 @@ import {$,esc,fmt,usd,load,save,emPais} from './util.js';
 import {CPA_PCT} from './plano.js?v=39';
 import {horaLance,proximoPais,paisDaCampanha,LANCES,CONTA_NOVA} from './gestor.js?v=35';
 import {lucroPaisTxt} from './lancereal.js?v=5';
+import {sazonPaisTxt} from './proxmes.js?v=1';
 
 const K='zs_vendi';
 const us=v=>'US$ '+(v>=100||Math.abs(v-Math.round(v))<.005?fmt(v):usd(v));
@@ -56,7 +57,7 @@ export function vendiAgora({n='',com=0,custo=0,vendas=0,go='',lance='',alvo=0,cc
   let pais=null;
   if(c==='e'){
     pais=proximoPais(n,cc);
-    if(pais)passos.push({t:`Depois, leva ${emPais(pais.cc)}`,p:`${emPais(pais.cc).replace(/^./,x=>x.toUpperCase())} tem ${fmt(pais.vol)} buscas por mês e ${fmt(pais.ads)} ${pais.ads===1?'anunciante':'anunciantes'} na última coleta. Leva quando os aumentos daqui pararem de trazer venda dentro da meta: a campanha sai pronta, traduzida, com o que vendeu aqui.${lucroPaisTxt(pais.lr)}`,pais:pais.cc});
+    if(pais)passos.push({t:`Depois, leva ${emPais(pais.cc)}`,p:`${emPais(pais.cc).replace(/^./,x=>x.toUpperCase())} tem ${fmt(pais.vol)} buscas por mês e ${fmt(pais.ads)} ${pais.ads===1?'anunciante':'anunciantes'} na última coleta. Leva quando os aumentos daqui pararem de trazer venda dentro da meta: a campanha sai pronta, traduzida, com o que vendeu aqui.${lucroPaisTxt(pais.lr)}${sazonPaisTxt(pais.z)}`,pais:pais.cc});
   }
   const pc=S.products[n]&&S.products[n].c&&S.products[n].c[cc];
   const vigiar=[

@@ -83,3 +83,12 @@ export function mesQueVemH(L,{ex=false,esc=s=>s}={}){
   }).join('');
   return`<div class="ggeob mesqv"><p class="gctit"><b>🗓️ O mês que vem nas tuas campanhas</b></p><ul>${li}</ul><p class="cnote">Pelo mesmo mês do ano passado, nos 12 meses de procura que o ZenSpy já mede por país${ex?' (aqui é um exemplo)':''}. É sinal, não certeza: um ano só pode ter sido fora do normal.</p></div>`;
 }
+
+// ideia 128: o próximo país do escalar (gestor.proximoPais) também olha o mês que vem
+export const sazonPais=(n,cc,hoje=new Date())=>{const z=saltoProxMes(sazonDe(n),cc,hoje);return z&&Math.abs(z.pct)>=25?z:null};
+export function sazonPaisTxt(z){
+  if(!z)return'';
+  return z.pct>0
+    ?` No ano passado a procura lá subiu ${fmt(z.pct)}% de ${z.de} pra ${z.para}: bom momento pra entrar.`
+    :` No ano passado a procura lá caiu ${fmt(Math.abs(z.pct))}% de ${z.de} pra ${z.para}: se der, espera o mês seguinte pra levar.`;
+}
