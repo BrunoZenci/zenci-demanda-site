@@ -14,7 +14,7 @@
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ja existem na funcao. Sem segredo novo e sem custo:
 // o plano gratis do Supabase inclui 500 mil chamadas de Edge Function por mes.
 import {
-  detalhe, erroRpc, escolherAnunciar, minhaConta, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
+  detalhe, erroRpc, escolherAnunciar, veteranosIA, minhaConta, montarCampanha, melhorTier1, paisDe, aplicarMarca, aplicarSazon, sitesProdutor, FERRAMENTAS, INSTRUCOES, radar, reguaDe, respostaAnunciar, resultadoFerramenta, VERSOES,
 } from "./logica.ts";
 import { ativo, desafio, ehMetadados, metadados, tokenDe } from "./oauth.ts";
 
@@ -180,7 +180,10 @@ async function chamar(nome: string, args: any, email: string) {
     const pal = ids.length ? await rest(`palavras?produto_id=in.(${ids.join(",")})&select=produto_id,palavra,pais,volume&order=volume.desc.nullslast&limit=600`) : [];
     const palDe: Record<string, any[]> = {};
     for (const k of pal || []) (palDe[k.produto_id] ||= []).push(k);
-    return respostaAnunciar(r, palDe, args || {});
+    // ideia 104 na IA: onde quem escala acabou de entrar (sem a função no banco, segue sem)
+    let vets: any[] = [];
+    try { vets = veteranosIA((await rest("rpc/veteranos_entraram", { method: "POST", body: "{}" })) || [], await produtos(), r.pais); } catch (_) { vets = []; }
+    return respostaAnunciar(r, palDe, args || {}, vets);
   }
   throw new Error(`Ferramenta desconhecida: ${nome}`);
 }

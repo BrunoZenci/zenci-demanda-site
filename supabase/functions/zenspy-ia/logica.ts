@@ -294,6 +294,18 @@ export function aplicarSazon(r: any, mpDe: Record<string, any>, hoje = new Date(
   return r;
 }
 
+// ---------- Lucro real de quem testou (ideias 105 e 108, as mesmas regras de js/lancereal.js) ----------
+// Com 5+ assinantes, 300+ cliques e 3+ vendas no país: custo por venda real contra a comissão.
+export function lucroRealDe(rows: any[], pay: number) {
+  const r = (rows || []).reduce((a: any, x: any) => ({ ass: Math.max(a.ass, x.assinantes | 0), cl: a.cl + (+x.cliques || 0), v: a.v + (+x.vendas || 0), c: a.c + (+x.custo || 0) }), { ass: 0, cl: 0, v: 0, c: 0 });
+  if (!(pay > 0) || r.ass < 5 || r.cl < 300 || r.v < 3 || !(r.c > 0)) return null;
+  const cpa = r2(r.c / r.v), folga = pay / cpa, conv = r.v / r.cl;
+  return { cpa, pay, folga, k: folga >= 1 / CPA_PCT ? "lucra" : folga >= 1 ? "empata" : "perde", ass: r.ass, vendas: r.v, cliques: r.cl, conv, teto: r2(pay * conv * CPA_PCT) };
+}
+export const pesoLucro = (R: any) => !R ? 1 : R.k === "lucra" ? 1.3 : R.k === "empata" ? 1.1 : 0.6;
+export function frasesLucro(R: any) {
+  return `Quem testou: ${R.ass}+ assinantes, ${fmtN(R.vendas)} vendas; cada venda saiu por US$ ${usdN(R.cpa)} pra comissão de US$ ${usdN(R.pay)}${R.k === "lucra" ? ", sobra lucro com folga" : R.k === "empata" ? ", lucra pouco" : ", deu prejuízo: só vale com página e anúncio melhores que a média"}.`;
+}
 export function escolherAnunciar(produtos: any[], comunidade: any[], args: any, rg: Regua) {
   const cc = args && args.pais ? paisDe(args.pais) : null;
   if (args && args.pais && (!cc || !TIER1.includes(cc))) throw new Error(`País fora do radar: use um destes: ${TIER1.map((c) => NOME_PAIS[c]).join(", ")}.`);
@@ -329,14 +341,36 @@ export function escolherAnunciar(produtos: any[], comunidade: any[], args: any, 
       if (conv && conv.pct >= conta.empate * 2) sc *= 1.12; else if (conv && conv.pct < conta.empate) sc *= 0.85;
     }
     const com = resultadoAssinantes((comunidade || []).filter((r: any) => +r.produto_id === +p.id && String(r.pais).trim() === l.cc));
-    if (com.length) sc *= com.reduce((a, r) => a + r.vendas, 0) > 0 ? 1.15 : 0.9;
-    out.push({ p, ...l, selo, tend, queda, pay, conta, conv, com, restr, sc });
+    const brutos = (comunidade || []).filter((r: any) => +r.produto_id === +p.id && String(r.pais).trim() === l.cc);
+    const lucro = lucroRealDe(brutos, pay);
+    if (lucro) sc *= pesoLucro(lucro);   // ideia 108: pelo custo por venda real, não só por "alguém vendeu"
+    else if (com.length) sc *= com.reduce((a, r) => a + r.vendas, 0) > 0 ? 1.15 : 0.9;
+    out.push({ p, ...l, selo, tend, queda, pay, conta, conv, com, lucro, restr, sc });
   }
   out.sort((a, b) => b.sc - a.sc);
   return { pais: cc, top: out.slice(0, max), cands: out.slice(0, max * 3), max, total: out.length, medidos, coleta };
 }
 
-export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any) {
+// ---------- Onde quem escala acabou de entrar (ideia 104 levada pra IA) ----------
+// Vem da função veteranos_entraram (supabase/veteranos.sql): site que já paga clique há 14+ dias em outro produto
+// e entrou neste na última coleta. Só produto do radar, sem Google proibido e no país pedido.
+export function veteranosIA(vets: any[], produtos: any[], cc: string | null, max = 4) {
+  const P = new Map((produtos || []).map((p: any) => [+p.id, p]));
+  const out: any[] = [];
+  for (const v of vets || []) {
+    const p: any = P.get(+v.produto_id); if (!p) continue;
+    const of = Array.isArray(p.ofertas) ? p.ofertas[0] || {} : {};
+    if (/google/i.test(ok(of.restricoes))) continue;
+    const ps = ok(v.pais).split(",").map((x) => x.trim()).filter((x) => TIER1.includes(x));
+    if (!ps.length || (cc && !ps.includes(cc))) continue;
+    if (out.some((o) => o.produto === p.nome)) continue;
+    out.push({ produto: p.nome, paises: ps.map((x) => NOME_PAIS[x] || x), site: ok(v.dominio), entrou_em: ok(v.desde).slice(0, 10) || null,
+      ja_paga_clique_em: `${v.veterano_de | 0} ${(v.veterano_de | 0) === 1 ? "outro produto" : "outros produtos"}, há ${v.dias_veterano | 0}+ dias` });
+    if (out.length >= max) break;
+  }
+  return out;
+}
+export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any, vets: any[] = []) {
   const orc = Math.max(1, Math.min(10000, +(args && args.verba_dia_usd) || 20));
   const dias = r.coleta ? Math.max(0, Math.round((Date.now() - new Date(r.coleta + "T12:00:00Z").getTime()) / 864e5)) : null;
   const escolhas = r.top.map((x: any, i: number) => {
@@ -354,7 +388,8 @@ export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any
       if (x.conv) s += ` A ${x.conv.plataforma || "rede"} publica conversão de ${pctN(x.conv.pct)}%${x.conv.pct >= x.conta.empate ? ", acima do empate" : ", abaixo do empate"}.`;
       (x.conv && x.conv.pct < x.conta.empate ? atencao : porque).push(s);
     }
-    if (x.com.length) {
+    if (x.lucro) (x.lucro.k === "perde" ? atencao : porque).push(frasesLucro(x.lucro));
+    else if (x.com.length) {
       const cl = x.com.reduce((a: number, c: any) => a + c.cliques, 0), v = x.com.reduce((a: number, c: any) => a + c.vendas, 0);
       (v ? porque : atencao).push(`Resultado dos assinantes: ${x.com[0].assinantes}+ assinantes somaram ${fmtN(cl)} cliques e ${fmtN(v)} ${v === 1 ? "venda" : "vendas"} (soma anônima).`);
     }
@@ -367,7 +402,8 @@ export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any
     if (!t) fino.push("sem histórico de procura mês a mês");
     if (!x.conv && !x.com.length) fino.push("sem conversão publicada nem resultado de assinantes");
     const meta = x.pay > 0 ? Math.round(x.pay * CPA_PCT) : null;
-    const teto = x.cpc > 0 ? r2(x.cpc * 1.2) : null;
+    // ideia 105: com a conversão real de quem testou, o limite começa em 60% do clique de empate (nunca acima do medido)
+    const teto = x.lucro ? (x.cpc > 0 ? Math.min(r2(x.cpc), x.lucro.teto) : x.lucro.teto) : x.cpc > 0 ? r2(x.cpc * 1.2) : null;
     const semana = r2(orc * DIAS_TESTE);
     const kws = palavrasPlano(x.p.nome, palDe[x.p.id] || [], x.cc, x.p.tipo);
     return {
@@ -375,7 +411,7 @@ export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any
       comissao_usd: x.pay || null, por_que: porque, atencao, dado_fino: fino,
       plano: {
         pais: `${pais}, só ele na campanha`, palavras: kws,
-        lance: teto ? `Maximizar cliques com limite de CPC de US$ ${usdN(teto)} até a primeira venda; depois, CPA desejado${meta ? ` de US$ ${meta} (60% da comissão)` : ""}.`
+        lance: teto ? `Maximizar cliques com limite de CPC de US$ ${usdN(teto)}${x.lucro ? ` (quem testou vendeu 1 a cada ${fmtN(1 / x.lucro.conv)} cliques: o clique empata em US$ ${usdN(r2(x.pay * x.lucro.conv))} e o limite fica em 60% disso, sem passar do CPC medido)` : ""} até a primeira venda; depois, CPA desejado${meta ? ` de US$ ${meta} (60% da comissão)` : ""}.`
           : `Maximizar cliques com limite de CPC baixo até medir o clique; depois, CPA desejado${meta ? ` de US$ ${meta} (60% da comissão)` : ""}.`,
         verba_teste: `US$ ${usdN(orc)} por dia por ${DIAS_TESTE} dias (US$ ${usdN(semana)}).`,
         regua_de_pausa: meta ? `Revisar se gastar US$ ${2 * meta} sem venda; pausar em US$ ${3 * meta} sem venda.${semana < 3 * meta ? " A semana do teste não chega na régua: deixar rodar mais uns dias antes de decidir." : ""}` : "Pausar quando gastar umas 3 comissões sem venda.",
@@ -386,6 +422,7 @@ export function respostaAnunciar(r: any, palDe: Record<string, any[]>, args: any
   return {
     coleta: r.coleta || null, dias_desde_a_coleta: dias, pais: r.pais ? NOME_PAIS[r.pais] : "todos os países Tier 1",
     escolhas, outros_com_espaco: Math.max(0, r.total - escolhas.length),
+    quem_escala_acabou_de_entrar: vets.length ? { o_que_e: "Sites que já pagam clique há 2+ semanas em outro produto (sinal de que lucram) e entraram nestes na última coleta. Vale olhar antes dos outros afiliados.", produtos: vets } : null,
     vazio: escolhas.length ? null : r.pais ? `Nenhum produto com espaço pra anunciar em ${NOME_PAIS[r.pais]} nesta coleta. Tente sem país.` : "Nenhum produto com espaço pra anunciar nesta coleta.",
     aviso: "\"Mais chance\" não é venda garantida: é a leitura dos dados de fora (busca, anúncios, rede) e do resultado anônimo dos assinantes. O que decide é o teste, com a régua de pausa. Anúncio sem promessa de cura ou de resultado, dentro das regras do Google. O painel mostra também concorrência entrando e mudança na página do produtor.",
   };
@@ -415,8 +452,8 @@ export function lanceInicial(cpc: number, pay: number, comu: any) {
   const ok5 = comu && (comu.assinantes | 0) >= 5 && +comu.cliques >= 300 && +comu.vendas >= 3;
   if (ok5 && pay > 0) {
     const conv = +comu.vendas / +comu.cliques, empate = pay * conv, lim = r2(empate * CPA_PCT);
-    const limite = cpc > 0 ? Math.min(lim, r2(cpc * 1.2)) : lim;
-    return { limite, texto: `Limite de CPC de US$ ${usdN(limite)}: quem testou ${EM_PAIS[ok(comu.pais).trim()] || "no país"} vendeu 1 a cada ${fmtN(1 / conv)} cliques, então o clique empata em US$ ${usdN(empate)} e o limite fica em 60% disso${cpc > 0 && lim > cpc * 1.2 ? ", sem passar do CPC medido" : ""}.`, real: true };
+    const limite = cpc > 0 ? Math.min(lim, r2(cpc)) : lim;
+    return { limite, texto: `Limite de CPC de US$ ${usdN(limite)}: quem testou ${EM_PAIS[ok(comu.pais).trim()] || "no país"} vendeu 1 a cada ${fmtN(1 / conv)} cliques, então o clique empata em US$ ${usdN(empate)} e o limite fica em 60% disso${cpc > 0 && lim > cpc ? ", sem passar do CPC medido" : ""}.`, real: true };
   }
   if (cpc > 0) return { limite: r2(cpc * 1.2), texto: `Limite de CPC de US$ ${usdN(r2(cpc * 1.2))} (o CPC medido com 20% de folga) até a primeira venda.`, real: false };
   return { limite: null, texto: "CPC ainda não medido no país: começa com limite baixo e sobe aos poucos até aparecer.", real: false };
