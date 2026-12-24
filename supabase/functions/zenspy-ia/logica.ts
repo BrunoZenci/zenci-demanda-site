@@ -703,6 +703,38 @@ export function escondidoConta(termos: any[], kws: any[], produtos: any[]) {
   return out.sort((x, y) => y.escondido_usd - x.escondido_usd).slice(0, 3);
 }
 
+// ideia 139 (a 138 pela IA): a mesma palavra, no mesmo tipo de correspondência, com gasto em 2+ campanhas. Fica a que
+// mais vendeu (sem venda, a do clique mais barato); a pausa por um toque é no painel (o Script pausa pelo texto, então
+// só quando a campanha que sai tem essa palavra num tipo só). Régua em dólar: chamar só com a conta em USD.
+export function duplicadasConta(kws: any[], produtos: any[]) {
+  const TIPOS: Record<string, string> = { EXACT: "exata", PHRASE: "frase", BROAD: "ampla" };
+  const K = new Map<string, any>(), T = new Map<string, Map<string, Set<string>>>();
+  for (const r of kws || []) {
+    if (!r || !r.campanha) continue;
+    const t = chaveT(r.txt), tp = ok(r.corresp); if (!t || !TIPOS[tp]) continue;
+    const c = String(r.campanha);
+    if (!T.has(c)) T.set(c, new Map()); const tc = T.get(c)!; if (!tc.has(t)) tc.set(t, new Set()); tc.get(t)!.add(tp);
+    const k = t + "|" + tp; if (!K.has(k)) K.set(k, { txt: t, tipo: tp, C: new Map<string, any>() });
+    const g = K.get(k), a = g.C.get(c) || { campanha: c, custo: 0, conv: 0, cliques: 0 };
+    a.custo += +r.custo || 0; a.conv += +r.conv || 0; a.cliques += +r.cliques || 0; g.C.set(c, a);
+  }
+  const mostra = (t: string, tp: string) => tp === "EXACT" ? `[${t}]` : tp === "PHRASE" ? `"${t}"` : t;
+  const lado = (a: any) => ({ campanha: a.campanha, gasto_usd: r2(a.custo), cliques: a.cliques, cpc_usd: r2(a.custo / a.cliques), vendas: r2(a.conv) });
+  const out: any[] = [];
+  for (const g of K.values()) {
+    const L = [...g.C.values()].filter((a: any) => a.custo > 0 && a.cliques > 0);
+    if (L.length < 2) continue;
+    L.sort((x: any, y: any) => (y.conv - x.conv) || (x.custo / x.cliques - y.custo / y.cliques) || (y.custo - x.custo));
+    const fica = L[0], sai = L.slice(1), custoSai = sai.reduce((s: number, a: any) => s + a.custo, 0);
+    if (custoSai < 10 || fica.custo + custoSai < 20) continue;
+    const p = produtoDaCampanha(fica.campanha, produtos) || sai.map((a: any) => produtoDaCampanha(a.campanha, produtos)).find((x: any) => x);
+    const kw = mostra(g.txt, g.tipo);
+    out.push({ palavra: kw, tipo: TIPOS[g.tipo], produto: p ? p.nome : null, fica: lado(fica), sai: sai.map(lado), gasto_na_que_sai_usd: r2(custoSai),
+      o_que_fazer: `Deixar ${kw} só em "${fica.campanha}" e pausar nas outras (${sai.map((a: any) => `"${a.campanha}"`).join(", ")}). A cada busca o Google escolhe uma delas: as vendas e o que o lance aprende ficam divididos. No painel do ZenSpy, com o Piloto ligado, dá pra pausar em um toque.` });
+  }
+  return out.sort((x, y) => y.gasto_na_que_sai_usd - x.gasto_na_que_sai_usd).slice(0, 4);
+}
+
 // ---------- MCP (JSON-RPC 2.0, Streamable HTTP sem stream: cada POST tem uma resposta JSON) ----------
 export const VERSOES = ["2025-06-18", "2025-03-26", "2024-11-05"];
 export const FERRAMENTAS = [
@@ -766,7 +798,7 @@ export const FERRAMENTAS = [
   {
     name: "minha_conta",
     title: "Minha conta do Google Ads",
-    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
+    description: "Como estão as campanhas do assinante no Google Ads, pelos números que o Script do ZenSpy manda da conta dele (14 dias): gasto, vendas, custo por venda, o veredito de cada campanha com a régua do ZenSpy (pausar, revisar, baixar lance, subir orçamento, segurar), a ordem do dia, as buscas que viram negativa ou palavra e quanto a palavra ampla gastou em buscas que o Google esconde do relatório e a palavra ligada em duas campanhas. Use quando perguntarem da conta, das campanhas, se pausa ou escala.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
