@@ -86,10 +86,10 @@ export function bolsoH(b=bolso(),esc=s=>s){
 export const POUCA=150;   // US$ do teste inteiro: abaixo disso, só as palavras do comprador
 export const poucaVerba=(b=bolso())=>!!b.ativo&&b.usd>0&&b.usd<POUCA;
 export const poucaDia=dia=>+dia>0&&dia*DIAS<POUCA;
-// em inglês e nas 5 línguas da página (as de js/idioma/palavras.js)
-const COMPRA=/\b(buy|order|price|prices|pricing|cost|discount|coupon|promo|deals?|where to buy|bottles?|kaufen|preis|precio|comprar|prix|acheter|prezzo|preço)\b/,
-  REVIEW=/\b(reviews?|legit|worth it|does .+ work|honest|erfahrungen|test|bewertung|opiniones|funciona|avis|efficace|recensioni|opinioni|funziona|opiniões)\b/,
-  FORA=/\b(official|oficial|offiziell|officiel|ufficiale|ingredients?|ingredientes|inhaltsstoffe|composition|ingredienti|side effects?|scam|complaints?|reddit|free|gratis|grátis|kostenlos|gratuit|amazon|walmart|what is|how to|login|refund|cancel|fda|recipe|diy)\b/;
+// em inglês e nas línguas da página (as de js/idioma/palavras.js)
+const COMPRA=/\b(buy|order|price|prices|pricing|cost|discount|coupon|promo|deals?|where to buy|bottles?|kaufen|preis|precio|comprar|prix|acheter|prezzo|preço|kopen|prijs|köpa|köp|pris|køb|købe|kjøpe|kjøp)\b/,
+  REVIEW=/\b(reviews?|legit|worth it|does .+ work|honest|erfahrungen|test|bewertung|opiniones|funciona|avis|efficace|recensioni|opinioni|funziona|opiniões|ervaringen|werkt het|recension|omdöme|anmeldelse|erfaringer)\b/,
+  FORA=/\b(official|oficial|offiziell|officiel|ufficiale|ingredients?|ingredientes|inhaltsstoffe|composition|ingredienti|ingrediënten|ingredienser|bijwerkingen|biverkningar|bivirkninger|officiële|officiell|officielle|offisielle|kosteloos|kostnadsfri|side effects?|scam|complaints?|reddit|free|gratis|grátis|kostenlos|gratuit|amazon|walmart|what is|how to|login|refund|cancel|fda|recipe|diy)\b/;
 // mantém a ordem de quem chegou (a mais buscada primeiro); "review" sempre entra e vem primeiro
 export function soComprador(L,puro,max=5){
   const lim=k=>String(k||'').toLowerCase().trim(),vistas=new Set(),cmp=[],rev=[];

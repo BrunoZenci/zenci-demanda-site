@@ -10,7 +10,7 @@
 import {lerCsv,numero} from './conversoes.js?v=31';
 import {bloqueia,tipoNeg} from './negativas.js?v=2';
 import {cname} from './util.js';
-import {ehEuropa} from './consent.js?v=2';
+import {ehEuropa} from './consent.js?v=3';
 
 export const PAIS_EN={US:'United States',GB:'United Kingdom',CA:'Canada',AU:'Australia',NZ:'New Zealand',IE:'Ireland'};
 // Nome em inglês (como o Editor escreve) -> sigla, só pra mostrar o país em português.

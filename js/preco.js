@@ -6,8 +6,8 @@
 // Tipo "Níveis de produto" (Product tiers): o cabeçalho é o nível (1 frasco, 3 frascos) e a descrição fala desse nível.
 // O arquivo do Editor não leva esse recurso (as colunas de preço não estão confirmadas): o assinante cria na conta.
 import {esc} from './util.js';
-import {limparDados} from './pagina.js?v=46';
-import {IDIOMA_ADS} from './idioma/anuncio.js?v=1';
+import {limparDados} from './pagina.js?v=47';
+import {IDIOMA_ADS} from './idioma/anuncio.js?v=2';
 
 export const LIM_PRECO=25;
 const TX={
@@ -17,8 +17,13 @@ const TX={
   de:{h:q=>q===1?'1 Flasche':`${q} Flaschen`,d:q=>q===1?'Einzelne Flasche':`Paket mit ${q} Flaschen`},
   fr:{h:q=>q===1?'1 flacon':`${q} flacons`,d:q=>q===1?'Un seul flacon':`Lot de ${q} flacons`},
   it:{h:q=>q===1?'1 flacone':`${q} flaconi`,d:q=>q===1?'Un solo flacone':`Confezione da ${q} flaconi`}};
+// holandês, sueco, dinamarquês e norueguês
+TX.nl={h:q=>q===1?'1 flesje':`${q} flesjes`,d:q=>q===1?'Eén flesje':`Pakket van ${q} flesjes`};
+TX.sv={h:q=>q===1?'1 burk':`${q} burkar`,d:q=>q===1?'En burk':`Paket med ${q} burkar`};
+TX.da={h:q=>q===1?'1 flaske':`${q} flasker`,d:q=>q===1?'Én flaske':`Pakke med ${q} flasker`};
+TX.no={h:q=>q===1?'1 flaske':`${q} flasker`,d:q=>q===1?'Én flaske':`Pakke med ${q} flasker`};
 // idiomas que escrevem o decimal com vírgula (a ajuda do Google pede assim)
-const VIRG=new Set(['es','pt','de','fr','it']);
+const VIRG=new Set(['es','pt','de','fr','it','nl','sv','da','no']);
 
 // ok:false quando faltam pacotes com preço (o Google pede 3 ou mais)
 export function recursoPreco(dados,idioma='en',url=''){

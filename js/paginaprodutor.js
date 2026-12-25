@@ -7,7 +7,7 @@
 // checkout antigo não paga comissão. Antes o afiliado tinha que perceber sozinho; agora a faixa da conta aponta a
 // frase, o lugar e o número certo. Só lê: não muda a conta, nem a página. Precisa da 112 (pagAuto) no ar.
 import {esc} from './util.js';
-import {regua,conferirTexto} from './precoanuncio.js?v=8';
+import {regua,conferirTexto} from './precoanuncio.js?v=10';
 
 const MAX_PAG=4,MAX_ITENS=4,DIA=864e5;
 const BLOCO=/<\/?(?:p|li|h[1-6]|div|td|th|tr|br|section|article|button|header|footer|ul|ol|table|form|option|figcaption|blockquote|dd|dt|label)\b[^>]*>/gi;

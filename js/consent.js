@@ -17,6 +17,11 @@ const TXC={
   de:['Wir verwenden Cookies und geben die Klick-ID der Anzeige an den Shop-Link weiter, um zu messen, welche Anzeigen funktionieren. Sind Sie einverstanden?','Akzeptieren','Ablehnen','Datenschutz'],
   fr:['Nous utilisons des cookies et transmettons l’identifiant du clic sur l’annonce au lien de la boutique pour mesurer quelles annonces fonctionnent. Acceptez-vous ?','Accepter','Refuser','Confidentialité'],
   it:['Usiamo cookie e passiamo l’ID del clic sull’annuncio al link del negozio per misurare quali annunci funzionano. Sei d’accordo?','Accetta','Rifiuta','Privacy']};
+// holandês, sueco, dinamarquês e norueguês
+TXC.nl=['We gebruiken cookies en geven de klik-ID van de advertentie door aan de link van de winkel, om te meten welke advertenties werken. Gaat u akkoord?','Accepteren','Weigeren','Privacy'];
+TXC.sv=['Vi använder cookies och skickar annonsklickets ID vidare till butikens länk för att mäta vilka annonser som fungerar. Godkänner du det?','Godkänn','Avböj','Integritet'];
+TXC.da=['Vi bruger cookies og sender annonceklikkets ID videre til butikkens link for at måle, hvilke annoncer der virker. Er du indforstået?','Accepter','Afvis','Privatliv'];
+TXC.no=['Vi bruker informasjonskapsler og sender annonseklikkets ID videre til butikkens lenke for å måle hvilke annonser som virker. Godtar du det?','Godta','Avslå','Personvern'];
 
 // vai logo depois do <meta charset>, antes de qualquer tag colada pelo assinante
 export function headConsent(){

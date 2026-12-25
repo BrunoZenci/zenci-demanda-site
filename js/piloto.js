@@ -13,31 +13,31 @@
 import {S,ALVOS} from './state.js';
 import {$,esc,fmt,usd,load,save,toast,cname,emPais} from './util.js';  // copiar: o clique em data-cp é tratado no main.js
 import {lerCsv,numero} from './conversoes.js?v=31';
-import {linkOk,campoRede,idiomaInicial,duvidasOk,duvRotulo,duvLinha} from './pagina.js?v=46';
+import {linkOk,campoRede,idiomaInicial,duvidasOk,duvRotulo,duvLinha} from './pagina.js?v=47';
 import {checarLink,linkH,erroLink} from './link.js?v=1';
-import {nomeKw,intencao,titulos} from './kit.js?v=58';
-import {CPA_PCT} from './plano.js?v=42';
+import {nomeKw,intencao,titulos} from './kit.js?v=59';
+import {CPA_PCT} from './plano.js?v=43';
 import {stats,veredito,proibeGoogle,delta} from './stats.js?v=14';
 import {nichoDe,rotuloNicho} from './nicho.js';
 import {notaDe,anel} from './nota.js';
-import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance,proximoPais} from './gestor.js?v=38';
+import {ordemDoDia,ordemH,porDia,paisDaCampanha,diaIso,LANCES,tipoLance,proximoPais} from './gestor.js?v=39';
 import {leitura,esperaH,mudH,anotar,tirar,diasDe,hojeIso} from './mudancas.js?v=1';
 import {convRede} from './carrinho.js?v=1';
-import {contaDoProduto} from './contas.js?v=60';
+import {contaDoProduto} from './contas.js?v=61';
 import {faseDe,trintaH,icsDe} from './trinta.js?v=1';
-import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=32';
+import {treinoH,novo as treinoNovo,responder,seguir,CENARIOS} from './treino.js?v=33';
 import {lerSegmento,lerSegmentos,segH} from './segmentos.js?v=34';
 import {lerLog,leituraLog,ipsH} from './ipruim.js?v=1';
-import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=94';
+import {porQueNaoVendi,naoVendiH} from './naovendi.js?v=96';
 import {naoAparece,apareceH} from './aparece.js?v=1';
 import {porQueCaiu,caiuH} from './caiu.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {lerAnuncios,recado,recadoH,RECADO_CSS} from './recado.js?v=30';
 import {lerNegativas,conflitos,negativasH,NEG_CSS} from './negativas.js?v=2';
-import {lerEditor,campanhaDo,conferir,prevooH,PVOO_CSS} from './prevoo.js?v=32';
+import {lerEditor,campanhaDo,conferir,prevooH,PVOO_CSS} from './prevoo.js?v=33';
 import {pedacos,pedacosH,NGR_CSS} from './ngramas.js?v=1';
-import {perguntas,perguntasH,PQS_CSS} from './perguntas.js?v=3';
-import {anuncioDuvidas} from './duvanuncio.js?v=1';
+import {perguntas,perguntasH,PQS_CSS} from './perguntas.js?v=4';
+import {anuncioDuvidas} from './duvanuncio.js?v=3';
 import {lerRecursos,fracos,fracosH,FRC_CSS} from './fracos.js?v=29';
 import {nomesDoRadar,outros,outrosH,OUT_CSS} from './outros.js?v=1';
 import {lerLeilao,cruzar,leilaoH,LCONTA_CSS} from './leilaoconta.js?v=29';
@@ -50,7 +50,7 @@ import {autoLigado,paraRelatorio,campanhasDo,carregarDaConta} from './gestorauto
 import {pausaReal} from './lancereal.js?v=5';
 import {blocoResultado,blocoCompartilhar,carregarComunidade,ligarComunidade,enviar,tirarTudo,atualizarBotao,resultadosDe} from './comunidade.js?v=1';
 import {versus,versusH,VS_CSS} from './versus.js?v=1';
-import {aprendizado,guardar as guardarAp,levarH,LEV_CSS} from './levar.js?v=40';
+import {aprendizado,guardar as guardarAp,levarH,LEV_CSS} from './levar.js?v=41';
 
 const MAX=2e7;           // 20 MB de relatório é muito mais que o normal
 const PAUSA=3,REVISA=2;  // múltiplos da meta de CPA gastos sem venda
@@ -716,7 +716,7 @@ export function ligarPiloto(opts={}){
   box.addEventListener('click',e=>{
     const n=S.aberto;if(!n)return;
     if(e.target.closest('#pPack')){pacote(n);return}
-    if(e.target.closest('#pGera')){import('./contaauto.js?v=59').then(m=>m.gerarECopiar()).catch(()=>toast('Não consegui gerar agora. Tenta de novo.'));return}
+    if(e.target.closest('#pGera')){import('./contaauto.js?v=60').then(m=>m.gerarECopiar()).catch(()=>toast('Não consegui gerar agora. Tenta de novo.'));return}
     const pp=e.target.closest('[data-proxpais]');if(pp&&opts.frase){if(ALVOS.includes(pp.dataset.proxpais))opts.frase(`${n} ${cname(pp.dataset.proxpais)}`);return}
     const trb=e.target.closest('[data-tr]');if(trb){const a=trb.dataset.tr;
       if(a==='start')tr=treinoNovo();else if(a==='next')tr=tr&&seguir(tr);else if(tr&&a.startsWith('op:'))tr=responder(tr,a.slice(3),decidir);

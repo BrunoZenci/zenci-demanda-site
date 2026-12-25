@@ -9,9 +9,15 @@ import * as PT from './idioma/pt.js?v=1';
 import * as DE from './idioma/de.js?v=1';
 import * as FR from './idioma/fr.js?v=1';
 import * as IT from './idioma/it.js?v=1';
+import * as NL from './idioma/nl.js?v=1';
+import * as SV from './idioma/sv.js?v=1';
+import * as DA from './idioma/da.js?v=1';
+import * as NO from './idioma/no.js?v=1';
+// idiomas que trazem também as peças da tabela (forma, mês, dose...) no próprio arquivo
+const NOVOS={nl:NL,sv:SV,da:DA,no:NO};
 
-export const IDIOMAS=[['en','English'],['es','Español'],['pt','Português'],['de','Deutsch'],['fr','Français'],['it','Italiano']];
-const PAIS_IDIOMA={DE:'de',AT:'de',CH:'de',FR:'fr',BE:'fr',LU:'fr',ES:'es',MX:'es',AR:'es',CO:'es',CL:'es',PE:'es',IT:'it',PT:'pt',BR:'pt'};
+export const IDIOMAS=[['en','English'],['es','Español'],['pt','Português'],['de','Deutsch'],['fr','Français'],['it','Italiano'],['nl','Nederlands'],['sv','Svenska'],['da','Dansk'],['no','Norsk']];
+const PAIS_IDIOMA={DE:'de',AT:'de',CH:'de',FR:'fr',BE:'fr',LU:'fr',ES:'es',MX:'es',AR:'es',CO:'es',CL:'es',PE:'es',IT:'it',PT:'pt',BR:'pt',NL:'nl',SE:'sv',DK:'da',NO:'no'};
 export const idiomaDoPais=cc=>PAIS_IDIOMA[String(cc||'').toUpperCase()]||'en';
 export const idiomaOk=l=>IDIOMAS.some(([k])=>k===l)?l:'en';
 
@@ -24,11 +30,12 @@ const MES={
   it:['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre']};
 // data completa (dia em que o robô leu a página do produtor) e mês/ano (atualizado em)
 export function dataLonga(l,y,m,d){const M=MES[l]||MES.en,mm=M[m];
+  if(NOVOS[l])return NOVOS[l].DATA(d,mm,y);
   return l==='en'?`${mm} ${d}, ${y}`:l==='de'?`${d}. ${mm} ${y}`:l==='es'||l==='pt'?`${d} de ${mm} de ${y}`:`${d} ${mm} ${y}`}
 export function mesAno(l,y,m){const M=MES[l]||MES.en,mm=M[m];return l==='es'||l==='pt'?`${mm} de ${y}`:`${mm} ${y}`}
 export const dinheiro=(l,v)=>{const s=Math.round(v*100)%100?v.toFixed(2):String(Math.round(v));return l==='en'?'$'+s:'US$ '+(l==='en'?s:s.replace('.',','))};
-const lista=(l,a)=>{const e={en:'and',es:'y',pt:'e',de:'und',fr:'et',it:'e'}[l]||'and';return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' '+e+' '+a[a.length-1]};
-const listaOu=(l,a)=>{const e={en:'or',es:'o',pt:'ou',de:'oder',fr:'ou',it:'o'}[l]||'or';return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' '+e+' '+a[a.length-1]};
+const lista=(l,a)=>{const e={en:'and',es:'y',pt:'e',de:'und',fr:'et',it:'e'}[l]||(NOVOS[l]&&NOVOS[l].E)||'and';return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' '+e+' '+a[a.length-1]};
+const listaOu=(l,a)=>{const e={en:'or',es:'o',pt:'ou',de:'oder',fr:'ou',it:'o'}[l]||(NOVOS[l]&&NOVOS[l].OU)||'or';return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' '+e+' '+a[a.length-1]};
 const Cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
 
 // ---------- o que vem da ficha (em inglês, da página do produtor) traduzido por padrão, sem tradutor pago ----------
@@ -67,7 +74,7 @@ export function doseFrase(l,d){
     de:`${n} ${f} ${d.vezes===2?'zweimal täglich':'täglich'}${d.agua?' mit einem Glas Wasser':''}${{com:' zu einer Mahlzeit',antes:' vor einer Mahlzeit',depois:' nach einer Mahlzeit',jejum:' auf nüchternen Magen'}[d.refeicao]||''} einnehmen.`,
     fr:`prendre ${n} ${f} ${d.vezes===2?'deux fois par jour':'par jour'}${d.agua?' avec un verre d’eau':''}${{com:', au cours d’un repas',antes:', avant un repas',depois:', après un repas',jejum:', à jeun'}[d.refeicao]||''}.`,
     it:`assumere ${n} ${f} ${d.vezes===2?'due volte al giorno':'al giorno'}${d.agua?' con un bicchiere d’acqua':''}${{com:', durante un pasto',antes:', prima di un pasto',depois:', dopo un pasto',jejum:', a stomaco vuoto'}[d.refeicao]||''}.`};
-  return X[l]||'';
+  return X[l]||(NOVOS[l]?NOVOS[l].DOSE(n,f,d):'');
 }
 // dica de horário que o produtor deu (só os padrões que dá pra traduzir sem erro)
 export function dicaFrase(l,dica){
@@ -79,6 +86,7 @@ export function dicaFrase(l,dica){
     noite:{es:'Se suele tomar por la noche, antes de dormir.',pt:'Costuma ser tomado à noite, antes de dormir.',de:'Wird meist abends vor dem Schlafengehen eingenommen.',fr:'Se prend en général le soir, avant le coucher.',it:'Di solito si assume la sera, prima di dormire.'},
     refeicao:{es:'Tómelo con una comida.',pt:'Tome junto com uma refeição.',de:'Zu einer Mahlzeit einnehmen.',fr:'À prendre au cours d’un repas.',it:'Da assumere durante un pasto.'},
     jejum:{es:'Tómelo en ayunas.',pt:'Tome em jejum.',de:'Auf nüchternen Magen einnehmen.',fr:'À prendre à jeun.',it:'Da assumere a stomaco vuoto.'}};
+  if(NOVOS[l]){const D=NOVOS[l].DICA;for(const k in T)T[k][l]=D[k]}
   if(mm)return T.min[l]?T.min[l](mm[1],mm[2]):'';
   const k=/empty stomach/.test(s)?'jejum':/at night|before bed|bedtime|in the evening/.test(s)?'noite':/in the morning|morning/.test(s)?'manha':/with (?:a |your )?(?:meal|food)/.test(s)?'refeicao':null;
   return k&&T[k][l]||'';
@@ -222,7 +230,14 @@ TX.en={
 };
 
 // os outros idiomas: textos da página (tx), nichos (ni) e ingredientes (ing), um arquivo por idioma
-const LS={es:ES,pt:PT,de:DE,fr:FR,it:IT};
+const LS={es:ES,pt:PT,de:DE,fr:FR,it:IT,...NOVOS};
+// tabelas da ficha (forma, número, mês, selo, alérgeno) dos idiomas novos
+for(const[l,M]of Object.entries(NOVOS)){
+  MES[l]=M.MES;NUM[l]=M.NUM;NUM_M[l]=M.NUM_M;MASC[l]=M.MASC;
+  for(const k in FORMA)FORMA[k][l]=M.FORMA[k];
+  for(const k in SELO)SELO[k][l]=M.SELO[k];
+  for(const k in ALERG)ALERG[k][l]=M.ALERG[k];
+}
 export const NIL={},INGL={};
 for(const[l,M]of Object.entries(LS)){
   TX[l]={...M.tx,forma:(f,q)=>fNome(l,f,q),num:(f,q)=>qtd(l,f,q)};
@@ -306,4 +321,5 @@ const EXTRA={
     fimCardH:c=>`Vuole provare ${c.n}?`,
     fimCardP:c=>`Legga l’etichetta, scelga la confezione adatta alla sua routine e controlli il totale al pagamento.${c.D.dias?` Il rimborso entro ${c.D.dias} giorni vale per il suo ordine.`:''}`,
   }};
+for(const[l,M]of Object.entries(NOVOS))EXTRA[l]=M.EXTRA;
 for(const[l,v]of Object.entries(EXTRA))Object.assign(TX[l],v);

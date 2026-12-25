@@ -10,11 +10,11 @@ import {$,esc,load,save,toast} from './util.js';
 import {S} from './state.js';
 import {checarLink,linkH,erroLink} from './link.js?v=1';
 import {scriptPresell} from './conversoes.js?v=31';
-import {headConsent,bannerConsent,campoConsent,lerConsent,ehEuropa} from './consent.js?v=2';
-import {radar,htmlRadar} from './radar.js?v=6';
+import {headConsent,bannerConsent,campoConsent,lerConsent,ehEuropa} from './consent.js?v=3';
+import {radar,htmlRadar} from './radar.js?v=7';
 import {nichoDe} from './nicho.js';
 import {zipar} from './zip.js?v=1';
-import {TX,NIL,INGL,IDIOMAS,idiomaDoPais,idiomaOk,dataLonga,mesAno,dinheiro,lerDose,doseFrase,dicaFrase,porcaoFrase,seloL,alergL} from './pagina-texto.js?v=2';
+import {TX,NIL,INGL,IDIOMAS,idiomaDoPais,idiomaOk,dataLonga,mesAno,dinheiro,lerDose,doseFrase,dicaFrase,porcaoFrase,seloL,alergL} from './pagina-texto.js?v=3';
 
 if(!S.pgLink){const v=load('zs_pglink',{});S.pgLink=v&&typeof v==='object'&&!Array.isArray(v)?v:{}}
 
@@ -216,6 +216,11 @@ const VID={
   de:['Video-Review','Video von YouTube, erstellt von seinem Autor. Die Meinungen darin sind die des Autors, nicht unsere oder die des Herstellers.'],
   fr:['Avis en vidéo','Vidéo YouTube réalisée par son auteur. Les opinions sont celles de l’auteur, pas les nôtres ni celles du fabricant.'],
   it:['Recensione video','Video da YouTube, realizzato dal suo autore. Le opinioni sono dell’autore, non nostre né del produttore.']};
+// holandês, sueco, dinamarquês e norueguês
+VID.nl=['Videoreview','Video van YouTube, gemaakt door de maker ervan. De meningen erin zijn van de maker, niet van ons of van de fabrikant.'];
+VID.sv=['Videorecension','Video från YouTube, gjord av sin skapare. Åsikterna i den är skaparens egna, inte våra eller tillverkarens.'];
+VID.da=['Videoanmeldelse','Video fra YouTube, lavet af dens skaber. Meningerne i den er skaberens egne, ikke vores eller producentens.'];
+VID.no=['Videoanmeldelse','Video fra YouTube, laget av skaperen. Meningene i den er skaperens egne, ikke våre eller produsentens.'];
 // código de rastreamento do assinante (tag do Google Ads, GA4, pixel): entra no <head> do jeito que ele colou
 export const limparRastreio=c=>String(c||'').replace(/<\/head>|<\/?html[^>]*>|<\/?body[^>]*>/gi,'').trim().slice(0,20000);
 
@@ -238,6 +243,11 @@ const DUV_TX={
   de:['Schnelle Antworten',{legit:'Ist es seriös?',funciona:'Wirkt es?',efeitos:'Nebenwirkungen und Sicherheit',ingredientes:'Inhaltsstoffe',preco:'Preis und Pakete',onde:'Wo kaufen?',garantia:'Rückerstattung',uso:'Anwendung',oque:'Was ist das?'}],
   fr:['Réponses rapides',{legit:'Est-ce fiable ?',funciona:'Est-ce que ça marche ?',efeitos:'Effets secondaires et sécurité',ingredientes:'Ingrédients',preco:'Prix et packs',onde:'Où acheter ?',garantia:'Remboursement',uso:'Comment l’utiliser',oque:'Qu’est-ce que c’est ?'}],
   it:['Risposte rapide',{legit:'È affidabile?',funciona:'Funziona?',efeitos:'Effetti collaterali e sicurezza',ingredientes:'Ingredienti',preco:'Prezzo e confezioni',onde:'Dove comprare',garantia:'Rimborso',uso:'Come usarlo',oque:'Che cos’è?'}]};
+// holandês, sueco, dinamarquês e norueguês
+DUV_TX.nl=['Snelle antwoorden',{legit:'Is het betrouwbaar?',funciona:'Werkt het?',efeitos:'Bijwerkingen en veiligheid',ingredientes:'Ingrediënten',preco:'Prijs en pakketten',onde:'Waar kopen?',garantia:'Terugbetaling',uso:'Hoe gebruikt u het?',oque:'Wat is het?'}];
+DUV_TX.sv=['Snabba svar',{legit:'Är det seriöst?',funciona:'Fungerar det?',efeitos:'Biverkningar och säkerhet',ingredientes:'Ingredienser',preco:'Pris och paket',onde:'Var köper man det?',garantia:'Återbetalning',uso:'Hur använder man det?',oque:'Vad är det?'}];
+DUV_TX.da=['Hurtige svar',{legit:'Er det seriøst?',funciona:'Virker det?',efeitos:'Bivirkninger og sikkerhed',ingredientes:'Ingredienser',preco:'Pris og pakker',onde:'Hvor køber man det?',garantia:'Refusion',uso:'Hvordan bruger man det?',oque:'Hvad er det?'}];
+DUV_TX.no=['Raske svar',{legit:'Er det seriøst?',funciona:'Virker det?',efeitos:'Bivirkninger og sikkerhet',ingredientes:'Ingredienser',preco:'Pris og pakker',onde:'Hvor kjøper man det?',garantia:'Refusjon',uso:'Hvordan bruker man det?',oque:'Hva er det?'}];
 // ids válidos, sem repetir seção, até 3
 export function duvidasOk(ids){const out=[],sec=new Set();for(const id of Array.isArray(ids)?ids:[]){const a=DUV_SEC[id];if(!a||sec.has(a))continue;sec.add(a);out.push(id);if(out.length===3)break}return out}
 export const duvRotulo=(id,l='pt')=>((DUV_TX[l]||DUV_TX.en)[1][id])||'';

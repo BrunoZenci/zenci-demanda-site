@@ -10,9 +10,9 @@
 // campanhas quando o prejuízo chega na trava do Piloto.
 import {S} from './state.js';
 import {esc,fmt,load,save,toast,cname} from './util.js';
-import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=58';
-import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam,guardarCom} from './piloto.js?v=144';
-import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=38';
+import {nomeKw,titulos,NEGATIVAS} from './kit.js?v=59';
+import {juntar,decidir,negativasDe,proximos,comReal,dadosPiloto,guardarOrdem,termosQueVenderam,guardarCom} from './piloto.js?v=145';
+import {ordemDoDia,porDia,paisDaCampanha} from './gestor.js?v=39';
 import {leituraParcela} from './parcela.js?v=31';
 import {autoLigado,pilotoLigado,freioLigado,acelLigado,metaLigado,polLigado,mudLigado,funLigado,geoLigado,horLigado,rasLigado,netLigado,qsLigado,titLigado,apaLigado,scriptAds,paraRelatorio,carregarDaConta,chaveNova} from './gestorauto.js?v=32';
 import {freioH,demoFreios,planoFreio,scriptFreia} from './freio.js?v=3';
@@ -28,16 +28,16 @@ import {lerTitulos,titulosH,demoTitulos,trocas,acaoTitulo,scriptTitulo} from './
 import {lerRastreio,rastreioH,demoRastreio} from './rastreio.js?v=13';
 import {lerParadas,paradasH,demoParadas} from './naoaparece.js?v=1';
 import {irmaosDe,irmaosH} from './irmao.js?v=1';
-import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=28';
+import {aiMaxDe,aiMaxH} from './aimaxconta.js?v=29';
 import {lerQuedas,quedasH,demoQuedas} from './caiuconta.js?v=2';
-import {lerPrecoErrado,precoErradoH,acaoPreco,dadosProduto,demoPreco,scriptFixado} from './precoanuncio.js?v=8';
-import {carregarFicha} from './pagina.js?v=46';
+import {lerPrecoErrado,precoErradoH,acaoPreco,dadosProduto,demoPreco,scriptFixado} from './precoanuncio.js?v=10';
+import {carregarFicha} from './pagina.js?v=47';
 import {lerValor,valorH,demoValor} from './lancevalor.js?v=1';
 import {checkoutTroca,precoTroca} from './produtor.js?v=3';
 import {delta} from './stats.js?v=14';
-import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=49';
-import {aprendizado} from './levar.js?v=40';
-import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=42';
+import {limpezaDe,limpezaH,acoesDaLimpeza,negativasFeitas,ehLimpeza} from './limpeza.js?v=50';
+import {aprendizado} from './levar.js?v=41';
+import {bonsDe,bonsH,acaoDosBons,palavrasFeitas,ehBons} from './bons.js?v=43';
 import {comuContaDe,comuContaH,acaoComuNeg,acaoComuPal,ehComu} from './comuconta.js?v=1';
 import {lerGanchos,ganchosH,acaoGancho,paisDoNome,demoGanchosAds} from './ganchos.js?v=2';
 import {brigaMarca,marcaContaH} from './produtormarca.js?v=1';
@@ -46,16 +46,16 @@ import {dadosExtra} from './api.js?v=18';
 import {lerBloqueios,bloqueiosH,demoBloqueios} from './negbloqueia.js?v=1';
 import {lerGastoCego,gastoCegoH,demoGastoCego} from './gastocego.js?v=1';
 import {lerDuplicadas,duplicadasH,acaoDuplicada,demoDuplicada} from './duplicada.js?v=1';
-import {lerExtensoes,extensoesH,acaoFrases,acaoPrecos,scriptFrases,demoExtensoes,precosDaPagina,demoPaginaPrecos} from './extconta.js?v=1';
+import {lerExtensoes,extensoesH,acaoFrases,acaoPrecos,scriptFrases,demoExtensoes,precosDaPagina,demoPaginaPrecos} from './extconta.js?v=2';
 import {brutasDe as negComuDe,palavrasBrutasDe as palComuDe,carregarNegComu} from './negcomu.js?v=3';
 import {nomesDoRadar} from './outros.js?v=1';
-import {subirLigado,scriptCria} from './subirconta.js?v=30';
-import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=30';
-import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=30';
-import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=29';
-import {pagLigado,carregarPaginas,lerPaginas,radarVivoH,demoPaginas} from './radarvivo.js?v=1';
-import {lerPaginaProdutor,paginaProdutorH,demoDefasada} from './paginaprodutor.js?v=5';
-import {lerLinkPagina,linkPaginaH,demoLinkPagina,NICK_DEMO} from './linkpagina.js?v=3';
+import {subirLigado,scriptCria} from './subirconta.js?v=31';
+import {escalarH,demoSubidas,planoPronto,comValores} from './escalarpais.js?v=31';
+import {acelH,demoAcel,planoAcel,scriptAcelera} from './acelerador.js?v=31';
+import {metaH,demoMeta,planoMeta,scriptMeta} from './metacpa.js?v=30';
+import {pagLigado,carregarPaginas,lerPaginas,radarVivoH,demoPaginas} from './radarvivo.js?v=2';
+import {lerPaginaProdutor,paginaProdutorH,demoDefasada} from './paginaprodutor.js?v=6';
+import {lerLinkPagina,linkPaginaH,demoLinkPagina,NICK_DEMO} from './linkpagina.js?v=4';
 import {lerOutraRede,outraRedeH,redeDoHost} from './outrarede.js?v=2';
 import {valoresDaConta,valoresDoPostback,lerComissaoReal,comissaoRealH,demoComissao} from './comreal.js?v=1';
 
@@ -750,14 +750,14 @@ export async function desligarMeta(id,btn,rerender){
 function abrirSocorroPol(P){
   if(!P)return;
   const n=produtoDaCampanha(P.campanha,Object.keys(S.products||{}));
-  import('./socorro.js?v=61').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
+  import('./socorro.js?v=62').then(m=>m.abrirSocorro({texto:textoSocorro(P),tipo:'anuncio',produto:n&&n!=='-'?n:''})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
 }
 // sinal de invasão na página -> Socorro já em Site infectado, com o domínio da página
 function abrirSocorroInf(f){
   if(!f)return;
   const n=produtoDaCampanha(f.campanha,Object.keys(S.products||{}));
   const dom=String(f.pag||'').replace(/^https?:\/\//i,'').replace(/^www\./i,'').replace(/[\/?#].*$/,'');
-  import('./socorro.js?v=61').then(m=>m.abrirSocorro({texto:'Ad disapproved: Compromised sites',tipo:'anuncio',produto:n&&n!=='-'?n:'',dominio:dom})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
+  import('./socorro.js?v=62').then(m=>m.abrirSocorro({texto:'Ad disapproved: Compromised sites',tipo:'anuncio',produto:n&&n!=='-'?n:'',dominio:dom})).catch(()=>toast('Não deu pra abrir agora. Recarrega a página.'));
 }
 // cliques e escolhas na faixa (el = o bloco do painel)
 export function ligarConta(el,rerender,{frase}={}){

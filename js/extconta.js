@@ -12,11 +12,11 @@
 // quando a página no ar (Script v26, gestor_paginas) mostra o total de 3 pacotes ou mais da ficha do produtor, conta
 // em dólar e campanha dos EUA; o Script v28 cria o recurso com o endereço do próprio anúncio.
 import {esc} from './util.js';
-import {recursos} from './recursos.js?v=3';
-import {blocos} from './paginaprodutor.js?v=5';
+import {recursos} from './recursos.js?v=4';
+import {blocos} from './paginaprodutor.js?v=6';
 
 export const MIN_REC=4,MAX_CAMPS=4,MAX_CO=6,MIN_PR=3,MAX_PR=6;
-const PAIS_IDIOMA={DE:'de',AT:'de',CH:'de',FR:'fr',BE:'fr',LU:'fr',ES:'es',MX:'es',AR:'es',CO:'es',CL:'es',PE:'es',IT:'it',PT:'pt',BR:'pt'};
+const PAIS_IDIOMA={DE:'de',AT:'de',CH:'de',FR:'fr',BE:'fr',LU:'fr',ES:'es',MX:'es',AR:'es',CO:'es',CL:'es',PE:'es',IT:'it',PT:'pt',BR:'pt',NL:'nl',SE:'sv',DK:'da',NO:'no'};
 export const idiomaCC=cc=>PAIS_IDIOMA[String(cc||'').toUpperCase()]||'en';
 const ccDoNome=c=>{const m=/·\s*([A-Z]{2})\s*$/.exec(String(c||''));return m?(m[1]==='UK'?'GB':m[1]):''};
 
@@ -98,7 +98,7 @@ export function scriptFrases(rows){
   return/^v(2[8-9]|[3-9][0-9]|[0-9]{3,})([^0-9]|$)/.test(v)&&/aplica/.test(v);
 }
 
-const NOME_IDI={en:'inglês',es:'espanhol',pt:'português',de:'alemão',fr:'francês',it:'italiano'};
+const NOME_IDI={en:'inglês',es:'espanhol',pt:'português',de:'alemão',fr:'francês',it:'italiano',nl:'holandês',sv:'sueco',da:'dinamarquês',no:'norueguês'};
 export function extensoesH(L,{ex=false,aplica=false,podeAplicar=false,acoes=[],est=null}={}){
   if(!L||!L.length)return'';
   const li=L.map((x,i)=>{

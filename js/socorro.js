@@ -6,8 +6,8 @@
 // Fontes: páginas de política do Google Ads (links em cada motivo) e
 // support.google.com/adspolicy/answer/9841640 (suspensões) e /9338593 (contestar anúncio reprovado).
 import {$,esc,copiar,toast} from './util.js';
-import {radar,htmlRadar} from './radar.js?v=6';
-import {analisarAnuncio,textoCorrigido,CAMPOS,IDIOMAS} from './reprovado.js?v=59';
+import {radar,htmlRadar} from './radar.js?v=7';
+import {analisarAnuncio,textoCorrigido,CAMPOS,IDIOMAS} from './reprovado.js?v=60';
 import {acharInfeccao,limparCodigo} from './infeccao.js?v=1';
 
 const G='https://support.google.com/adspolicy/answer/';
