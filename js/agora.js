@@ -16,7 +16,8 @@ import {resultadosDe,carregarComunidade} from './comunidade.js?v=1';
 import {convRede} from './carrinho.js?v=1';
 import {temAprov,aprovEm} from './oculto.js?v=2';
 import {marcaDe} from './marca.js?v=3';
-import {caixaGerenteH} from './gerente.js?v=1';
+import {caixaGerenteH} from './gerente.js?v=2';
+import {liberado,pesoLib,motivoLib} from './liberado.js?v=1';
 import {ordensSalvas,faixaOrdensH,semanaDe} from './gestor.js?v=38';
 import {painelContaH,cobertos,carregarConta,guardarOrdens,ligarConta,contaCache,lerConta,produtoDaCampanha} from './contaauto.js?v=59';
 import {lucroReal,pesoLucro} from './lancereal.js?v=5';
@@ -47,7 +48,7 @@ export function contaClique(cpc,pay){
 /* ---------- escolha ---------- */
 // Ordem interna ("mais chance"): a nota da escolha da frase (espaço, procura, comissão, tendência) ajustada
 // pelo que pesa a favor ou contra. O número não aparece pro assinante: ele vê a ordem e os motivos.
-export function chance(c,{sat,prod,conv,prova,com,pm,sz,bo}={}){
+export function chance(c,{sat,prod,conv,prova,com,pm,sz,bo,lib}={}){
   let sc=c.sc;
   const cc=contaClique(c.cpc,c.pay);
   if(cc){if(cc.empate>5)return-1;if(conv&&conv.pct>=cc.empate*2)sc*=1.12;else if(conv&&conv.pct<cc.empate)sc*=.85}
@@ -61,6 +62,7 @@ export function chance(c,{sat,prod,conv,prova,com,pm,sz,bo}={}){
   if(pm)sc*=pesoMarca(pm,c.cc);   // ideia 123: o produtor disputa a marca nesse país (clique mais caro, regra dele)
   if(sz)sc*=pesoSazon(saltoProxMes(sz,c.cc));   // ideia 126: a procura do mês que vem, pelo mesmo mês do ano passado
   if(bo)sc*=pesoBolso(bo);   // ideia 147: a 1ª venda cabe no dinheiro que o assinante tem
+  if(lib)sc*=pesoLib(lib);   // ideia 149: só sai com aprovação do gerente, que quem começa ainda não tem
   return sc;
 }
 
@@ -69,7 +71,7 @@ export function recomendar(pais=null,max=3,b=bolso()){
   const{lista,medidos}=candidatos({pais});
   const L0=lista.map(c=>{
     const m=S.meta[c.n]||{};
-    const x={sat:satDe(c.n,c.v),prod:prodDe(c.n),conv:convRede(m),prova:provaDe(c.n),com:resultadosDe(c.n).filter(r=>!r.pais||r.pais===c.cc),pm:brigaMarca(c.n),sz:sazonDe(c.n),bo:cabe(c,b)};
+    const x={sat:satDe(c.n,c.v),prod:prodDe(c.n),conv:convRede(m),prova:provaDe(c.n),com:resultadosDe(c.n).filter(r=>!r.pais||r.pais===c.cc),pm:brigaMarca(c.n),sz:sazonDe(c.n),bo:cabe(c,b),lib:liberado(m)};
     return{...c,...x,bolso:x.bo,aprov:temAprov(m)?aprovEm(m):null,chance:chance(c,x)};
   }).filter(c=>c.chance>0).sort((a,c)=>c.chance-a.chance);
   const{L,nada,fora}=filtrarBolso(L0,b);   // ideia 147: primeiro o que cabe no bolso
@@ -108,7 +110,8 @@ export function porque(c){
   if(c.sat)out.push(['a',`Concorrência entrando: no ritmo das últimas coletas, a folga deve acabar ${c.sat.dias!=null?`em ~${fmt(c.sat.dias)} dias`:'logo'}. Se for testar, começa nesta semana.`]);
   if(c.prod)out.push(['a',`O produtor mexeu na página ${c.prod.dias===0?'hoje':c.prod.dias===1?'ontem':`há ${c.prod.dias} dias`} (${c.prod.o.map(fraseMud).join('; ')}). Confere a página antes de montar.`]);
   {const mm=c.pm&&motivoMarca(c.pm,c.cc);if(mm)out.push(['a',mm])}
-  if(c.aprov)out.push(['a',`Pede aprovação do gerente na ${c.aprov.join(', ')}: pede o acesso antes de montar a campanha.`]);
+  if(c.lib)out.push([c.lib.k==='troca'?'i':'a',motivoLib(c.lib)]);   // ideia 149
+  else if(c.aprov)out.push(['a',`Pede aprovação do gerente na ${c.aprov.join(', ')}: pede o acesso antes de montar a campanha.`]);
   if(c.queda)out.push(['a','A procura vem caindo: vale um teste curto e sem esticar a verba.']);
   if(m.restricoes||(m.ofertas||[]).some(o=>o.restricoes))out.push(['i','A rede tem regras de anúncio pra essa oferta: lê antes de subir.']);
   const mk=marcaDe(m);   // selo "pode usar a marca?" (js/marca.js)

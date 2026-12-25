@@ -1864,6 +1864,7 @@ html[data-tema=claro] .noar{background:#fff8f2;border-color:#f1dccb}
 .gmsg summary small{font-weight:400;opacity:.75;margin-left:6px}
 .gmsg .gpq{margin:8px 0;font-size:14px}
 .gmsg .gcampos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:6px 0}
+.gmsg .gnovo{display:flex;align-items:center;gap:6px;grid-column:1/-1;font-size:.9em}
 .gmsg label{display:flex;flex-direction:column;gap:4px;font-size:13px}
 .gmsg input,.gmsg select,.gmsg textarea{font:inherit;font-size:13px;padding:7px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.25);color:inherit}
 .gmsg .gtx{margin-top:8px}
