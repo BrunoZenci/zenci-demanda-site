@@ -30,6 +30,7 @@ import {saltoProxMes,pesoSazon,motivoSazon,sazonDe,lerSazon} from './proxmes.js?
 import {bolso,cabe,pesoBolso,filtrarBolso,motivoBolso,verbaBolso,bolsoH,guardarBolso,poucaVerba,soComprador,SO_EXATA_TXT} from './bolso.js?v=2';
 import {nomeKw} from './kit.js?v=58';
 import {semVenda,novato,fora as foraTeste,daConta,fatorCpc,guardarFator,licao,proxTesteH} from './proxteste.js?v=1';
+import {metodoH} from './metodo.js?v=1';
 
 export const CPA_PCT=.6;          // meta do CPA desejado: 60% da comissão (o mesmo do kit, do planejador e do Piloto)
 export const PAUSA=3,REVISA=2;    // régua do Piloto do teste: múltiplos da meta gastos sem venda
@@ -202,17 +203,21 @@ function cpcColeta(n){
   let best=null;for(const cc of ALVOS){const r=p.c[cc];if(r&&+r.cpc>0&&(!best||(+r.vol||0)>(+best.vol||0)))best=r}
   return best?+best.cpc:0;
 }
+// cliques e custo de um teste: da conta lida pelo Script (não a demo) ou do que ele digitou na caixa
+function dadosTeste(n){
+  const C=contaCache(),m=load(KPT,{})[n]||{};
+  const dc=C&&!C.demo&&C.rows?daConta(n,C.rows,cam=>produtoDaCampanha(cam,Object.keys(S.products))):null;
+  return{d:dc||(+m.cliques>0?{cliques:+m.cliques,custo:+m.custo||0,moeda:m.moeda||'BRL'}:null),conta:!!dc};
+}
 function proxTeste(B){
   if(!novato())return null;
   const x=semVenda()[0];if(!x)return null;
-  const M=load(KPT,{}),m=M[x.n]||{},C=contaCache();
-  const dc=C&&!C.demo&&C.rows?daConta(x.n,C.rows,cam=>produtoDaCampanha(cam,Object.keys(S.products))):null;
-  const d=dc||(+m.cliques>0?{cliques:+m.cliques,custo:+m.custo||0,moeda:m.moeda||'BRL'}:null);
+  const M=load(KPT,{}),m=M[x.n]||{},{d,conta:dc}=dadosTeste(x.n);
   const cc0=cpcColeta(x.n),L=d?licao(d,cc0,B.cot):null;
   // o fator entra uma vez por teste (e de novo se ele corrigir os números)
   const chave=d?`${d.cliques}|${d.custo}|${d.moeda}`:'';
   if(L&&L.cpcUSD>0&&cc0>0&&m.f!==chave){guardarFator(L.cpcUSD,cc0);M[x.n]={...m,f:chave};save(KPT,M)}
-  return{x:{...x,custo:d?d.custo:null,moeda:d?d.moeda:(m.moeda||'BRL')},L,cpcColeta:cc0,conta:!!dc};
+  return{x:{...x,custo:d?d.custo:null,moeda:d?d.moeda:(m.moeda||'BRL')},L,cpcColeta:cc0,conta:dc};
 }
 
 export function renderAgora(){
@@ -233,6 +238,7 @@ export function renderAgora(){
   el.innerHTML=`${CONTA}${CA}${faixaOrdensH(ords,esc,ex,semanaDe(sem))}<div class="aghead"><div><p class="agkick">🎯 O que anunciar agora</p><h2>${R.top.length?(R.nada?`Nada cabe inteiro em R$ ${fmt(B.reais)} ${paisSel?esc(emPais(paisSel)):'nesta coleta'}: ${R.top.length===1?'o que chega':'os que chegam'} mais perto`:`${R.top.length===1?'O produto':`Os ${R.top.length} produtos`} com mais chance de vender ${paisSel?esc(emPais(paisSel)):'agora'}${B.ativo?` com os teus R$ ${fmt(B.reais)}`:''}`):'Nada com folga '+(paisSel?esc(emPais(paisSel)):'nesta coleta')}</h2><p class="agquando">${esc(quando)} Espaço pra anunciar, procura, conta do clique, tendência, concorrência entrando, página do produtor, conversão da rede e o resultado dos assinantes.</p></div>
     <div class="agpaises" role="group" aria-label="País">${abas}</div></div>
     ${bolsoH(B,esc)}
+    ${novato()?metodoH({top:R.top[0]||null,b:B,vb,lic:n=>dadosTeste(n).d,cpcColeta,aberto:!load('zs_metodo_f',false)}):''}
     ${PT?proxTesteH(PT.x,{...PT,prox:R.top[0]||null,b:B}):''}
     ${R.top.length?`<div class="aggrid">${R.top.map((c,i)=>cardH(c,i,orc,vb)).join('')}</div>`
       :`<p class="agvaz">${paisSel?`Nenhum produto com folga e procura ${esc(emPais(paisSel))} nesta coleta. Olha em “Todos os países”.`:'Aparece quando a coleta tiver procura e anunciantes medidos.'}</p>`}
@@ -267,6 +273,8 @@ export function ligarAgora(opts){
     if(p){paisSel=p.dataset.agpais;save('zs_agora_pais',paisSel);renderAgora();return}
     const mo=e.target.closest('[data-agmonta]');
     if(mo){ctx&&ctx.frase&&ctx.frase(`${mo.dataset.agmonta} ${cname(mo.dataset.cc).toLowerCase()}`);return}
-    if(e.target.closest('[data-p]')&&ctx&&ctx.abreDe){ctx.abreDe(e);if(e.target.closest('[data-gopil]'))setTimeout(()=>{const pl=$('dPiloto');if(pl)pl.scrollIntoView({behavior:'smooth',block:'start'})},450)}
+    if(e.target.closest('[data-mtsum]')){const d=e.target.closest('details');if(d)save('zs_metodo_f',d.open);return}   // Método ZenSpy: lembra se fechou
+    if(e.target.closest('[data-p]')&&ctx&&ctx.abreDe){ctx.abreDe(e);const ir=e.target.closest('[data-gopil]')?'dPiloto':e.target.closest('[data-goteste]')?'dTeste':'';
+      if(ir)setTimeout(()=>{const pl=$(ir);if(pl)pl.scrollIntoView({behavior:'smooth',block:'start'})},450)}
   });
 }
