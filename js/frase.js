@@ -22,7 +22,7 @@ import {bloqueadaPor} from './negativas.js?v=2';
 import {brutasDe,filtrarComunidade,carregarNegComu,palavrasBrutasDe,filtrarPalavras} from './negcomu.js?v=3';
 import {essencial} from './modo.js?v=1';
 import {cpcInicial,lanceCurto} from './lancereal.js?v=5';
-import {verbaBolso,poucaVerba,poucaDia,soComprador,soExata,SO_EXATA_TXT} from './bolso.js?v=3';
+import {verbaBolso,poucaVerba,poucaDia,soComprador,soExata,SO_EXATA_TXT} from './bolso.js?v=4';
 import {produtorNaBusca,sitesDoProdutor,disputaNoPais,demoProdutorHist} from './produtormarca.js?v=1';
 
 /* ---------- leitura da frase (sem IA) ---------- */

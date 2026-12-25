@@ -100,6 +100,6 @@ export function soComprador(L,puro,max=5){
   for(const k of[...cmp,...fora1])if(out.length<max&&!out.includes(k))out.push(k);
   return[...new Set(out)].slice(0,max);
 }
-export const SO_EXATA_TXT='Com pouco dinheiro, cada clique vai pra quem buscou exatamente isso: nada de [frase] nem ampla, que levam o anúncio pra curioso, golpe e ingrediente.';
+export const SO_EXATA_TXT='Com pouco dinheiro, cada clique vai pra quem buscou exatamente isso: nada de "frase" nem ampla, que levam o anúncio pra curioso, golpe e ingrediente.';
 // tira as linhas de "frase" do arquivo do Editor (o kit monta [exata] e "frase" pra cada palavra)
 export const soExata=csv=>String(csv).split('\r\n').filter(l=>!/\tPhrase(\t|$)/.test(l)).join('\r\n');

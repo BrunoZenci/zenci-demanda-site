@@ -7,7 +7,7 @@
 import {S} from './state.js';
 import {fmt,esc,emPais} from './util.js';
 import {semVenda,licao,licaoTxt,DIAS_FIM} from './proxteste.js?v=1';
-import {DIAS} from './bolso.js?v=3';
+import {DIAS} from './bolso.js?v=4';
 
 const diasDe=(d,ag=Date.now())=>{const t=Date.parse(String(d||'')+'T12:00:00');return Number.isFinite(t)?Math.max(0,Math.floor((ag-t)/864e5)):null};
 export const FRASE='Quem segue o método e não para no primeiro teste tem mais chance de chegar à primeira venda.';
