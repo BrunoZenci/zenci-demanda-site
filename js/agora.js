@@ -29,6 +29,7 @@ import {dadosExtra} from './api.js?v=18';
 import {saltoProxMes,pesoSazon,motivoSazon,sazonDe,lerSazon} from './proxmes.js?v=1';
 import {bolso,cabe,pesoBolso,filtrarBolso,motivoBolso,verbaBolso,bolsoH,guardarBolso,poucaVerba,soComprador,SO_EXATA_TXT} from './bolso.js?v=2';
 import {nomeKw} from './kit.js?v=58';
+import {semVenda,novato,fora as foraTeste,daConta,fatorCpc,guardarFator,licao,proxTesteH} from './proxteste.js?v=1';
 
 export const CPA_PCT=.6;          // meta do CPA desejado: 60% da comissão (o mesmo do kit, do planejador e do Piloto)
 export const PAUSA=3,REVISA=2;    // régua do Piloto do teste: múltiplos da meta gastos sem venda
@@ -69,10 +70,13 @@ export function chance(c,{sat,prod,conv,prova,com,pm,sz,bo,lib}={}){
 // {top, total, medidos, pais}: até 3 escolhas no país pedido (ou cada produto no seu melhor país)
 export function recomendar(pais=null,max=3,b=bolso()){
   const{lista,medidos}=candidatos({pais});
-  const L0=lista.map(c=>{
+  const fc=fatorCpc();   // ideia 150: o clique de verdade dele, do teste que acabou
+  const sv=novato()?new Set(semVenda().map(x=>x.n)):new Set();   // quem ainda não vendeu: o que acabou sem venda sai
+  const L0=lista.filter(c=>!foraTeste(c.n)&&!sv.has(c.n)).map(c=>{
+    const cf=fc!==1&&c.cpc>0?Math.round(c.cpc*fc*100)/100:0;
     const m=S.meta[c.n]||{};
-    const x={sat:satDe(c.n,c.v),prod:prodDe(c.n),conv:convRede(m),prova:provaDe(c.n),com:resultadosDe(c.n).filter(r=>!r.pais||r.pais===c.cc),pm:brigaMarca(c.n),sz:sazonDe(c.n),bo:cabe(c,b),lib:liberado(m)};
-    return{...c,...x,bolso:x.bo,aprov:temAprov(m)?aprovEm(m):null,chance:chance(c,x)};
+    const x={sat:satDe(c.n,c.v),prod:prodDe(c.n),conv:convRede(m),prova:provaDe(c.n),com:resultadosDe(c.n).filter(r=>!r.pais||r.pais===c.cc),pm:brigaMarca(c.n),sz:sazonDe(c.n),bo:cabe(cf?{...c,cpc:cf}:c,b),lib:liberado(m)};
+    return{...c,...x,cpcF:cf||0,bolso:x.bo,aprov:temAprov(m)?aprovEm(m):null,chance:chance(c,x)};
   }).filter(c=>c.chance>0).sort((a,c)=>c.chance-a.chance);
   const{L,nada,fora}=filtrarBolso(L0,b);   // ideia 147: primeiro o que cabe no bolso
   return{top:L.slice(0,max),total:L.length,medidos,pais,cands:L0.slice(0,max*3).map(c=>c.n),bolso:b,nada,fora:fora||0};
@@ -82,7 +86,7 @@ export function recomendar(pais=null,max=3,b=bolso()){
 // cada motivo: [tipo, texto]; tipo b = a favor, a = atenção, i = informação
 export function porque(c){
   const m=S.meta[c.n]||{},out=[],pais=emPais(c.cc);
-  {const mb=c.bolso&&motivoBolso(c);if(mb)out.push(mb)}   // ideia 147: primeiro, se a 1ª venda cabe no dinheiro dele
+  {const mb=c.bolso&&motivoBolso(c.cpcF?{...c,cpc:c.cpcF}:c);if(mb)out.push(mb)}   // ideia 147: primeiro, se a 1ª venda cabe no dinheiro dele
   // procura e tendência
   const t=c.tend;
   out.push(['b',`Procura: ${fmt(c.vol)} buscas por mês ${pais}${t&&t.k==='up'&&t.pct!=null?`, subindo ${t.pct>=300?pctTxt(t.pct):fmt(t.pct)+'%'} em 3 meses`:t&&t.k==='down'&&t.pct!=null?`, mas caindo ${fmt(Math.abs(t.pct))}% em 3 meses`:''}.`]);
@@ -191,10 +195,31 @@ function comuAutoAgora(top){
   return comuAutoH(COMU)+versusContaH(comparar(COMU,resultadosDe));
 }
 
+// ideia 150: o teste que acabou sem venda (só pra quem ainda não vendeu): lição pela conta lida ou pelo que ele digitou
+const KPT='zs_ptm';
+function cpcColeta(n){
+  const p=S.products[n];if(!p||!p.c)return 0;
+  let best=null;for(const cc of ALVOS){const r=p.c[cc];if(r&&+r.cpc>0&&(!best||(+r.vol||0)>(+best.vol||0)))best=r}
+  return best?+best.cpc:0;
+}
+function proxTeste(B){
+  if(!novato())return null;
+  const x=semVenda()[0];if(!x)return null;
+  const M=load(KPT,{}),m=M[x.n]||{},C=contaCache();
+  const dc=C&&!C.demo&&C.rows?daConta(x.n,C.rows,cam=>produtoDaCampanha(cam,Object.keys(S.products))):null;
+  const d=dc||(+m.cliques>0?{cliques:+m.cliques,custo:+m.custo||0,moeda:m.moeda||'BRL'}:null);
+  const cc0=cpcColeta(x.n),L=d?licao(d,cc0,B.cot):null;
+  // o fator entra uma vez por teste (e de novo se ele corrigir os números)
+  const chave=d?`${d.cliques}|${d.custo}|${d.moeda}`:'';
+  if(L&&L.cpcUSD>0&&cc0>0&&m.f!==chave){guardarFator(L.cpcUSD,cc0);M[x.n]={...m,f:chave};save(KPT,M)}
+  return{x:{...x,custo:d?d.custo:null,moeda:d?d.moeda:(m.moeda||'BRL')},L,cpcColeta:cc0,conta:!!dc};
+}
+
 export function renderAgora(){
   const el=$('agora');if(!el)return;
   if(!Object.keys(S.products).length){el.hidden=true;return}
   const B=bolso(),vb=verbaBolso(B);
+  const PT=proxTeste(B);   // ideia 150: antes de recomendar, porque pode guardar o fator do clique
   const R=recomendar(paisSel||null,3,B);
   const orc=+S.orc||20,dias=diasDesde(S.ultima);
   const abas=PAISES.map(cc=>`<button type="button" class="agpais${cc===paisSel?' on':''}" data-agpais="${cc}" aria-pressed="${cc===paisSel}">${cc?esc(cname(cc)):'Todos os países'}</button>`).join('');
@@ -208,6 +233,7 @@ export function renderAgora(){
   el.innerHTML=`${CONTA}${CA}${faixaOrdensH(ords,esc,ex,semanaDe(sem))}<div class="aghead"><div><p class="agkick">🎯 O que anunciar agora</p><h2>${R.top.length?(R.nada?`Nada cabe inteiro em R$ ${fmt(B.reais)} ${paisSel?esc(emPais(paisSel)):'nesta coleta'}: ${R.top.length===1?'o que chega':'os que chegam'} mais perto`:`${R.top.length===1?'O produto':`Os ${R.top.length} produtos`} com mais chance de vender ${paisSel?esc(emPais(paisSel)):'agora'}${B.ativo?` com os teus R$ ${fmt(B.reais)}`:''}`):'Nada com folga '+(paisSel?esc(emPais(paisSel)):'nesta coleta')}</h2><p class="agquando">${esc(quando)} Espaço pra anunciar, procura, conta do clique, tendência, concorrência entrando, página do produtor, conversão da rede e o resultado dos assinantes.</p></div>
     <div class="agpaises" role="group" aria-label="País">${abas}</div></div>
     ${bolsoH(B,esc)}
+    ${PT?proxTesteH(PT.x,{...PT,prox:R.top[0]||null,b:B}):''}
     ${R.top.length?`<div class="aggrid">${R.top.map((c,i)=>cardH(c,i,orc,vb)).join('')}</div>`
       :`<p class="agvaz">${paisSel?`Nenhum produto com folga e procura ${esc(emPais(paisSel))} nesta coleta. Olha em “Todos os países”.`:'Aparece quando a coleta tiver procura e anunciantes medidos.'}</p>`}
     ${veteranosH(veteranos(),{paisSel})}
@@ -231,6 +257,10 @@ export function ligarAgora(opts){
   el.addEventListener('change',e=>{
     if(e.target&&e.target.id==='agBolso'){guardarBolso(e.target.value===''?0:e.target.value,null);renderAgora();const i=$('agBolso');if(i)i.focus();return}
     if(e.target&&e.target.id==='agCot'){guardarBolso(null,e.target.value);renderAgora();return}
+    {const bx=e.target&&e.target.closest&&e.target.closest('.ptbox');   // ideia 150: números do teste digitados
+     if(bx&&e.target.matches('[data-ptcl],[data-ptcu],[data-ptmo]')){const n=bx.dataset.ptn,M=load(KPT,{}),m=M[n]||{};
+      M[n]={...m,cliques:Math.max(0,Math.round(+bx.querySelector('[data-ptcl]').value||0)),custo:Math.max(0,+bx.querySelector('[data-ptcu]').value||0),moeda:bx.querySelector('[data-ptmo]').value==='USD'?'USD':'BRL'};
+      save(KPT,M);renderAgora();return}}
     if(e.target&&e.target.id==='caAceito')mudarComuAuto(e.target.checked,COMU).then(()=>renderAgora()).catch(()=>{})});
   el.addEventListener('click',e=>{
     const p=e.target.closest('[data-agpais]');
