@@ -9,20 +9,20 @@ import {checarLink,linkH,erroLink} from './link.js?v=1';
 import {$,esc,fmt,usd,cname,emPais,fmtData,selo,toast,save} from './util.js';
 import {stats,sinalPais,perTxt,restricaoBruta,proibeGoogle,quedaDe,tend3m,pctTxt} from './stats.js?v=14';
 import {NICHOS,nichoDe,rotuloNicho} from './nicho.js';
-import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js?v=58';
-import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio,campoVideo,lerVideo,previaVideo,avisoVideoRuim,guiaNoAr,baixarZip,campoOrdem,lerOrdem,campoVersao,campoRede} from './pagina.js?v=46';
+import {nomeKw,titulos,NEGATIVAS,intencao,planilhaEditor} from './kit.js?v=59';
+import {htmlPagina,seletorIdioma,idiomaInicial,linkOk,camposPagina,lerCampos,baixarPagina,avisoFalta,carregarFicha,dadosDe,resumoFicha,campoRastreio,lerRastreio,campoVideo,lerVideo,previaVideo,avisoVideoRuim,guiaNoAr,baixarZip,campoOrdem,lerOrdem,campoVersao,campoRede} from './pagina.js?v=47';
 import {htmlPrevia} from './previa.js?v=3';
-import {campoConsent,lerConsent,ehEuropa} from './consent.js?v=2';
-import {IDIOMA_ADS} from './idioma/anuncio.js?v=1';
-import {recursos} from './recursos.js?v=3';
+import {campoConsent,lerConsent,ehEuropa} from './consent.js?v=3';
+import {IDIOMA_ADS} from './idioma/anuncio.js?v=2';
+import {recursos} from './recursos.js?v=4';
 import {linhaForca} from './forca.js?v=3';
-import {aprendeuDe,levarPara,levarTxt} from './levar.js?v=40';
-import {palavrasLocais,negativasLocais,NOME_LINGUA} from './idioma/palavras.js?v=2';
+import {aprendeuDe,levarPara,levarTxt} from './levar.js?v=41';
+import {palavrasLocais,negativasLocais,NOME_LINGUA} from './idioma/palavras.js?v=3';
 import {bloqueadaPor} from './negativas.js?v=2';
 import {brutasDe,filtrarComunidade,carregarNegComu,palavrasBrutasDe,filtrarPalavras} from './negcomu.js?v=3';
 import {essencial} from './modo.js?v=1';
 import {cpcInicial,lanceCurto} from './lancereal.js?v=5';
-import {verbaBolso,poucaVerba,poucaDia,soComprador,soExata,SO_EXATA_TXT} from './bolso.js?v=2';
+import {verbaBolso,poucaVerba,poucaDia,soComprador,soExata,SO_EXATA_TXT} from './bolso.js?v=3';
 import {produtorNaBusca,sitesDoProdutor,disputaNoPais,demoProdutorHist} from './produtormarca.js?v=1';
 
 /* ---------- leitura da frase (sem IA) ---------- */
@@ -309,9 +309,9 @@ async function rodar(txt){
   }catch(e){clearInterval(relogio);if(e.message!=='cancelado'&&e.message!=='vazio')console.error(e);if(r===rodada)bar.classList.add('fim')}
 }
 
-const NOME_IDI={en:'em inglês',es:'em espanhol',pt:'em português',de:'em alemão',fr:'em francês',it:'em italiano'};
+const NOME_IDI={en:'em inglês',es:'em espanhol',pt:'em português',de:'em alemão',fr:'em francês',it:'em italiano',nl:'em holandês',sv:'em sueco',da:'em dinamarquês',no:'em norueguês'};
 async function radarTxt(html,n){
-  try{const{radar}=await import('./radar.js?v=6');const rd=radar(html,n);const rr=(rd.achados||[]).filter(a=>a.nivel==='r').length;
+  try{const{radar}=await import('./radar.js?v=7');const rd=radar(html,n);const rr=(rd.achados||[]).filter(a=>a.nivel==='r').length;
     return rr?`<p class="chk a">${rr} ponto pra revisar na régua de política.</p>`:`<p class="chk ok">Passou no radar de política do ZenSpy: sem promessa de cura, com aviso de afiliado, da FDA, privacidade e termos.</p>`}catch(e){console.error(e);return''}
 }
 // No "só o essencial", os ajustes da página (idioma, vídeo, rastreio, dados do site, ordem e consentimento) ficam

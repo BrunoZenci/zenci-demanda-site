@@ -74,6 +74,51 @@ const AD={
     oque:[n=>[`Cos'è ${n}?`,`${n} spiegato`],n=>`Cos'è ${n} in poche parole, con prezzo e rimborso.`],
   },
 };
+// holandês, sueco, dinamarquês e norueguês
+AD.nl={
+    legit:[n=>[`Is ${n} betrouwbaar?`,`${n}: voor- en nadelen`],n=>`Is ${n} betrouwbaar? Wie het maakt, de terugbetaling en waar je het koopt.`],
+    funciona:[n=>[`Hoe ${n} werkt`,`Werkt ${n}? Review`],n=>`Hoe ${n} werkt volgens de fabrikant, met voor- en nadelen en prijs.`],
+    efeitos:[n=>[`${n}: bijwerkingen`,`${n}: veiligheid`],n=>`Wat het etiket van ${n} zegt over bijwerkingen en wie het beter niet neemt.`],
+    ingredientes:[n=>[`${n}: ingrediënten`,`Wat zit er in ${n}?`],n=>`De ingrediënten van ${n} volgens het etiket en waarvoor elk dient.`],
+    preco:[n=>[`${n}: prijs`,`${n}: pakketten`],n=>`Vergelijk de pakketten van ${n}: totaalprijs, verzending en prijs per flesje.`],
+    onde:[n=>[`Waar koop je ${n}?`,`${n}: waar bestellen`],n=>`Waar ${n} te koop is, de juiste link en of het op Amazon staat.`],
+    garantia:[n=>[`${n}: terugbetaling`,`${n}: geld terug`],n=>`Hoeveel dagen de terugbetaling van ${n} geldt, hoe je die vraagt en wie betaalt.`],
+    uso:[n=>[`Hoe neem je ${n} in?`,`${n}: gebruik`],n=>`Hoe je ${n} gebruikt, zoals het etiket het beschrijft.`],
+    oque:[n=>[`Wat is ${n}?`,`${n} uitgelegd`],n=>`Wat ${n} is, in gewone woorden, met prijs en terugbetaling.`],
+};
+AD.sv={
+    legit:[n=>[`Är ${n} seriöst?`,`${n}: för och emot`],n=>`Är ${n} seriöst? Vem som gör det, återbetalningen och var du köper det.`],
+    funciona:[n=>[`Så fungerar ${n}`,`Fungerar ${n}?`],n=>`Så fungerar ${n} enligt tillverkaren, med för- och nackdelar och pris.`],
+    efeitos:[n=>[`${n}: biverkningar`,`${n}: säkerhet`],n=>`Vad etiketten för ${n} säger om biverkningar och vem som inte bör ta det.`],
+    ingredientes:[n=>[`${n}: ingredienser`,`Vad innehåller ${n}?`],n=>`Ingredienserna i ${n} enligt etiketten och vad varje används till.`],
+    preco:[n=>[`${n}: pris`,`${n}: priser och paket`],n=>`Jämför paketen för ${n}: totalpris, frakt och pris per burk.`],
+    onde:[n=>[`Var köper man ${n}?`,`${n}: var beställa`],n=>`Var ${n} säljs, rätt länk och om det finns på Amazon.`],
+    garantia:[n=>[`${n}: återbetalning`,`${n}: retur`],n=>`Hur många dagar återbetalningen för ${n} gäller, hur du begär den och vem betalar.`],
+    uso:[n=>[`Hur tar man ${n}?`,`${n}: användning`],n=>`Hur du använder ${n}, som etiketten beskriver det.`],
+    oque:[n=>[`Vad är ${n}?`,`${n} förklarat`],n=>`Vad ${n} är, med enkla ord, plus pris och återbetalning.`],
+};
+AD.da={
+    legit:[n=>[`Er ${n} seriøst?`,`${n}: fordele, ulemper`],n=>`Er ${n} seriøst? Hvem der laver det, refusionen og hvor du køber det.`],
+    funciona:[n=>[`Sådan virker ${n}`,`Virker ${n}?`],n=>`Sådan virker ${n} ifølge producenten, med fordele, ulemper og pris.`],
+    efeitos:[n=>[`${n}: bivirkninger`,`${n}: sikkerhed`],n=>`Hvad etiketten for ${n} siger om bivirkninger, og hvem der ikke bør tage det.`],
+    ingredientes:[n=>[`${n}: ingredienser`,`Hvad indeholder ${n}?`],n=>`Ingredienserne i ${n} ifølge etiketten, og hvad hver bruges til.`],
+    preco:[n=>[`${n}: pris`,`${n}: priser og pakker`],n=>`Sammenlign pakkerne for ${n}: samlet pris, fragt og pris pr. flaske.`],
+    onde:[n=>[`Hvor køber man ${n}?`,`${n}: hvor bestille`],n=>`Hvor ${n} sælges, det rigtige link og om det findes på Amazon.`],
+    garantia:[n=>[`${n}: refusion`,`${n}: returret`],n=>`Hvor længe refusionen for ${n} gælder, hvordan du beder om den og hvem betaler.`],
+    uso:[n=>[`Sådan tager du ${n}`,`${n}: brug`],n=>`Hvordan du bruger ${n}, som etiketten beskriver det.`],
+    oque:[n=>[`Hvad er ${n}?`,`${n} forklaret`],n=>`Hvad ${n} er, med enkle ord, plus pris og refusion.`],
+};
+AD.no={
+    legit:[n=>[`Er ${n} seriøst?`,`${n}: for og imot`],n=>`Er ${n} seriøst? Hvem som lager det, refusjonen og hvor du kjøper det.`],
+    funciona:[n=>[`Slik virker ${n}`,`Virker ${n}?`],n=>`Slik virker ${n} ifølge produsenten, med fordeler, ulemper og pris.`],
+    efeitos:[n=>[`${n}: bivirkninger`,`${n}: sikkerhet`],n=>`Hva etiketten til ${n} sier om bivirkninger, og hvem som ikke bør ta det.`],
+    ingredientes:[n=>[`${n}: ingredienser`,`Hva inneholder ${n}?`],n=>`Ingrediensene i ${n} ifølge etiketten, og hva hver brukes til.`],
+    preco:[n=>[`${n}: pris`,`${n}: priser og pakker`],n=>`Sammenlign pakkene for ${n}: totalpris, frakt og pris per flaske.`],
+    onde:[n=>[`Hvor kjøper man ${n}?`,`${n}: hvor bestille`],n=>`Hvor ${n} selges, riktig lenke og om det finnes på Amazon.`],
+    garantia:[n=>[`${n}: refusjon`,`${n}: returrett`],n=>`Hvor lenge refusjonen for ${n} gjelder, hvordan du ber om den og hvem betaler.`],
+    uso:[n=>[`Slik tar du ${n}`,`${n}: bruk`],n=>`Hvordan du bruker ${n}, slik etiketten beskriver det.`],
+    oque:[n=>[`Hva er ${n}?`,`${n} forklart`],n=>`Hva ${n} er, med enkle ord, pluss pris og refusjon.`],
+};
 // sem o nome, pra quando o nome é comprido e nenhum título com ele cabe em 30 letras (é o rótulo da página)
 const SEM={
   en:{legit:'Is It Legit?',funciona:'How It Works',efeitos:'Side Effects & Safety',ingredientes:'Ingredients Explained',preco:'Price & Packages',onde:'Where To Buy',garantia:'Refund Policy',uso:'How To Use It',oque:'What Is It?'},
@@ -83,6 +128,11 @@ const SEM={
   fr:{legit:'Est-ce fiable?',funciona:'Comment ça agit',efeitos:'Effets et sécurité',ingredientes:'Composition expliquée',preco:'Prix et packs',onde:'Où acheter',garantia:'Remboursement',uso:"Mode d'emploi",oque:"Qu'est-ce que c'est?"},
   it:{legit:'È affidabile?',funciona:'Come funziona',efeitos:'Effetti e sicurezza',ingredientes:'Ingredienti spiegati',preco:'Prezzi e confezioni',onde:'Dove comprare',garantia:'Rimborso',uso:'Come si usa',oque:"Cos'è?"},
 };
+// holandês, sueco, dinamarquês e norueguês
+SEM.nl={legit:'Is het betrouwbaar?',funciona:'Hoe het werkt',efeitos:'Bijwerkingen',ingredientes:'Ingrediënten uitgelegd',preco:'Prijs en pakketten',onde:'Waar te koop',garantia:'Terugbetaling',uso:'Gebruik',oque:'Wat is het?'};
+SEM.sv={legit:'Är det seriöst?',funciona:'Så fungerar det',efeitos:'Biverkningar',ingredientes:'Ingredienser förklarade',preco:'Pris och paket',onde:'Var man köper',garantia:'Återbetalning',uso:'Användning',oque:'Vad är det?'};
+SEM.da={legit:'Er det seriøst?',funciona:'Sådan virker det',efeitos:'Bivirkninger',ingredientes:'Ingredienser forklaret',preco:'Pris og pakker',onde:'Hvor man køber',garantia:'Refusion',uso:'Brug',oque:'Hvad er det?'};
+SEM.no={legit:'Er det seriøst?',funciona:'Slik virker det',efeitos:'Bivirkninger',ingredientes:'Ingredienser forklart',preco:'Pris og pakker',onde:'Hvor man kjøper',garantia:'Refusjon',uso:'Bruk',oque:'Hva er det?'};
 export const IDIOMAS_AD=Object.keys(AD);
 const chave=s=>String(s).toLowerCase().replace(/\s+/g,' ').trim();
 

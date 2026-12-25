@@ -68,7 +68,7 @@ const LEIT={
   g:['p','gasta sem vender','Clica e não compra: confere se a página responde essa dúvida logo no começo.'],
   a:['a','pouco dado','Ainda pouco clique pra julgar.'],
 };
-const LN={en:'inglês',es:'espanhol',pt:'português',de:'alemão',fr:'francês',it:'italiano'};
+const LN={en:'inglês',es:'espanhol',pt:'português',de:'alemão',fr:'francês',it:'italiano',nl:'holandês',sv:'sueco',da:'dinamarquês',no:'norueguês'};
 // ad(ids): títulos e descrição pras dúvidas do topo (js/duvanuncio.js); l: idioma da página do kit
 export function perguntasH(R,{esc,us,fmt=String,levar=false,ad=null,l='en'}){
   if(!R||!R.temas.length)return'';

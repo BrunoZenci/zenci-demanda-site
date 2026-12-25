@@ -5,7 +5,7 @@
 // Os textos não levam o nome do produto (cabem em qualquer um) e ficam dentro das regras de saúde:
 // sem cura, sem resultado garantido, sem "site oficial" e sem urgência falsa.
 import {esc} from './util.js';
-import {ANUNCIO} from './idioma/anuncio.js?v=1';
+import {ANUNCIO} from './idioma/anuncio.js?v=2';
 
 export const LIM_REC={sl:25,d:35,co:25};
 

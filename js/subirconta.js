@@ -10,7 +10,7 @@ import {pilotoLigado,scriptAds,chaveNova,VERSAO} from './gestorauto.js?v=32';
 const cfg=()=>((typeof window!=='undefined'&&window.ZENCI_CONFIG)||{});
 export const subirLigado=()=>!!(pilotoLigado()&&cfg().campanhaAuto);
 const NOME_PAIS={US:'Estados Unidos',GB:'Reino Unido',CA:'Canadá',AU:'Austrália',NZ:'Nova Zelândia',IE:'Irlanda'};
-const LINGUA={en:'inglês',es:'espanhol',pt:'português',de:'alemão',fr:'francês',it:'italiano'};
+const LINGUA={en:'inglês',es:'espanhol',pt:'português',de:'alemão',fr:'francês',it:'italiano',nl:'holandês',sv:'sueco',da:'dinamarquês',no:'norueguês'};
 const ESTADO={aprovada:'⏳ Aprovada: o script cria na próxima execução (ele roda 1x por dia). Dá pra cancelar até lá.',
   enviada:'📤 O script recebeu e está criando.',criada:'✅ Criada pausada na tua conta',falhou:'⚠ Não criou',vencida:'⌛ Venceu sem sair em 3 dias. Aprova de novo se ainda quiser subir.'};
 const versaoN=v=>{const m=/^v(\d+)/.exec(String(v||''));return m?+m[1]:0};

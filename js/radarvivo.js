@@ -6,7 +6,7 @@
 // Ligado com config pagAuto, depois de supabase/gestor_paginas.sql e da função zenspy-gestor nova.
 import {S} from './state.js';
 import {esc} from './util.js';
-import {radar,htmlRadar} from './radar.js?v=6';
+import {radar,htmlRadar} from './radar.js?v=7';
 
 const cfg=()=>(typeof window!=='undefined'&&window.ZENCI_CONFIG)||{};
 export const pagLigado=()=>!!(cfg().gestorAuto&&cfg().funAuto&&cfg().pagAuto);

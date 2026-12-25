@@ -5,12 +5,12 @@
 // Roda só no navegador e não envia nada: ele copia, troca no Google Ads e o anúncio volta pra revisão.
 // É uma régua de cautela, não a palavra do Google. Fontes: support.google.com/adspolicy/answer/6021546 (Editorial),
 // /6368661 (destino), /15936857 (afirmações não confiáveis), /6020955 (deturpação), /15595718 (saúde).
-import {checar} from './checador.js?v=4';
-import {titulos} from './kit.js?v=58';
-import {recursos} from './recursos.js?v=3';
+import {checar} from './checador.js?v=5';
+import {titulos} from './kit.js?v=59';
+import {recursos} from './recursos.js?v=4';
 
 export const CAMPOS={t:{nome:'Título',max:30},d:{nome:'Descrição',max:90},s:{nome:'Sitelink',max:25},f:{nome:'Frase de destaque',max:25}};
-export const IDIOMAS={en:'inglês',es:'espanhol',pt:'português',de:'alemão',fr:'francês',it:'italiano'};
+export const IDIOMAS={en:'inglês',es:'espanhol',pt:'português',de:'alemão',fr:'francês',it:'italiano',nl:'holandês',sv:'sueco',da:'dinamarquês',no:'norueguês'};
 
 // política provável de cada achado do checador (pelo motivo que ele dá)
 const POL_DE=[

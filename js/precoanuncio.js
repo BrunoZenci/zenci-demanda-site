@@ -9,7 +9,7 @@
 // Só confere o que dá pra conferir: preço em outra moeda, desconto sem preço cheio na ficha e garantia que a ficha
 // não tem ficam de fora. Valor de economia ("Save $120"), de frete e de pedido mínimo ("over $100") não contam como preço.
 import {esc,fmt} from './util.js';
-import {limparDados,dadosDe} from './pagina.js?v=46';
+import {limparDados,dadosDe} from './pagina.js?v=47';
 import {titVivo} from './titfracos.js?v=10';
 
 const MAX={H:30,D:90},MAX_ITENS=3,MAX_ADS=4;

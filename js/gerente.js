@@ -10,7 +10,7 @@ import {esc,cname,load,save,copiar} from './util.js';
 import {ofertas} from './stats.js?v=14';
 import {aprovEm} from './oculto.js?v=2';
 import {marcaDe} from './marca.js?v=3';
-import {verbaBolso} from './bolso.js?v=2';
+import {verbaBolso} from './bolso.js?v=3';
 
 const SEM_DADO=/^(lista|pedido de cliente)$/i;
 const PAIS_EN={US:'United States',GB:'United Kingdom',CA:'Canada',AU:'Australia',NZ:'New Zealand',IE:'Ireland'};
