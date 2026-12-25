@@ -28,7 +28,7 @@ import {linkTransp,ESPIAO_TIT,ESPIAO_DICA} from '../espiao.js?v=1';
 import {BOTAO_REL,ligarRelatorio} from '../relatorio.js?v=10';
 import {renderPiloto} from '../piloto.js?v=144';
 import {seloMarcaH,carregarMarca} from '../marca.js?v=3';
-import {caixaGerenteH} from '../gerente.js?v=1';
+import {caixaGerenteH} from '../gerente.js?v=2';
 ligarSazonal();ligarRelatorio();
 ligarNumeros(()=>contaCalc());
 
